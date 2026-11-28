@@ -57,6 +57,17 @@ test("parseSha256Sums parses standard and binary-mode entries and rejects unsafe
   ]);
 });
 
+test("configured publication dates are matched by exact repository and tag", async () => {
+  const targets = await collectConfiguredReleases({});
+  const stable = targets.find(target => target.id === "photocraft" && target.channel === "stable");
+  assert.ok(stable);
+  const key = `${stable.repo}@${stable.tag}`;
+  const publishedAt = "2026-11-22T10:00:00Z";
+  const dated = await collectConfiguredReleases({ [key]: publishedAt, [`${stable.repo}@v0.0.0`]: "2020-01-01T00:00:00Z" });
+  assert.equal(dated.find(target => target.repo === stable.repo && target.tag === stable.tag).publishedAt, publishedAt);
+  assert.equal(dated.find(target => target.repo === stable.repo && target.channel === "prerelease")?.publishedAt, undefined);
+});
+
 test("generateLauncherCatalog enriches stable, prerelease, and nightly channels and produces valid signed TOML", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "launcher-catalog-gen-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -126,6 +137,7 @@ test("generateLauncherCatalog enriches stable, prerelease, and nightly channels 
         channel: "stable",
         tag: "v0.23.1",
         version: "0.23.1",
+        publishedAt: "2026-11-22T10:00:00Z",
         prerelease: false,
         required: true,
       },
@@ -160,6 +172,7 @@ test("generateLauncherCatalog enriches stable, prerelease, and nightly channels 
     fetchImpl: fakeFetch,
   });
 
+  assert.match(readFileSync(outCatalogPath, "utf8"), /published_at = "2026-11-22T10:00:00Z"/);
   assert.equal(result.releaseCount, 6);
   assert.ok(result.bytes > 0 && result.bytes <= MAX_CATALOG_BYTES);
 
