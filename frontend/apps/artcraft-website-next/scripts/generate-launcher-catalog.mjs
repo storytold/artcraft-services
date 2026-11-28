@@ -266,7 +266,7 @@ async function mapWithConcurrency(items, limit, fn) {
 /**
  * Collects all configured release targets from `crafting-app-releases.ts`.
  */
-export async function collectConfiguredReleases() {
+export async function collectConfiguredReleases(publicationDates = JSON.parse(readFileSync(new URL("../src/lib/craft-release-publication-dates.json", import.meta.url), "utf8"))) {
   const {
     CRAFT_APP_RELEASES,
     CRAFT_COMMUNITY_RELEASES,
@@ -364,7 +364,10 @@ export async function collectConfiguredReleases() {
     }
   }
 
-  return targets;
+  return targets.map(target => ({
+    ...target,
+    publishedAt: target.publishedAt ?? publicationDates[`${target.repo}@${target.tag}`],
+  }));
 }
 
 /**

@@ -86,6 +86,14 @@ jobs:
             const pinnedVersions = {};
 
             let content = fs.readFileSync(file, "utf8");
+            const datesFile = "frontend/apps/artcraft-website-next/src/lib/craft-release-publication-dates.json";
+            const previousDates = JSON.parse(fs.readFileSync(datesFile, "utf8"));
+            const publicationDates = {};
+            function recordPublication(repo, tag, publishedAt) {
+              if (typeof publishedAt === "string" && Number.isFinite(Date.parse(publishedAt))) {
+                publicationDates[`${repo}@${tag}`] = publishedAt;
+              }
+            }
 
             const assetsMatch = content.match(
               /export const CRAFT_RELEASE_ASSETS:[\s\S]*?=\s*\[([\s\S]*?)\n\];/
@@ -215,6 +223,7 @@ jobs:
                     ...parsed,
                     tag: release.tag_name,
                     assets: release.assets || [],
+                    publishedAt: release.published_at,
                   };
                 })
                 .filter(Boolean)
@@ -241,6 +250,7 @@ jobs:
               }
 
               validateReleaseAssets(repo, fileSlug, selected);
+              recordPublication(`${owner}/${repo}`, selected.tag, selected.publishedAt);
 
               core.info(`${repo}: ${selected.text} (${selected.tag})`);
               return selected.text;
@@ -362,7 +372,7 @@ jobs:
                 response => response.data
               );
             }
-            function latestNightlyRelease(releases, fileSlug) {
+            function latestNightlyRelease(releases, fileSlug, repo) {
               const nightlyPkgPrefix = `${fileSlug}-nightly-`;
               const escapedNightlyPrefix = nightlyPkgPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
               const escapedSlug = fileSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -388,6 +398,7 @@ jobs:
                 }
                 if (matchedVersion) {
                   const entry = { tag: rel.tag_name, version: matchedVersion };
+                  recordPublication(`${owner}/${repo}`, rel.tag_name, rel.published_at);
                   if (hasFlatpak) entry.flatpak = true;
                   if (hasAppImage) entry.appImage = true;
                   return entry;
@@ -408,7 +419,7 @@ jobs:
               // Timestamp the completed enumeration, not the later static site build.
               const developer = selectDeveloperNightly(releases, `${owner}/${target.repo}`, target.fileSlug, new Date().toISOString());
               if (developer) developerEntries[target.key] = developer;
-              const found = latestNightlyRelease(releases, target.fileSlug);
+              const found = latestNightlyRelease(releases, target.fileSlug, target.repo);
               if (found) {
                 nightlyEntries[target.key] = found;
               }
@@ -504,9 +515,10 @@ jobs:
                 const isPre = rel.prerelease || parsed.pre.length > 0;
                 if (!isPre) continue;
                 if (!best || compareSemver(parsed, best.parsed) > 0) {
-                  best = { parsed, tag: rel.tag_name, version: parsed.version };
+                  best = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
                 }
               }
+              if (best) recordPublication(`${repoOwner}/${repoName}`, best.tag, best.publishedAt);
               return best ? { tag: best.tag, version: best.version } : null;
             }
 
@@ -561,7 +573,7 @@ jobs:
                 for (const rel of published) {
                   if (isNightlyTag(rel.tag_name)) {
                     if (!newestNightly) {
-                      newestNightly = { tag: rel.tag_name, version: rel.tag_name.replace(/^[vV]/, "") };
+                      newestNightly = { tag: rel.tag_name, version: rel.tag_name.replace(/^[vV]/, ""), publishedAt: rel.published_at };
                     }
                     continue;
                   }
@@ -569,17 +581,20 @@ jobs:
                   if (!parsed) continue;
                   if (rel.prerelease || parsed.pre.length > 0) {
                     if (!bestPre || compareSemver(parsed, bestPre.parsed) > 0) {
-                      bestPre = { parsed, tag: rel.tag_name, version: parsed.version };
+                      bestPre = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
                     }
                   } else if (!bestStable || compareSemver(parsed, bestStable.parsed) > 0) {
-                    bestStable = { parsed, tag: rel.tag_name, version: parsed.version };
+                    bestStable = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
                   }
                 }
                 if (bestStable || bestPre || newestNightly) {
                   const entry = { repo: community.repo };
                   if (bestStable) entry.stable = { tag: bestStable.tag, version: bestStable.version };
                   if (bestPre) entry.prerelease = { tag: bestPre.tag, version: bestPre.version };
-                  if (newestNightly) entry.nightly = newestNightly;
+                  if (newestNightly) entry.nightly = { tag: newestNightly.tag, version: newestNightly.version };
+                  for (const selected of [bestStable, bestPre, newestNightly]) {
+                    if (selected) recordPublication(community.repo, selected.tag, selected.publishedAt);
+                  }
                   communityEntries[community.id] = entry;
                 }
               } catch (err) {
@@ -610,11 +625,15 @@ jobs:
             if (communityQueryFailed) {
               // A failed query must not erase what an earlier run recorded: keep the declaration as is.
               core.warning("Keeping the recorded community releases because a query failed.");
+              for (const [key, date] of Object.entries(previousDates)) {
+                if (communityApps.some(app => key.startsWith(`${app.repo}@`))) publicationDates[key] = date;
+              }
             } else {
               content = content.replace(communityBlockPattern, (_, prefix) => `${prefix}${formattedCommunity};`);
             }
             fs.writeFileSync(file, content);
 
+            fs.writeFileSync(datesFile, JSON.stringify(Object.fromEntries(Object.entries(publicationDates).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             core.info("Release versions updated successfully.");
 
       - name: Create or update pull request
