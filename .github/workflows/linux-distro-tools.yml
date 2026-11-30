@@ -116,6 +116,49 @@ jobs:
           echo "Error: timed out waiting for ${DEPLOY_URL} (${TARGET_SHA})" >&2
           exit 1
 
+  # Builds the repositories from this commit and loads them with real pacman, without waiting for a
+  # deploy: a broken build skips every job that tests the deployed site.
+  generated-repos:
+    name: Generated repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend/apps/artcraft-website-next
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # Fails on a malformed pacman entry or a repository package without a download redirect.
+      - name: Generate repositories
+        run: node --no-warnings node_modules/.bin/jiti scripts/generate-static-repos.mjs
+      - name: Load the pacman databases with pacman
+        run: |
+          docker run --rm -v "$PWD/out/arch:/repo:ro" archlinux:latest bash -c '
+            set -euo pipefail
+            for arch in x86_64 aarch64; do
+              mkdir -p /var/lib/pacman/sync
+              cp "/repo/$arch/artcraft.db" /var/lib/pacman/sync/artcraft.db
+              grep -q "^\[artcraft\]" /etc/pacman.conf || printf "[artcraft]\nSigLevel = Never\nServer = file:///repo/\$arch\n" >> /etc/pacman.conf
+              # pacman reports an inconsistent database on stderr but still exits 0.
+              pacman -Sl artcraft >/tmp/packages 2>/tmp/errors
+              if grep -q "^error:" /tmp/errors; then
+                cat /tmp/errors >&2
+                echo "Error: pacman reports the $arch database as invalid" >&2
+                exit 1
+              fi
+              echo "$arch: $(wc -l </tmp/packages) packages, no errors"
+            done
+          '
+
   test-distro-tools:
     name: ${{ matrix.name }}
     needs: wait-for-deploy

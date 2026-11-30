@@ -1488,6 +1488,22 @@ ${asset.depends.join("\n")}
 ${optdependsSection}`.trimEnd() + "\n";
 }
 
+/**
+ * Returns the db entry name `<pkgname>-<pkgver>-<pkgrel>`. pacman splits it on the last two dashes
+ * and, when that disagrees with %NAME%/%VERSION%, reports the repository as inconsistent while still
+ * exiting 0, so refuse to build such a database.
+ */
+export function assertPacmanEntry(name: string, version: string): string {
+  if (!PACMAN_PKGNAME.test(name) || !PACMAN_VERSION.test(version)) {
+    throw new Error(`Invalid pacman package "${name}" "${version}": pkgver must not contain a dash`);
+  }
+  return `${name}-${version}`;
+}
+
+const PACMAN_PKGNAME = /^[a-z0-9@_+][a-z0-9@._+-]*$/;
+/** Optional epoch, a pkgver without dashes, then a numeric pkgrel. */
+const PACMAN_VERSION = /^(?:\d+:)?[A-Za-z0-9._+~]+-\d+(?:\.\d+)?$/;
+
 export async function generatePacmanDb(
   arch: string,
   timestamp: number = PACMAN_REPO_TIMESTAMP,
@@ -1499,7 +1515,7 @@ export async function generatePacmanDb(
     const asset = app.archAssets.find((a) => a.arch === arch);
     if (!asset) continue;
 
-    const dirName = `${pacmanPkgName(app, asset)}-${pacmanPkgVersion(app, asset)}`;
+    const dirName = assertPacmanEntry(pacmanPkgName(app, asset), pacmanPkgVersion(app, asset));
     entries.push(
       {
         name: `${dirName}/`,
