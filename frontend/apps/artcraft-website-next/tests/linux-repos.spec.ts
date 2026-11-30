@@ -790,6 +790,32 @@ test.describe("signed repositories", () => {
     }
   });
 
+  test("omits a release whose checksums are not public instead of failing", async () => {
+    // A release returned to draft 404s its SHA256SUMS.txt; that used to fail the whole site build.
+    const tag = "nightly-20261130-draft";
+    const realFetch = globalThis.fetch;
+
+    CRAFT_NIGHTLY_RELEASES.photocraft = { tag, version: "0.24.0~nightly.20261130" };
+    resetLinuxRepoCachesForTests();
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes(`/releases/download/${tag}/`)) {
+        return new Response("Not Found", { status: 404 });
+      }
+      return realFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      const apps = await getLinuxRepoApps();
+      expect(apps.find((a) => a.name === "photocraft-nightly")).toBeUndefined();
+      expect(apps.find((a) => a.name === "photocraft")).toBeDefined();
+    } finally {
+      globalThis.fetch = realFetch;
+      delete CRAFT_NIGHTLY_RELEASES.photocraft;
+      resetLinuxRepoCachesForTests();
+    }
+  });
+
   test("emits -nightly packages in APT, RPM, and Pacman repo metadata", async () => {
     const tag = "nightly-20261123-abcdef";
     const version = "0.24.0~nightly.20261123";

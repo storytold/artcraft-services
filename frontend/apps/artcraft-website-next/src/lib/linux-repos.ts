@@ -331,6 +331,13 @@ async function getShaSums(repo: string, version: string, tagOverride?: string): 
     promise = (async () => {
       const url = `https://github.com/storytold/${repo}/releases/download/${encodeURIComponent(tag)}/SHA256SUMS.txt`;
       const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      // A release returned to draft (or never published) has no public assets: list none of its
+      // packages rather than failing the whole site build. Other errors still fail it, so a GitHub
+      // outage never ships a repository with apps silently missing.
+      if (res.status === 404) {
+        console.warn(`No public checksums for ${repo} ${tag}; omitting its packages from the repositories`);
+        return new Map<string, string>();
+      }
       if (!res.ok) throw new Error(`Unable to fetch checksums for ${repo} ${tag}: ${res.status}`);
       const text = await res.text();
       const map = new Map<string, string>();
