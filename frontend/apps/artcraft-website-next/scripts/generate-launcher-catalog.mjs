@@ -348,6 +348,13 @@ export async function collectConfiguredReleases(publicationDates = JSON.parse(re
     addNightly(slug, repo);
   }
 
+  // Official apps tracked for launcher nightlies before getting a stable release or website page.
+  const knownOfficial = new Set(["artcraft-launcher", "artcraft", ...Object.keys(CRAFT_APP_RELEASES)]);
+  for (const slug of new Set([...Object.keys(CRAFT_DEVELOPER_RELEASES), ...Object.keys(CRAFT_NIGHTLY_RELEASES)])) {
+    if (knownOfficial.has(slug)) continue;
+    addNightly(slug, `storytold/${slug}`);
+  }
+
   for (const [appId, entry] of Object.entries(CRAFT_COMMUNITY_RELEASES)) {
     for (const channel of ["stable", "prerelease", "nightly"]) {
       const ch = entry[channel];
