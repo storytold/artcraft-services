@@ -237,7 +237,7 @@ export const CRAFT_LAUNCHER_RELEASE: CraftRelease | null = craftRelease(
 // Every app must be listed, so a new slug fails the type check until it is.
 export const CRAFT_APP_RELEASES: Record<CraftAppSlug, CraftRelease | null> = {
   photocraft: craftRelease("0.23.1"),
-  vectorcraft: craftRelease("0.25.0"),
+  vectorcraft: craftRelease("0.24.1"),
   filmcraft: craftRelease("0.21.0"),
   lightcraft: craftRelease("0.22.0"),
   pdfcraft: craftRelease("0.23.0"),
@@ -274,7 +274,7 @@ export type CraftNightlyRelease = {
 export const CRAFT_NIGHTLY_RELEASES: Partial<
   Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft", CraftNightlyRelease>
 > = {
-  photocraft: { tag: "v0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9", version: "0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9", flatpak: true, appImage: true },
+  photocraft: { tag: "v0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0", version: "0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0", flatpak: true, appImage: true },
   vectorcraft: { tag: "v0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b", version: "0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b", flatpak: true, appImage: true },
   filmcraft: { tag: "v0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0", version: "0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0", flatpak: true, appImage: true },
   lightcraft: { tag: "v0.22.0-nightly.20261129.46222277850.1.ge4b673581877", version: "0.22.0-nightly.20261129.46222277850.1.ge4b673581877", flatpak: true, appImage: true },
@@ -309,180 +309,180 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
   Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft", CraftDeveloperRelease>
 > = {
   "photocraft": {
-    "tag": "v0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9",
-    "version": "0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9",
-    "publishedAt": "2026-11-29T05:20:07Z",
-    "reconciledAt": "2026-11-30T16:14:38.004Z",
+    "tag": "v0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0",
+    "version": "0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0",
+    "publishedAt": "2026-11-30T17:03:48Z",
+    "reconciledAt": "2026-11-30T17:12:17.717Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
         "size": 12571,
-        "sha256": "6c6ded8c27a42329a9b9330c26a7d9f9b854f762eccd8f2dd4f94be6ad259234"
+        "sha256": "87073287ea8438f161072ed0784cb48e6733e981e964f1d963e258e5caf7d534"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.AppImage",
-        "size": 177129992,
-        "sha256": "ab19045301b533ed30dff5091651d39eac98dc2bff28a1567957c945ae4f6e51"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.AppImage",
+        "size": 175847944,
+        "sha256": "ff71844fb4f6205777ff0bd1e38f00d7fe1e6f2eb35477e3f1d2e49c76a93d2a"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.AppImage.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.AppImage.asc",
         "size": 228,
-        "sha256": "0eb9dec453c90f54eaccaa79670bca03b1b375b67aacab20de73058dc250761a"
+        "sha256": "8b108f4b54d577310d221994355e873423341696c3ccff9a0e1e11b2af458f9e"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.AppImage.zsync",
-        "size": 303057,
-        "sha256": "13de7df1098f0b8f873c424ee256c56698550dbf9104d7549d01e9a2b4dfcafe"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.AppImage.zsync",
+        "size": 300866,
+        "sha256": "b206df275f4eff02f0f373060c87ae67cfae1d67fc3c210205e94f3e35cb1f41"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.AppImage.zsync.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "b39585644f18e3085eeceab393d61c1cf9a872145458cf652c5bee6b4bf5ea18"
+        "sha256": "ab85db83746ce71bc02bf14c8d2956cbeb11ee7236cc5bb68f28c065ee2906f1"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.deb",
-        "size": 197262542,
-        "sha256": "21cfbe37c00dcdfc61ac8ce738056da35055d73d31e6d252f18f6ac56fde845b"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.deb",
+        "size": 193796594,
+        "sha256": "e54de31101857c94dcf22dd712d1d1134c579a9ab2a4b4f93221f3994b4e7c80"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.deb.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.deb.asc",
         "size": 228,
-        "sha256": "c5bd7af98e634f6fada4b28f71b0330fd10aa7f53b328c1d17f82eb5aeedc10b"
+        "sha256": "bd88ebce0bd6af0791f040d185b69f8335b04b30f33599e6b39bc5d9c2765d2e"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.flatpak",
-        "size": 123874968,
-        "sha256": "cf509b1c0ca584f9e07a1ab28307e104b21c6cd73018541b81c2d64299d778d3"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.flatpak",
+        "size": 123945040,
+        "sha256": "fae850a3606078e8f51d0072d7cc402674bf2cc906dd2f43a0a3970493e75c34"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.flatpak.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.flatpak.asc",
         "size": 228,
-        "sha256": "94ac25def58f07b5d867f96fefb8f1919e24aceb12f0a7b0a0e55a1b718a023d"
+        "sha256": "9603972afb9ea7bb062db7c420534b055469a512b59fdadd58fd9cc6cda485cf"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.oci-manifest.json",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.oci-manifest.json",
         "size": 494,
-        "sha256": "c00a506d28a6a9fbd6e5d447166222d3167c3e03905376506262ab045d0276ae"
+        "sha256": "3b02e013d3483ca841d1d7320b7f68a56c1bdd6d631931e1b05fe15fdba84864"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.oci.sig",
-        "size": 383,
-        "sha256": "d3b8995aa86c3b9b915ccce73bdaa2a855edcb3020aa8cbea79ad56afd6067a7"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.oci.sig",
+        "size": 387,
+        "sha256": "9f2bb02dab7309ce71b3dd2339036d65cf80f409b85e83080c180c7a1f87def3"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.pkg.tar.zst",
-        "size": 138705756,
-        "sha256": "e290c1991acfeb71bc2fbd4a4ba443202fd7f0ab4fb185eecc07740b0968d4b6"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.pkg.tar.zst",
+        "size": 138788685,
+        "sha256": "7417c1a4c44bae3500415bd137118c4a47a1f483fc4e79b969f60203598bc778"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.pkg.tar.zst.sig",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "ff27c51794b5f27c1e32cc631d847916e86420536dff740f3c7dc8ec1e1cd4d8"
+        "sha256": "f381486120f09d51b4da735e54bd5c9109690afc488bdcf8a2ec78e3d4c9ab75"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.rpm",
-        "size": 195343390,
-        "sha256": "394295a176165ae72a3030964facef71271d8a24c70de69adace79c44334b180"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.rpm",
+        "size": 191965169,
+        "sha256": "caccac455ec2bfdeb59870192bd87464e6a35761835440702b3891524daa1a39"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-aarch64.rpm.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-aarch64.rpm.asc",
         "size": 228,
-        "sha256": "9b3069ef7b0be7b05d6870a5aad8690e0fb03c8764ca217fc499b848d88f9eb0"
+        "sha256": "f35ea0e2ff19f57e661594ab0e66116650570a20ca0c289751fb6793a870a940"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64-nightly.tar.gz",
-        "size": 138340203,
-        "sha256": "7d73ffd1404c6d8d34c2ba3bb64145db7480e0eccdf70288698164e759fc230b"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64-nightly.tar.gz",
+        "size": 133989290,
+        "sha256": "e75fec6e41426085a1de07391b9c6de1fedf3ee82bf5a805b4095bd2a6dd0684"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64-nightly.tar.gz.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64-nightly.tar.gz.asc",
         "size": 228,
-        "sha256": "4335b1ea4d89f580535f7d14243c9e37cedabc385cbf32ed37b616a9d9caed0f"
+        "sha256": "bb7d4ed44df1d372bb66870b1d88dcebc93bd01ec1467c6bb3ad14ec8efbd842"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.AppImage",
-        "size": 185281016,
-        "sha256": "3a1973dda2a2f01cb46900ca5e5c0b200a38eab4842b921bd5b9227fc472b794"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.AppImage",
+        "size": 183687672,
+        "sha256": "6ffec76e5949ad0605b965cfc002ef151b60b3a9cf96c005211712148dc9993e"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.AppImage.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.AppImage.asc",
         "size": 228,
-        "sha256": "5e617fd6a96dcfb332712dd840ade1b38d5a581951894bdaebfc49092a984464"
+        "sha256": "9ee76fa67a880460e600cc294b328c95eb35e10d3317420ac5ad314158df5939"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.AppImage.zsync",
-        "size": 316985,
-        "sha256": "2afd7c4c6a2d729bd05a0c86d85753fb598b1a05c8bac9a6b014f16804787834"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.AppImage.zsync",
+        "size": 314262,
+        "sha256": "014146946a493d45bb1a19ffce9e0e7a88c8d28c712c42e30aa8d0d28e36a7c8"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.AppImage.zsync.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "f69980aa395207520ce3ba247b78bb1ac0c3b30d30f9bed5937ff0d843dcf7cc"
+        "sha256": "6463604d78bc8064e7675430deffdccf9ce8222186e170e37fad1a94c5f67fb5"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.deb",
-        "size": 203964128,
-        "sha256": "d161d3a4f981393ac1c4fc794501d9f5fa08f70e51d84aef696f1575c26d662d"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.deb",
+        "size": 199756432,
+        "sha256": "3887fba5bb7abf75d4dc51fd0d86a5ad67ca128f4ded4c4a34ff406a40c248e3"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.deb.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.deb.asc",
         "size": 228,
-        "sha256": "d283ec709c6f62c8d2e98eef184dca6f288df519e756495db045511b3b79c17a"
+        "sha256": "8efd029f1500271189a581ade8ce9e4f9253d4de2629e18aec4c4778e9ede022"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.flatpak",
-        "size": 133732472,
-        "sha256": "deac478b1f30ff3f3a1f5d604cedbcae1ddc43d403beb5a329525dda5dafce76"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.flatpak",
+        "size": 133707128,
+        "sha256": "6f7160a83ec6efe78bc3eeec9d2cea2e8559272c19e3566c61d53cd5a91c9bd5"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.flatpak.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.flatpak.asc",
         "size": 228,
-        "sha256": "a14202320cdf0081347dce5d91c2b664eb78e228d612a3c51dcc4c3609bd6963"
+        "sha256": "213ec6662505b948e3ada6b9ce764013270ec2919ebdf0d2b63ef2882272f3c1"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.oci-manifest.json",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.oci-manifest.json",
         "size": 494,
-        "sha256": "73c040f1e0bc35f26dd7047122da04de8fff996843895aafffc1f390bada5a41"
+        "sha256": "d171c1e403003f0409de64380a5e237ab27b20c66553840abdde10b579aff434"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.oci.sig",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.oci.sig",
         "size": 383,
-        "sha256": "cb2fd48d461909d907310b4749d9500004a38d06fab9aa5f0be8c40a23165a7d"
+        "sha256": "dcac69b74ae84efac0d9603e7c2e98a3e38d5f6988879c030b9de4390491dbe5"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.pkg.tar.zst",
-        "size": 143851697,
-        "sha256": "827bc5b2d789b33f75a667043adecf7d1ccbe11d62a5067fa4222883b2e291e9"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.pkg.tar.zst",
+        "size": 143832302,
+        "sha256": "37396c4820860d1d73538fb4a94c05f8cb7350b605497b704cc552554ca2421c"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.pkg.tar.zst.sig",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "e19146f385f2e2e2427cb2e484a2829ece5d777cb6da5d4819133d4de8744e6d"
+        "sha256": "7301c59cb8abc1b59fb9e9352851ae587c00149f58b7ba7932f2c0372f5c227d"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.rpm",
-        "size": 202534265,
-        "sha256": "68198d8a59483476b43b86e181cff59a242707d3d5ecb0d520d6b7e42df569ec"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.rpm",
+        "size": 198434509,
+        "sha256": "83b835bf1bc12a115963203df163c52a4162b3be3a53febdaaf314c978ab8a7e"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-linux-x86_64.rpm.asc",
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-linux-x86_64.rpm.asc",
         "size": 228,
-        "sha256": "7feb95a6b3632aea830fd3134464cc1082bff360e6bbcbaf81fb2a66233f4679"
+        "sha256": "16c8e870cb94da49cf089a83b12557ea66d56f179ebc2d81e0af42f913857883"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-macos-aarch64-nightly.zip",
-        "size": 127011635,
-        "sha256": "55ec13a1290fc353f6caf5514284dc75eae56c642f13c2ae2b5996ba1076d23a"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-macos-aarch64-nightly.zip",
+        "size": 123611674,
+        "sha256": "8a0c7f5f04a00179012f739aafadde66921b74e404f24cfe15a998774053a306"
       },
       {
-        "name": "photocraft-0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9-windows-x86_64-nightly.zip",
-        "size": 133901812,
-        "sha256": "5d8e23c669ed5311896ab0f2d91f5157e1572ffadcaf7711c3d3bbab51a3ac2b"
+        "name": "photocraft-0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0-windows-x86_64-nightly.zip",
+        "size": 130818259,
+        "sha256": "219caa4f90e7839d8ae9b6faccb2e00d1669037a347a5521ad020c913b0f8c62"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 5039,
-        "sha256": "50be7dc1419afd53494e296a93f5175059b742aa0d1450113d1be4b8e6409bc2"
+        "sha256": "a4abd0b8cc17956b727f0603af6655b0e9bd3957f839e6adfeba31a200d91fed"
       }
     ]
   },
@@ -490,7 +490,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b",
     "version": "0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b",
     "publishedAt": "2026-11-30T02:32:38Z",
-    "reconciledAt": "2026-11-30T16:14:38.993Z",
+    "reconciledAt": "2026-11-30T17:12:18.896Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -668,7 +668,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0",
     "version": "0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0",
     "publishedAt": "2026-11-30T03:49:10Z",
-    "reconciledAt": "2026-11-30T16:14:39.970Z",
+    "reconciledAt": "2026-11-30T17:12:19.840Z",
     "assets": [
       {
         "name": "filmcraft-0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0-linux-aarch64.AppImage",
@@ -846,7 +846,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "version": "0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "publishedAt": "2026-11-29T07:51:48Z",
-    "reconciledAt": "2026-11-30T16:14:40.938Z",
+    "reconciledAt": "2026-11-30T17:12:20.751Z",
     "assets": [
       {
         "name": "lightcraft-0.22.0-nightly.20261129.46222277850.1.ge4b673581877-linux-aarch64.AppImage",
@@ -1024,7 +1024,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
     "version": "0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
     "publishedAt": "2026-11-29T22:39:31Z",
-    "reconciledAt": "2026-11-30T16:14:41.942Z",
+    "reconciledAt": "2026-11-30T17:12:21.736Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1202,7 +1202,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
     "version": "0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
     "publishedAt": "2026-11-30T02:59:32Z",
-    "reconciledAt": "2026-11-30T16:14:43.386Z",
+    "reconciledAt": "2026-11-30T17:12:23.097Z",
     "assets": [
       {
         "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.AppImage",
@@ -1380,7 +1380,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24",
     "version": "0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24",
     "publishedAt": "2026-11-29T04:04:39Z",
-    "reconciledAt": "2026-11-30T16:14:43.933Z",
+    "reconciledAt": "2026-11-30T17:12:23.668Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24-linux-aarch64.AppImage",
@@ -1558,7 +1558,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66",
     "version": "0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66",
     "publishedAt": "2026-11-30T02:27:20Z",
-    "reconciledAt": "2026-11-30T16:14:44.874Z",
+    "reconciledAt": "2026-11-30T17:12:24.668Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66-linux-aarch64.AppImage",
@@ -1736,7 +1736,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "version": "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "publishedAt": "2026-11-30T03:20:14Z",
-    "reconciledAt": "2026-11-30T16:14:45.917Z",
+    "reconciledAt": "2026-11-30T17:12:25.649Z",
     "assets": [
       {
         "name": "figcraft-0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1-linux-aarch64.AppImage",
@@ -1914,7 +1914,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "version": "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "publishedAt": "2026-11-30T06:52:33Z",
-    "reconciledAt": "2026-11-30T16:14:46.532Z",
+    "reconciledAt": "2026-11-30T17:12:26.320Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2092,7 +2092,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
     "version": "0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
     "publishedAt": "2026-11-30T05:16:16Z",
-    "reconciledAt": "2026-11-30T16:14:47.248Z",
+    "reconciledAt": "2026-11-30T17:12:26.903Z",
     "assets": [
       {
         "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.AppImage",
@@ -2270,7 +2270,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac",
     "version": "0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac",
     "publishedAt": "2026-11-29T04:19:36Z",
-    "reconciledAt": "2026-11-30T16:14:48.112Z",
+    "reconciledAt": "2026-11-30T17:12:27.718Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2448,7 +2448,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "version": "0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "publishedAt": "2026-11-30T06:01:22Z",
-    "reconciledAt": "2026-11-30T16:14:48.916Z",
+    "reconciledAt": "2026-11-30T17:12:28.728Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2626,7 +2626,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b",
     "version": "0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b",
     "publishedAt": "2026-11-30T01:43:17Z",
-    "reconciledAt": "2026-11-30T16:14:49.825Z",
+    "reconciledAt": "2026-11-30T17:12:29.636Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b-linux-aarch64.AppImage",
@@ -2804,7 +2804,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46331275667.1.gcb12bc798478",
     "version": "0.21.0-nightly.20261130.46331275667.1.gcb12bc798478",
     "publishedAt": "2026-11-30T01:34:02Z",
-    "reconciledAt": "2026-11-30T16:14:50.752Z",
+    "reconciledAt": "2026-11-30T17:12:30.642Z",
     "assets": [
       {
         "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.AppImage",
@@ -2982,7 +2982,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "version": "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "publishedAt": "2026-11-29T04:07:09Z",
-    "reconciledAt": "2026-11-30T16:14:51.858Z",
+    "reconciledAt": "2026-11-30T17:12:31.516Z",
     "assets": [
       {
         "name": "gridcraft-0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd-linux-aarch64.AppImage",
@@ -3160,7 +3160,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba",
     "version": "0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba",
     "publishedAt": "2026-11-30T08:11:09Z",
-    "reconciledAt": "2026-11-30T16:14:52.453Z",
+    "reconciledAt": "2026-11-30T17:12:32.127Z",
     "assets": [
       {
         "name": "craft-anything-0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba-linux-aarch64.AppImage",
