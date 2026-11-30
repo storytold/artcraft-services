@@ -279,7 +279,7 @@ export const CRAFT_NIGHTLY_RELEASES: Partial<
   filmcraft: { tag: "v0.21.0-nightly.20261129.46218457739.1.g8df7ab5ee621", version: "0.21.0-nightly.20261129.46218457739.1.g8df7ab5ee621", flatpak: true, appImage: true },
   lightcraft: { tag: "v0.22.0-nightly.20261129.46222277850.1.ge4b673581877", version: "0.22.0-nightly.20261129.46222277850.1.ge4b673581877", flatpak: true, appImage: true },
   pdfcraft: { tag: "v0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1", version: "0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1", flatpak: true, appImage: true },
-  effectcraft: { tag: "v0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee", version: "0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee", flatpak: true, appImage: true },
+  effectcraft: { tag: "v0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86", version: "0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86", flatpak: true, appImage: true },
   anicraft: { tag: "v0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24", version: "0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24", flatpak: true, appImage: true },
   designcraft: { tag: "v0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66", version: "0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66", flatpak: true, appImage: true },
   figcraft: { tag: "v0.18.1-nightly.20261129.46221598680.1.g1a7c79e73651", version: "0.18.1-nightly.20261129.46221598680.1.g1a7c79e73651", flatpak: true, appImage: true },
@@ -312,7 +312,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9",
     "version": "0.23.1-nightly.20261129.46221376645.1.ge0b1d8ff5fe9",
     "publishedAt": "2026-11-29T05:20:07Z",
-    "reconciledAt": "2026-11-30T02:35:16.014Z",
+    "reconciledAt": "2026-11-30T03:18:18.446Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -490,7 +490,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b",
     "version": "0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b",
     "publishedAt": "2026-11-30T02:32:38Z",
-    "reconciledAt": "2026-11-30T02:35:16.978Z",
+    "reconciledAt": "2026-11-30T03:18:19.323Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -668,7 +668,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261129.46218457739.1.g8df7ab5ee621",
     "version": "0.21.0-nightly.20261129.46218457739.1.g8df7ab5ee621",
     "publishedAt": "2026-11-29T04:08:17Z",
-    "reconciledAt": "2026-11-30T02:35:17.654Z",
+    "reconciledAt": "2026-11-30T03:18:20.093Z",
     "assets": [
       {
         "name": "filmcraft-0.21.0-nightly.20261129.46218457739.1.g8df7ab5ee621-linux-aarch64.AppImage",
@@ -846,7 +846,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "version": "0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "publishedAt": "2026-11-29T07:51:48Z",
-    "reconciledAt": "2026-11-30T02:35:18.392Z",
+    "reconciledAt": "2026-11-30T03:18:20.966Z",
     "assets": [
       {
         "name": "lightcraft-0.22.0-nightly.20261129.46222277850.1.ge4b673581877-linux-aarch64.AppImage",
@@ -1024,7 +1024,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
     "version": "0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
     "publishedAt": "2026-11-29T22:39:31Z",
-    "reconciledAt": "2026-11-30T02:35:19.219Z",
+    "reconciledAt": "2026-11-30T03:18:21.771Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1199,180 +1199,180 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     ]
   },
   "effectcraft": {
-    "tag": "v0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee",
-    "version": "0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee",
-    "publishedAt": "2026-11-29T04:09:34Z",
-    "reconciledAt": "2026-11-30T02:35:20.523Z",
+    "tag": "v0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
+    "version": "0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
+    "publishedAt": "2026-11-30T02:59:32Z",
+    "reconciledAt": "2026-11-30T03:18:22.843Z",
     "assets": [
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.AppImage",
-        "size": 86403592,
-        "sha256": "cd51a708af8b5a0e5b5f3a9f3e1a48bcf6e7f8c871f771cff6146f63fdd299e7"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.AppImage",
+        "size": 86440456,
+        "sha256": "180d153307894d070bb6b3d2f3359bc48f630525cb07848462423d9d5e7658be"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.AppImage.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.AppImage.asc",
         "size": 228,
-        "sha256": "097f14685dacb54ed77d994c76f257c82ecb345e011cef0a5d7fe439d092432c"
+        "sha256": "e30fe7147148f7ce533963dd65dc9b57695c9ea001bf86a95367eb34b27a45b0"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.AppImage.zsync",
-        "size": 295673,
-        "sha256": "9d012fec102367631e354868319568d9564de17f2d10a3fed551f5ae52d1eace"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.AppImage.zsync",
+        "size": 295799,
+        "sha256": "d6855b4a762260f56851d102d02ef19ce68a0c57acfced839f9b68d67642b492"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.AppImage.zsync.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "db8f82a0859c13cbef53a6e50dd9e1a37d5cb948d9cc2848a7e7cf8d09fe2662"
+        "sha256": "1b3e09960652a45ce235d3975cd41bb27b1db8cf1340b0a7880c8973cb7d31da"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.deb",
-        "size": 98644928,
-        "sha256": "4d1c868f93a71003fa07c015d8b37324f103c07493e36fc243a014977c6c00ef"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.deb",
+        "size": 98651064,
+        "sha256": "6809a5bac92de1aaccfcca7b3464b5d5a8d33362c20b4d0acf404b240db0ab30"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.deb.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.deb.asc",
         "size": 228,
-        "sha256": "ca718597115fbc4a9fe879242d99df3355034dbe11fcd2094ca80fb7b7132a46"
+        "sha256": "6efdb51762890ae101371ed5bb761ad6efb67ca22d7b4df1238e4a02b008032d"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.flatpak",
-        "size": 57059240,
-        "sha256": "c365abb776a6aa7a006bc967d327e324bfb9bc4ef9003e036cba79682b6a0d18"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.flatpak",
+        "size": 57056344,
+        "sha256": "580226ab4a41d06df2e6994e00de538abbd902b3bd4e59d9825851a948f1b94d"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.flatpak.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.flatpak.asc",
         "size": 228,
-        "sha256": "86b63446a098f9467f96e0c92e017f37bb63d22982f74d519e47d5da93be8bd2"
+        "sha256": "a7c7c514a8ba4c5f280ed4c318e1d61d31b003c8a258242f1a730d69b55532e7"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.oci-manifest.json",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.oci-manifest.json",
         "size": 493,
-        "sha256": "ae66296bcb0989fadfc1593a0234518c4b2be27b78b2a8e0255a1a482ea242eb"
+        "sha256": "ffa3d98483c9a0a4d651bb397d7bd30fb2b0bc2489f83961b4b48dbd0d532405"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.oci.sig",
-        "size": 385,
-        "sha256": "857c10b675bf4be31d63dd69611b099460cfa237eb6618f400f0ab4c667336dd"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.oci.sig",
+        "size": 386,
+        "sha256": "f979ca9a7855e96315fb67f40acb13bebf1cb4d9261b384fe6b8d7816974b4a6"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.pkg.tar.zst",
-        "size": 66350163,
-        "sha256": "c580b99d1c5849a54bf5e0fd93ea27637bbc3a43e425f629b9e13ca3c0e48564"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.pkg.tar.zst",
+        "size": 66348745,
+        "sha256": "3fe8121d233742126e0c28c258aade46c54132202ebf311c4d6d16e640cbc786"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.pkg.tar.zst.sig",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "8b9239aab05fa6152960b1ea575a57476ffedf2d246d35a9da7a5571b0334b95"
+        "sha256": "6bc9c965f9daa34d2d3b0befb7734475a254b832be704bdcef7e556c54b3064a"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.rpm",
-        "size": 97594328,
-        "sha256": "8888a27601916f76a3efdebf2c9e1aabcd7ed0f8bfc601615438b28ca2599ba8"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.rpm",
+        "size": 97614844,
+        "sha256": "0778390c4f38bfeabc31d8df0cb1076af1e312df3686cc5c6e3b115ed2069dfa"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-aarch64.rpm.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.rpm.asc",
         "size": 228,
-        "sha256": "9ca75af51272f1f260f49f770e2d6ed921130f2e50bada954a495384ae8f0eb5"
+        "sha256": "62c2c779696944d52755a8335af1a586ed93ddd53e374a8057bd963d1752a908"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64-nightly.tar.gz",
-        "size": 55100094,
-        "sha256": "35b0de0be39ddffdd19548e01a4e111c33c0e7fa190f57eb2fc161a54e28bc9c"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64-nightly.tar.gz",
+        "size": 55105547,
+        "sha256": "5e7275266f3403edd43ac6d118aaaaddabc9a5fa00c9b222f0f6aeb2ebf4083a"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64-nightly.tar.gz.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64-nightly.tar.gz.asc",
         "size": 228,
-        "sha256": "522040fc658ab1d5b5fe3b3e7f113afe0c40f8a644f313701107ddd417fdd9a5"
+        "sha256": "87201805faf2cbfe11028b364757a228b2801699a61fb6e9b354dac409037b85"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.AppImage",
-        "size": 92854776,
-        "sha256": "392686583b35b63b22dbecb37db1b4e7f403d409271f164ff4b2f35b866c6967"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.AppImage",
+        "size": 92920312,
+        "sha256": "332b3dcfe0814af0616a9cf4ccf81b62736fd63a59ed930f7e2216b5f3a2b5f0"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.AppImage.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.AppImage.asc",
         "size": 228,
-        "sha256": "33fc4cdeb1f6c8bd778373dde7868ce5bd0a9c0b512d15c0c4d66a75066f57c5"
+        "sha256": "e862348b143d064f5563ca7354c994fb975e6f22f76f35c82538cf8848d34e44"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.AppImage.zsync",
-        "size": 317721,
-        "sha256": "dbb3564b06ac2fc00c283f3c8c36b223dbdb37fef14a29ac685b391a75ea41aa"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.AppImage.zsync",
+        "size": 317945,
+        "sha256": "5a9b245f34572c3cb861cb3007190b64080f55261f58089e5faea49b524f5afe"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.AppImage.zsync.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "6b40404f378d05df1041828620e902fc68dd38103bcbcdf4390cb2a2d7933ef1"
+        "sha256": "c3e743d07a636ea7a1cd4cbf7e4fde992b3c9b2d68e10a2942a512a4f4b67e65"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.deb",
-        "size": 103545432,
-        "sha256": "86eb0481238fd958f99e61e12b4b1ea839eab35e47abb0b684570b9e48488e33"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.deb",
+        "size": 103553714,
+        "sha256": "781b509de0fa623dd1adc01d509c8a6b78327e78ba2766b2f7a68b283c305b6b"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.deb.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.deb.asc",
         "size": 228,
-        "sha256": "773588fa4ea56a0a98155f157fcf3ff5180800762801c9ab96c4900287f95312"
+        "sha256": "9b63e19a5fa7ccf3817ad0001d0be9a9fc13d01d5bc9594950d785b89b039570"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.flatpak",
-        "size": 65190392,
-        "sha256": "10e3c6e0388556105e7a8235750364fef92df28780cf5048a23eba7bfaf6c562"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.flatpak",
+        "size": 65186048,
+        "sha256": "0535463fd814cc164cb0707cd9ab10f2982078ddeeeee562afc141ecfb943242"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.flatpak.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.flatpak.asc",
         "size": 228,
-        "sha256": "851a207a5ba8e44b7eeddc222e39effaf2a0184d659adc9270286ed229c88c68"
+        "sha256": "1001e4fd228dbd82381223fbca703956498dce786ff449fb3878c1251289881c"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.oci-manifest.json",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.oci-manifest.json",
         "size": 494,
-        "sha256": "2efb3f72bf39480d45368a3f59f279e5cda4d5f6fafcb5e714b6b5d48c9c9551"
+        "sha256": "74bcdbcd4536a987109bf4037557f33e9b749da010998dff4d3b606a42c5bfb8"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.oci.sig",
-        "size": 390,
-        "sha256": "7a6f00b8d13492e9e633c7ef3f1966b8160d6790439556ba67e7dd66db8356be"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.oci.sig",
+        "size": 387,
+        "sha256": "d970fdbee24969a201fdf9a6942b85206d699e4ff653f968097ca613b07560b8"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.pkg.tar.zst",
-        "size": 70852264,
-        "sha256": "c78f21421a57da50e94904cfcd229ec90613aaae622a9db35d4439838a166524"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.pkg.tar.zst",
+        "size": 70837043,
+        "sha256": "3446acd34678754333d754cb1ff108c5c260010ff8d9c1191af157e52b29bb39"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.pkg.tar.zst.sig",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "4a3ce4c67b44f068546a98a56d7d196df201deb95c4231125d1b1f20aa04a95a"
+        "sha256": "7150cb46e39380514ba5a913e01917241f015a1cb1ffd3371021008df37e53f2"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.rpm",
-        "size": 102838751,
-        "sha256": "e7f32dc3b2fc02165cffeee0b1e5f86be28e13afaf81359cbbb30352ed2978e3"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.rpm",
+        "size": 102841474,
+        "sha256": "2afdb47fc9b98a46345e56abaaada918d77ef93c65f36daf4aef4e327136d892"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-linux-x86_64.rpm.asc",
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-x86_64.rpm.asc",
         "size": 228,
-        "sha256": "05a129ade8080e0243eb2673dd3e2e5338ea55d6e0a519c0fb5e4e607a1e4717"
+        "sha256": "d15a3a3d9e4abdd1dc63a2bfb931d814181cbe093036c2bfb3e01227c312729d"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-macos-aarch64-nightly.zip",
-        "size": 47920444,
-        "sha256": "ef7ebe7c29f7f1d00337d2beb73265c5c92af915fee315e49ed1109c886c2109"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-macos-aarch64-nightly.zip",
+        "size": 47931336,
+        "sha256": "f946bea3aeff946287eef62081ff82c8425f0ef212d9dd334ca1844f1588a674"
       },
       {
-        "name": "effectcraft-0.25.1-nightly.20261129.46218454685.1.g98ea1248ceee-windows-x86_64-nightly.zip",
-        "size": 51353324,
-        "sha256": "05f38d8b8b6e164d2181af8eab05a6a04dbebbd175795805fccffe7ee3c2f43d"
+        "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-windows-x86_64-nightly.zip",
+        "size": 51361130,
+        "sha256": "7ef00b758342670101dcfd7ad69f281b4a0cd1842c611515be8cda4c79598993"
       },
       {
         "name": "NIGHTLY.json",
         "size": 12647,
-        "sha256": "90a8fa4fd0c2b096edb0ae81b3fdcf81da0cb1a22a35bff8e77f237b8e488b75"
+        "sha256": "6695f53b07018aecf9173e6153893e26ab872aa11a6b98fc65ae35062420d6c5"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 5071,
-        "sha256": "dbff1ad8f57d9e376fb11293de4a92fa83791a13f7a6a2e922c6bb9a83eb5786"
+        "sha256": "8c49ad06797ed7022f2190705a8883d34100811729144d55f5e74eab6a94832e"
       }
     ]
   },
@@ -1380,7 +1380,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24",
     "version": "0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24",
     "publishedAt": "2026-11-29T04:04:39Z",
-    "reconciledAt": "2026-11-30T02:35:20.933Z",
+    "reconciledAt": "2026-11-30T03:18:23.265Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261129.46218804641.1.ge75761a5bb24-linux-aarch64.AppImage",
@@ -1558,7 +1558,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66",
     "version": "0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66",
     "publishedAt": "2026-11-30T02:27:20Z",
-    "reconciledAt": "2026-11-30T02:35:21.834Z",
+    "reconciledAt": "2026-11-30T03:18:24.133Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66-linux-aarch64.AppImage",
@@ -1736,7 +1736,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.18.1-nightly.20261129.46221598680.1.g1a7c79e73651",
     "version": "0.18.1-nightly.20261129.46221598680.1.g1a7c79e73651",
     "publishedAt": "2026-11-29T04:23:53Z",
-    "reconciledAt": "2026-11-30T02:35:22.508Z",
+    "reconciledAt": "2026-11-30T03:18:24.959Z",
     "assets": [
       {
         "name": "figcraft-0.18.1-nightly.20261129.46221598680.1.g1a7c79e73651-linux-aarch64.AppImage",
@@ -1914,7 +1914,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261129.46218807490.1.g846553d13d90",
     "version": "0.6.1-nightly.20261129.46218807490.1.g846553d13d90",
     "publishedAt": "2026-11-29T04:07:06Z",
-    "reconciledAt": "2026-11-30T02:35:23.023Z",
+    "reconciledAt": "2026-11-30T03:18:25.426Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2092,7 +2092,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.4.1-nightly.20261129.46221623501.1.gfa31387362af",
     "version": "0.4.1-nightly.20261129.46221623501.1.gfa31387362af",
     "publishedAt": "2026-11-29T04:30:41Z",
-    "reconciledAt": "2026-11-30T02:35:23.423Z",
+    "reconciledAt": "2026-11-30T03:18:25.946Z",
     "assets": [
       {
         "name": "materialcraft-0.4.1-nightly.20261129.46221623501.1.gfa31387362af-linux-aarch64.AppImage",
@@ -2270,7 +2270,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac",
     "version": "0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac",
     "publishedAt": "2026-11-29T04:19:36Z",
-    "reconciledAt": "2026-11-30T02:35:24.110Z",
+    "reconciledAt": "2026-11-30T03:18:26.730Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2448,7 +2448,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.1-nightly.20261129.46233047927.1.g896de3014688",
     "version": "0.20.1-nightly.20261129.46233047927.1.g896de3014688",
     "publishedAt": "2026-11-29T06:49:37Z",
-    "reconciledAt": "2026-11-30T02:35:24.733Z",
+    "reconciledAt": "2026-11-30T03:18:27.413Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2626,7 +2626,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b",
     "version": "0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b",
     "publishedAt": "2026-11-30T01:43:17Z",
-    "reconciledAt": "2026-11-30T02:35:25.387Z",
+    "reconciledAt": "2026-11-30T03:18:28.216Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b-linux-aarch64.AppImage",
@@ -2804,7 +2804,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46331275667.1.gcb12bc798478",
     "version": "0.21.0-nightly.20261130.46331275667.1.gcb12bc798478",
     "publishedAt": "2026-11-30T01:34:02Z",
-    "reconciledAt": "2026-11-30T02:35:26.148Z",
+    "reconciledAt": "2026-11-30T03:18:29.004Z",
     "assets": [
       {
         "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.AppImage",
@@ -2982,7 +2982,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "version": "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "publishedAt": "2026-11-29T04:07:09Z",
-    "reconciledAt": "2026-11-30T02:35:26.871Z",
+    "reconciledAt": "2026-11-30T03:18:29.957Z",
     "assets": [
       {
         "name": "gridcraft-0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd-linux-aarch64.AppImage",
@@ -3160,7 +3160,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261129.46276751651.1.gff0e46157859",
     "version": "0.6.1-nightly.20261129.46276751651.1.gff0e46157859",
     "publishedAt": "2026-11-29T16:21:46Z",
-    "reconciledAt": "2026-11-30T02:35:27.355Z",
+    "reconciledAt": "2026-11-30T03:18:30.397Z",
     "assets": [
       {
         "name": "craft-anything-0.6.1-nightly.20261129.46276751651.1.gff0e46157859-linux-aarch64.AppImage",
