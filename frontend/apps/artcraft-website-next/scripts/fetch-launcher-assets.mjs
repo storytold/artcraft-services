@@ -84,12 +84,19 @@ export function copyLauncherAssets({ repo, outDir, revision = "refs/heads/main" 
       references.some((r, i) => !icons.has(r[1]) || ICON.exec(r[1])?.[1] !== digests[i][1])) {
     throw new Error("Catalog icon references do not match the fetched assets");
   }
-  const nightlyRefs = [...catalog.matchAll(/^\s*nightly_icon_url\s*=\s*"https:\/\/getartcraft\.com\/launcher-nightly-icons\/([^"\r\n]+)"\s*$/gm)];
-  const nightlyDigests = [...catalog.matchAll(/^\s*nightly_icon_sha256\s*=\s*"([a-f0-9]{64})"\s*$/gm)];
-  const allNightlyUrls = [...catalog.matchAll(/^\s*nightly_icon_url\s*=/gm)];
-  if (nightlyRefs.length !== allNightlyUrls.length || nightlyRefs.length !== nightlyDigests.length ||
-      nightlyRefs.some((r, i) => !nightlyIcons.has(r[1]) || ICON.exec(r[1])?.[1] !== nightlyDigests[i][1])) {
-    throw new Error("Catalog nightly icon references do not match the fetched assets");
+  const appBlocks = catalog.split(/^\s*\[\[apps\]\]\s*$/m).slice(1);
+  for (const block of appBlocks) {
+    const rawUrls = [...block.matchAll(/^\s*nightly_icon_url\s*=\s*(.+)$/gm)];
+    const rawDigests = [...block.matchAll(/^\s*nightly_icon_sha256\s*=\s*(.+)$/gm)];
+    if (!rawUrls.length && !rawDigests.length) continue;
+    if (rawUrls.length !== 1 || rawDigests.length !== 1) {
+      throw new Error("Catalog nightly icon references do not match the fetched assets");
+    }
+    const urlMatch = /^"https:\/\/getartcraft\.com\/launcher-nightly-icons\/([^"\r\n]+)"\s*$/.exec(rawUrls[0][1]);
+    const digestMatch = /^"([a-f0-9]{64})"\s*$/.exec(rawDigests[0][1]);
+    if (!urlMatch || !digestMatch || !nightlyIcons.has(urlMatch[1]) || ICON.exec(urlMatch[1])?.[1] !== digestMatch[1]) {
+      throw new Error("Catalog nightly icon references do not match the fetched assets");
+    }
   }
   const catalogText = "# Assets revision: " + commit + "\n" + catalog;
   output(outDir, "launcher-catalog.toml", catalogText);

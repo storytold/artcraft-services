@@ -27,6 +27,14 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
 
+/launcher-nightly-icons/SOURCES.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
+/launcher-nightly-icons/ATTRIBUTION.md
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=0, must-revalidate
+
 /launcher-screenshots/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
