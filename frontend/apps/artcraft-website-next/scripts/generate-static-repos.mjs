@@ -216,6 +216,10 @@ for (const app of repoApps) {
       const url = packageRedirects[name] ?? resolvePackageDownloadUrl(name);
       if (url) packageRedirects[name] = url;
     }
+    // Every package a repository lists must download; a missing redirect 404s for every user.
+    if (!packageRedirects[asset.filename]) {
+      throw new Error(`Repository package ${asset.filename} has no download redirect`);
+    }
   }
 }
 

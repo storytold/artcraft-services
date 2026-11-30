@@ -613,6 +613,15 @@ test_arch() {
     done
     pacman -Sy
 
+    echo "--- Checking pacman reads every database entry without errors ---"
+    # pacman reports an inconsistent database on stderr but still exits 0, so read its errors.
+    pacman -Sl artcraft >/dev/null 2>/tmp/pacman-errors
+    if grep -q "^error:" /tmp/pacman-errors; then
+      cat /tmp/pacman-errors >&2
+      echo "Error: pacman reports the ArtCraft database as invalid!" >&2
+      exit 1
+    fi
+
     echo "--- Downloading packages to verify against manifest checksums ---"
     mkdir -p /tmp/all_pkgs && cd /tmp/all_pkgs
     for file in $(awk "{print \$2}" /tmp/expected.sha256 | grep "x86_64"); do

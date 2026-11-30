@@ -7,6 +7,7 @@ import {
   generateRpmPrimaryXml,
   generateRpmRepomdXml,
   generateRpmRepoConfig,
+  assertPacmanEntry,
   generatePacmanDb,
   generatePacmanDesc,
   generatePacmanRepoConfig,
@@ -417,6 +418,16 @@ optdepend = cups: printing support
       pkgname: "ai.storyteller.designcraft",
       pkgver: "0.17.0-1",
     });
+  });
+
+  test("refuses pacman entries that pacman would split differently", () => {
+    expect(assertPacmanEntry("ai.storyteller.gridcraft.nightly", "0.19.1nightly.20261129.1.g01c94182f5dd-1"))
+      .toBe("ai.storyteller.gridcraft.nightly-0.19.1nightly.20261129.1.g01c94182f5dd-1");
+    expect(assertPacmanEntry("ai.artcraft.app", "1:0.41.1-1")).toBe("ai.artcraft.app-1:0.41.1-1");
+    // The entry that made pacman report "name mismatch" and "version mismatch" for every nightly.
+    expect(() => assertPacmanEntry("ai.storyteller.gridcraft-nightly", "0.19.1-nightly.20261129-1")).toThrow();
+    expect(() => assertPacmanEntry("ai.storyteller.gridcraft", "0.20.0")).toThrow();
+    expect(() => assertPacmanEntry("-bad", "0.20.0-1")).toThrow();
   });
 
   test("names nightly pacman entries after the package's .PKGINFO, never with a dashed version", () => {
