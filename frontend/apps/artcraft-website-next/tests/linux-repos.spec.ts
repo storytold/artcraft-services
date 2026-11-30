@@ -414,7 +414,46 @@ optdepend = cups: printing support
       depends: ["glibc", "gcc-libs", "vulkan-icd-loader"],
       provides: ["designcraft=0.17.0-1"],
       optdepends: ["alsa-lib: sound support", "cups: printing support"],
+      pkgname: "ai.storyteller.designcraft",
+      pkgver: "0.17.0-1",
     });
+  });
+
+  test("names nightly pacman entries after the package's .PKGINFO, never with a dashed version", () => {
+    // pacman splits `<name>-<pkgver>-<pkgrel>` on the last two dashes; a dashed nightly version made
+    // it report "name mismatch" and "version mismatch" for every nightly package.
+    const version = "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd";
+    const app = {
+      slug: "gridcraft",
+      name: "gridcraft-nightly",
+      version,
+      description: "GridCraft (Nightly)",
+      section: "graphics",
+      debAssets: [],
+      rpmAssets: [],
+      archAssets: [],
+    };
+    const asset = {
+      arch: "x86_64" as const,
+      filename: `gridcraft-${version}-linux-x86_64.pkg.tar.zst`,
+      size: 10,
+      sha256: "a".repeat(64),
+      installedSize: 20,
+      depends: ["glibc"],
+      provides: [],
+      optdepends: [],
+      pkgname: "ai.storyteller.gridcraft.nightly",
+      pkgver: "0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1",
+      signed: true,
+    };
+
+    const desc = generatePacmanDesc(app, asset);
+    expect(desc).toContain("%NAME%\nai.storyteller.gridcraft.nightly\n");
+    expect(desc).toContain("%VERSION%\n0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1\n");
+
+    // Without .PKGINFO the fallback version still has exactly one dash, before pkgrel.
+    const fallback = generatePacmanDesc(app, { ...asset, pkgname: undefined, pkgver: undefined });
+    expect(fallback).toContain("%VERSION%\n0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1\n");
   });
 
   test("generates valid pacman sync database and repo config", async () => {

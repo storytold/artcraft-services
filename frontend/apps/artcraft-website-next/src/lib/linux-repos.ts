@@ -46,6 +46,10 @@ export type LinuxPackageAssetMeta = {
   depends?: string[];
   provides?: string[];
   optdepends?: string[];
+  /** Arch only: `pkgname` exactly as the package's .PKGINFO declares it. */
+  pkgname?: string;
+  /** Arch only: `pkgver` (including pkgrel) exactly as the package's .PKGINFO declares it. */
+  pkgver?: string;
 };
 
 export type LinuxRepoApp = {
@@ -84,6 +88,9 @@ export type LinuxRepoApp = {
     provides: string[];
     /** `optdepend` lines exactly as the package's .PKGINFO declares them. */
     optdepends: string[];
+    /** `pkgname` and `pkgver` from .PKGINFO; pacman rejects a db entry that disagrees with them. */
+    pkgname?: string;
+    pkgver?: string;
     /** The release publishes a .sig for this package, so pacman can verify it. */
     signed: boolean;
   }[];
@@ -392,6 +399,8 @@ type ArchPkgInfo = {
   depends: string[];
   provides: string[];
   optdepends: string[];
+  pkgname?: string;
+  pkgver?: string;
   /** True when .PKGINFO could not be read and these values are only estimates. */
   estimated?: boolean;
 };
@@ -471,6 +480,8 @@ type ArchPkgInfoFields = {
   depends: string[];
   provides: string[];
   optdepends: string[];
+  pkgname?: string;
+  pkgver?: string;
 };
 
 function parsePkgInfoText(text: string): ArchPkgInfoFields | null {
@@ -485,6 +496,8 @@ function parsePkgInfoText(text: string): ArchPkgInfoFields | null {
     depends: values("depend"),
     provides: values("provides"),
     optdepends: values("optdepend"),
+    pkgname: values("pkgname")[0],
+    pkgver: values("pkgver")[0],
   };
 }
 
@@ -639,6 +652,8 @@ async function fetchArchPackageInfo(downloadUrl: string, filename: string): Prom
       depends: extracted.depends,
       provides: extracted.provides,
       optdepends: extracted.optdepends,
+      pkgname: extracted.pkgname,
+      pkgver: extracted.pkgver,
     };
   }
 
@@ -733,7 +748,7 @@ const durablePackageMetadata = unstable_cache(
     }
     return metadata;
   },
-  ["linux-package-metadata"],
+  ["linux-package-metadata-v2"],
   { revalidate: 60 * 60 * 24 },
 );
 
@@ -931,6 +946,8 @@ async function buildArchAssets(
         depends: meta.depends ?? DEFAULT_PACMAN_DEPENDS,
         provides: meta.provides ?? [],
         optdepends: meta.optdepends ?? [],
+        pkgname: meta.pkgname,
+        pkgver: meta.pkgver,
         // pacman verifies the detached `.pkg.tar.zst.sig` beside each package.
         signed: sums.has(`${filename}.sig`),
       };
@@ -1389,10 +1406,20 @@ export function buildTar(
  * Returns the Pacman package name for a catalogued Linux app (`ai.artcraft.app` for ArtCraft Studio,
  * and `ai.storyteller.<name>` for the Craft Launcher and Crafting Apps).
  */
-function pacmanPkgName(app: LinuxRepoApp): string {
+function pacmanPkgName(app: LinuxRepoApp, asset?: LinuxRepoApp["archAssets"][number]): string {
+  if (asset?.pkgname) return asset.pkgname;
   if (app.name === "artcraft") return "ai.artcraft.app";
   if (app.name === "artcraft-nightly") return "ai.artcraft.app-nightly";
   return `ai.storyteller.${app.name}`;
+}
+
+/**
+ * Returns the Pacman `pkgver-pkgrel` for a package. pacman splits db entries on their last two
+ * dashes, so a fallback built from a nightly version (`0.19.1-nightly.…`) drops the dash the way
+ * craft-common-actions' Arch builder does.
+ */
+function pacmanPkgVersion(app: LinuxRepoApp, asset: LinuxRepoApp["archAssets"][number]): string {
+  return asset.pkgver ?? `${app.version.replaceAll("-", "")}-1`;
 }
 
 export function generatePacmanDesc(
@@ -1400,10 +1427,11 @@ export function generatePacmanDesc(
   asset: LinuxRepoApp["archAssets"][number],
   timestamp: number = PACMAN_REPO_TIMESTAMP,
 ): string {
-  const pkgname = pacmanPkgName(app);
+  const pkgname = pacmanPkgName(app, asset);
+  const pkgver = pacmanPkgVersion(app, asset);
   // pacman compares these against the package's own .PKGINFO, so mirror what the package declares
   // and fall back to the shared builder's lists only when .PKGINFO could not be read.
-  const provides = asset.provides.length > 0 ? asset.provides : [`${app.name}=${app.version}-1`];
+  const provides = asset.provides.length > 0 ? asset.provides : [`${app.name}=${pkgver}`];
   const optdepends = asset.optdepends.length > 0 ? asset.optdepends : DEFAULT_PACMAN_OPTDEPENDS;
   const optdependsSection = optdepends.length > 0 ? `%OPTDEPENDS%\n${optdepends.join("\n")}\n` : "";
 
@@ -1417,7 +1445,7 @@ ${pkgname}
 ${pkgname}
 
 %VERSION%
-${app.version}-1
+${pkgver}
 
 %DESC%
 ${app.description}
@@ -1471,7 +1499,7 @@ export async function generatePacmanDb(
     const asset = app.archAssets.find((a) => a.arch === arch);
     if (!asset) continue;
 
-    const dirName = `${pacmanPkgName(app)}-${app.version}-1`;
+    const dirName = `${pacmanPkgName(app, asset)}-${pacmanPkgVersion(app, asset)}`;
     entries.push(
       {
         name: `${dirName}/`,
