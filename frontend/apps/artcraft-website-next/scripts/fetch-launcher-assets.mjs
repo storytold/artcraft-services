@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const SOURCE = "https://github.com/storytold/craft-launcher-assets.git";
 const ICON = /^[a-z0-9-]+-([a-f0-9]{64})\.png$/;
-const NOTICE = /^(?:ATTRIBUTION\.md|LICENSE-[A-Za-z0-9-]+\.txt)$/;
+const NOTICE = /^(?:ATTRIBUTION\.md|LICENSE-[A-Za-z0-9-]+\.txt|SOURCES\.json)$/;
 const SCREENSHOT = /^[a-z0-9-]+\/[a-z0-9-]+\.jpg$/;
 const VERSION = /^v[1-9]\d*$/;
 const GIT = ["/usr/bin/git", "/opt/homebrew/bin/git", "/usr/local/bin/git"].find((path) => existsSync(path));
@@ -48,7 +48,7 @@ export function copyLauncherAssets({ repo, outDir, revision = "refs/heads/main" 
   const tree = files(repo, commit);
   const catalog = readBlob(repo, tree.find((e) => e.path === "catalog.toml"), 1 << 20).toString("utf8");
   // Replace generated outputs only, so a prior local sync cannot leak old assets into a deploy.
-  for (const name of ["launcher-app-icons", "launcher-screenshots"]) {
+  for (const name of ["launcher-app-icons", "launcher-nightly-icons", "launcher-screenshots"]) {
     rmSync(join(outDir, name), { recursive: true, force: true });
   }
   const icons = new Set();
@@ -63,6 +63,18 @@ export function copyLauncherAssets({ repo, outDir, revision = "refs/heads/main" 
     output(outDir, "launcher-app-icons/" + name, bytes);
     if (icon) icons.add(name);
   }
+  const nightlyIcons = new Set();
+  for (const entry of tree.filter((e) => e.path.startsWith("nightly-icons/"))) {
+    const name = entry.path.slice("nightly-icons/".length);
+    const icon = ICON.exec(name);
+    if (!icon && !NOTICE.test(name)) continue;
+    const bytes = readBlob(repo, entry, icon ? 256 << 10 : 1 << 20);
+    if (icon && createHash("sha256").update(bytes).digest("hex") !== icon[1]) {
+      throw new Error("Nightly icon digest does not match its filename: " + name);
+    }
+    output(outDir, "launcher-nightly-icons/" + name, bytes);
+    if (icon) nightlyIcons.add(name);
+  }
   // The base catalog uses simple quoted icon URLs and digests. Require every referenced
   // file to be present and content-addressed before the enrichment/signing step.
   const references = [...catalog.matchAll(/^\s*icon_url\s*=\s*"https:\/\/getartcraft\.com\/launcher-app-icons\/([^"\r\n]+)"\s*$/gm)];
@@ -71,6 +83,13 @@ export function copyLauncherAssets({ repo, outDir, revision = "refs/heads/main" 
   if (!appCount || references.length !== appCount || digests.length !== appCount ||
       references.some((r, i) => !icons.has(r[1]) || ICON.exec(r[1])?.[1] !== digests[i][1])) {
     throw new Error("Catalog icon references do not match the fetched assets");
+  }
+  const nightlyRefs = [...catalog.matchAll(/^\s*nightly_icon_url\s*=\s*"https:\/\/getartcraft\.com\/launcher-nightly-icons\/([^"\r\n]+)"\s*$/gm)];
+  const nightlyDigests = [...catalog.matchAll(/^\s*nightly_icon_sha256\s*=\s*"([a-f0-9]{64})"\s*$/gm)];
+  const allNightlyUrls = [...catalog.matchAll(/^\s*nightly_icon_url\s*=/gm)];
+  if (nightlyRefs.length !== allNightlyUrls.length || nightlyRefs.length !== nightlyDigests.length ||
+      nightlyRefs.some((r, i) => !nightlyIcons.has(r[1]) || ICON.exec(r[1])?.[1] !== nightlyDigests[i][1])) {
+    throw new Error("Catalog nightly icon references do not match the fetched assets");
   }
   const catalogText = "# Assets revision: " + commit + "\n" + catalog;
   output(outDir, "launcher-catalog.toml", catalogText);
@@ -100,8 +119,8 @@ export function copyLauncherAssets({ repo, outDir, revision = "refs/heads/main" 
   if (shotUrls.some((url) => { const match = shotUrl.exec(url); return !match || !shots.has(match[1]); })) {
     throw new Error("Catalog screenshot references do not match the fetched assets");
   }
-  console.info("Launcher assets:", commit, "(" + icons.size + " icons; screenshot tags " + tags.join(", ") + ")");
-  return { commit, icons: icons.size, tags };
+  console.info("Launcher assets:", commit, "(" + icons.size + " icons, " + nightlyIcons.size + " nightly icons; screenshot tags " + tags.join(", ") + ")");
+  return { commit, icons: icons.size, nightlyIcons: nightlyIcons.size, tags };
 }
 
 export function fetchLauncherAssets(outDir) {
