@@ -323,6 +323,10 @@ const shaSumsCache = new Map<string, Promise<Map<string, string>>>();
 // In-memory cache for package metadata (filename -> LinuxPackageAssetMeta)
 const packageMetaCache = new Map<string, Promise<LinuxPackageAssetMeta>>();
 
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status === 618 || (status >= 500 && status <= 599);
+}
+
 async function getShaSums(repo: string, version: string, tagOverride?: string): Promise<Map<string, string>> {
   const tag = tagOverride ?? `${repo === "artcraft" ? "artcraft-v" : "v"}${version}`;
   const key = `${repo}:${tag}`;
@@ -330,17 +334,41 @@ async function getShaSums(repo: string, version: string, tagOverride?: string): 
   if (!promise) {
     promise = (async () => {
       const url = `https://github.com/storytold/${repo}/releases/download/${encodeURIComponent(tag)}/SHA256SUMS.txt`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) throw new Error(`Unable to fetch checksums for ${repo} ${tag}: ${res.status}`);
-      const text = await res.text();
-      const map = new Map<string, string>();
-      for (const line of text.split("\n")) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        const [sha, fname] = trimmed.split(/\s+/);
-        if (sha && fname) map.set(fname.replace(/^\*/, ""), sha);
+      const attempts = 5;
+      let lastError: Error = new Error(`Unable to fetch checksums for ${repo} ${tag}`);
+      for (let attempt = 1; attempt <= attempts; attempt += 1) {
+        let retryable = false;
+        let retryAfterMs = 0;
+        try {
+          const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+          if (res.ok) {
+            const text = await res.text();
+            const map = new Map<string, string>();
+            for (const line of text.split("\n")) {
+              const trimmed = line.trim();
+              if (!trimmed) continue;
+              const [sha, fname] = trimmed.split(/\s+/);
+              if (sha && fname) map.set(fname.replace(/^\*/, ""), sha);
+            }
+            return map;
+          }
+          lastError = new Error(`Unable to fetch checksums for ${repo} ${tag}: ${res.status}`);
+          retryable = isRetryableStatus(res.status);
+          const retryAfter = Number(res.headers.get("retry-after"));
+          if (Number.isFinite(retryAfter) && retryAfter > 0) {
+            retryAfterMs = Math.min(retryAfter * 1000, 15_000);
+          }
+        } catch (error) {
+          lastError = error instanceof Error ? error : lastError;
+          retryable = true;
+        }
+        if (!retryable || attempt === attempts) {
+          throw lastError;
+        }
+        const backoffMs = Math.max(retryAfterMs, 500 * (2 ** (attempt - 1)) + Math.floor(Math.random() * 500));
+        await new Promise((resolve) => setTimeout(resolve, backoffMs));
       }
-      return map;
+      throw lastError;
     })();
     shaSumsCache.set(key, promise);
     promise.catch(() => shaSumsCache.delete(key));
