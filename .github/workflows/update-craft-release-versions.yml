@@ -407,10 +407,12 @@ jobs:
               return null;
             }
 
+            const launcherOnlyNightlyApps = ["stencilcraft"];
             const nightlyTargets = [
               { key: studio.repo, repo: studio.repo, fileSlug: studio.fileSlug },
               { key: launcher.fileSlug, repo: launcher.repo, fileSlug: launcher.fileSlug },
               ...apps.map(app => ({ key: app, repo: app, fileSlug: app })),
+              ...launcherOnlyNightlyApps.map(app => ({ key: app, repo: app, fileSlug: app })),
             ];
             const nightlyEntries = {};
             const developerEntries = {};
