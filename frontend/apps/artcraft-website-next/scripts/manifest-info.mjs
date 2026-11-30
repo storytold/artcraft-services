@@ -17,7 +17,20 @@ if (mode.startsWith("apt")) {
   filter = { deb: true, rpm: true, arch: true };
 }
 
-const LINUX_REPO_APPS = await getLinuxRepoApps(filter);
+// MANIFEST_ARCH (x86_64, aarch64 or riscv64) limits the package lists to one architecture, so CI can
+// test each architecture on its own runner instead of downloading every package onto one disk.
+const MANIFEST_ARCH = process.env.MANIFEST_ARCH;
+const DEB_ARCH = { x86_64: "amd64", aarch64: "arm64", riscv64: "riscv64" };
+if (MANIFEST_ARCH && !DEB_ARCH[MANIFEST_ARCH]) {
+  console.error(`Error: unsupported MANIFEST_ARCH ${MANIFEST_ARCH}`);
+  process.exit(1);
+}
+const LINUX_REPO_APPS = (await getLinuxRepoApps(filter)).map((app) => MANIFEST_ARCH ? {
+  ...app,
+  debAssets: app.debAssets.filter((a) => a.arch === DEB_ARCH[MANIFEST_ARCH]),
+  rpmAssets: app.rpmAssets.filter((a) => a.arch === MANIFEST_ARCH),
+  archAssets: app.archAssets.filter((a) => a.arch === MANIFEST_ARCH),
+} : app);
 
 switch (mode) {
   case "apt-packages": {

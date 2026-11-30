@@ -169,14 +169,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: "Ubuntu 26.04 (APT)"
-            distro: ubuntu
-          - name: "Debian (APT)"
-            distro: debian
-          - name: "Fedora 45 (DNF)"
-            distro: fedora
-          - name: "RHEL (DNF)"
-            distro: rhel
+          # One job per architecture: every APT/DNF package for every architecture no longer fits
+          # on one runner. Only the x86_64 jobs install the packages natively.
+          - { name: "Ubuntu 26.04 (APT, x86_64)", distro: ubuntu, arch: x86_64 }
+          - { name: "Ubuntu 26.04 (APT, aarch64)", distro: ubuntu, arch: aarch64 }
+          - { name: "Ubuntu 26.04 (APT, riscv64)", distro: ubuntu, arch: riscv64 }
+          - { name: "Debian (APT, x86_64)", distro: debian, arch: x86_64 }
+          - { name: "Debian (APT, aarch64)", distro: debian, arch: aarch64 }
+          - { name: "Debian (APT, riscv64)", distro: debian, arch: riscv64 }
+          - { name: "Fedora 45 (DNF, x86_64)", distro: fedora, arch: x86_64 }
+          - { name: "Fedora 45 (DNF, aarch64)", distro: fedora, arch: aarch64 }
+          - { name: "Fedora 45 (DNF, riscv64)", distro: fedora, arch: riscv64 }
+          - { name: "RHEL (DNF, x86_64)", distro: rhel, arch: x86_64 }
+          - { name: "RHEL (DNF, aarch64)", distro: rhel, arch: aarch64 }
+          - { name: "RHEL (DNF, riscv64)", distro: rhel, arch: riscv64 }
           # libzypp rejects hostnames containing "--", so this leg reaches a deploy preview through
           # the script's forwarder while every other leg talks to the deployment directly.
           - name: "openSUSE Tumbleweed (Zypper)"
@@ -206,4 +212,4 @@ jobs:
         if: matrix.distro == 'flatpak'
         run: node --test scripts/verify-flatpak-signatures.test.mjs
       - name: Verify repository via ${{ matrix.name }}
-        run: ./scripts/test-distro-repos.sh ${{ matrix.distro }} "${{ needs.wait-for-deploy.outputs.deploy-url }}"
+        run: ./scripts/test-distro-repos.sh ${{ matrix.distro }} "${{ needs.wait-for-deploy.outputs.deploy-url }}" ${{ matrix.arch }}
