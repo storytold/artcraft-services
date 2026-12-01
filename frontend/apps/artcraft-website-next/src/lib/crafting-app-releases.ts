@@ -288,7 +288,7 @@ export const CRAFT_NIGHTLY_RELEASES: Partial<
   wordcraft: { tag: "v0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac", version: "0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac", flatpak: true, appImage: true },
   soundcraft: { tag: "v0.21.0-nightly.20261130.46360436934.1.gbb486228cd02", version: "0.21.0-nightly.20261130.46360436934.1.gbb486228cd02", flatpak: true, appImage: true },
   deckcraft: { tag: "v0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b", version: "0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b", flatpak: true, appImage: true },
-  cadcraft: { tag: "v0.21.0-nightly.20261130.46331275667.1.gcb12bc798478", version: "0.21.0-nightly.20261130.46331275667.1.gcb12bc798478", flatpak: true, appImage: true },
+  cadcraft: { tag: "v0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c", version: "0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c", flatpak: true, appImage: true },
   gridcraft: { tag: "v0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd", version: "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd", flatpak: true, appImage: true },
   "craft-anything": { tag: "v0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba", version: "0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba", flatpak: true, appImage: true },
   stencilcraft: { tag: "v0.1.0-nightly.20261130.46530128943.1.g0f6172591139", version: "0.1.0-nightly.20261130.46530128943.1.g0f6172591139", flatpak: true, appImage: true },
@@ -313,7 +313,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0",
     "version": "0.23.1-nightly.20261130.46445688556.1.g0ec46b1409f0",
     "publishedAt": "2026-11-30T17:03:48Z",
-    "reconciledAt": "2026-12-01T01:27:34.554Z",
+    "reconciledAt": "2026-12-01T02:00:30.749Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -491,7 +491,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b",
     "version": "0.24.1-nightly.20261129.46324597378.1.gf4d422e4709b",
     "publishedAt": "2026-11-30T02:32:38Z",
-    "reconciledAt": "2026-12-01T01:27:35.515Z",
+    "reconciledAt": "2026-12-01T02:00:31.788Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -669,7 +669,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0",
     "version": "0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0",
     "publishedAt": "2026-11-30T03:49:10Z",
-    "reconciledAt": "2026-12-01T01:27:36.205Z",
+    "reconciledAt": "2026-12-01T02:00:33.075Z",
     "assets": [
       {
         "name": "filmcraft-0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0-linux-aarch64.AppImage",
@@ -847,7 +847,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "version": "0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "publishedAt": "2026-11-29T07:51:48Z",
-    "reconciledAt": "2026-12-01T01:27:36.987Z",
+    "reconciledAt": "2026-12-01T02:00:34.270Z",
     "assets": [
       {
         "name": "lightcraft-0.22.0-nightly.20261129.46222277850.1.ge4b673581877-linux-aarch64.AppImage",
@@ -1025,7 +1025,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
     "version": "0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
     "publishedAt": "2026-11-29T22:39:31Z",
-    "reconciledAt": "2026-12-01T01:27:37.885Z",
+    "reconciledAt": "2026-12-01T02:00:35.357Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1203,7 +1203,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
     "version": "0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
     "publishedAt": "2026-11-30T02:59:32Z",
-    "reconciledAt": "2026-12-01T01:27:38.966Z",
+    "reconciledAt": "2026-12-01T02:00:36.776Z",
     "assets": [
       {
         "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.AppImage",
@@ -1381,7 +1381,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261201.46545357304.1.gc84f8d211c32",
     "version": "0.3.0-nightly.20261201.46545357304.1.gc84f8d211c32",
     "publishedAt": "2026-12-01T00:55:34Z",
-    "reconciledAt": "2026-12-01T01:27:39.392Z",
+    "reconciledAt": "2026-12-01T02:00:37.305Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261201.46545357304.1.gc84f8d211c32-linux-aarch64.AppImage",
@@ -1559,7 +1559,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66",
     "version": "0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66",
     "publishedAt": "2026-11-30T02:27:20Z",
-    "reconciledAt": "2026-12-01T01:27:40.135Z",
+    "reconciledAt": "2026-12-01T02:00:38.126Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261130.46336193885.1.g83317aa5ae66-linux-aarch64.AppImage",
@@ -1737,7 +1737,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "version": "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "publishedAt": "2026-11-30T03:20:14Z",
-    "reconciledAt": "2026-12-01T01:27:40.955Z",
+    "reconciledAt": "2026-12-01T02:00:39.018Z",
     "assets": [
       {
         "name": "figcraft-0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1-linux-aarch64.AppImage",
@@ -1915,7 +1915,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "version": "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "publishedAt": "2026-11-30T06:52:33Z",
-    "reconciledAt": "2026-12-01T01:27:41.464Z",
+    "reconciledAt": "2026-12-01T02:00:39.630Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2093,7 +2093,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
     "version": "0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
     "publishedAt": "2026-11-30T05:16:16Z",
-    "reconciledAt": "2026-12-01T01:27:41.971Z",
+    "reconciledAt": "2026-12-01T02:00:40.327Z",
     "assets": [
       {
         "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.AppImage",
@@ -2271,7 +2271,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac",
     "version": "0.19.1-nightly.20261129.46219246875.1.ga3b0f9835fac",
     "publishedAt": "2026-11-29T04:19:36Z",
-    "reconciledAt": "2026-12-01T01:27:42.749Z",
+    "reconciledAt": "2026-12-01T02:00:41.216Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2449,7 +2449,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "version": "0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "publishedAt": "2026-11-30T06:01:22Z",
-    "reconciledAt": "2026-12-01T01:27:43.613Z",
+    "reconciledAt": "2026-12-01T02:00:42.061Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2627,7 +2627,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b",
     "version": "0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b",
     "publishedAt": "2026-11-30T01:43:17Z",
-    "reconciledAt": "2026-12-01T01:27:44.410Z",
+    "reconciledAt": "2026-12-01T02:00:42.877Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261130.46332624394.1.g03365c2d7f5b-linux-aarch64.AppImage",
@@ -2802,180 +2802,180 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     ]
   },
   "cadcraft": {
-    "tag": "v0.21.0-nightly.20261130.46331275667.1.gcb12bc798478",
-    "version": "0.21.0-nightly.20261130.46331275667.1.gcb12bc798478",
-    "publishedAt": "2026-11-30T01:34:02Z",
-    "reconciledAt": "2026-12-01T01:27:45.350Z",
+    "tag": "v0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c",
+    "version": "0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c",
+    "publishedAt": "2026-12-01T01:47:51Z",
+    "reconciledAt": "2026-12-01T02:00:43.960Z",
     "assets": [
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.AppImage",
-        "size": 81668616,
-        "sha256": "68d46103a30b398f215e554454cf58ceceef1e1b284687d6901879d45d1a7fac"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.AppImage",
+        "size": 81967624,
+        "sha256": "935747be11f0c706fb2979419b9553dfcbfaa227e4f756ca26c32c7679f6f120"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.AppImage.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.AppImage.asc",
         "size": 228,
-        "sha256": "1e9d0cba2e6e3114ec7b6e03f91fd63bb95c11c03c1b177ef98d3bcf5cc7b440"
+        "sha256": "102127e4a722787f4d0692608e0ccfb95cd34ef6684e4d5c19a1ab5951538768"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.AppImage.zsync",
-        "size": 279483,
-        "sha256": "2e31614c962c9639097da4b5f6932503311f79df0be623d1cdf6f91b53877b6f"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.AppImage.zsync",
+        "size": 280505,
+        "sha256": "7ce240433246648c1a3593d8dd560fe087cd4201525fdc45b99e225ce9dd8217"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.AppImage.zsync.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "9fdcbe1ffc6de65dcd17199f338d88f690b1ba7043fcf6de2cbbe30b03d0ac07"
+        "sha256": "cc212fb1ce69f2b1ffbf5e88461f6de6c7de339c15b84028adc78b43f26f3961"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.deb",
-        "size": 89805064,
-        "sha256": "c0b19df6253be1bcbdc0e0ad960f9b1061a3fc52154d792d6dffcc82df803db0"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.deb",
+        "size": 90123218,
+        "sha256": "2446d86658b2cf7ab216646144d8ebf411276bc6f716d577c4778e91b47003d7"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.deb.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.deb.asc",
         "size": 228,
-        "sha256": "1cf3c61f7c33165de6f5e2b87c7465bd4a5b1e68b481855c8369b50b3d0c8471"
+        "sha256": "29958bd43002b88206aa99792242a2c8202385059b83887b4638eb1a600cee27"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.flatpak",
-        "size": 58788472,
-        "sha256": "643da0d047bef0eb6b3eba7a1270f020d29e48dd38bbd12fb650daaaf73d54f1"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.flatpak",
+        "size": 58982744,
+        "sha256": "14aea8db657885190345cde570fcecbcec369cceea40de81bbfb2356cf511ada"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.flatpak.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.flatpak.asc",
         "size": 228,
-        "sha256": "edd39780e7f7e83f5fef922aee2674a07e4604858a04f6fcc5c9c47e3469f153"
+        "sha256": "76ea22e351711909d1c9030cee622e6ed4e0a2d993112f4b4a26927247b2c60c"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.oci-manifest.json",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.oci-manifest.json",
         "size": 493,
-        "sha256": "2781313cacd6f2c3149302aa8b352162aabdf63eae1bbbffba1a9ea690fcfaaf"
+        "sha256": "9839b888f4563aff8452fc7de4ead25405382692692a2c68224ab5084d422c12"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.oci.sig",
-        "size": 386,
-        "sha256": "96a17f0e74976365374086b4c8ce16ae827392212398577c1f7de3958bbd7b55"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.oci.sig",
+        "size": 384,
+        "sha256": "013bfa1e97deb27e5de4ab376eceda40d2bbe70b7db9e146f1650c10ff80ecc6"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.pkg.tar.zst",
-        "size": 65241994,
-        "sha256": "6cb7ea4fbb6daa7f77fe58a56d8be3fbc982887bc0fad431cfd5487049f9d39e"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.pkg.tar.zst",
+        "size": 65481504,
+        "sha256": "919df2dce9b0cfba15cec18e4bc39c38b23e0d404d4fb05b7bc8c3df909386fc"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.pkg.tar.zst.sig",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "9068172e62de8de40d7d231136715ade4682e12bb29a92722b4e8a511e1f44d1"
+        "sha256": "8b7114605f75dcfff09ecb6f660a70ff9810671d647f7a4bfb555e2552f3017b"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.rpm",
-        "size": 89070015,
-        "sha256": "06f1eeb51a5bcf41cbf5574e7611ada2747119c0abe2df5033e3312dc1556595"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.rpm",
+        "size": 89376840,
+        "sha256": "ae63510078db348c30d71300b516d5238495c167bd2ab0d2ca2ad143e7cb615a"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-aarch64.rpm.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-aarch64.rpm.asc",
         "size": 228,
-        "sha256": "5b09715ff26ff6ed6171fbc7a3ce13219f65964617c2ec08a2064a42471a5668"
+        "sha256": "c2532f5f994cc8ff853cae68fc5c73b6049779bcacaf1845449dfb2592b4510a"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64-nightly.tar.gz",
-        "size": 59670129,
-        "sha256": "5bf31e138978356ddf8d50d1a641295aee558e2c0ca8975c196d540709e5adb9"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64-nightly.tar.gz",
+        "size": 59875971,
+        "sha256": "68e7c7ad71b3d9550b5f143eba31f9b0d72c5ba83f6f8f56e1f54612ce5ad29a"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64-nightly.tar.gz.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64-nightly.tar.gz.asc",
         "size": 228,
-        "sha256": "2e8a7d68f3fe53e735a0ebc3e30902e27e5a37dd7171249a00f3d291a4ff0502"
+        "sha256": "816ee56331a3835be0312dfeb5b5c90f07d21c3bb3c143f53a58f913a7a9b0bc"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.AppImage",
-        "size": 85629432,
-        "sha256": "bf9ea01cbbec187113cfd76bb174608200bb3dea85576fe95833e6dea54704fa"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.AppImage",
+        "size": 85944824,
+        "sha256": "50ee128c453bc0caf6f1b5b7c04c22c9ef7abad0b50bcfe593a3879dd638ae73"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.AppImage.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.AppImage.asc",
         "size": 228,
-        "sha256": "ada9d8697f1f00e5458f99dd1dbe2542010c5348fe4e67e8866e938b5dfbffc3"
+        "sha256": "f247de6cb22421f04d1a0198bd828c78fd89e8c947c84986b9ccac9fa36c115a"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.AppImage.zsync",
-        "size": 293019,
-        "sha256": "ac7978256ffc0336f69e40c266d9be5da901c0f7bb10c141f23185959b4967c2"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.AppImage.zsync",
+        "size": 294097,
+        "sha256": "fd4dc256b4fb0ebdc2e2bfc0e9479d8c7c8ccd209d99855d0a53b40a6edee97c"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.AppImage.zsync.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "8aef7efcadbe064bed9cdfb9aaa22603c1464317130ffbfb60d2135a331428d8"
+        "sha256": "86656208c292eb703c18fc32af0246bee6c691785025e4f68c738b2485439d7d"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.deb",
-        "size": 92874586,
-        "sha256": "b331277d1a0ec122c74720bc5280c40c5b594e0e6fe762dca4ebe0b3281620d6"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.deb",
+        "size": 93225594,
+        "sha256": "a3fe45e6a24bb007955c5b084043bb976fa8fb31ec11315ef019dee9ef518a8d"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.deb.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.deb.asc",
         "size": 228,
-        "sha256": "207b7c8a41ff3ef1a809dbecc8622ff900424bb1f42f6f910eecf2687f67db37"
+        "sha256": "7ab3ec596f1093cad78c2e8bb2e2b14e7ef2f2308cd3e5170219b842c9d7fc61"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.flatpak",
-        "size": 63526360,
-        "sha256": "935324fe770063af95b4ce0c446eaf0c0d118bfcfda282119da6cf613221c252"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.flatpak",
+        "size": 63742192,
+        "sha256": "d31bc97ebda6f5ae98017a606bed366f8ac84352fc13f1cd5e8bd28cbca1e489"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.flatpak.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.flatpak.asc",
         "size": 228,
-        "sha256": "476ca86fd71c574ee7bdfbf7eb9c9e7a25f7f08b22447bd6f2d7198f0d03e636"
+        "sha256": "67f337819402b3f91bba4be4584c28155e91515229ee449e3b9512863039f498"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.oci-manifest.json",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.oci-manifest.json",
         "size": 493,
-        "sha256": "a4fa304b376c4482601fd9b07561737895492cb42dfef40970ac0412b55ef526"
+        "sha256": "5e023a65b67aa6cdd0a3451e3dac8abb3fa7a7b1d77c9194a20568e03d6185e0"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.oci.sig",
-        "size": 385,
-        "sha256": "3a42396c28b613ca64c3ea323cfda0a8ce34ead6103a6c500bede3611a79bdd6"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.oci.sig",
+        "size": 384,
+        "sha256": "2d51bbba12c0be34092e8f8f5bd3f948d8e59a90b546ca799b77668335451c26"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.pkg.tar.zst",
-        "size": 68007518,
-        "sha256": "664e185b6b0825bd59c708419749ebc4164b23446948c0ae7c184397c4e786fe"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.pkg.tar.zst",
+        "size": 68241372,
+        "sha256": "fca6f63266286f5a7fc32a64dd0d0826903ebcb713c32744b313d253a4c89b26"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.pkg.tar.zst.sig",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "2f36686725d31a0bf8b5f86ab6e5f30d81f1a29d141c2b7cc600a8198a2b1890"
+        "sha256": "1b642695e1a9648278bcf538db8e2c187725db5d9f1dfec1e8c5d0d95b31d7ae"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.rpm",
-        "size": 92301678,
-        "sha256": "4da81649fff6578ecc394d79b14e97c9bbc975fe187e351cbb04c5a61e1a220e"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.rpm",
+        "size": 92650205,
+        "sha256": "ecebe822f17ca1c4649007f2bdf7729a2ed88b37d2dd3686b731ce21d1fb23cd"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-linux-x86_64.rpm.asc",
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-linux-x86_64.rpm.asc",
         "size": 228,
-        "sha256": "4074d6c43c2c0a15fad6392d3e1d3ce9936c782f52dd0f51f090dcaf343ffd23"
+        "sha256": "4575406e259afd2fb52ee0ab3b6e2eb5183abc156aa53052fd87d366aed31a8d"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-macos-aarch64-nightly.zip",
-        "size": 53361134,
-        "sha256": "83097265d2e1b8ef2a4c30f22cd7171506f6fa6b4758a2801da9e425d6f115f6"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-macos-aarch64-nightly.zip",
+        "size": 53505303,
+        "sha256": "3be1eee722de540e4f805c6f6a6fe9b6a9e0867935f07456a246402c9d86b4c4"
       },
       {
-        "name": "cadcraft-0.21.0-nightly.20261130.46331275667.1.gcb12bc798478-windows-x86_64-nightly.zip",
-        "size": 53635626,
-        "sha256": "3631a573e90ee305806905534a40c4b71273738d42b3692c157c2d98731fe6c9"
+        "name": "cadcraft-0.21.0-nightly.20261201.46550361959.1.ga1927ea8974c-windows-x86_64-nightly.zip",
+        "size": 53937248,
+        "sha256": "bccbb07b71ee165a8bb7fe1f3b440389f5bbe7b7b9a9c00417ccc39f49c81efe"
       },
       {
         "name": "NIGHTLY.json",
         "size": 12384,
-        "sha256": "b66faeb9f7783b04d94724cde32441a0090152e20d3009b9f1210ca8f47e477a"
+        "sha256": "a5464f002883e154a92c493bdd08f508068180b78a335fe31652ab86b46cfcab"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 4975,
-        "sha256": "dbd1976c5a2969034ca489757f0f43abfe45fbb8dad89153ca6a8988074d03a9"
+        "sha256": "5bb52536d039280e0f8c67860439ed87d0af716c1b20f0f222a99b7f72238b52"
       }
     ]
   },
@@ -2983,7 +2983,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "version": "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "publishedAt": "2026-11-29T04:07:09Z",
-    "reconciledAt": "2026-12-01T01:27:46.117Z",
+    "reconciledAt": "2026-12-01T02:00:44.932Z",
     "assets": [
       {
         "name": "gridcraft-0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd-linux-aarch64.AppImage",
@@ -3161,7 +3161,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba",
     "version": "0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba",
     "publishedAt": "2026-11-30T08:11:09Z",
-    "reconciledAt": "2026-12-01T01:27:46.658Z",
+    "reconciledAt": "2026-12-01T02:00:45.741Z",
     "assets": [
       {
         "name": "craft-anything-0.6.1-nightly.20261130.46375045018.1.gb68c6e4253ba-linux-aarch64.AppImage",
@@ -3339,7 +3339,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.0-nightly.20261130.46530128943.1.g0f6172591139",
     "version": "0.1.0-nightly.20261130.46530128943.1.g0f6172591139",
     "publishedAt": "2026-11-30T23:39:52Z",
-    "reconciledAt": "2026-12-01T01:27:46.903Z",
+    "reconciledAt": "2026-12-01T02:00:46.122Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
