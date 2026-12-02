@@ -30,6 +30,11 @@ jobs:
           egress-policy: audit
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The default is the commit that started the run. A run that waited in the concurrency
+          # group for hours then branched from a main that had moved, and its pull request
+          # conflicted with the version update that had merged in the meantime.
+          ref: ${{ github.event.repository.default_branch || 'main' }}
 
       - name: Check latest releases and update versions
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
