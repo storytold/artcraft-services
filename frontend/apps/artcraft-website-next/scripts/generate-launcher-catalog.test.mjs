@@ -7,6 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import {
   MAX_CATALOG_BYTES,
+  collectConfiguredReleases,
   enrichLauncherCatalog,
   generateLauncherCatalog,
   parseSha256Sums,
@@ -246,10 +247,21 @@ test("enrichLauncherCatalog rejects outputs larger than MAX_CATALOG_BYTES", () =
 
 // The canonical catalog names UCSLabs, so publishing URLs under its former owner
 // leaves the launcher with no usable assets even though the release exists.
-test("MailCraft release targets and updater use its canonical repository", () => {
-  // Read the generated TypeScript data as text so this test also runs on Node 20.
-  const releases = readFileSync(new URL("../src/lib/crafting-app-releases.ts", import.meta.url), "utf8");
-  assert.match(releases, /mailcraft:\s*\{\s*repo:\s*"UCSLabs\/mailcraft"/);
+test("MailCraft release targets and updater use its canonical repository", async () => {
+  if (process.features.typescript) {
+    const targets = (await collectConfiguredReleases()).filter((target) => target.id === "mailcraft");
+    assert.ok(targets.length > 0);
+    for (const target of targets) assert.equal(target.repo, "UCSLabs/mailcraft");
+  } else {
+    // The updater emits one community entry per line. On Node 20, which cannot
+    // import TypeScript, check its canonical repo and at least one complete release
+    // channel directly; a repo-only entry would yield no targets.
+    const releases = readFileSync(new URL("../src/lib/crafting-app-releases.ts", import.meta.url), "utf8");
+    const entry = releases.match(/^\s*mailcraft:\s*\{([^\n]*)\},\s*$/m)?.[1];
+    assert.ok(entry, "MailCraft release entry missing");
+    assert.match(entry, /^\s*repo:\s*"UCSLabs\/mailcraft"/);
+    assert.match(entry, /(?:stable|prerelease|nightly):\s*\{\s*tag:\s*"[^"]+",\s*version:\s*"[^"]+"\s*\}/);
+  }
   const workflow = readFileSync(new URL("../../../../.github/workflows/update-craft-release-versions.yml", import.meta.url), "utf8");
   assert.match(workflow, /id: "mailcraft", repo: "UCSLabs\/mailcraft"/);
 });
