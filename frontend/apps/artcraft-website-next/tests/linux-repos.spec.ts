@@ -16,6 +16,7 @@ import {
   getRpmRepomdXml,
   getLinuxRepoApps,
   resetLinuxRepoCachesForTests,
+  retryAfterDelayMs,
   resolvePackageDownloadUrl,
   withholdUnsignedPackages,
   RPM_REPO_TIMESTAMP,
@@ -61,6 +62,17 @@ const pdfcraft = catalogRelease("pdfcraft");
 const craftAnything = catalogRelease("craft-anything");
 const launcherVersion = CRAFT_LAUNCHER_RELEASE!.version;
 const pdf = pdfcraft.version;
+
+test("Retry-After supports delay-seconds and HTTP dates with a bounded delay", () => {
+  const now = Date.UTC(2026, 11, 2, 5, 0, 0);
+  expect(retryAfterDelayMs("10", now)).toBe(10_000);
+  expect(retryAfterDelayMs("30", now)).toBe(15_000);
+  expect(retryAfterDelayMs(new Date(now + 10_000).toUTCString(), now)).toBe(10_000);
+  expect(retryAfterDelayMs(new Date(now + 30_000).toUTCString(), now)).toBe(15_000);
+  expect(retryAfterDelayMs(new Date(now - 10_000).toUTCString(), now)).toBe(0);
+  expect(retryAfterDelayMs("invalid", now)).toBe(0);
+  expect(retryAfterDelayMs(null, now)).toBe(0);
+});
 
 test.describe("Linux Package Repositories (APT, RPM & Pacman)", () => {
   test.beforeEach(() => {
