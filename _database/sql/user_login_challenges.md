@@ -13,7 +13,27 @@ The design borrows separate device/browser credentials, polling, explicit consen
 and code comparison from [OAuth device authorization (RFC 8628)](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.3.1).
 It is an ArtCraft session bridge, not an OAuth token endpoint implementation.
 
-## Two migrations
+## ArtCraft ID approval in staging
+
+The ArtCraft ID gateway uses the existing create, review, decide, and poll
+contracts. A linked browser submits its host-only ArtCraft ID cookie to the
+same-origin approval routes. The browser retains the challenge fragment in its
+tab while signing in and returns to the fixed approval page. Approval saves a
+digest of the live ArtCraft ID session on the challenge. Redemption copies
+that digest onto a new native session in the existing transaction and checks it
+again on retries. The gateway checks the digest through the private ArtCraft
+identity API and the original account on the writer before accepting the issued
+desktop credential on later requests.
+
+Apply `2026-12-01-235900-0000_add_craft_identity_desktop_binding` and complete
+the gateway rollout before turning on ArtCraft ID approval. Existing desktop
+builds can still send their signed session header. For linked accounts, that
+credential expires with the approving ArtCraft ID session. If rolling back,
+disable issuance and perform the migration's revocation and expiry statements
+before restoring an older gateway build. Unlinked accounts use the existing
+browser sign-in and desktop approval.
+
+## Original challenge migrations
 
 1. `2026-09-25-120000-0000_create_user_login_challenges` creates the challenge and
    its terminal outcome audit record together. A separate failure table is not

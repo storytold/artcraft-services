@@ -4,16 +4,18 @@
 #![forbid(unused_variables)]
 
 use actix_artcraft::sessions::user_sessions::http_user_session_manager::HttpUserSessionManager;
-use actix_web::HttpRequest;
+use actix_web::{HttpMessage, HttpRequest};
 use log::warn;
+use mysql_queries::queries::users::api_or_web_sessions::api_or_web_session_user_record::ApiOrWebSessionUserRecord;
 use mysql_queries::queries::users::user_sessions::get_user_session_by_token::{get_user_session_by_token, SessionUserRecord};
-use mysql_queries::queries::users::user_sessions::get_user_session_by_token_light::{get_user_session_by_token_light, SessionRecord};
+use mysql_queries::queries::users::user_sessions::get_user_session_by_token_light::{get_user_session_by_token_light, GetUserSessionByTokenLightArgs, SessionRecord};
 use mysql_queries::queries::users::user_subscriptions::list_active_user_subscriptions::list_active_user_subscriptions;
 use redis_caching::redis_ttl_cache::{RedisTtlCache, RedisTtlCacheConnection};
 use redis_common::redis_cache_keys::RedisCacheKeys;
 use sqlx::pool::PoolConnection;
 use sqlx::{Executor, MySql, MySqlConnection, MySqlPool};
 
+use crate::http_server::middleware::craft_identity_web::CraftIdentityWebUser;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_extended::{UserSessionExtended, UserSessionPreferences, UserSessionPremiumPlanInfo, UserSessionRoleAndPermissions, UserSessionSubscriptionPlan, UserSessionUserDetails};
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
 use crate::http_server::user_lookup::user_session::session_utils::session_checker_error::SessionCheckerError;
@@ -41,8 +43,28 @@ impl SessionChecker {
   }
 
   pub fn get_session_token(&self, request: &HttpRequest) -> Result<Option<String>, SessionCheckerError> {
+    if request.extensions().contains::<CraftIdentityWebUser>() {
+      return Ok(None);
+    }
     Ok(self.cookie_manager.decode_session_payload_from_request(request)?
         .map(|payload| payload.session_token))
+  }
+
+  pub fn craft_identity_web_user(&self, request: &HttpRequest) -> Option<ApiOrWebSessionUserRecord> {
+    let extensions = request.extensions();
+    let shared = &extensions.get::<CraftIdentityWebUser>()?.0;
+    Some(ApiOrWebSessionUserRecord {
+      user_token: shared.user_token.clone(),
+      username: shared.username.clone(),
+      display_name: shared.display_name.clone(),
+      email_address: shared.email_address.clone(),
+      user_role_slug: shared.user_role_slug.clone(),
+      is_banned: shared.is_banned,
+      can_ban_users: shared.can_ban_users,
+      maybe_feature_flags: shared.maybe_feature_flags.clone(),
+      maybe_api_key_token: None,
+      maybe_mcp_session_token: None,
+    })
   }
 
   pub fn forgiving_get_session_token(&self, request: &HttpRequest) -> Option<String> {
@@ -79,8 +101,10 @@ impl SessionChecker {
   ) -> Result<Option<SessionRecord>, SessionCheckerError>
     where E: 'e + Executor<'c, Database = MySql>
   {
-    let maybe_session_token = self.cookie_manager.decode_session_payload_from_request(request)?
-        .map(|payload| payload.session_token);
+    if let Some(shared) = request.extensions().get::<CraftIdentityWebUser>() {
+      return Ok(Some(SessionRecord { user_token: shared.0.user_token.as_str().to_owned() }));
+    }
+    let maybe_session_token = self.get_session_token(request)?;
 
     let session_token = match maybe_session_token {
       Some(token) => token,
@@ -100,14 +124,14 @@ impl SessionChecker {
   {
     match self.maybe_get_redis_cache_connection() {
       None => {
-        Ok(get_user_session_by_token_light(mysql_executor, session_token).await?)
+        Ok(get_user_session_by_token_light(GetUserSessionByTokenLightArgs { mysql_executor, session_token }).await?)
       }
       Some(mut redis_ttl_cache) => {
         let cache_key = RedisCacheKeys::session_record_light(session_token);
         // NB: Redis cache requires AnyhowResult; convert sqlx::Error to anyhow inside the closure,
         //     then map any error from the cache layer back to SessionCheckerError::OtherError.
         let result = redis_ttl_cache.lazy_load_if_not_cached(&cache_key, move || async move {
-          get_user_session_by_token_light(mysql_executor, session_token)
+          get_user_session_by_token_light(GetUserSessionByTokenLightArgs { mysql_executor, session_token })
               .await
               .map_err(anyhow::Error::from)
         }).await;
@@ -158,6 +182,9 @@ impl SessionChecker {
   ) -> Result<Option<SessionUserRecord>, SessionCheckerError>
     where E: 'e + Executor<'c, Database = MySql>
   {
+    if let Some(shared) = request.extensions().get::<CraftIdentityWebUser>() {
+      return Ok(Some(shared.0.clone()));
+    }
     let session_token = match self.get_session_token(request)? {
       None => return Ok(None),
       Some(session_token) => session_token,
@@ -222,17 +249,17 @@ impl SessionChecker {
     mysql_executor: &mut MySqlConnection,
   ) -> Result<Option<UserSessionExtended>, SessionCheckerError>
   {
-    let session_payload= match self.cookie_manager.decode_session_payload_from_request(request)? {
-      None => return Ok(None),
-      Some(session_payload) => session_payload,
-    };
-
-    // TODO: Fire both requests off simultaneously.
-    let user_session = {
-      match get_user_session_by_token(&mut *mysql_executor, &session_payload.session_token).await? {
-        None => return Ok(None),
-        Some(u) => u,
-      }
+    let shared_user = request.extensions().get::<CraftIdentityWebUser>().map(|shared| shared.0.clone());
+    let user_session = if let Some(user) = shared_user {
+      user
+    } else {
+      let Some(session_token) = self.get_session_token(request)? else {
+        return Ok(None);
+      };
+      let Some(user) = get_user_session_by_token(&mut *mysql_executor, &session_token).await? else {
+        return Ok(None);
+      };
+      user
     };
 
     // TODO: Cache this so we don't hit the database twice.

@@ -20,8 +20,10 @@ const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement,
 );
 
-// In development, route API through the Vite dev server origin to avoid CORS
-if (import.meta.env.DEV) {
+// ArtCraft ID's host-only cookie is sent to the web app's own API routes.
+if (import.meta.env.VITE_ARTCRAFT_ID_WEB === "true") {
+  StorytellerApiHostStore.getInstance().setApiSchemeAndHost(window.location.origin);
+} else if (import.meta.env.DEV) {
   try {
     StorytellerApiHostStore.getInstance().setApiSchemeAndHost(
       window.location.origin,

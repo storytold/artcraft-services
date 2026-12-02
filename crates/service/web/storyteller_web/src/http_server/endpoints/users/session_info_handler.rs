@@ -3,7 +3,7 @@
 #![forbid(unused_mut)]
 #![forbid(unused_variables)]
 
-use actix_web::{web, HttpRequest, HttpResponse};
+use actix_web::{web, HttpMessage, HttpRequest, HttpResponse};
 use log::warn;
 use sqlx::MySqlPool;
 
@@ -12,6 +12,7 @@ use enums::by_table::users::user_feature_flag::UserFeatureFlag;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::common_responses::user_details_lite_builder::UserDetailsLightBuilder;
+use crate::http_server::middleware::craft_identity_web::CraftIdentityWebUser;
 use actix_artcraft::sessions::anonymous_visitor_tracking::avt_cookie_manager::AvtCookieManager;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
 use crate::http_server::user_lookup::user_session::session_utils::session_checker::SessionChecker;
@@ -42,6 +43,7 @@ pub async fn session_info_handler(
       err
     })?;
 
+  let uses_artcraft_id = http_request.extensions().contains::<CraftIdentityWebUser>();
   let mut logged_in = false;
   let mut user_info = None;
 
@@ -59,10 +61,11 @@ pub async fn session_info_handler(
           &session_data.display_name,
           &session_data.email_gravatar_hash,
         ),
+        uses_artcraft_id,
         onboarding: SessionOnboardingState {
-          email_not_set: session_data.email_is_synthetic,
-          email_not_confirmed: !(session_data.email_confirmed || session_data.email_confirmed_by_google),
-          password_not_set: session_data.is_without_password,
+          email_not_set: !uses_artcraft_id && session_data.email_is_synthetic,
+          email_not_confirmed: !uses_artcraft_id && !(session_data.email_confirmed || session_data.email_confirmed_by_google),
+          password_not_set: !uses_artcraft_id && session_data.is_without_password,
           username_not_customized: session_data.username_is_not_customized,
         },
         user_token: session_data.user_token,

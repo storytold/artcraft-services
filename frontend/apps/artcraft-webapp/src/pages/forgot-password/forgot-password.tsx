@@ -9,11 +9,14 @@ import { PasswordResetApi } from "@storyteller/api";
 import { AuthHeader } from "../../components/auth/auth-layout";
 import { AuthPageFrame } from "../../components/auth/auth-page-frame";
 import Seo from "../../components/seo";
-import { authContinuationUrl } from "../../lib/login-bridge-context";
+import { authContinuationUrl, LOGIN_BRIDGE_PATH } from "../../lib/login-bridge-context";
 
 const ForgotPassword = () => {
   const [searchParams] = useSearchParams();
   const from = searchParams.get("from");
+  const artCraftIdEnabled = import.meta.env.VITE_ARTCRAFT_ID_WEB === "true";
+  const recoveryTarget = from === LOGIN_BRIDGE_PATH
+    && import.meta.env.VITE_ARTCRAFT_ID_DESKTOP_APPROVAL === "true" ? "desktop" : "artcraft";
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,8 +112,7 @@ const ForgotPassword = () => {
               </div>
               <h3 className="text-xl font-medium mb-2">Check your email</h3>
               <p className="text-white/60 text-sm mb-6">
-                We've sent a password reset code to <br />
-                <span className="text-white font-medium">{email}</span>
+                If your account uses legacy recovery, we’ll email a reset code.
               </p>
               <Link to={authContinuationUrl("/forgot-password/verify", from)}>
                 <Button className="w-full justify-center h-10 mb-3">
@@ -123,6 +125,15 @@ const ForgotPassword = () => {
               >
                 Try another email
               </Button>
+            </div>
+          )}
+
+          {artCraftIdEnabled && (
+            <div className="mt-6 space-y-2 text-center text-sm">
+              <a href={`/auth/craft?continue=${recoveryTarget}`} className="font-medium text-white underline underline-offset-4">
+                Recover your ArtCraft ID
+              </a>
+              <p className="text-white/60">Choose Forgot Password on the ArtCraft ID sign-in screen.</p>
             </div>
           )}
 

@@ -13,7 +13,7 @@ pub struct UpdatePasswordArgs<'e, 't> {
 
 pub async fn update_password<'e, 't>(
   args: UpdatePasswordArgs<'e, 't>
-) -> AnyhowResult<()>
+) -> AnyhowResult<bool>
 {
   let query = sqlx::query!(
       r#"
@@ -25,7 +25,7 @@ SET
   password_version = password_version + 1,
   version = version + 1
 WHERE
-  token = ?
+  token = ? AND NOT craft_identity_legacy_credentials_fenced
 LIMIT 1
         "#,
     args.password_hash,
@@ -33,7 +33,6 @@ LIMIT 1
     args.user_token.as_str(),
   );
 
-  args.transactor.execute(query).await?;
-
-  Ok(())
+  let result = args.transactor.execute(query).await?;
+  Ok(result.rows_affected() == 1)
 }

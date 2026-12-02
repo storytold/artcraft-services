@@ -34,6 +34,8 @@ WHERE public_reset_token = ?
   AND pw.current_password_version = u.password_version
   AND NOT pw.is_redeemed
   AND NOT u.is_banned
+  AND NOT u.craft_identity_legacy_credentials_fenced
+  AND u.user_deleted_at IS NULL AND u.mod_deleted_at IS NULL
 LIMIT 1
 FOR UPDATE
         "#,

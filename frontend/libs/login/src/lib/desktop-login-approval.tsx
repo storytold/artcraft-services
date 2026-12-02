@@ -25,26 +25,30 @@ interface DesktopLoginApprovalProps {
   loggedIn: boolean;
   authChecked: boolean;
   signIn: ReactNode;
+  sameOriginApproval?: boolean;
 }
 
 /** Shared browser consent UI. Signing into the website never approves a desktop. */
-export function DesktopLoginApproval({ loggedIn, authChecked, signIn }: DesktopLoginApprovalProps) {
+export function DesktopLoginApproval({ loggedIn, authChecked, signIn, sameOriginApproval = false }: DesktopLoginApprovalProps) {
   const [token] = useState(captureLoginBridgeContext);
   const [review, setReview] = useState<LoginChallengeReview | null>(null);
   const [busy, setBusy] = useState(false);
   const deciding = useRef(false);
   const [message, setMessage] = useState("");
+  const [requiresSignIn, setRequiresSignIn] = useState(false);
   const [finished, setFinished] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(Date.now);
   const [framed] = useState(isFramed);
+  const canReview = sameOriginApproval || (loggedIn && authChecked);
 
   useEffect(() => {
-    if (framed || !token || !loggedIn || !authChecked) return;
+    if (framed || !token || !canReview) return;
     let active = true;
     setReview(null);
     setMessage("");
-    new LoginChallengesApi().review(token).then((result) => {
+    setRequiresSignIn(false);
+    new LoginChallengesApi(sameOriginApproval).review(token).then((result) => {
       if (!active) return;
       const completion = completionMessage(result);
       if (completion) {
@@ -60,12 +64,16 @@ export function DesktopLoginApproval({ loggedIn, authChecked, signIn }: DesktopL
       }
     }).catch((error) => {
       if (!active) return;
+      if (sameOriginApproval && error instanceof HttpApiError && error.status === 401) {
+        setRequiresSignIn(true);
+        return;
+      }
       setMessage(error instanceof HttpApiError && error.status === 401
         ? "This login request or account session is no longer valid. Start a new login in ArtCraft."
         : "Unable to load this login request. Please try again.");
     });
     return () => { active = false; };
-  }, [framed, token, loggedIn, authChecked, attempt]);
+  }, [framed, token, canReview, sameOriginApproval, attempt]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -78,19 +86,23 @@ export function DesktopLoginApproval({ loggedIn, authChecked, signIn }: DesktopL
   }, [expired]);
 
   const decide = async (approve: boolean) => {
-    if (framed || !token || !review || !loggedIn || deciding.current || finished ||
+    if (framed || !token || !review || !canReview || deciding.current || finished ||
         Date.now() >= Date.parse(review.expires_at)) return;
     deciding.current = true;
     setBusy(true);
     setMessage("");
     try {
-      const result = await new LoginChallengesApi().decide(token, approve);
+      const result = await new LoginChallengesApi(sameOriginApproval).decide(token, approve);
       const completion = completionMessage(result);
       if (!completion) throw new Error("Unexpected login state");
       setFinished(true);
       setMessage(completion);
       clearLoginBridgeContext();
-    } catch {
+    } catch (error) {
+      if (sameOriginApproval && error instanceof HttpApiError && error.status === 401) {
+        setReview(null);
+        setRequiresSignIn(true);
+      }
       setMessage("Unable to confirm your choice. Please try again.");
     } finally {
       deciding.current = false;
@@ -99,9 +111,9 @@ export function DesktopLoginApproval({ loggedIn, authChecked, signIn }: DesktopL
   };
 
   if (framed) return <Status>{FRAMED_MESSAGE}</Status>;
-  if (!authChecked) return <Status>Checking your account…</Status>;
+  if (!sameOriginApproval && !authChecked) return <Status>Checking your account…</Status>;
   if (!token) return <Status>Open a new login link or scan the QR code from ArtCraft.</Status>;
-  if (!loggedIn) return <>{signIn}</>;
+  if (requiresSignIn || (!sameOriginApproval && !loggedIn)) return <>{signIn}</>;
 
   return <main className="flex min-h-svh items-center justify-center bg-ui-panel p-6 text-white">
     <section className="w-full max-w-md border border-white/15 bg-white/5 p-6 sm:p-8">

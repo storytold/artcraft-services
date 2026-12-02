@@ -21,6 +21,9 @@ const Login = () => {
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get("from");
   const redirectTo = safeAuthReturnPath(fromParam);
+  const useArtCraftId = import.meta.env.VITE_ARTCRAFT_ID_WEB === "true";
+  const sharedTarget = redirectTo === LOGIN_BRIDGE_PATH
+    && import.meta.env.VITE_ARTCRAFT_ID_DESKTOP_APPROVAL === "true" ? "desktop" : "artcraft";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -77,6 +80,15 @@ const Login = () => {
         description="Login to your ArtCraft account."
       />
       <AuthHeader title={<>Welcome <span className="font-serif-italic">back.</span></>} subtitle="Log in to your creative workspace." />
+
+      {useArtCraftId && (
+        <a
+          className="mb-6 block w-full rounded-md border border-white/20 px-4 py-2.5 text-center font-medium hover:border-white/50"
+          href={`/auth/craft?continue=${sharedTarget}`}
+        >
+          Continue with ArtCraft ID
+        </a>
+      )}
 
       <form
         className="space-y-4"
