@@ -36,7 +36,29 @@ jobs:
           # conflicted with the version update that had merged in the meantime.
           ref: ${{ github.event.repository.default_branch || 'main' }}
 
+      # The job runs the workflow file from the commit that queued it, even after the checkout
+      # above takes the current default branch. If that file changed in the meantime (for
+      # example a rollback pin in pinnedVersions), applying the stale script to the current
+      # catalog would overwrite the pin. Skip and let a later run use the current file.
+      - name: Stop if this run's workflow is not the one on the default branch
+        id: workflow
+        env:
+          QUEUED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          file=.github/workflows/update-craft-release-versions.yml
+          git fetch --depth=1 origin "$QUEUED_SHA"
+          if git diff --quiet "$QUEUED_SHA" HEAD -- "$file"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This run was queued with a different $file than the commit just checked out."
+            echo "A later run that uses the current file will apply it (for example a rollback pin)."
+            git diff --stat "$QUEUED_SHA" HEAD -- "$file"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check latest releases and update versions
+        if: steps.workflow.outputs.current == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -644,6 +666,7 @@ jobs:
             core.info("Release versions updated successfully.");
 
       - name: Create or update pull request
+        if: steps.workflow.outputs.current == 'true'
         id: create-pr
         uses: step-security/create-pull-request@50c103da2b9ca12cd5bc013fc6931051a5aa872b # v8.1.1
         with:
@@ -703,7 +726,7 @@ jobs:
       # GITHUB_TOKEN may not trigger a release event workflow. Rebuild on dispatch,
       # manual or scheduled reconciliation even when no version PR was needed.
       - name: Trigger Cloudflare deploy when no version PR was needed
-        if: steps.create-pr.outputs.pull-request-number == ''
+        if: steps.workflow.outputs.current == 'true' && steps.create-pr.outputs.pull-request-number == ''
         env:
           DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
