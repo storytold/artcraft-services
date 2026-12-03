@@ -278,7 +278,7 @@ export const CRAFT_NIGHTLY_RELEASES: Partial<
   vectorcraft: { tag: "v0.25.1-nightly.20261201.46594001454.1.g84335645dabd", version: "0.25.1-nightly.20261201.46594001454.1.g84335645dabd", flatpak: true, appImage: true },
   filmcraft: { tag: "v0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0", version: "0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0", flatpak: true, appImage: true },
   lightcraft: { tag: "v0.22.0-nightly.20261129.46222277850.1.ge4b673581877", version: "0.22.0-nightly.20261129.46222277850.1.ge4b673581877", flatpak: true, appImage: true },
-  pdfcraft: { tag: "v0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1", version: "0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1", flatpak: true, appImage: true },
+  pdfcraft: { tag: "v0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743", version: "0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743", flatpak: true, appImage: true },
   effectcraft: { tag: "v0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86", version: "0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86", flatpak: true, appImage: true },
   anicraft: { tag: "v0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9", version: "0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9", flatpak: true, appImage: true },
   designcraft: { tag: "v0.22.0-nightly.20261201.46556283982.1.ga6b58c813537", version: "0.22.0-nightly.20261201.46556283982.1.ga6b58c813537", flatpak: true, appImage: true },
@@ -313,7 +313,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322",
     "version": "0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322",
     "publishedAt": "2026-12-01T17:15:37Z",
-    "reconciledAt": "2026-12-03T10:17:13.997Z",
+    "reconciledAt": "2026-12-03T11:20:38.076Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -491,7 +491,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "version": "0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "publishedAt": "2026-12-01T09:52:08Z",
-    "reconciledAt": "2026-12-03T10:17:15.653Z",
+    "reconciledAt": "2026-12-03T11:20:39.389Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -669,7 +669,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0",
     "version": "0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0",
     "publishedAt": "2026-11-30T03:49:10Z",
-    "reconciledAt": "2026-12-03T10:17:16.908Z",
+    "reconciledAt": "2026-12-03T11:20:40.164Z",
     "assets": [
       {
         "name": "filmcraft-0.21.0-nightly.20261130.46345066642.1.g431d5df1b1d0-linux-aarch64.AppImage",
@@ -847,7 +847,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "version": "0.22.0-nightly.20261129.46222277850.1.ge4b673581877",
     "publishedAt": "2026-11-29T07:51:48Z",
-    "reconciledAt": "2026-12-03T10:17:17.967Z",
+    "reconciledAt": "2026-12-03T11:20:41.003Z",
     "assets": [
       {
         "name": "lightcraft-0.22.0-nightly.20261129.46222277850.1.ge4b673581877-linux-aarch64.AppImage",
@@ -1022,180 +1022,180 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     ]
   },
   "pdfcraft": {
-    "tag": "v0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
-    "version": "0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1",
-    "publishedAt": "2026-11-29T22:39:31Z",
-    "reconciledAt": "2026-12-03T10:17:19.001Z",
+    "tag": "v0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743",
+    "version": "0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743",
+    "publishedAt": "2026-12-03T11:06:43Z",
+    "reconciledAt": "2026-12-03T11:20:42.504Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
         "size": 12395,
-        "sha256": "428eca0a480b3c9e59d2ad1655f8044fa5355f8e16849d01a9045b09995364b9"
+        "sha256": "aeeaca6af39a3c0a8d66b397a5967a49f534a61049a3a646273fcab9e1f84ac3"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.AppImage",
-        "size": 144505352,
-        "sha256": "250e7b57ab3bdc5ef61ed69e53b3a491b854925c88e27d86b141091266578764"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.AppImage",
+        "size": 144976392,
+        "sha256": "c0ac6b4103fc739c62b631a4c3a63897ca6a6095d327c295555db0ba3a3bbb43"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.AppImage.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.AppImage.asc",
         "size": 228,
-        "sha256": "b9ca10bcded0d3ceb3b358f55e718a3f0ab7a0788ae00420e96f34d2b054d438"
+        "sha256": "47ca54ec4a549f482f21c77de2e0705aa1143fa524c864d204d91644b1132378"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.AppImage.zsync",
-        "size": 247298,
-        "sha256": "c69987587baa925ac22285503ff491f189e2d75b41a97acbfd2e181768b9ca0e"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.AppImage.zsync",
+        "size": 248103,
+        "sha256": "4c4e5d4095a9d5ea115dc42c4aab827adb124367c3ed91c3c0ee56eb4bc741a1"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.AppImage.zsync.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "f27c4b924d8ad3d718f7bb2e93fd5785152828273085440dc51685f9bf07648a"
+        "sha256": "834a292d342540524424b1abbddba972c1c4e99eae01b38c18509c9d429b2f70"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.deb",
-        "size": 159317808,
-        "sha256": "8748b186f70380da87829b5e9d23c29b0798a75223098135d8e5df7e391268a9"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.deb",
+        "size": 159922788,
+        "sha256": "e3ef5ae7aaae91df958534fa9f8701d441dae7f28d894266953fbe74bde95b3f"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.deb.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.deb.asc",
         "size": 228,
-        "sha256": "c5dd340e893269213096406e2feec2f4c44be1b0d9a5130122e4eb07dfc4004e"
+        "sha256": "8465d9fc3fab471728d39fde551aa712123a01754679023b826c8045d2b5e727"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.flatpak",
-        "size": 104035488,
-        "sha256": "05db59175fb56a956404f870467d5051baebb576f5e7fb49bffbdfc5f46af7aa"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.flatpak",
+        "size": 104565984,
+        "sha256": "a5b27f6e5f8e8aa7153090a5ac54a701c454defd7792ae370cf6560b6a2d7a88"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.flatpak.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.flatpak.asc",
         "size": 228,
-        "sha256": "8cc452c530af5318c467e5c31abb7d208366377e4c183b58d413456ec096839b"
+        "sha256": "dd60634de35538a052a2a58d134ba46de817dad6ada3a2bf8799c7125944223c"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.oci-manifest.json",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.oci-manifest.json",
         "size": 494,
-        "sha256": "1a9e1077cce5ce6015269c2b80be66606d687a752c9b680f78d50e568686f1fe"
+        "sha256": "742819acee9a5a4fbc63f4779ccd4f52760ae94a2ac84df3dcae540f6a5f026d"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.oci.sig",
-        "size": 384,
-        "sha256": "8bc21c4b5be7bb16be93d7cf43b81e9951853aa44aa26a81f3cefc127278e986"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.oci.sig",
+        "size": 376,
+        "sha256": "5909198dbf24aff18fac3285f3394819a99cd45a9939c148f0a59a0a19931fd6"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.pkg.tar.zst",
-        "size": 113691355,
-        "sha256": "7be37fd918137f83007f0988ddda1e6822dae5f8a04283f402f253ee99de15c1"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.pkg.tar.zst",
+        "size": 113923794,
+        "sha256": "2e2ac61cddca96dd9e7de97dc907ceb5ef9ea9e2b27a387506ad096fddf2a625"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.pkg.tar.zst.sig",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "a3ceab9cc10b7fa22c37f0373a054e9a42452c542bb65ca6ec3113eafa62fba1"
+        "sha256": "c44583a54d26ae2174b543aa9685def7b5d43d2d5d2ae70a649cbba9394ca044"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.rpm",
-        "size": 158087672,
-        "sha256": "77b8b25d1335160525738c8c4e96f10f2940ebecb85b95b78e29dcbf5f6c1298"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.rpm",
+        "size": 158683368,
+        "sha256": "93ea343fa9563fce114c3130c9f635d3a3bc744291636c2204ff62b582346273"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-aarch64.rpm.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-aarch64.rpm.asc",
         "size": 228,
-        "sha256": "27601b150ed744df34ea2ff76739757051f8a85fd8a46ad1dbf3bb3e787edf39"
+        "sha256": "c2f8549a62c8b15fd4b95f6b75a83b8d6af425dd483e85c13295e2881ee3ca99"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64-nightly.tar.gz",
-        "size": 102738405,
-        "sha256": "455659de35cc83db0ae763f9ccb4d330b73e6cf33428aae6b6615b9d14985fab"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64-nightly.tar.gz",
+        "size": 103041514,
+        "sha256": "ed539ddcca04e2bf82329570abfe73d1507e366d5c13a8a9c5af15723edf5c33"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64-nightly.tar.gz.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64-nightly.tar.gz.asc",
         "size": 228,
-        "sha256": "247fc06a4422e7f9434457533c6a921bec7d51432d5c44cee3c545ade8c3ffce"
+        "sha256": "fbce61ada81edbe7f9c8a4e2da69874d07d4e624590253e34507a573033300e4"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.AppImage",
-        "size": 150870520,
-        "sha256": "0a226c54f2b3ee22926c87621741b7ea6efadb2939698a773d37201288709193"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.AppImage",
+        "size": 151595512,
+        "sha256": "a46ce3c8a0c3e06b65f60a3830fbbec2c461e406d9dadbf5c73d6229517191e0"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.AppImage.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.AppImage.asc",
         "size": 228,
-        "sha256": "fb7e241f7de5676ce840ecfa63bc9a6e59b38b5bb72d550c22c1048c87064a47"
+        "sha256": "f9f4d3b3214e6eb83f929aee7cd54f20699cee71819909e2208a5a3660111c94"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.AppImage.zsync",
-        "size": 258174,
-        "sha256": "4d73378f91849a94a14af665304852fb240710651410fa8eb674f93aadd10e09"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.AppImage.zsync",
+        "size": 259413,
+        "sha256": "89c39c165f082852a8f2dda2cec92f98e470d3d850be07ad29892df170cd99d5"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.AppImage.zsync.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "2b70aabf57de62050e193efbc6846f750ca692a3ccdf3373fafb56c9897c7171"
+        "sha256": "270ff4d6c8fca8ae2f13d93395b1c6ea19dc790986091e3d7d3e9f839263c315"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.deb",
-        "size": 164011392,
-        "sha256": "bcba1ea5b723822e25137bb6f1f1307faed8c6c095f0f90adda7cfd0f85e6be7"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.deb",
+        "size": 164653336,
+        "sha256": "d2986bf6a4ef15d8f48c44dc4fad7e77414b2633ec0220d39324f27ea644eb98"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.deb.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.deb.asc",
         "size": 228,
-        "sha256": "3ba597ad7107170eafb28ecf76f3bf42b695ce0baffd1edd401ad3fa1d2fd4b9"
+        "sha256": "1e6f75f33396f414b38d5e4bd6e1af6c01ba1de025ba878b9b6f20d1d79d697b"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.flatpak",
-        "size": 111587216,
-        "sha256": "54be2a1c092ae5b12ed8012b87001381b5a4455906777c7ed6e5b2a582d36864"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.flatpak",
+        "size": 111802736,
+        "sha256": "66a1f69355a91efe4a84ba1bf9b07370da86b54485ff7fcea5412de547c04973"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.flatpak.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.flatpak.asc",
         "size": 228,
-        "sha256": "293aa46672e59b5545a7641bcb8a44f2154ffe70cac648f90db9ad34e027701e"
+        "sha256": "036bd9abda8a0ab939143923fa4e7150be3bdfbcc5101337080bd133d9b81c2f"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.oci-manifest.json",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.oci-manifest.json",
         "size": 494,
-        "sha256": "ebe4d630ff23937560dd0eb65deeee52d2a5786fd507666dcbf298de38046652"
+        "sha256": "73522ae08f66b12490e4a9e524dca375d16a8c8293a44f9770e0055d0699f16b"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.oci.sig",
-        "size": 384,
-        "sha256": "959432f6beabfc9b438d0278d0ea03c05ce41f9bdc2ac7abd3e8f9faac372096"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.oci.sig",
+        "size": 387,
+        "sha256": "2095aa64852a88dc21594acad97092182dfa4d38cf8b04ed6d356ed4eecbf4bc"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.pkg.tar.zst",
-        "size": 117728678,
-        "sha256": "340c2ff629cec649d0ff0eeb18efbee26014bfd822b96d4dfb37475e24abeeb1"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.pkg.tar.zst",
+        "size": 117958123,
+        "sha256": "083927c097186af42a3c180d098c6f32dababd780075ff4f4448d6a366f7689c"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.pkg.tar.zst.sig",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "5cd52b650608e7c8f72d91dababc56bcbd055a1babad36ff52e741ae687a379c"
+        "sha256": "9c26bc8b8e02bad153f92495eadda7954209831afa09fe790b18f95ae579487a"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.rpm",
-        "size": 163118233,
-        "sha256": "7278dc1ce9ec0f11354f4e4aff766460fddf31f846334ea4ecb3afd2bd650734"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.rpm",
+        "size": 163746691,
+        "sha256": "dbd1cfb0e785f3234ed96fce3b4fa412106eada3769a6cb87b9aacf730914e05"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-linux-x86_64.rpm.asc",
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-linux-x86_64.rpm.asc",
         "size": 228,
-        "sha256": "40d2014f3f4731856108ed9be998f8d676036d1237b079fb633fdeb58c53be5d"
+        "sha256": "7e9d6b632808fdc348588b3aa73b24ada75c5e41c67853a46d5d2f4ca765204c"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-macos-aarch64-nightly.zip",
-        "size": 94794155,
-        "sha256": "466d50bd15152adc2a1f39277c63967d04e1ec790cf384b023029519f3bbc4d7"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-macos-aarch64-nightly.zip",
+        "size": 95077007,
+        "sha256": "67eaa685dd95b41f1ba9bda220f2a98fcc64062eb3ea29c2f29f4ea7f1377f3c"
       },
       {
-        "name": "pdfcraft-0.22.0-nightly.20261129.46309458214.1.g4ef8250943f1-windows-x86_64-nightly.zip",
-        "size": 98358056,
-        "sha256": "520ae9b235fa0086abbd7140e0a9eca71459679c92d1475e92f81b324d18fbac"
+        "name": "pdfcraft-0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743-windows-x86_64-nightly.zip",
+        "size": 98676900,
+        "sha256": "188719a191e0cfb21558e5810f50e147d57c44a958d7e1dc7959b6d52752b629"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 4975,
-        "sha256": "b489aa4467fdf9ac42f37b8cd5f4d4660856ba73110457b0a949288342dbd070"
+        "sha256": "6e11924d9b525195d80fca31ef229753be46a0f32d6062365b80ae09aea22c16"
       }
     ]
   },
@@ -1203,7 +1203,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
     "version": "0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86",
     "publishedAt": "2026-11-30T02:59:32Z",
-    "reconciledAt": "2026-12-03T10:17:20.908Z",
+    "reconciledAt": "2026-12-03T11:20:43.884Z",
     "assets": [
       {
         "name": "effectcraft-0.26.0-nightly.20261130.46338349682.1.g3e98b2377c86-linux-aarch64.AppImage",
@@ -1381,7 +1381,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9",
     "version": "0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9",
     "publishedAt": "2026-12-02T00:53:58Z",
-    "reconciledAt": "2026-12-03T10:17:21.518Z",
+    "reconciledAt": "2026-12-03T11:20:44.379Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9-linux-aarch64.AppImage",
@@ -1559,7 +1559,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261201.46556283982.1.ga6b58c813537",
     "version": "0.22.0-nightly.20261201.46556283982.1.ga6b58c813537",
     "publishedAt": "2026-12-01T02:43:09Z",
-    "reconciledAt": "2026-12-03T10:17:23.188Z",
+    "reconciledAt": "2026-12-03T11:20:45.531Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261201.46556283982.1.ga6b58c813537-linux-aarch64.AppImage",
@@ -1737,7 +1737,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "version": "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "publishedAt": "2026-11-30T03:20:14Z",
-    "reconciledAt": "2026-12-03T10:17:24.211Z",
+    "reconciledAt": "2026-12-03T11:20:46.486Z",
     "assets": [
       {
         "name": "figcraft-0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1-linux-aarch64.AppImage",
@@ -1915,7 +1915,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "version": "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "publishedAt": "2026-11-30T06:52:33Z",
-    "reconciledAt": "2026-12-03T10:17:24.983Z",
+    "reconciledAt": "2026-12-03T11:20:47.127Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2093,7 +2093,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
     "version": "0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
     "publishedAt": "2026-11-30T05:16:16Z",
-    "reconciledAt": "2026-12-03T10:17:25.674Z",
+    "reconciledAt": "2026-12-03T11:20:47.814Z",
     "assets": [
       {
         "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.AppImage",
@@ -2271,7 +2271,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261201.46596124955.1.g14112e713779",
     "version": "0.19.1-nightly.20261201.46596124955.1.g14112e713779",
     "publishedAt": "2026-12-01T08:19:16Z",
-    "reconciledAt": "2026-12-03T10:17:26.439Z",
+    "reconciledAt": "2026-12-03T11:20:48.532Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2449,7 +2449,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "version": "0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "publishedAt": "2026-11-30T06:01:22Z",
-    "reconciledAt": "2026-12-03T10:17:27.372Z",
+    "reconciledAt": "2026-12-03T11:20:49.252Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2627,7 +2627,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261202.46785711782.1.ge7b67fb029ab",
     "version": "0.20.0-nightly.20261202.46785711782.1.ge7b67fb029ab",
     "publishedAt": "2026-12-02T02:06:59Z",
-    "reconciledAt": "2026-12-03T10:17:28.650Z",
+    "reconciledAt": "2026-12-03T11:20:50.063Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261202.46785711782.1.ge7b67fb029ab-linux-aarch64.AppImage",
@@ -2805,7 +2805,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261202.46783602376.1.g5f751ee30d04",
     "version": "0.21.0-nightly.20261202.46783602376.1.g5f751ee30d04",
     "publishedAt": "2026-12-02T01:42:39Z",
-    "reconciledAt": "2026-12-03T10:17:29.967Z",
+    "reconciledAt": "2026-12-03T11:20:50.878Z",
     "assets": [
       {
         "name": "cadcraft-0.21.0-nightly.20261202.46783602376.1.g5f751ee30d04-linux-aarch64.AppImage",
@@ -2983,7 +2983,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "version": "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd",
     "publishedAt": "2026-11-29T04:07:09Z",
-    "reconciledAt": "2026-12-03T10:17:30.935Z",
+    "reconciledAt": "2026-12-03T11:20:51.793Z",
     "assets": [
       {
         "name": "gridcraft-0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd-linux-aarch64.AppImage",
@@ -3161,7 +3161,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261201.46600519308.1.g5eb87e3054d1",
     "version": "0.6.1-nightly.20261201.46600519308.1.g5eb87e3054d1",
     "publishedAt": "2026-12-01T08:17:33Z",
-    "reconciledAt": "2026-12-03T10:17:31.697Z",
+    "reconciledAt": "2026-12-03T11:20:52.390Z",
     "assets": [
       {
         "name": "craft-anything-0.6.1-nightly.20261201.46600519308.1.g5eb87e3054d1-linux-aarch64.AppImage",
@@ -3339,7 +3339,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.0-nightly.20261130.46530128943.1.g0f6172591139",
     "version": "0.1.0-nightly.20261130.46530128943.1.g0f6172591139",
     "publishedAt": "2026-11-30T23:39:52Z",
-    "reconciledAt": "2026-12-03T10:17:32.177Z",
+    "reconciledAt": "2026-12-03T11:20:52.728Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
