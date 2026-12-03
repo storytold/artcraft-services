@@ -272,7 +272,7 @@ export type CraftNightlyRelease = {
 // Updated automatically by `.github/workflows/update-craft-release-versions.yml` from the
 // newest published nightly prerelease per repository, regardless of its tag name.
 export const CRAFT_NIGHTLY_RELEASES: Partial<
-  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft", CraftNightlyRelease>
+  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft" | "loopcraft", CraftNightlyRelease>
 > = {
   photocraft: { tag: "v0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322", version: "0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322", flatpak: true, appImage: true },
   vectorcraft: { tag: "v0.25.1-nightly.20261201.46594001454.1.g84335645dabd", version: "0.25.1-nightly.20261201.46594001454.1.g84335645dabd", flatpak: true, appImage: true },
@@ -307,7 +307,7 @@ export type CraftDeveloperRelease = {
 // Unlike CRAFT_NIGHTLY_RELEASES (which tracks distro packages), this also tracks portable
 // Windows, macOS and Linux builds. Updated by the same release reconciliation.
 export const CRAFT_DEVELOPER_RELEASES: Partial<
-  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft", CraftDeveloperRelease>
+  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft" | "loopcraft", CraftDeveloperRelease>
 > = {
   "photocraft": {
     "tag": "v0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322",
