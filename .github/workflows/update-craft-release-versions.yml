@@ -407,7 +407,7 @@ jobs:
               return null;
             }
 
-            const launcherOnlyNightlyApps = ["stencilcraft"];
+            const launcherOnlyNightlyApps = ["stencilcraft", "loopcraft"];
             const nightlyTargets = [
               { key: studio.repo, repo: studio.repo, fileSlug: studio.fileSlug },
               { key: launcher.fileSlug, repo: launcher.repo, fileSlug: launcher.fileSlug },
