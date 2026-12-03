@@ -45,6 +45,17 @@ pub struct CraftIdentityClient {
 pub struct ActiveCraftSession {
   pub local_account_id: UserToken,
   pub expires_at: DateTime<Utc>,
+  bingo_id: Option<String>,
+}
+
+pub struct CraftLogIdentity(pub String);
+
+impl ActiveCraftSession {
+  pub fn record_log_identity(&self, request: &HttpRequest) {
+    if let Some(bingo_id) = &self.bingo_id {
+      request.extensions_mut().insert(CraftLogIdentity(bingo_id.clone()));
+    }
+  }
 }
 
 impl CraftIdentityDesktopConfig {
@@ -101,10 +112,15 @@ impl CraftIdentityClient {
     if digest.len() != 32 {
       return Err(CommonWebError::NotAuthorized);
     }
-    let session: ActiveCraftSession = self.post("sessions/check-reference", serde_json::json!({ "reference": URL_SAFE_NO_PAD.encode(digest) })).await?;
+    let mut session: ActiveCraftSession = self.post("sessions/check-reference", serde_json::json!({ "reference": URL_SAFE_NO_PAD.encode(digest) })).await?;
     if session.local_account_id.as_str().is_empty() || session.local_account_id.as_str().len() > 32 || session.expires_at <= Utc::now() {
       return Err(CommonWebError::NotAuthorized);
     }
+    session.bingo_id = session.bingo_id.filter(|id| {
+      id.strip_prefix("usr_").is_some_and(|encoded| {
+        encoded.len() == 22 && URL_SAFE_NO_PAD.decode(encoded).is_ok_and(|bytes| bytes.len() == 16)
+      })
+    });
     Ok(session)
   }
 
@@ -176,6 +192,7 @@ pub async fn require_live_desktop_session(
     if desktop.user_token != shared.local_account_id.as_str() {
       return Err(CommonWebError::NotAuthorized.into());
     }
+    shared.record_log_identity(request.request());
   }
   next.call(request).await
 }

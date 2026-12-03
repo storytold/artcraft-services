@@ -102,6 +102,7 @@ pub async fn require_live_web_session(
       lookup: UserSessionLookup::VerifiedCraftIdentity(&session.local_account_id),
       mysql_executor: pool.get_ref(),
     }).await.map_err(CommonWebError::from)?.ok_or(CommonWebError::NotAuthorized)?;
+    session.record_log_identity(request.request());
     request.extensions_mut().insert(CraftIdentityWebUser(user));
   } else if let Some(payload) = request.app_data::<Data<HttpUserSessionManager>>()
       .and_then(|signer| signer.decode_session_payload_from_request(request.request()).ok().flatten()) {
