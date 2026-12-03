@@ -14,7 +14,7 @@ import {
 import Seo from "../../components/seo";
 import { refreshSession } from "../../lib/session";
 import { hasActiveSubscription } from "../../lib/billing";
-import { authContinuationUrl, LOGIN_BRIDGE_PATH, safeAuthReturnPath } from "../../lib/login-bridge-context";
+import { artCraftIdHref, authContinuationUrl, LOGIN_BRIDGE_PATH, safeAuthReturnPath } from "../../lib/login-bridge-context";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -82,12 +82,16 @@ const Login = () => {
       <AuthHeader title={<>Welcome <span className="font-serif-italic">back.</span></>} subtitle="Log in to your creative workspace." />
 
       {useArtCraftId && (
-        <a
-          className="mb-6 block w-full rounded-md border border-white/20 px-4 py-2.5 text-center font-medium hover:border-white/50"
-          href={`/auth/craft?continue=${sharedTarget}`}
-        >
-          Continue with ArtCraft ID
-        </a>
+        <div className="mb-6 space-y-3 border-b border-white/15 pb-5">
+          <a className="block w-full border border-white/25 px-4 py-2.5 text-center font-medium hover:border-white/60"
+            href={artCraftIdHref(sharedTarget)}>
+            Continue with ArtCraft ID
+          </a>
+          <a className="block text-center text-sm font-medium text-white underline underline-offset-4"
+            href={artCraftIdHref(sharedTarget, "connect")}>
+            Connect your existing ArtCraft profile
+          </a>
+        </div>
       )}
 
       <form

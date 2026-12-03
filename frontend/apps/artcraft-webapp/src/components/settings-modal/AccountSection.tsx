@@ -4,6 +4,7 @@ import { Input } from "@storyteller/ui-input";
 import { LoaderCircleIcon } from "lucide-react";
 import { UsersApi, type UserInfo } from "@storyteller/api";
 import { refreshSession, updateSessionUser } from "../../lib/session";
+import { artCraftIdHref } from "../../lib/login-bridge-context";
 import { toast } from "../toast/toast";
 
 const USERNAME_REGEX = /^[A-Za-z0-9_-]+$/;
@@ -38,13 +39,25 @@ export function AccountSection({ user, passwordNotSet }: AccountSectionProps) {
       {user.uses_artcraft_id ? (
         <section className="space-y-2">
           <h3 className="text-sm font-medium text-white">ArtCraft ID</h3>
-          <p className="text-sm text-white/60">Change your sign-in email, password, or passkeys.</p>
-          <a href="/auth/craft" className="inline-flex text-sm font-medium text-white underline underline-offset-4">
+          <p className="text-sm text-white/60">Link another sign-in method or manage your credentials.</p>
+          <a href={artCraftIdHref()} className="inline-flex text-sm font-medium text-white underline underline-offset-4">
             Manage ArtCraft ID
           </a>
         </section>
       ) : (
         <>
+          {import.meta.env.VITE_ARTCRAFT_ID_WEB === "true" && (
+            <>
+              <section className="space-y-2">
+                <h3 className="text-sm font-medium text-white">ArtCraft ID</h3>
+                <p className="text-sm text-white/60">Connect this profile to sign in across Craft apps with ArtCraft ID.</p>
+                <a href={artCraftIdHref(undefined, "connect")} className="inline-flex text-sm font-medium text-white underline underline-offset-4">
+                  Connect your existing ArtCraft profile
+                </a>
+              </section>
+              <hr className="border-ui-panel-border" />
+            </>
+          )}
           <EmailForm
             user={user}
             isEditing={editing === "email"}

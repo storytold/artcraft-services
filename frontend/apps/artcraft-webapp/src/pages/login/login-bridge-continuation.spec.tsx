@@ -57,6 +57,8 @@ describe("webapp authentication bridge continuation", () => {
     renderRoutes(<Login />);
     expect(screen.getByRole("link", { name: "Continue with ArtCraft ID" }).getAttribute("href"))
       .toBe("/auth/craft?continue=artcraft");
+    expect(screen.getByRole("link", { name: "Connect your existing ArtCraft profile" }).getAttribute("href"))
+      .toBe("/auth/craft?continue=artcraft&mode=connect");
     expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
   });
 
@@ -66,6 +68,8 @@ describe("webapp authentication bridge continuation", () => {
     renderRoutes(<Login />);
     expect(screen.getByRole("link", { name: "Continue with ArtCraft ID" }).getAttribute("href"))
       .toBe("/auth/craft?continue=desktop");
+    expect(screen.getByRole("link", { name: "Connect your existing ArtCraft profile" }).getAttribute("href"))
+      .toBe("/auth/craft?continue=desktop&mode=connect");
     expect(transport).not.toHaveBeenCalled();
   });
 

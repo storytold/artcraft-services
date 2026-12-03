@@ -25,7 +25,10 @@ beforeEach(() => {
   editUsername.mockReset().mockResolvedValue({ success: true });
   updateUser.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 it("routes shared credentials to ArtCraft ID while keeping the original product username editable", async () => {
   render(<AccountSection user={{ ...account, uses_artcraft_id: true }} passwordNotSet={false} />);
@@ -46,4 +49,12 @@ it("retains the native password and email options for a legacy session", () => {
   expect(screen.queryByRole("link", { name: "Manage ArtCraft ID" })).toBeNull();
   expect(screen.getByText("Password", { exact: true })).toBeTruthy();
   expect(screen.getByText("Email", { exact: true })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Connect your existing ArtCraft profile" })).toBeNull();
+});
+
+it("opens legacy account reconciliation in the enabled frontend", () => {
+  vi.stubEnv("VITE_ARTCRAFT_ID_WEB", "true");
+  render(<AccountSection user={account} passwordNotSet={false} />);
+  expect(screen.getByRole("link", { name: "Connect your existing ArtCraft profile" }).getAttribute("href"))
+    .toBe("/auth/craft?mode=connect");
 });
