@@ -284,7 +284,7 @@ export const CRAFT_NIGHTLY_RELEASES: Partial<
   designcraft: { tag: "v0.22.0-nightly.20261201.46556283982.1.ga6b58c813537", version: "0.22.0-nightly.20261201.46556283982.1.ga6b58c813537", flatpak: true, appImage: true },
   figcraft: { tag: "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1", version: "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1", flatpak: true, appImage: true },
   texturecraft: { tag: "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf", version: "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf", flatpak: true, appImage: true },
-  materialcraft: { tag: "v0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859", version: "0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859", flatpak: true, appImage: true },
+  materialcraft: { tag: "v0.4.1-nightly.20261204.47273852971.1.g736c62544426", version: "0.4.1-nightly.20261204.47273852971.1.g736c62544426", flatpak: true, appImage: true },
   wordcraft: { tag: "v0.19.1-nightly.20261201.46596124955.1.g14112e713779", version: "0.19.1-nightly.20261201.46596124955.1.g14112e713779", flatpak: true, appImage: true },
   soundcraft: { tag: "v0.21.0-nightly.20261130.46360436934.1.gbb486228cd02", version: "0.21.0-nightly.20261130.46360436934.1.gbb486228cd02", flatpak: true, appImage: true },
   deckcraft: { tag: "v0.20.0-nightly.20261204.47243404934.1.gc405f4005f61", version: "0.20.0-nightly.20261204.47243404934.1.gc405f4005f61", flatpak: true, appImage: true },
@@ -313,7 +313,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322",
     "version": "0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322",
     "publishedAt": "2026-12-01T17:15:37Z",
-    "reconciledAt": "2026-12-04T05:13:27.443Z",
+    "reconciledAt": "2026-12-04T06:21:00.628Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -491,7 +491,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "version": "0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "publishedAt": "2026-12-01T09:52:08Z",
-    "reconciledAt": "2026-12-04T05:13:28.819Z",
+    "reconciledAt": "2026-12-04T06:21:01.714Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -669,7 +669,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261204.47256696636.1.g98d72eb35e57",
     "version": "0.21.0-nightly.20261204.47256696636.1.g98d72eb35e57",
     "publishedAt": "2026-12-04T03:54:58Z",
-    "reconciledAt": "2026-12-04T05:13:29.858Z",
+    "reconciledAt": "2026-12-04T06:21:02.513Z",
     "assets": [
       {
         "name": "filmcraft-0.21.0-nightly.20261204.47256696636.1.g98d72eb35e57-linux-aarch64.AppImage",
@@ -847,7 +847,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261204.47264821922.1.g4a05b54c16b1",
     "version": "0.22.0-nightly.20261204.47264821922.1.g4a05b54c16b1",
     "publishedAt": "2026-12-04T05:11:52Z",
-    "reconciledAt": "2026-12-04T05:13:30.688Z",
+    "reconciledAt": "2026-12-04T06:21:03.299Z",
     "assets": [
       {
         "name": "lightcraft-0.22.0-nightly.20261204.47264821922.1.g4a05b54c16b1-linux-aarch64.AppImage",
@@ -1025,7 +1025,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743",
     "version": "0.23.2-nightly.20261203.47064274612.1.g54d1d5ef4743",
     "publishedAt": "2026-12-03T11:06:43Z",
-    "reconciledAt": "2026-12-04T05:13:32.006Z",
+    "reconciledAt": "2026-12-04T06:21:04.821Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1203,7 +1203,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.26.0-nightly.20261204.47248409534.1.ged525612b7e0",
     "version": "0.26.0-nightly.20261204.47248409534.1.ged525612b7e0",
     "publishedAt": "2026-12-04T02:59:56Z",
-    "reconciledAt": "2026-12-04T05:13:33.516Z",
+    "reconciledAt": "2026-12-04T06:21:06.126Z",
     "assets": [
       {
         "name": "effectcraft-0.26.0-nightly.20261204.47248409534.1.ged525612b7e0-linux-aarch64.AppImage",
@@ -1381,7 +1381,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9",
     "version": "0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9",
     "publishedAt": "2026-12-02T00:53:58Z",
-    "reconciledAt": "2026-12-04T05:13:34.031Z",
+    "reconciledAt": "2026-12-04T06:21:06.606Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9-linux-aarch64.AppImage",
@@ -1559,7 +1559,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261201.46556283982.1.ga6b58c813537",
     "version": "0.22.0-nightly.20261201.46556283982.1.ga6b58c813537",
     "publishedAt": "2026-12-01T02:43:09Z",
-    "reconciledAt": "2026-12-04T05:13:35.338Z",
+    "reconciledAt": "2026-12-04T06:21:07.648Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261201.46556283982.1.ga6b58c813537-linux-aarch64.AppImage",
@@ -1737,7 +1737,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "version": "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "publishedAt": "2026-11-30T03:20:14Z",
-    "reconciledAt": "2026-12-04T05:13:36.171Z",
+    "reconciledAt": "2026-12-04T06:21:08.545Z",
     "assets": [
       {
         "name": "figcraft-0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1-linux-aarch64.AppImage",
@@ -1915,7 +1915,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "version": "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "publishedAt": "2026-11-30T06:52:33Z",
-    "reconciledAt": "2026-12-04T05:13:36.663Z",
+    "reconciledAt": "2026-12-04T06:21:09.120Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2090,180 +2090,180 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     ]
   },
   "materialcraft": {
-    "tag": "v0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
-    "version": "0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859",
-    "publishedAt": "2026-11-30T05:16:16Z",
-    "reconciledAt": "2026-12-04T05:13:37.249Z",
+    "tag": "v0.4.1-nightly.20261204.47273852971.1.g736c62544426",
+    "version": "0.4.1-nightly.20261204.47273852971.1.g736c62544426",
+    "publishedAt": "2026-12-04T06:08:28Z",
+    "reconciledAt": "2026-12-04T06:21:09.729Z",
     "assets": [
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.AppImage",
-        "size": 68704776,
-        "sha256": "a95bd4c94b6c36bda7f153112a771d59878c9780cf072d424b67a1061b5e9012"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.AppImage",
+        "size": 71051784,
+        "sha256": "61d404429938bfbe32159254d9c22494d17227e7dcdbdef611a1fb09afd77f2d"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.AppImage.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.AppImage.asc",
         "size": 228,
-        "sha256": "a20e506d1f60ec8895800f06915980cd0ae113ab2d434ffba3dda18c80e6dcf5"
+        "sha256": "8b35abe2ad6514ebf770a94f15d06ff64f536865f580735c1450a785bab4417c"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.AppImage.zsync",
-        "size": 235181,
-        "sha256": "090b0ea231aa44e19b250beae89e358282aa9e3520b7396688cace82d58106b7"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.AppImage.zsync",
+        "size": 243203,
+        "sha256": "601759b04395e051259b90290cb46902f1204b81e3c7591b4446add75cacc990"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.AppImage.zsync.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "b63b687ea04321a3c0392ff5c053262b54a21d74df0626a5731eb36786b02dc2"
+        "sha256": "38b98f9ce83367d33a9ef63d379a25cef559e27fd8304ddbcb513812aa651c44"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.deb",
-        "size": 72221360,
-        "sha256": "b1b2cb6e1d418ae1b6f600af0b353727bbc421824a9381536f04a156a9c315d2"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.deb",
+        "size": 75005956,
+        "sha256": "c3ea1442adffad9ee53b5c6debab18489acd1f2955ede2315c3e72e95eb3b4df"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.deb.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.deb.asc",
         "size": 228,
-        "sha256": "fd2c4357d8c66c4d6a0f4e58362f5c4d31e64af934cf425153f1d180a3af24d0"
+        "sha256": "29069dd0ac88aa40b7493c750230e8788c67031a34ad2b8e7a465bd0b3a10072"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.flatpak",
-        "size": 58967040,
-        "sha256": "bad1d2b29010a9f57ec1b8f1a7b0a19fa395e4aa94efd1794a8a7ed2eff317fd"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.flatpak",
+        "size": 60142280,
+        "sha256": "752b4b475ee86a02d0d9505358ec2996dec0b2090c6e558bd9d2954898495ba8"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.flatpak.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.flatpak.asc",
         "size": 228,
-        "sha256": "47b97ee8a09cd7685cc782ec5ea3631ec6751a62efcdb9cbb6c48e9a646612d6"
+        "sha256": "0d503b53c7f6dc1525c0b2a5f63cd12ab806ae5980f5f8ccfa724428db29c0a9"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.oci-manifest.json",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.oci-manifest.json",
         "size": 493,
-        "sha256": "c4679f89179946486e04f36ce93292390e51c602e171b9cfa9e9f19e3f7491a6"
+        "sha256": "17efee09e0c8466713303a15cf4b6c52810970df65a7a4e91942ccc99423892f"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.oci.sig",
-        "size": 390,
-        "sha256": "80853778676729be898d17630ad7c3261f944da027e7b8ca25f8b7af6e6186b3"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.oci.sig",
+        "size": 385,
+        "sha256": "36a7c6df70417e2303ab05ba9963fdccd0b14bb6db72e95464895238fc0776e1"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.pkg.tar.zst",
-        "size": 62223231,
-        "sha256": "80217d1b6e77d3bc6cca5cc94b672c6a961e849dd6501de8c53770a16181da56"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.pkg.tar.zst",
+        "size": 63609922,
+        "sha256": "771a6455e846257ffd0df363a8f7facc46adcbeffbe3e84c510ded04f9322d82"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.pkg.tar.zst.sig",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "25db9506343630c20da275830dd12e756e9cf7cc6c0cd1174e50b88b52ff6bc3"
+        "sha256": "67dd80f0e7d91d04e9de96f1bef4dd60ab17cf232cffbc1c2c1a761cf1c01368"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.rpm",
-        "size": 71838932,
-        "sha256": "3fa0f3dfa26dc7ed97903e7d94060e7302e97c0ccec4d0fa40365cf6f133e299"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.rpm",
+        "size": 74594958,
+        "sha256": "ca8b7945dc5346792cc09263f10e9300be87dbeb9d28311457b3e5c1d465e089"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-aarch64.rpm.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.rpm.asc",
         "size": 228,
-        "sha256": "73078c7510804b9cfc6ae086e0ba156c36982000b02db4cfdfb3fffb64f90ebc"
+        "sha256": "a6784f6fd5595ab2c93ff8ad30f66eaa862ee9248f8861ec8ee81d46ef424e98"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64-nightly.tar.gz",
-        "size": 46007235,
-        "sha256": "3b00bb1ceeb84d7e5d2bcfe304d82b6f5b8166dd31de5fad6583b8e83b9f101b"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64-nightly.tar.gz",
+        "size": 48635477,
+        "sha256": "73d8f1a58132372a8ea09025f81643d2250ff097ebcd62cf14a8312a3d23a88e"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64-nightly.tar.gz.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64-nightly.tar.gz.asc",
         "size": 228,
-        "sha256": "7ea2a4851cf3b1106dd5b6ffd8f0f7c3a50e6fa7654c06713b702f64fff98297"
+        "sha256": "6a512d6b110de77f8f69e5646a3347a62536a5ffd99808b6f319afa679dbe2fa"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.AppImage",
-        "size": 71125496,
-        "sha256": "393b3c9c584959217b160ab2d6b1819683d7c4c26b9714308a16074e94a96d90"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.AppImage",
+        "size": 73603576,
+        "sha256": "df41c184b51183b849ee0f50f71a31db550af27b9d10d0cb4f90f2c747691b8e"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.AppImage.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.AppImage.asc",
         "size": 228,
-        "sha256": "4f6fafbc5bfb093f38ef9c11b9fdb2a4f8241732f56adfd64d1f2da1b503deb9"
+        "sha256": "a5d06d0955bd10fcc14a27c9317cd577709762156c3dd2dad7c5efe0f7b231bc"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.AppImage.zsync",
-        "size": 243453,
-        "sha256": "07c454d6b21bbd9b094c8def6e81898cff1e21bc2cb3a176f5eb4ee6d3e7b2b8"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.AppImage.zsync",
+        "size": 251923,
+        "sha256": "31396d886bc55705f6112fff3bdbad355b2cbcb085ff34d2a2514b4413a435f6"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.AppImage.zsync.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "9e992f02fee6df4d7d0d4aceec3f4d19312a481848574833fe7db866013967c0"
+        "sha256": "2c2811d85a839a6aff58347fad0b8bcbfc683f91988bb29b119900d5350ccc63"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.deb",
-        "size": 74006578,
-        "sha256": "f0fe729d88cdc264c86428ffb376f95fe697435620a2b8599ea8acd0f8779749"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.deb",
+        "size": 76881270,
+        "sha256": "55577a0cb7ee620be620d936c79be13e0bf6fe92330ad54f5be9195188257622"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.deb.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.deb.asc",
         "size": 228,
-        "sha256": "e5a045952c5b78581755b6f83f64b13a7dccce50bc7c48944a9338fe56c2a45a"
+        "sha256": "f7e6d0303b484d733355cb020b98fc6e2cde8f8ca565a48d6f78f4f52eeff218"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.flatpak",
-        "size": 61807312,
-        "sha256": "78a0c8dd8078a987183f7c93a1bc90a9d5622d7e412194f102a7ccf504d959cc"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.flatpak",
+        "size": 63110544,
+        "sha256": "7d480e5b835fec3ebf9a462b3264fb792075f86b61ee9009bc89db7108ca7f69"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.flatpak.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.flatpak.asc",
         "size": 228,
-        "sha256": "8b09f79c218441a43343fa3c3ccd9517e88a6a7572a331f8571d93b6cac34aef"
+        "sha256": "3267317065d80f6e82f769b37aadc5e6501d5a6b17d55d9bc6fdada1d91fca03"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.oci-manifest.json",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.oci-manifest.json",
         "size": 493,
-        "sha256": "884f208be7ac455c6df6f06c5c9c5e6522b0e6c5203e3c768b28b15bd7497fc8"
+        "sha256": "7e8854290ecda70a582f719a1a49157a91b8f9f206831e36266764c3acb695a7"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.oci.sig",
-        "size": 387,
-        "sha256": "ae2dc115b66a64ae1c001e022996c46ab16d704f564329a06a20751304641804"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.oci.sig",
+        "size": 391,
+        "sha256": "5c1492097b467bf48676f2a1bd6cf3cc4279b12bc7bb50da9cd6e63081b68aa6"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.pkg.tar.zst",
-        "size": 63761669,
-        "sha256": "1bed4a6009033314e357d6a65c415f85498f9775383e3e16c5f16cc1efb614be"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.pkg.tar.zst",
+        "size": 65205084,
+        "sha256": "13e555e9e807d112a02479fdd201d6a7023f9450b5aa3d4140eefda37696f9a2"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.pkg.tar.zst.sig",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "29a78fd838a80d64c12adf7bde607194f077c7ce575e7bd93634aef6f8479984"
+        "sha256": "fa44ffc6b4389d1eb1e19258c204dd9bc08dc0cbe64f5e4f10376d9748c53d3c"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.rpm",
-        "size": 73748340,
-        "sha256": "dd599702be788bfd5f89b96becde8351972bdce4aa2d9d70c32bb1ebbb5ddb9f"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.rpm",
+        "size": 76600991,
+        "sha256": "12423e2f07cc7d8dae7fa6efb19173084cac223300b0d54da064fcdedbbf4912"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-linux-x86_64.rpm.asc",
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-x86_64.rpm.asc",
         "size": 228,
-        "sha256": "d4914ec2e1ce78c5f6fd6c8268cd62e4fd0c4a6b4431479092749802a70548f6"
+        "sha256": "b93bea50482e1e98d8c4c8b51588d7ef410b20f660f7bc58ef5677d2a640c17d"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-macos-aarch64-nightly.zip",
-        "size": 42275605,
-        "sha256": "52dc73886707d4108c6637d69c7b72ccfb33e525ba2e9e029daf53ca8a7cdf87"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-macos-aarch64-nightly.zip",
+        "size": 44658862,
+        "sha256": "19e62c9730838be173ec9fac6eacb5e492edd9c97976e289c0d89ec49bc8b9ca"
       },
       {
-        "name": "materialcraft-0.4.1-nightly.20261130.46354302703.1.g010cfa4f8859-windows-x86_64-nightly.zip",
-        "size": 43630217,
-        "sha256": "0e3e3e2030e548a4ff5372747eedbfcdc1e6d4ad649ad8592f45692d8c13e64b"
+        "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-windows-x86_64-nightly.zip",
+        "size": 46080218,
+        "sha256": "03b5f824edc91099e744db465c482e1b9af591ee22a8cddff5b3d34cf65dab57"
       },
       {
         "name": "NIGHTLY.json",
         "size": 12746,
-        "sha256": "caf60b8def6c8457660b6c79a235536cec5611e80ce52c04acd2b2676bb6aa02"
+        "sha256": "1c68b4ba4e63570750313978d9e2576f5205de8584b06365bd6fc568d67b7482"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 5103,
-        "sha256": "29cb07897a2a660ebce29baec951810c6b70688ae2c513b2d2614397abf746aa"
+        "sha256": "5e88021dd3b65085f199c962baa599f66bd0f56c696104e67488a4cfe23d2cae"
       }
     ]
   },
@@ -2271,7 +2271,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261201.46596124955.1.g14112e713779",
     "version": "0.19.1-nightly.20261201.46596124955.1.g14112e713779",
     "publishedAt": "2026-12-01T08:19:16Z",
-    "reconciledAt": "2026-12-04T05:13:38.165Z",
+    "reconciledAt": "2026-12-04T06:21:10.559Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2449,7 +2449,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "version": "0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "publishedAt": "2026-11-30T06:01:22Z",
-    "reconciledAt": "2026-12-04T05:13:38.879Z",
+    "reconciledAt": "2026-12-04T06:21:11.370Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2627,7 +2627,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261204.47243404934.1.gc405f4005f61",
     "version": "0.20.0-nightly.20261204.47243404934.1.gc405f4005f61",
     "publishedAt": "2026-12-04T02:25:51Z",
-    "reconciledAt": "2026-12-04T05:13:39.850Z",
+    "reconciledAt": "2026-12-04T06:21:12.341Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261204.47243404934.1.gc405f4005f61-linux-aarch64.AppImage",
@@ -2805,7 +2805,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261202.46783602376.1.g5f751ee30d04",
     "version": "0.21.0-nightly.20261202.46783602376.1.g5f751ee30d04",
     "publishedAt": "2026-12-02T01:42:39Z",
-    "reconciledAt": "2026-12-04T05:13:40.844Z",
+    "reconciledAt": "2026-12-04T06:21:13.183Z",
     "assets": [
       {
         "name": "cadcraft-0.21.0-nightly.20261202.46783602376.1.g5f751ee30d04-linux-aarch64.AppImage",
@@ -2983,7 +2983,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261204.47260098717.1.g623061303f43",
     "version": "0.20.0-nightly.20261204.47260098717.1.g623061303f43",
     "publishedAt": "2026-12-04T04:08:22Z",
-    "reconciledAt": "2026-12-04T05:13:41.699Z",
+    "reconciledAt": "2026-12-04T06:21:14.075Z",
     "assets": [
       {
         "name": "gridcraft-0.20.0-nightly.20261204.47260098717.1.g623061303f43-linux-aarch64.AppImage",
@@ -3161,7 +3161,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261201.46600519308.1.g5eb87e3054d1",
     "version": "0.6.1-nightly.20261201.46600519308.1.g5eb87e3054d1",
     "publishedAt": "2026-12-01T08:17:33Z",
-    "reconciledAt": "2026-12-04T05:13:42.231Z",
+    "reconciledAt": "2026-12-04T06:21:14.773Z",
     "assets": [
       {
         "name": "craft-anything-0.6.1-nightly.20261201.46600519308.1.g5eb87e3054d1-linux-aarch64.AppImage",
@@ -3339,7 +3339,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.0-nightly.20261130.46530128943.1.g0f6172591139",
     "version": "0.1.0-nightly.20261130.46530128943.1.g0f6172591139",
     "publishedAt": "2026-11-30T23:39:52Z",
-    "reconciledAt": "2026-12-04T05:13:42.523Z",
+    "reconciledAt": "2026-12-04T06:21:15.067Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
