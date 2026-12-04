@@ -154,6 +154,7 @@ pub async fn poll(request: HttpRequest, body: web::Json<PollLoginChallengeReques
       if shared.local_account_id.as_str() != user {
         return Err(CommonWebError::NotAuthorized);
       }
+      shared.record_log_identity(&request);
       Some((digest, shared.expires_at))
     }
     None => {
@@ -243,6 +244,7 @@ where
       user_token: &session.local_account_id,
       mysql_executor,
     }).await?.ok_or(CommonWebError::NotAuthorized)?;
+    session.record_log_identity(request);
     return Ok(Approver { user_token: session.local_account_id.as_str().to_owned(), username: user.username,
       maybe_craft_session_digest: Some(digest) });
   }

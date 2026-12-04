@@ -45,6 +45,25 @@ pub struct CraftIdentityClient {
 pub struct ActiveCraftSession {
   pub local_account_id: UserToken,
   pub expires_at: DateTime<Utc>,
+  craft_user_id: Option<String>,
+}
+
+pub struct CraftLogIdentity(pub String);
+
+impl ActiveCraftSession {
+  pub fn record_log_identity(&self, request: &HttpRequest) {
+    if let Some(craft_user_id) = &self.craft_user_id {
+      request.extensions_mut().insert(CraftLogIdentity(craft_user_id.clone()));
+    }
+  }
+}
+
+fn valid_craft_user_id(id: &str) -> bool {
+  let Some(suffix) = id.strip_prefix("usr_") else { return false };
+  const CROCKFORD: &[u8] = b"0123456789abcdefghjkmnpqrstvwxyz";
+  suffix.len() == 26
+    && suffix.starts_with(|digit| ('0'..='7').contains(&digit))
+    && suffix.bytes().all(|digit| CROCKFORD.contains(&digit))
 }
 
 impl CraftIdentityDesktopConfig {
@@ -101,10 +120,11 @@ impl CraftIdentityClient {
     if digest.len() != 32 {
       return Err(CommonWebError::NotAuthorized);
     }
-    let session: ActiveCraftSession = self.post("sessions/check-reference", serde_json::json!({ "reference": URL_SAFE_NO_PAD.encode(digest) })).await?;
+    let mut session: ActiveCraftSession = self.post("sessions/check-reference", serde_json::json!({ "reference": URL_SAFE_NO_PAD.encode(digest) })).await?;
     if session.local_account_id.as_str().is_empty() || session.local_account_id.as_str().len() > 32 || session.expires_at <= Utc::now() {
       return Err(CommonWebError::NotAuthorized);
     }
+    session.craft_user_id = session.craft_user_id.filter(|id| valid_craft_user_id(id));
     Ok(session)
   }
 
@@ -176,6 +196,7 @@ pub async fn require_live_desktop_session(
     if desktop.user_token != shared.local_account_id.as_str() {
       return Err(CommonWebError::NotAuthorized.into());
     }
+    shared.record_log_identity(request.request());
   }
   next.call(request).await
 }
@@ -202,5 +223,18 @@ mod tests {
     assert!(error.to_string().contains("trust bundle is empty"));
     let error = configure("http://localhost:8443").err().expect("plaintext origin");
     assert!(error.to_string().contains("requires an HTTPS origin"));
+  }
+}
+
+
+#[cfg(test)]
+mod craft_id_vectors {
+  use super::valid_craft_user_id;
+
+  #[test]
+  fn accepts_bingos_canonical_user_id() {
+    assert!(valid_craft_user_id("usr_2n1t201rmv87aae5j4csam8000"));
+    assert!(!valid_craft_user_id("usr_8n1t201rmv87aae5j4csam8000"));
+    assert!(!valid_craft_user_id("usr_VQ6EAOKbQdSnFkRmVUQAAA"));
   }
 }

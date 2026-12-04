@@ -50,7 +50,7 @@ use crate::http_server::middleware::pushback_filter_middleware::PushbackFilter;
 use crate::http_server::middleware::trace_id_middleware::trace_id_middleware::TraceIdMiddleware;
 use crate::http_server::routes::add_routes::add_routes;
 use crate::http_server::endpoints::internal::craft_identity::{CraftIdentityCutoverConfig, CraftIdentityMailConfig, CraftIdentityProofConfig};
-use crate::http_server::endpoints::login_challenges::craft_identity::{require_live_desktop_session, CraftIdentityDesktopConfig};
+use crate::http_server::endpoints::login_challenges::craft_identity::{require_live_desktop_session, CraftIdentityDesktopConfig, CraftLogIdentity};
 use crate::http_server::middleware::craft_identity_web::{require_live_web_session, CraftIdentityWebConfig};
 use crate::http_server::web_utils::handle_multipart_error::handle_multipart_error;
 use crate::startup::build_dependencies::setup_dependencies;
@@ -73,7 +73,7 @@ pub mod util;
 // Report cloudflare trace ID header (CF-Ray) and our request trace id in logs.
 // %{trace_id}xi is resolved by `custom_request_replace` below.
 const LOG_FORMAT: &str =
-  "[%{HOSTNAME}e] IP=[%{X-Forwarded-For}i] %{CF-Ray}i %{trace_id}xi \"%r\" %s %b \"%{Referer}i\" \"%{User-Agent}i\" %T";
+  "[%{HOSTNAME}e] IP=[%{X-Forwarded-For}i] %{CF-Ray}i %{trace_id}xi \"%r\" %s %b \"%{Referer}i\" \"%{User-Agent}i\" %T craft_user_id=%{craft_user_id}xo";
 
 #[actix_web::main]
 async fn main() -> AnyhowResult<()> {
@@ -303,6 +303,12 @@ pub async fn serve(
               .get::<trace_id::TraceId>()
               .map(|t| t.to_string())
               .unwrap_or_else(|| "-".to_string())
+        })
+        .custom_response_replace("craft_user_id", |response| {
+          response.request().extensions()
+            .get::<CraftLogIdentity>()
+            .map(|identity| identity.0.clone())
+            .unwrap_or_else(|| "-".to_string())
         })
         .exclude("/liveness")
         .exclude("/readiness"))

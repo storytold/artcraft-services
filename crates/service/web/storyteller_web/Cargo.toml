@@ -134,8 +134,7 @@ async-stripe = { version = "0.26.0", default-features = false, features = ["runt
 language-tags = "0.3.2" # Parsing single tags richly
 
 # HTTP
-# TODO/NB: This is just for Twitch, but we might need it later.
-# reqwest.workspace = true
+reqwest.workspace = true
 wreq.workspace = true
 
 # Email
@@ -224,7 +223,6 @@ rustls = { version = "0.23", features = ["aws-lc-rs"] }
 test_utils = { path = "../../../testing/test_utils" }
 
 # Testing/Dev Deps: External
-reqwest.workspace = true
 speculoos.workspace = true
 strum.workspace = true
 tempfile.workspace = true
