@@ -73,7 +73,7 @@ pub mod util;
 // Report cloudflare trace ID header (CF-Ray) and our request trace id in logs.
 // %{trace_id}xi is resolved by `custom_request_replace` below.
 const LOG_FORMAT: &str =
-  "[%{HOSTNAME}e] IP=[%{X-Forwarded-For}i] %{CF-Ray}i %{trace_id}xi \"%r\" %s %b \"%{Referer}i\" \"%{User-Agent}i\" %T bingo_id=%{bingo_id}xo";
+  "[%{HOSTNAME}e] IP=[%{X-Forwarded-For}i] %{CF-Ray}i %{trace_id}xi \"%r\" %s %b \"%{Referer}i\" \"%{User-Agent}i\" %T craft_user_id=%{craft_user_id}xo";
 
 #[actix_web::main]
 async fn main() -> AnyhowResult<()> {
@@ -304,7 +304,7 @@ pub async fn serve(
               .map(|t| t.to_string())
               .unwrap_or_else(|| "-".to_string())
         })
-        .custom_response_replace("bingo_id", |response| {
+        .custom_response_replace("craft_user_id", |response| {
           response.request().extensions()
             .get::<CraftLogIdentity>()
             .map(|identity| identity.0.clone())

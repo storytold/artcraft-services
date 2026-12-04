@@ -45,17 +45,25 @@ pub struct CraftIdentityClient {
 pub struct ActiveCraftSession {
   pub local_account_id: UserToken,
   pub expires_at: DateTime<Utc>,
-  bingo_id: Option<String>,
+  craft_user_id: Option<String>,
 }
 
 pub struct CraftLogIdentity(pub String);
 
 impl ActiveCraftSession {
   pub fn record_log_identity(&self, request: &HttpRequest) {
-    if let Some(bingo_id) = &self.bingo_id {
-      request.extensions_mut().insert(CraftLogIdentity(bingo_id.clone()));
+    if let Some(craft_user_id) = &self.craft_user_id {
+      request.extensions_mut().insert(CraftLogIdentity(craft_user_id.clone()));
     }
   }
+}
+
+fn valid_craft_user_id(id: &str) -> bool {
+  let Some(suffix) = id.strip_prefix("usr_") else { return false };
+  const CROCKFORD: &[u8] = b"0123456789abcdefghjkmnpqrstvwxyz";
+  suffix.len() == 26
+    && suffix.starts_with(|digit| ('0'..='7').contains(&digit))
+    && suffix.bytes().all(|digit| CROCKFORD.contains(&digit))
 }
 
 impl CraftIdentityDesktopConfig {
@@ -116,11 +124,7 @@ impl CraftIdentityClient {
     if session.local_account_id.as_str().is_empty() || session.local_account_id.as_str().len() > 32 || session.expires_at <= Utc::now() {
       return Err(CommonWebError::NotAuthorized);
     }
-    session.bingo_id = session.bingo_id.filter(|id| {
-      id.strip_prefix("usr_").is_some_and(|encoded| {
-        encoded.len() == 22 && URL_SAFE_NO_PAD.decode(encoded).is_ok_and(|bytes| bytes.len() == 16)
-      })
-    });
+    session.craft_user_id = session.craft_user_id.filter(|id| valid_craft_user_id(id));
     Ok(session)
   }
 
@@ -219,5 +223,18 @@ mod tests {
     assert!(error.to_string().contains("trust bundle is empty"));
     let error = configure("http://localhost:8443").err().expect("plaintext origin");
     assert!(error.to_string().contains("requires an HTTPS origin"));
+  }
+}
+
+
+#[cfg(test)]
+mod craft_id_vectors {
+  use super::valid_craft_user_id;
+
+  #[test]
+  fn accepts_bingos_canonical_user_id() {
+    assert!(valid_craft_user_id("usr_2n1t201rmv87aae5j4csam8000"));
+    assert!(!valid_craft_user_id("usr_8n1t201rmv87aae5j4csam8000"));
+    assert!(!valid_craft_user_id("usr_VQ6EAOKbQdSnFkRmVUQAAA"));
   }
 }
