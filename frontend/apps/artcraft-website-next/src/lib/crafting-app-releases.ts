@@ -313,7 +313,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322",
     "version": "0.23.1-nightly.20261201.46676378520.1.g45b61cd7f322",
     "publishedAt": "2026-12-01T17:15:37Z",
-    "reconciledAt": "2026-12-04T22:10:56.823Z",
+    "reconciledAt": "2026-12-04T23:11:12.429Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -491,7 +491,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "version": "0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "publishedAt": "2026-12-01T09:52:08Z",
-    "reconciledAt": "2026-12-04T22:10:58.304Z",
+    "reconciledAt": "2026-12-04T23:11:13.638Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -669,7 +669,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261204.47256696636.1.g98d72eb35e57",
     "version": "0.21.0-nightly.20261204.47256696636.1.g98d72eb35e57",
     "publishedAt": "2026-12-04T03:54:58Z",
-    "reconciledAt": "2026-12-04T22:10:59.224Z",
+    "reconciledAt": "2026-12-04T23:11:14.476Z",
     "assets": [
       {
         "name": "filmcraft-0.21.0-nightly.20261204.47256696636.1.g98d72eb35e57-linux-aarch64.AppImage",
@@ -847,7 +847,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261204.47264821922.1.g4a05b54c16b1",
     "version": "0.22.0-nightly.20261204.47264821922.1.g4a05b54c16b1",
     "publishedAt": "2026-12-04T05:11:52Z",
-    "reconciledAt": "2026-12-04T22:11:00.279Z",
+    "reconciledAt": "2026-12-04T23:11:15.333Z",
     "assets": [
       {
         "name": "lightcraft-0.22.0-nightly.20261204.47264821922.1.g4a05b54c16b1-linux-aarch64.AppImage",
@@ -1025,7 +1025,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.2-nightly.20261204.47294886849.1.gd5bdac7b2151",
     "version": "0.23.2-nightly.20261204.47294886849.1.gd5bdac7b2151",
     "publishedAt": "2026-12-04T09:32:25Z",
-    "reconciledAt": "2026-12-04T22:11:01.808Z",
+    "reconciledAt": "2026-12-04T23:11:16.664Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1203,7 +1203,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.26.0-nightly.20261204.47248409534.1.ged525612b7e0",
     "version": "0.26.0-nightly.20261204.47248409534.1.ged525612b7e0",
     "publishedAt": "2026-12-04T02:59:56Z",
-    "reconciledAt": "2026-12-04T22:11:03.299Z",
+    "reconciledAt": "2026-12-04T23:11:17.930Z",
     "assets": [
       {
         "name": "effectcraft-0.26.0-nightly.20261204.47248409534.1.ged525612b7e0-linux-aarch64.AppImage",
@@ -1381,7 +1381,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9",
     "version": "0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9",
     "publishedAt": "2026-12-02T00:53:58Z",
-    "reconciledAt": "2026-12-04T22:11:03.801Z",
+    "reconciledAt": "2026-12-04T23:11:18.417Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261202.46778526374.1.g0e1fa1937db9-linux-aarch64.AppImage",
@@ -1559,7 +1559,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261201.46556283982.1.ga6b58c813537",
     "version": "0.22.0-nightly.20261201.46556283982.1.ga6b58c813537",
     "publishedAt": "2026-12-01T02:43:09Z",
-    "reconciledAt": "2026-12-04T22:11:05.064Z",
+    "reconciledAt": "2026-12-04T23:11:19.375Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261201.46556283982.1.ga6b58c813537-linux-aarch64.AppImage",
@@ -1737,7 +1737,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "version": "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "publishedAt": "2026-11-30T03:20:14Z",
-    "reconciledAt": "2026-12-04T22:11:05.899Z",
+    "reconciledAt": "2026-12-04T23:11:20.339Z",
     "assets": [
       {
         "name": "figcraft-0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1-linux-aarch64.AppImage",
@@ -1915,7 +1915,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "version": "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "publishedAt": "2026-11-30T06:52:33Z",
-    "reconciledAt": "2026-12-04T22:11:06.487Z",
+    "reconciledAt": "2026-12-04T23:11:20.916Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2093,7 +2093,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.4.1-nightly.20261204.47273852971.1.g736c62544426",
     "version": "0.4.1-nightly.20261204.47273852971.1.g736c62544426",
     "publishedAt": "2026-12-04T06:08:28Z",
-    "reconciledAt": "2026-12-04T22:11:07.021Z",
+    "reconciledAt": "2026-12-04T23:11:21.456Z",
     "assets": [
       {
         "name": "materialcraft-0.4.1-nightly.20261204.47273852971.1.g736c62544426-linux-aarch64.AppImage",
@@ -2271,7 +2271,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.19.1-nightly.20261204.47285989651.1.g2d9790c3743b",
     "version": "0.19.1-nightly.20261204.47285989651.1.g2d9790c3743b",
     "publishedAt": "2026-12-04T08:10:58Z",
-    "reconciledAt": "2026-12-04T22:11:07.967Z",
+    "reconciledAt": "2026-12-04T23:11:22.291Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2449,7 +2449,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "version": "0.21.0-nightly.20261130.46360436934.1.gbb486228cd02",
     "publishedAt": "2026-11-30T06:01:22Z",
-    "reconciledAt": "2026-12-04T22:11:08.634Z",
+    "reconciledAt": "2026-12-04T23:11:23.041Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2627,7 +2627,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261204.47243404934.1.gc405f4005f61",
     "version": "0.20.0-nightly.20261204.47243404934.1.gc405f4005f61",
     "publishedAt": "2026-12-04T02:25:51Z",
-    "reconciledAt": "2026-12-04T22:11:09.419Z",
+    "reconciledAt": "2026-12-04T23:11:23.909Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261204.47243404934.1.gc405f4005f61-linux-aarch64.AppImage",
@@ -2805,7 +2805,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261204.47284584254.1.ge3feeacabbe6",
     "version": "0.21.0-nightly.20261204.47284584254.1.ge3feeacabbe6",
     "publishedAt": "2026-12-04T10:00:43Z",
-    "reconciledAt": "2026-12-04T22:11:10.333Z",
+    "reconciledAt": "2026-12-04T23:11:24.818Z",
     "assets": [
       {
         "name": "cadcraft-0.21.0-nightly.20261204.47284584254.1.ge3feeacabbe6-linux-aarch64.AppImage",
@@ -2983,7 +2983,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261204.47260098717.1.g623061303f43",
     "version": "0.20.0-nightly.20261204.47260098717.1.g623061303f43",
     "publishedAt": "2026-12-04T04:08:22Z",
-    "reconciledAt": "2026-12-04T22:11:11.109Z",
+    "reconciledAt": "2026-12-04T23:11:25.586Z",
     "assets": [
       {
         "name": "gridcraft-0.20.0-nightly.20261204.47260098717.1.g623061303f43-linux-aarch64.AppImage",
@@ -3161,7 +3161,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261204.47284095854.1.g43e0021289ee",
     "version": "0.6.1-nightly.20261204.47284095854.1.g43e0021289ee",
     "publishedAt": "2026-12-04T07:21:42Z",
-    "reconciledAt": "2026-12-04T22:11:11.744Z",
+    "reconciledAt": "2026-12-04T23:11:26.130Z",
     "assets": [
       {
         "name": "craft-anything-0.6.1-nightly.20261204.47284095854.1.g43e0021289ee-linux-aarch64.AppImage",
@@ -3339,7 +3339,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.0-nightly.20261204.47284813348.1.gccfb9ba96b93",
     "version": "0.1.0-nightly.20261204.47284813348.1.gccfb9ba96b93",
     "publishedAt": "2026-12-04T07:50:33Z",
-    "reconciledAt": "2026-12-04T22:11:12.238Z",
+    "reconciledAt": "2026-12-04T23:11:27.095Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
