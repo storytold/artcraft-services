@@ -15,6 +15,7 @@ import {
   getRpmPrimaryGz,
   getRpmRepomdXml,
   getLinuxRepoApps,
+  getNightlyRepoEntries,
   resetLinuxRepoCachesForTests,
   resolvePackageDownloadUrl,
   withholdUnsignedPackages,
@@ -344,8 +345,10 @@ test.describe("Linux Package Repositories (APT, RPM & Pacman)", () => {
 
   test("provides metadata and catalog for /linux setup page", async () => {
     const apps = await getLinuxRepoApps();
-    // ArtCraft Studio, the launcher, every Craft app that publishes Linux packages, plus any configured nightlies.
-    expect(apps).toHaveLength(19 + Object.keys(CRAFT_NIGHTLY_RELEASES).length);
+    // ArtCraft Studio, the launcher, every Craft app that publishes Linux packages, plus the nightlies
+    // the repositories serve. Count those from getNightlyRepoEntries, not CRAFT_NIGHTLY_RELEASES: that
+    // table also holds launcher-only nightly apps (StencilCraft, LoopCraft), which have no packages here.
+    expect(apps).toHaveLength(19 + getNightlyRepoEntries().length);
     const anicraftApp = apps.find((app) => app.slug === "anicraft");
     expect(anicraftApp?.version).toBe(catalogRelease("anicraft").version);
     expect(anicraftApp?.debAssets).toHaveLength(3);
