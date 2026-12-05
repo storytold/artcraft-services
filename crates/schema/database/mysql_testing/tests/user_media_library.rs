@@ -27,6 +27,7 @@ use tokens::tokens::users::UserToken;
 const CREATED_AT: &str = "2025-01-01 12:00:00";
 
 #[tokio::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn user_media_library_preserves_filters_visibility_joins_and_pagination() {
   let db = IsolatedTestDatabase::create().await;
   let owner = create_test_user(&db.pool).await.unwrap();

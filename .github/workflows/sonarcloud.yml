@@ -20,10 +20,13 @@ jobs:
     # Tracked at @main so org-wide CI improvements propagate without PR churn.
     uses: storytold/craft-common-actions/.github/workflows/sonarcloud.yml@main
     with:
-      # storyteller-web and mysql_queries compile only against the committed .sqlx metadata, and
-      # storyteller-web's database tests need a MySQL that CI doesn't have (.claude/rules/testing.md).
+      # storyteller-web and mysql_queries compile only against the committed .sqlx metadata, and the
+      # database tests in storyteller-web and mysql_testing need a MySQL that CI doesn't have
+      # (.claude/rules/testing.md).
       sqlx-offline: true
-      cargo-features: storyteller-web/skip_database_tests
+      cargo-features: storyteller-web/skip_database_tests,mysql_testing/skip_database_tests
+      # ffmpeg_utils tests run the real ffmpeg and ffprobe programs; hosted runners don't ship them.
+      linux-test-packages: ffmpeg
       timeout-minutes: 120
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
