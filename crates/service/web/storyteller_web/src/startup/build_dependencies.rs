@@ -272,7 +272,7 @@ pub async fn setup_dependencies(server_hostname: &str) -> AnyhowResult<SetupResu
       ip_addresses: ip_address_troll_bans,
     },
     temp_dir_creator: ScopedTempDirCreator::auto_setup(),
-    google_sign_in_cert: GoogleSignInCert::new(),
+    google_sign_in_cert: GoogleSignInCert::from_env()?,
     dashboards: setup_dashboards(),
     metrics: metrics_collector,
   };

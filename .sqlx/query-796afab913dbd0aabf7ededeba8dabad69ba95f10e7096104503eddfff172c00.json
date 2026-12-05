@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "UPDATE users u\n       LEFT JOIN google_sign_in_accounts g ON g.token = ? AND g.maybe_user_token = u.token\n       SET u.craft_identity_legacy_credentials_fenced = TRUE\n       WHERE u.token = ? AND NOT u.is_banned AND NOT u.is_temporary\n         AND u.user_deleted_at IS NULL AND u.mod_deleted_at IS NULL\n         AND ((? IS NULL AND u.password_version = ?) OR (? IS NOT NULL AND g.version = ?))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": []
+  },
+  "hash": "796afab913dbd0aabf7ededeba8dabad69ba95f10e7096104503eddfff172c00"
+}

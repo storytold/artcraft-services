@@ -10,6 +10,7 @@ use actix_web::{web, HttpRequest};
 use log::warn;
 use artcraft_api_defs::users::edit_email::{EditEmailRequest, EditEmailResponse};
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::http_server::middleware::craft_identity_web::{require_legacy_account, legacy_credentials_managed};
 use crate::http_server::user_lookup::user_session::require_user_session_extended::require_user_session_extended;
 use crate::state::server_state::ServerState;
 use http_server_common::request::get_request_ip::get_request_ip;
@@ -62,6 +63,11 @@ pub async fn edit_email_handler(
     return Err(CommonWebError::NotAuthorized);
   }
 
+  require_legacy_account(&http_request, &user_session.user_token).await.map_err(|err| match err {
+    CommonWebError::NotAuthorized => legacy_credentials_managed(),
+    _ => err,
+  })?;
+
   let ip_address = get_request_ip(&http_request);
   let gravatar_hash = email_to_gravatar_hash(&email_address);
 
@@ -75,6 +81,7 @@ pub async fn edit_email_handler(
 
   match result {
     Ok(()) => {},
+    Err(UpdateEmailError::CredentialOwnerChanged) => return Err(legacy_credentials_managed()),
     Err(UpdateEmailError::EmailIsTaken) => {
       return Err(CommonWebError::BadInputWithSimpleMessage("email address is already in use".to_string()));
     }

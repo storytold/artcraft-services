@@ -1,10 +1,14 @@
 use enums::by_table::user_sessions::user_web_session_creation_type::UserWebSessionCreationType;
+use chrono::{DateTime, Utc};
 use sqlx::{Executor, MySql};
 use tokens::tokens::user_sessions::UserSessionToken;
+
+pub const CRAFT_DESKTOP_SESSION_PREFIX: &str = "craftid_";
 
 pub struct CreateBridgeSessionArgs<'a, T> {
   pub user_token: &'a str,
   pub ip_address: &'a str,
+  pub maybe_craft_session: Option<(&'a [u8], DateTime<Utc>)>,
   pub mysql_executor: T,
 }
 
@@ -16,18 +20,31 @@ where
   T: Executor<'c, Database = MySql>,
 {
   let token = UserSessionToken::generate();
-  // NB: runtime query; FOR UPDATE takes the user's row lock so this insert is ordered against a password reset.
-  let inserted = sqlx::query(
+  let (session_token, maybe_digest, maybe_expires_at) = match args.maybe_craft_session {
+    Some((digest, expires_at)) => (
+      token.as_str().replacen(UserSessionToken::token_prefix(), CRAFT_DESKTOP_SESSION_PREFIX, 1),
+      Some(digest),
+      Some(expires_at),
+    ),
+    None => (token.as_str().to_owned(), None, None),
+  };
+  // FOR UPDATE orders session creation against password resets.
+  let inserted = sqlx::query!(
     r#"
-INSERT INTO user_sessions (token, user_token, ip_address_creation, maybe_creation_type, expires_at)
-SELECT ?, token, ?, ?, NOW() + INTERVAL 1 YEAR FROM users
+INSERT INTO user_sessions (token, user_token, ip_address_creation, maybe_creation_type, maybe_craft_session_digest, expires_at)
+SELECT ?, token, ?, ?, ?, COALESCE(?, NOW() + INTERVAL 1 YEAR) FROM users
 WHERE token = ? AND is_banned = FALSE AND user_deleted_at IS NULL AND mod_deleted_at IS NULL
+  AND (? IS NULL OR is_temporary = FALSE)
 FOR UPDATE
-"#)
-    .bind(token.as_str())
-    .bind(args.ip_address)
-    .bind(UserWebSessionCreationType::DeviceApproval.to_str())
-    .bind(args.user_token)
+"#,
+    session_token,
+    args.ip_address,
+    UserWebSessionCreationType::DeviceApproval.to_str(),
+    maybe_digest,
+    maybe_expires_at,
+    args.user_token,
+    maybe_digest,
+  )
     .execute(args.mysql_executor)
     .await?;
   if inserted.rows_affected() != 1 {

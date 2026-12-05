@@ -3,6 +3,7 @@ use actix_service::ServiceFactory;
 use actix_web::dev::{ServiceRequest, ServiceResponse};
 use actix_web::{web, App, Error};
 
+use crate::http_server::endpoints::internal::craft_identity::configure_craft_identity_proof_routes;
 use crate::http_server::endpoints::internal::minimax_jobs::mark_minimax_job_failure_handler::mark_minimax_job_failure_handler;
 use crate::http_server::endpoints::internal::minimax_jobs::mark_minimax_job_success_handler::mark_minimax_job_success_handler;
 use crate::http_server::endpoints::internal::minimax_jobs::obtain_minimax_job_handler::obtain_minimax_job_handler;
@@ -21,6 +22,7 @@ where
     >,
 {
   app.service(web::scope("/v1/internal")
+      .configure(configure_craft_identity_proof_routes)
       .service(web::scope("/minimax_jobs")
           .service(web::resource("/obtain_job")
               .route(web::post().to(obtain_minimax_job_handler))

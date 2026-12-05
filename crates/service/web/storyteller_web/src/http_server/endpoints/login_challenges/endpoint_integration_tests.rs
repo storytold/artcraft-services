@@ -2,15 +2,18 @@
 //! The API binds only 127.0.0.1:0; MySQL uses the isolated fixed-local-socket harness.
 //! No mocks of queries, login handlers, session responses, or cookies.
 use std::net::TcpListener;
-use std::sync::atomic::{AtomicU16, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use actix_artcraft::sessions::anonymous_visitor_tracking::avt_cookie_manager::AvtCookieManager;
 use actix_artcraft::sessions::user_sessions::http_user_session_manager::HttpUserSessionManager;
 use actix_web::dev::ServerHandle;
-use actix_web::{web, App, HttpServer};
+use actix_web::{middleware, web, App, HttpRequest, HttpResponse, HttpServer};
 use artcraft_api_defs::users::login_challenges::{CreateLoginChallengeResponse, LoginChallengeFailure, LoginChallengeResponse, LoginChallengeState, ReviewLoginChallengeResponse};
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
+use chrono::{TimeDelta, Utc};
 use enums::by_table::users::user_feature_flag::UserFeatureFlag;
 use enums::by_table::user_login_challenges::user_login_challenge_status::UserLoginChallengeStatus;
 use mysql_testing::fixtures::login_challenges as fixtures;
@@ -24,16 +27,27 @@ use serde_json::{json, Value};
 
 use crate::http_server::endpoints::users::session_info_handler::session_info_handler;
 use crate::http_server::user_lookup::user_session::session_utils::session_checker::SessionChecker;
+use super::craft_identity::{CraftIdentityClient, require_live_desktop_session, CraftIdentityDesktopConfig};
 use super::{handlers, security};
 
 const BROWSER_ORIGIN: &str = "https://getartcraft.com";
 const TEST_SIGNING_KEY: &str = "local_endpoint_integration_test_key";
+const UNLINKED: u8 = 0;
+const LINKED: u8 = 1;
+const REVOKED: u8 = 2;
+const UNAVAILABLE: u8 = 3;
+
+struct TestAuthority {
+  status: AtomicU8,
+  handle: String,
+}
 
 struct EndpointHarness {
   db: IsolatedTestDatabase,
   user: TestUser,
   signer: HttpUserSessionManager,
   server: ServerHandle,
+  maybe_authority: Option<ServerHandle>,
   base_url: Url,
   desktop: Client,
   browser: Client,
@@ -232,8 +246,68 @@ async fn a_second_account_cannot_replace_the_user_who_approved() {
   h.finish().await;
 }
 
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn artcraft_id_approval_redeems_once_and_enforces_live_authority_on_the_signed_desktop_header() {
+  let authority = Arc::new(TestAuthority { status: AtomicU8::new(UNLINKED), handle: security::new_secret().unwrap() });
+  let h = EndpointHarness::start_with_authority(Some(authority.clone())).await;
+
+  let legacy = h.create().await;
+  let _: LoginChallengeResponse = read_ok(h.decide(&h.browser, &legacy, true).await).await;
+  authority.status.store(LINKED, Ordering::Relaxed);
+  assert_eq!(h.poll(&legacy).await.status(), StatusCode::UNAUTHORIZED);
+
+  let browser = h.client(&h.browser_ip, None);
+  let cookie = format!("__Host-craft-session={}", authority.handle);
+  let created = h.create().await;
+  assert!(created.verification_url.starts_with("https://getartcraft.com/login/desktop#approval_token="));
+  assert_eq!(h.review(&h.browser, &created).await.status(), StatusCode::UNAUTHORIZED);
+  let reference = approval_token(&created);
+  let review_request = || browser.post(h.base_url.join("/v1/login_challenges/review").unwrap())
+    .header("Cookie", &cookie).json(&json!({"approval_token": reference}));
+  assert_eq!(review_request().header("Origin", "https://app.getartcraft.com").send().await.unwrap().status(), StatusCode::FORBIDDEN);
+  let review: ReviewLoginChallengeResponse = read_ok(review_request().send().await.unwrap()).await;
+  assert_eq!(review.username, h.user.username);
+  let approved: LoginChallengeResponse = read_ok(browser.post(h.base_url.join("/v1/login_challenges/decide").unwrap())
+    .header("Cookie", &cookie).json(&json!({"approval_token": reference, "approve": true})).send().await.unwrap()).await;
+  assert_eq!(approved.status, LoginChallengeState::Approved);
+  assert_eq!(fixtures::bridge_session_count(&h.db.pool).await, 0);
+
+  authority.status.store(UNAVAILABLE, Ordering::Relaxed);
+  assert_eq!(h.poll(&created).await.status(), StatusCode::SERVICE_UNAVAILABLE);
+  authority.status.store(REVOKED, Ordering::Relaxed);
+  assert_eq!(h.poll(&created).await.status(), StatusCode::UNAUTHORIZED);
+  authority.status.store(LINKED, Ordering::Relaxed);
+
+  let (first, retry) = tokio::join!(h.poll(&created), h.poll(&created));
+  let cookie = session_cookie(&first).expect("ArtCraft ID redemption cookie");
+  assert_eq!(cookie.http_only(), Some(true));
+  assert_eq!(cookie.same_site(), Some(actix_web::cookie::SameSite::Lax));
+  let first: LoginChallengeResponse = read_ok(first).await;
+  let retry: LoginChallengeResponse = read_ok(retry).await;
+  assert_eq!(first.status, LoginChallengeState::Redeemed);
+  assert_eq!(first.maybe_signed_session, retry.maybe_signed_session);
+  assert_eq!(fixtures::bridge_session_count(&h.db.pool).await, 1);
+  let signed = first.maybe_signed_session.unwrap();
+  let header_client = h.client(&h.desktop_ip, None);
+  let session_endpoint = h.base_url.join("/v1/session").unwrap();
+  let session = || header_client.get(session_endpoint.clone()).header("session", &signed).send();
+  let valid: Value = read_ok(session().await.unwrap()).await;
+  assert_eq!(valid["user"]["user_token"], h.user.user_token.as_str());
+  authority.status.store(UNAVAILABLE, Ordering::Relaxed);
+  assert_eq!(session().await.unwrap().status(), StatusCode::SERVICE_UNAVAILABLE);
+  authority.status.store(REVOKED, Ordering::Relaxed);
+  assert_eq!(session().await.unwrap().status(), StatusCode::UNAUTHORIZED);
+  assert_eq!(h.poll(&created).await.status(), StatusCode::UNAUTHORIZED);
+  h.finish().await;
+}
+
 impl EndpointHarness {
   async fn start() -> Self {
+    Self::start_with_authority(None).await
+  }
+
+  async fn start_with_authority(maybe_authority: Option<Arc<TestAuthority>>) -> Self {
     static NEXT_IP: AtomicU16 = AtomicU16::new(128);
     let suffix = NEXT_IP.fetch_add(1, Ordering::Relaxed);
     let desktop_ip = format!("192.0.2.{suffix}");
@@ -249,21 +323,32 @@ impl EndpointHarness {
     let address = listener.local_addr().unwrap();
     assert!(address.ip().is_loopback());
     let base_url = Url::parse(&format!("http://{address}")).unwrap();
+    let (maybe_config, maybe_authority) = if let Some(authority) = maybe_authority {
+      let (config, handle) = start_authority(authority, user.user_token.as_str().to_owned());
+      (Some(web::Data::new(config)), Some(handle))
+    } else {
+      (None, None)
+    };
     let server = HttpServer::new(move || {
-      App::new()
+      let app = App::new()
         .app_data(web::Data::new(pool.clone()))
         .app_data(web::Data::new(app_signer.clone()))
         .app_data(web::Data::new(checker.clone()))
         .app_data(web::Data::new(avt.clone()))
+        .wrap(middleware::from_fn(require_live_desktop_session))
         .configure(handlers::configure)
-        .route("/v1/session", web::get().to(session_info_handler))
+        .route("/v1/session", web::get().to(session_info_handler));
+      match &maybe_config {
+        Some(config) => app.app_data(config.clone()),
+        None => app,
+      }
     }).workers(1).disable_signals().listen(listener).unwrap().run();
     let handle = server.handle();
     actix_web::rt::spawn(server);
     let desktop = client(&base_url, &desktop_ip, None);
     let cookie = signer.create_cookie(&user.session_token, &user.user_token).unwrap().to_string();
     let browser = client(&base_url, &browser_ip, Some(&cookie));
-    Self { db, user, signer, server: handle, base_url, desktop, browser, desktop_ip, browser_ip }
+    Self { db, user, signer, server: handle, maybe_authority, base_url, desktop, browser, desktop_ip, browser_ip }
   }
 
   fn client(&self, ip: &str, user: Option<&TestUser>) -> Client {
@@ -303,8 +388,46 @@ impl EndpointHarness {
 
   async fn finish(self) {
     self.server.stop(true).await;
+    if let Some(authority) = self.maybe_authority {
+      authority.stop(true).await;
+    }
     self.db.destroy().await;
   }
+}
+
+fn start_authority(authority: Arc<TestAuthority>, user: String) -> (CraftIdentityDesktopConfig, ServerHandle) {
+  let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+  let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+  let origin = format!("http://{}", listener.local_addr().unwrap());
+  let secret = security::new_secret().unwrap();
+  let identity = CraftIdentityClient::new(&origin, &secret, None).unwrap();
+  let config = CraftIdentityDesktopConfig::new(&format!("{BROWSER_ORIGIN}/login/desktop"), identity).unwrap();
+  let reference = URL_SAFE_NO_PAD.encode(security::secret_hash(&authority.handle).unwrap());
+  let server = HttpServer::new(move || {
+    let authority = authority.clone();
+    let reference = reference.clone();
+    let user = user.clone();
+    let authorization = format!("Bearer {secret}");
+    App::new().default_service(web::post().to(move |request: HttpRequest, body: web::Json<Value>| {
+      let status = authority.status.load(Ordering::Relaxed);
+      let response = if request.headers().get("authorization").and_then(|value| value.to_str().ok()) != Some(authorization.as_str()) {
+        HttpResponse::Unauthorized().finish()
+      } else if status == UNAVAILABLE {
+        HttpResponse::ServiceUnavailable().finish()
+      } else {
+        match request.path() {
+          "/v1/products/artcraft/account-links/status" => HttpResponse::Ok().json(json!({ "linked": status != UNLINKED && body["localAccountId"] == user })),
+          "/v1/products/artcraft/sessions/check-reference" if status == LINKED && body["reference"] == reference =>
+            HttpResponse::Ok().json(json!({ "localAccountId": user, "expiresAt": Utc::now() + TimeDelta::minutes(30) })),
+          _ => HttpResponse::Unauthorized().finish(),
+        }
+      };
+      async { response }
+    }))
+  }).workers(1).disable_signals().listen(listener).unwrap().run();
+  let handle = server.handle();
+  actix_web::rt::spawn(server);
+  (config, handle)
 }
 
 fn client(base_url: &Url, ip: &str, cookie: Option<&str>) -> Client {

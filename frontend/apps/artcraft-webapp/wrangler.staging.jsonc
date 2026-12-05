@@ -1,0 +1,29 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "artcraft-webapp-identity-staging",
+  "main": "worker/staging.mjs",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/auth/craft", "/auth/craft/*", "/v1", "/v1/*"]
+  },
+  "routes": [{ "pattern": "app-staging.craft.ing", "custom_domain": true }],
+  "vars": {
+    "STAGING_APP_ORIGIN": "https://app-staging.craft.ing",
+    "CRAFT_PORTAL_ORIGIN": "https://artcraft-portal.bingo-staging.svc.cluster.local:8443",
+    "GATEWAY_ORIGIN": "https://storyteller-web.artcraft-staging.svc.cluster.local:8443"
+  },
+  "vpc_services": [
+    { "binding": "CRAFT_PORTAL", "service_id": "00000000-0000-4000-8000-000000000001" },
+    { "binding": "ARTCRAFT_GATEWAY", "service_id": "00000000-0000-4000-8000-000000000002" }
+  ],
+  "ratelimits": [
+    { "name": "PORTAL_BROWSER_LIMIT", "namespace_id": "40106", "simple": { "limit": 120, "period": 60 } },
+    { "name": "PORTAL_START_LIMIT", "namespace_id": "40107", "simple": { "limit": 20, "period": 60 } }
+  ]
+}

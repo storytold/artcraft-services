@@ -8698,6 +8698,7 @@ dependencies = [
  "sqlx",
  "strum",
  "strum_macros 0.26.4",
+ "subtle",
  "tempdir",
  "tempfile",
  "test_utils",
