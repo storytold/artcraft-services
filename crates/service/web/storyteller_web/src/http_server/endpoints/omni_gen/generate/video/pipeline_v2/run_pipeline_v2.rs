@@ -129,7 +129,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   let draft_or_request = exec_builder.build2()
       .map_err(|e| {
         warn!("Failed to build2 for v2 pipeline: {}", e);
-        CommonWebError::from_error(e)
+        map_router_error_to_web_error(e)
       })?;
 
   // 2. Calculate cost.

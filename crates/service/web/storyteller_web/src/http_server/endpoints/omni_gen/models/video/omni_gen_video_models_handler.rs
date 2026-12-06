@@ -34,9 +34,9 @@ const MINIMAX_GATED_MODELS: [CommonVideoModel; 2] = [
 pub async fn omni_gen_video_models_handler(
   http_request: HttpRequest,
   server_state: web::Data<Arc<ServerState>>,
-  _query: Query<OmniGenVideoModelsQuery>,
+  query: Query<OmniGenVideoModelsQuery>,
 ) -> Result<Json<OmniGenVideoModelsResponse>, CommonWebError> {
-  let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
+  let mut response = video_models_for_catalog_version(query.catalog_version);
 
   if !can_see_minimax(&http_request, &server_state).await? {
     remove_models(&mut response, &MINIMAX_GATED_MODELS);
@@ -114,6 +114,15 @@ pub async fn can_use_quicktime(
   Ok(user_feature_flags.can_use_quicktime())
 }
 
+fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsResponse {
+  let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
+  if version.unwrap_or(1) < 2 {
+    // Older Tauri builds can display unknown IDs but reject them at submission.
+    remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
+  }
+  response
+}
+
 /// Strip the given models from both the top-level model list and every
 /// provider's model list.
 fn remove_models(response: &mut OmniGenVideoModelsResponse, hidden_models: &[CommonVideoModel]) {
@@ -152,4 +161,20 @@ pub async fn can_see_happy_horse(
   let can_use_happy_horse_ratelimited = user_feature_flags.can_use_happy_horse_rate_limited();
 
   Ok(can_use_happy_horse || can_use_happy_horse_ratelimited)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn only_updated_clients_discover_kling_4p0() {
+    let original = video_models_for_catalog_version(None);
+    let updated = video_models_for_catalog_version(Some(2));
+    let kling4 = CommonVideoModel::Kling4p0;
+    assert!(!original.models.iter().any(|item| item.model == kling4));
+    assert!(!original.providers.iter().flat_map(|p| &p.models).any(|item| item.model == kling4));
+    assert!(updated.models.iter().any(|item| item.model == kling4));
+    assert!(updated.providers.iter().flat_map(|p| &p.models).any(|item| item.model == kling4));
+  }
 }

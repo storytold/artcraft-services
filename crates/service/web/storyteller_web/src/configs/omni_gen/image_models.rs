@@ -448,6 +448,59 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
     ..Default::default()
   });
 
+  let image_ratios = vec![
+    CommonAspectRatio::Square,
+    CommonAspectRatio::WideFourByThree,
+    CommonAspectRatio::TallThreeByFour,
+    CommonAspectRatio::WideSixteenByNine,
+    CommonAspectRatio::TallNineBySixteen,
+  ];
+  for (model, name) in [
+    (CommonImageModel::GptImage2p6Flare, "GPT Image 2.6 Flare"),
+    (CommonImageModel::GptImage2p6Sunburst, "GPT Image 2.6 Sunburst"),
+  ] {
+    models.push(OmniGenImageModelDetails {
+      model,
+      model_creator: Some(ModelCreator::OpenAi),
+      full_name: Some(name.to_string()),
+      text_prompt_supported: Some(true),
+      text_prompt_max_length: Some(32_000),
+      image_refs_supported: Some(true),
+      image_edit_supported: Some(true),
+      image_refs_max: Some(16),
+      aspect_ratio_options: Some(image_ratios.clone()),
+      aspect_ratio_default: Some(CommonAspectRatio::Square),
+      quality_options: Some(vec![
+        CommonQuality::Low, CommonQuality::Medium, CommonQuality::High,
+        CommonQuality::XHigh, CommonQuality::Max,
+      ]),
+      default_quality: Some(CommonQuality::High),
+      batch_size_min: Some(1),
+      batch_size_max: Some(4),
+      batch_size_default: Some(1),
+      ..Default::default()
+    });
+  }
+
+  models.push(OmniGenImageModelDetails {
+    model: CommonImageModel::Seedream5p5,
+    model_creator: Some(ModelCreator::Bytedance),
+    full_name: Some("Seedream 5.5".to_string()),
+    text_prompt_supported: Some(true),
+    text_prompt_max_length: Some(32_000),
+    image_refs_supported: Some(true),
+    image_edit_supported: Some(true),
+    image_refs_max: Some(10),
+    aspect_ratio_options: Some(image_ratios),
+    aspect_ratio_default: Some(CommonAspectRatio::Square),
+    resolution_options: Some(vec![CommonResolution::OneK, CommonResolution::TwoK, CommonResolution::FourK]),
+    resolution_default: Some(CommonResolution::OneK),
+    batch_size_min: Some(1),
+    batch_size_max: Some(6),
+    batch_size_default: Some(1),
+    ..Default::default()
+  });
+
   models.push(OmniGenImageModelDetails {
     model: CommonImageModel::Seedream4,
     model_creator: Some(ModelCreator::Bytedance),
@@ -626,6 +679,18 @@ fn build_omni_gen_image_model_providers() -> Vec<OmniGenImageModelProviderDetail
       },
       OmniGenImageProviderModelDetails {
         model: CommonImageModel::Seedream4,
+        overrides: None,
+      },
+      OmniGenImageProviderModelDetails {
+        model: CommonImageModel::GptImage2p6Flare,
+        overrides: None,
+      },
+      OmniGenImageProviderModelDetails {
+        model: CommonImageModel::GptImage2p6Sunburst,
+        overrides: None,
+      },
+      OmniGenImageProviderModelDetails {
+        model: CommonImageModel::Seedream5p5,
         overrides: None,
       },
       OmniGenImageProviderModelDetails {
