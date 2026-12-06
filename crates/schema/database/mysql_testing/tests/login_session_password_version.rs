@@ -6,6 +6,7 @@ use mysql_testing::fixtures::users::create_test_user;
 use mysql_testing::isolated::IsolatedTestDatabase;
 
 #[tokio::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn session_is_created_only_while_password_version_matches() {
   let db = IsolatedTestDatabase::create().await;
   let user = create_test_user(&db.pool).await.unwrap();

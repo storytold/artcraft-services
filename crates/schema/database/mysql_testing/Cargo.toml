@@ -24,3 +24,10 @@ tokens = { path = "../../public/tokens" }
 
 [dev-dependencies]
 tokio = { version = "1.50.0", features = ["macros", "rt-multi-thread"] }
+
+[features]
+# This crate's own integration tests (tests/) open a local MySQL and RUN BY DEFAULT with
+# `cargo test`. Machines and CI without one skip them with the same off switch as
+# storyteller-web (.claude/rules/testing.md):
+#   SQLX_OFFLINE=true cargo test -p mysql_testing --features skip_database_tests
+skip_database_tests = []
