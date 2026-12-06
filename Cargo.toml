@@ -287,12 +287,12 @@ worldlabs_api_client = { path = "crates/api_clients/worldlabs_api_client" }
 # Centrally pinned versions so that we can uniformly upgrade/downgrade versions across the workspace
 # If a crate needs to use an older/newer version, the dependency should be managed in that crate's own Cargo.toml
 actix-cors = "0.7.1"
-actix-http = "3.12.1"
+actix-http = "3.20.5"
 actix-multipart = "0.7.2"
 actix-rt = "2.11.0"
 actix-service = "2.0.3"
 actix-utils = "3.0.1"
-actix-web = "4.13.0"
+actix-web = "4.18.2"
 actix-web-lab = "0.26.0"
 anyhow = "1.0.102"
 assertor = "0.0.3"
@@ -314,13 +314,12 @@ md-5 = "0.10.6" # insecure but used for gravatar
 mockall = "0.12.1"
 once_cell = "1.21.4"
 r2d2 = "0.8.10"
-r2d2_redis = "0.14.0"
 rand = "0.9.1"
 redis = { version = "1.0.2", features = ["r2d2", "tokio-rustls-comp", "tokio-comp", "cluster-async", "aio"] }
 regex = "1.12.3"
 reqwest = { version = "0.12.23", default-features = false, features = [ "charset", "http2", "system-proxy", "json", "cookies", "rustls-tls", "gzip" ] }
 reqwest-websocket = {  version = "0.5.0" }
-rust-s3 = { version = "0.36.0-beta.2", default-features = false, features = ["fail-on-err", "tags", "tokio-rustls-tls"] }
+rust-s3 = { version = "0.38.0", default-features = false, features = ["fail-on-err", "tags", "tokio-rustls-tls"] }
 erased-serde = "0.4"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_derive = "1.0.228"

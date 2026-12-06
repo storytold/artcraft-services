@@ -1,5 +1,5 @@
 import { getLinuxRepoApps } from "../src/lib/linux-repos.ts";
-import { getFlatpakOciAppIds } from "../src/lib/flatpak-oci.ts";
+import { getFlatpakOciIndex } from "../src/lib/flatpak-oci.ts";
 
 const mode = process.argv[2] || "";
 const targetArch = process.argv[3];
@@ -17,7 +17,20 @@ if (mode.startsWith("apt")) {
   filter = { deb: true, rpm: true, arch: true };
 }
 
-const LINUX_REPO_APPS = await getLinuxRepoApps(filter);
+// MANIFEST_ARCH (x86_64, aarch64 or riscv64) limits the package lists to one architecture, so CI can
+// test each architecture on its own runner instead of downloading every package onto one disk.
+const MANIFEST_ARCH = process.env.MANIFEST_ARCH;
+const DEB_ARCH = { x86_64: "amd64", aarch64: "arm64", riscv64: "riscv64" };
+if (MANIFEST_ARCH && !DEB_ARCH[MANIFEST_ARCH]) {
+  console.error(`Error: unsupported MANIFEST_ARCH ${MANIFEST_ARCH}`);
+  process.exit(1);
+}
+const LINUX_REPO_APPS = (await getLinuxRepoApps(filter)).map((app) => MANIFEST_ARCH ? {
+  ...app,
+  debAssets: app.debAssets.filter((a) => a.arch === DEB_ARCH[MANIFEST_ARCH]),
+  rpmAssets: app.rpmAssets.filter((a) => a.arch === MANIFEST_ARCH),
+  archAssets: app.archAssets.filter((a) => a.arch === MANIFEST_ARCH),
+} : app);
 
 switch (mode) {
   case "apt-packages": {
@@ -89,9 +102,12 @@ switch (mode) {
   }
 
   case "flatpak-apps": {
+    // Full app IDs of the images the remote actually serves. The index throws when a stable image is
+    // missing, but leaves out a nightly image the release did not push, so expect only what it lists.
+    const index = await getFlatpakOciIndex();
     const apps = Array.from(
       new Set(
-        getFlatpakOciAppIds().map((appId) => appId.replace("ai.storyteller.", ""))
+        index.Results.flatMap((repo) => repo.Images.map((image) => image.Labels["org.flatpak.ref"]?.split("/")[1]))
       )
     )
       .filter(Boolean)
