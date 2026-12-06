@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
+import type { CraftDownload } from "../src/lib/crafting-apps";
+import {
+  alternateMacosDownload,
+  pickDownload,
+  resolveMacosArchitecture,
+} from "../src/lib/macos-arch";
 
 const FREEBSD_UA = "Mozilla/5.0 (X11; FreeBSD amd64; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0";
 const GHOSTBSD_UA = "Mozilla/5.0 (X11; GhostBSD amd64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36";
 const LINUX_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36";
+const MACOS_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 
 for (const userAgent of [FREEBSD_UA, GHOSTBSD_UA]) {
   test.describe(`downloads for ${userAgent.includes("GhostBSD") ? "GhostBSD" : "FreeBSD"}`, () => {
@@ -67,3 +74,146 @@ test.describe("downloads for Linux", () => {
     expect(discordAfterDoc).toBe(true);
   });
 });
+
+test.describe("macOS architecture detection and download selection", () => {
+  const splitMacosDownloads: CraftDownload[] = [
+    {
+      group: "macOS",
+      label: "Disk image (Apple Silicon)",
+      description: "M1 and newer Macs.",
+      arch: "aarch64",
+      recommended: true,
+      fileName: "photocraft-0.25.0-macos-aarch64.dmg",
+      href: "https://example.invalid/photocraft-0.25.0-macos-aarch64.dmg",
+    },
+    {
+      group: "macOS",
+      label: "Disk image (Intel)",
+      description: "Intel-based Macs.",
+      arch: "x86_64",
+      recommended: true,
+      fileName: "photocraft-0.25.0-macos-x86_64.dmg",
+      href: "https://example.invalid/photocraft-0.25.0-macos-x86_64.dmg",
+    },
+    {
+      group: "macOS",
+      label: "Command-line tool (Apple Silicon)",
+      description: "Headless CLI for Apple Silicon.",
+      arch: "aarch64",
+      fileName: "photocraft-cli-0.25.0-macos-aarch64.zip",
+      href: "https://example.invalid/photocraft-cli-0.25.0-macos-aarch64.zip",
+    },
+  ];
+
+  const universalOnlyDownloads: CraftDownload[] = [
+    {
+      group: "macOS",
+      label: "Disk image (Universal)",
+      description: "Apple silicon and Intel Macs.",
+      arch: "universal",
+      recommended: true,
+      fileName: "photocraft-0.24.1-macos-universal.dmg",
+      href: "https://example.invalid/photocraft-0.24.1-macos-universal.dmg",
+    },
+  ];
+
+  const linuxDownloads: CraftDownload[] = [
+    {
+      group: "Linux",
+      label: "Flatpak (x86_64)",
+      description: "Sandboxed.",
+      arch: "x86_64",
+      recommended: true,
+      fileName: "photocraft-0.25.0-linux-x86_64.flatpak",
+      href: "https://example.invalid/photocraft-0.25.0-linux-x86_64.flatpak",
+    },
+    {
+      group: "Linux",
+      label: "Flatpak (ARM64)",
+      description: "Sandboxed on ARM64.",
+      arch: "aarch64",
+      recommended: true,
+      fileName: "photocraft-0.25.0-linux-aarch64.flatpak",
+      href: "https://example.invalid/photocraft-0.25.0-linux-aarch64.flatpak",
+    },
+  ];
+
+  test("resolves client hints and defaults Safari/Firefox/unknown to Apple Silicon", () => {
+    expect(resolveMacosArchitecture({ architecture: "arm" })).toBe("aarch64");
+    expect(resolveMacosArchitecture({ architecture: "arm64" })).toBe("aarch64");
+    expect(resolveMacosArchitecture({ architecture: "x86" })).toBe("x86_64");
+    expect(resolveMacosArchitecture({ architecture: "X86_64" })).toBe("x86_64");
+    expect(resolveMacosArchitecture({ architecture: " x64 " })).toBe("x86_64");
+    expect(resolveMacosArchitecture(undefined)).toBe("aarch64");
+    expect(resolveMacosArchitecture({})).toBe("aarch64");
+    expect(resolveMacosArchitecture({ architecture: "" })).toBe("aarch64");
+  });
+
+  test("selects native macOS build and surfaces the alternate architecture", () => {
+    const armMain = pickDownload(splitMacosDownloads, { platform: "macOS", arch: "aarch64" });
+    expect(armMain?.fileName).toBe("photocraft-0.25.0-macos-aarch64.dmg");
+    expect(alternateMacosDownload(splitMacosDownloads, armMain)?.fileName)
+      .toBe("photocraft-0.25.0-macos-x86_64.dmg");
+
+    const intelMain = pickDownload(splitMacosDownloads, { platform: "macOS", arch: "x86_64" });
+    expect(intelMain?.fileName).toBe("photocraft-0.25.0-macos-x86_64.dmg");
+    expect(alternateMacosDownload(splitMacosDownloads, intelMain)?.fileName)
+      .toBe("photocraft-0.25.0-macos-aarch64.dmg");
+
+    const neutralMain = pickDownload(splitMacosDownloads, { platform: "macOS" });
+    expect(neutralMain?.fileName).toBe("photocraft-0.25.0-macos-aarch64.dmg");
+    expect(alternateMacosDownload(splitMacosDownloads, neutralMain)?.fileName)
+      .toBe("photocraft-0.25.0-macos-x86_64.dmg");
+  });
+
+  test("falls back cleanly to universal builds without a duplicate alternate link", () => {
+    const armFallback = pickDownload(universalOnlyDownloads, { platform: "macOS", arch: "aarch64" });
+    const intelFallback = pickDownload(universalOnlyDownloads, { platform: "macOS", arch: "x86_64" });
+    expect(armFallback?.fileName).toBe("photocraft-0.24.1-macos-universal.dmg");
+    expect(intelFallback?.fileName).toBe("photocraft-0.24.1-macos-universal.dmg");
+    expect(alternateMacosDownload(universalOnlyDownloads, armFallback)).toBeUndefined();
+    expect(alternateMacosDownload(linuxDownloads, linuxDownloads[0])).toBeUndefined();
+  });
+});
+
+for (const hintState of ["arm", "x86", "missing", "rejected"] as const) {
+  test.describe(`downloads for macOS with ${hintState} client hints`, () => {
+    test.use({ userAgent: MACOS_UA });
+
+    test("queries architecture hints and offers macOS launcher and standalone downloads", async ({ page }) => {
+      await page.addInitScript((state) => {
+        const w = window as Window & { __requestedHints?: string[][] };
+        w.__requestedHints = [];
+        const value = state === "missing" ? undefined : {
+          getHighEntropyValues: async (hints: string[]) => {
+            w.__requestedHints?.push(hints);
+            if (state === "rejected") throw new Error("Client hints unavailable");
+            return { architecture: state };
+          },
+        };
+        Object.defineProperty(navigator, "userAgentData", {
+          configurable: true,
+          value,
+        });
+      }, hintState);
+
+      await page.goto("/apps/photocraft");
+      const launcher = page.getByRole("link", { name: "Download Launcher" }).first();
+      await expect(launcher).toHaveAttribute(
+        "href",
+        /artcraft-launcher-.*-macos-(aarch64|x86_64|universal)\.dmg$/,
+      );
+      const card = page.locator("article").filter({ has: page.getByRole("heading", { name: "macOS", exact: true }) });
+      await expect(card.getByText("Your system")).toBeVisible();
+      await expect(card.getByRole("link", { name: "Standalone for macOS" }))
+        .toHaveAttribute("href", /photocraft-.*-macos-(aarch64|x86_64|universal)\.dmg$/);
+
+      if (hintState !== "missing") {
+        const requestedHints = await page.evaluate(
+          () => (window as Window & { __requestedHints?: string[][] }).__requestedHints ?? [],
+        );
+        expect(requestedHints.some((hints) => hints.includes("architecture"))).toBe(true);
+      }
+    });
+  });
+}

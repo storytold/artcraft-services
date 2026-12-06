@@ -18,16 +18,19 @@ import {
   type CraftDesktopPlatform,
 } from "@/lib/crafting-app-releases";
 import type { CraftDownload } from "@/lib/crafting-apps";
+import {
+  alternateMacosDownload,
+  pickDownload,
+  resolveMacosArchitecture,
+  type ArchitectureClientHints,
+  type DetectedDesktop,
+  type MacosArchitecture,
+} from "@/lib/macos-arch";
 
 // OS-aware downloads for /apps/<slug>, modeled on the ArtCraft /download
 // page. Detection runs after mount (no user agent on the server), so the
 // first paint treats every platform equally and "Your system" arrives with
 // hydration. Phones, tablets and Chromebooks keep the neutral layout.
-
-type DetectedDesktop = {
-  platform: CraftDesktopPlatform;
-  arch?: CraftDownload["arch"];
-};
 
 const PLATFORM_ICONS: Record<CraftDesktopPlatform, ReactNode> = {
   macOS: <AppleIcon aria-hidden className="h-5 w-5" />,
@@ -59,7 +62,8 @@ export function AppPlatformDownloads({
         const isDetected = detected?.platform === platform;
         const main = pickDownload(files, isDetected ? detected : { platform });
         if (!main) return null;
-        const others = files.filter((download) => download !== main);
+        const altMac = platform === "macOS" ? alternateMacosDownload(files, main) : undefined;
+        const others = files.filter((download) => download !== main && download !== altMac);
 
         return (
           <article key={platform} data-reveal className="flex min-w-0 flex-col bg-bg">
@@ -92,6 +96,16 @@ export function AppPlatformDownloads({
                 <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
                 Standalone for {platform}
               </Button>
+              {altMac && (
+                <Button
+                  href={altMac.href}
+                  variant="secondary"
+                  className="mt-2.5 w-full whitespace-normal text-center"
+                >
+                  <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
+                  {altMac.label}
+                </Button>
+              )}
               {others.length > 0 && (
                 <>
                   <p className="hud-label mt-8 text-faint">
@@ -251,6 +265,7 @@ export function LauncherDownloadButton({
 
   const hasLinuxMenu = isLinux && linuxOptions.length > 0 && !!activeDownload;
   const shown = hasLinuxMenu ? activeDownload : mine;
+  const altMac = alternateMacosDownload(recommended, shown ?? undefined);
   const isPrimary = variant === "primary";
 
   const button = hasLinuxMenu ? (
@@ -393,6 +408,14 @@ export function LauncherDownloadButton({
                   </Link>
                 </>
               )}
+              {altMac && (
+                <>
+                  {" · "}
+                  <a href={altMac.href} className="underline hover:text-ink">
+                    {altMac.label}
+                  </a>
+                </>
+              )}
             </>
           ) : (
             " "
@@ -453,17 +476,6 @@ export function useDetectedDesktop(): DetectedDesktop | null {
   return detected;
 }
 
-/** The platform's first recommended file, or one matching the CPU if any. */
-function pickDownload(
-  downloads: CraftDownload[],
-  { platform, arch }: DetectedDesktop,
-): CraftDownload | undefined {
-  const candidates = downloads.filter(
-    (download) => download.group === platform && download.recommended,
-  );
-  return candidates.find((download) => arch && download.arch === arch) ?? candidates[0];
-}
-
 async function detectDesktop(): Promise<DetectedDesktop | null> {
   const ua = navigator.userAgent;
   if (/Android|iPhone|iPad|iPod|Mobile|CrOS/i.test(ua)) return null;
@@ -471,12 +483,17 @@ async function detectDesktop(): Promise<DetectedDesktop | null> {
   if (/Windows/i.test(ua)) return { platform: "Windows" };
   if (/Macintosh|Mac OS X/i.test(ua)) {
     // iPadOS Safari reports itself as a Mac; touch support gives it away.
-    return navigator.maxTouchPoints > 1 ? null : { platform: "macOS" };
+    if (navigator.maxTouchPoints > 1) return null;
+    return { platform: "macOS", arch: await detectMacosArchitecture() };
   }
   if (/Linux/i.test(ua)) {
     return { platform: "Linux", arch: await detectLinuxArchitecture(ua) };
   }
   return null;
+}
+
+async function detectMacosArchitecture(): Promise<MacosArchitecture> {
+  return resolveMacosArchitecture(await architectureClientHints(["architecture"]));
 }
 
 type LinuxArchitecture = "x86_64" | "aarch64" | "riscv64";
@@ -485,7 +502,7 @@ async function detectLinuxArchitecture(ua: string): Promise<LinuxArchitecture> {
   // Explicit non-x86 UAs remain useful even when hints are blocked.
   const explicit = nonX86Architecture(ua);
   if (explicit) return explicit;
-  const hints = await linuxClientHints();
+  const hints = await architectureClientHints(["architecture", "bitness"]);
   const hinted = hints?.architecture ?? "";
   const architecture = hints?.bitness === "64" ? `${hinted}64` : hinted;
   return nonX86Architecture(architecture) ?? "x86_64";
@@ -497,16 +514,18 @@ function nonX86Architecture(value: string): LinuxArchitecture | undefined {
   return undefined;
 }
 
-async function linuxClientHints(): Promise<{ architecture?: string; bitness?: string } | undefined> {
+async function architectureClientHints(
+  hints: ("architecture" | "bitness")[],
+): Promise<ArchitectureClientHints | undefined> {
   const clientHints = (navigator as Navigator & {
     userAgentData?: {
-      getHighEntropyValues: (hints: string[]) => Promise<{ architecture?: string; bitness?: string }>;
+      getHighEntropyValues?: (hints: string[]) => Promise<ArchitectureClientHints>;
     };
   }).userAgentData;
   try {
-    return await clientHints?.getHighEntropyValues(["architecture", "bitness"]);
+    return await clientHints?.getHighEntropyValues?.(hints);
   } catch {
-    // Browsers may reject hints. The all-downloads link remains available.
+    // Browsers may reject hints. Alternate architecture links remain available.
     return undefined;
   }
 }
