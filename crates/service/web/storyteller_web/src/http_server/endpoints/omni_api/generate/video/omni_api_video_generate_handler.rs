@@ -152,8 +152,8 @@ mod tests {
   #[test]
   fn kling_4p0_has_matching_omni_gen_quotes_and_omni_api_prices() {
     for (resolution, duration_seconds, expected_credits) in [
-      ("ten_eighty_p", 5, 136),
-      ("four_k", 24, 1516),
+      ("ten_eighty_p", 5, 129),
+      ("four_k", 24, 1440),
     ] {
       let quote_body = json!({
         "model": CommonVideoModel::Kling4p0,
