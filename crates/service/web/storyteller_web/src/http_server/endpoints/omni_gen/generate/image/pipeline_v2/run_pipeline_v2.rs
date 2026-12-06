@@ -117,7 +117,7 @@ fn build_execution_request(
 
   execution_builder.build2().map_err(|e| {
     warn!("Failed to build2 for image v2 pipeline: {}", e);
-    CommonWebError::from_error(e)
+    map_router_error_to_web_error(e)
   })
 }
 
@@ -162,12 +162,12 @@ fn estimate_cost_in_credits(
 
   let request = cost_builder.build2().map_err(|e| {
     warn!("Failed to build image cost request: {}", e);
-    CommonWebError::from_error(e)
+    map_router_error_to_web_error(e)
   })?;
 
   let cost = request.estimate_cost().map_err(|e| {
     warn!("Failed to estimate image cost: {}", e);
-    CommonWebError::from_error(e)
+    map_router_error_to_web_error(e)
   })?;
 
   Ok(cost.cost_in_credits.unwrap_or(0))

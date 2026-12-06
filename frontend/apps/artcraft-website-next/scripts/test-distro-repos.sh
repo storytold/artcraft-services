@@ -4,7 +4,11 @@
 # (Flatpak glibc) containers.
 #
 # Usage:
-#   ./scripts/test-distro-repos.sh [ubuntu|debian|fedora|rhel|opensuse|flatpak|arch|all] BASE_URL
+#   ./scripts/test-distro-repos.sh [ubuntu|debian|fedora|rhel|opensuse|flatpak|arch|all] BASE_URL [PKG_ARCH]
+#
+# PKG_ARCH (x86_64, aarch64 or riscv64) limits the APT and DNF download checks to one architecture,
+# so CI runs one job per architecture instead of filling one runner's disk. The runner is x86_64, so
+# only an unlimited or x86_64 run installs the native packages.
 #
 # BASE_URL is the deployment to test (a Netlify preview, a branch deploy or production); the script
 # never serves the site itself, so what it verifies is what users download.
@@ -18,6 +22,15 @@ BASE_URL="${2:-${DEPLOY_URL:-${CLOUDFLARE_PREVIEW_URL:-${NETLIFY_PREVIEW_URL:-}}
 if [[ -z "$BASE_URL" ]]; then
   echo "Error: pass the deployment to test, e.g. ./scripts/test-distro-repos.sh arch https://getartcraft.com" >&2
   exit 2
+fi
+PKG_ARCH="${3:-}"
+if [[ -n "$PKG_ARCH" ]]; then
+  export MANIFEST_ARCH="$PKG_ARCH"
+fi
+# "1" when this run installs the native (x86_64) packages after checking the downloads.
+INSTALL_NATIVE=1
+if [[ -n "$PKG_ARCH" && "$PKG_ARCH" != "x86_64" ]]; then
+  INSTALL_NATIVE=0
 fi
 BANNER_SEP="=================================================="
 UBUNTU_IMAGE="${UBUNTU_IMAGE:-ubuntu:26.04}"
@@ -202,6 +215,7 @@ test_ubuntu() {
     echo "--- Verifying SHA-256 integrity digests against manifest ---"
     sha256sum -c /tmp/expected.sha256
 
+    if [[ "'"$INSTALL_NATIVE"'" == 1 ]]; then
     echo "--- Testing real installation of native packages ---"
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends '"$apt_install_pkgs"'
     for pkg in '"$apt_install_pkgs"'; do
@@ -211,6 +225,7 @@ test_ubuntu() {
       fi
       echo "  ✓ /usr/bin/$pkg verified executable"
     done
+    fi
 
     echo "=== Ubuntu 26.04 (APT) verification and installation passed! ==="
   '
@@ -252,11 +267,13 @@ test_debian() {
     done
     sha256sum -c /tmp/expected.sha256
 
+    if [[ "'"$INSTALL_NATIVE"'" == 1 ]]; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends '"$apt_install_pkgs"'
     for pkg in '"$apt_install_pkgs"'; do
       [[ -x "/usr/bin/$pkg" ]] || { echo "Error: Binary /usr/bin/$pkg not found or not executable after installation!" >&2; exit 1; }
       echo "  ✓ /usr/bin/$pkg verified executable"
     done
+    fi
     echo "=== Debian (APT) verification and installation passed! ==="
   '
 }
@@ -310,6 +327,7 @@ test_fedora() {
       echo "  ✓ $rpm_file signature verified"
     done
 
+    if [[ "'"$INSTALL_NATIVE"'" == 1 ]]; then
     echo "--- Testing real installation of native packages ---"
     # artcraft.repo enables gpgcheck, so dnf verifies each package against the imported key.
     dnf install -y --setopt=install_weak_deps=False '"$dnf_install_pkgs"'
@@ -320,6 +338,7 @@ test_fedora() {
       fi
       echo "  ✓ /usr/bin/$pkg verified executable"
     done
+    fi
 
     echo "=== Fedora 45 (DNF) verification and installation passed! ==="
   '
@@ -357,11 +376,13 @@ test_rhel() {
     done
     sha256sum -c /tmp/expected.sha256
 
+    if [[ "'"$INSTALL_NATIVE"'" == 1 ]]; then
     dnf --enablerepo="artcraft" install -y '"$dnf_install_pkgs"'
     for pkg in '"$dnf_install_pkgs"'; do
       [[ -x "/usr/bin/$pkg" ]] || { echo "Error: Binary /usr/bin/$pkg not found or not executable after installation!" >&2; exit 1; }
       echo "  ✓ /usr/bin/$pkg verified executable"
     done
+    fi
     echo "=== RHEL (DNF) verification and installation passed! ==="
   '
 }
@@ -612,6 +633,15 @@ test_arch() {
       sleep 3
     done
     pacman -Sy
+
+    echo "--- Checking pacman reads every database entry without errors ---"
+    # pacman reports an inconsistent database on stderr but still exits 0, so read its errors.
+    pacman -Sl artcraft >/dev/null 2>/tmp/pacman-errors
+    if grep -q "^error:" /tmp/pacman-errors; then
+      cat /tmp/pacman-errors >&2
+      echo "Error: pacman reports the ArtCraft database as invalid!" >&2
+      exit 1
+    fi
 
     echo "--- Downloading packages to verify against manifest checksums ---"
     mkdir -p /tmp/all_pkgs && cd /tmp/all_pkgs
