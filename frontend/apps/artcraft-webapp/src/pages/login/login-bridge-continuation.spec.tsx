@@ -46,9 +46,33 @@ beforeEach(() => {
   sessionStorage.clear();
   sessionStorage.setItem("artcraft_pending_desktop_approval", "A".repeat(43));
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe("webapp authentication bridge continuation", () => {
+  it("offers the same-origin ArtCraft ID portal alongside legacy login", () => {
+    vi.stubEnv("VITE_ARTCRAFT_ID_WEB", "true");
+    renderRoutes(<Login />);
+    expect(screen.getByRole("link", { name: "Continue with ArtCraft ID" }).getAttribute("href"))
+      .toBe("/auth/craft?continue=artcraft");
+    expect(screen.getByRole("link", { name: "Connect your existing ArtCraft profile" }).getAttribute("href"))
+      .toBe("/auth/craft?continue=artcraft&mode=connect");
+    expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
+  });
+
+  it("uses the fixed desktop continuation for ArtCraft ID approval", () => {
+    vi.stubEnv("VITE_ARTCRAFT_ID_WEB", "true");
+    vi.stubEnv("VITE_ARTCRAFT_ID_DESKTOP_APPROVAL", "true");
+    renderRoutes(<Login />);
+    expect(screen.getByRole("link", { name: "Continue with ArtCraft ID" }).getAttribute("href"))
+      .toBe("/auth/craft?continue=desktop");
+    expect(screen.getByRole("link", { name: "Connect your existing ArtCraft profile" }).getAttribute("href"))
+      .toBe("/auth/craft?continue=desktop&mode=connect");
+    expect(transport).not.toHaveBeenCalled();
+  });
+
   it("returns an unsubscribed Google user to explicit desktop consent without passing the bridge token to SSO", async () => {
     renderRoutes(<Login />);
     fireEvent.click(screen.getByRole("button", { name: "Google sign in" }));
@@ -86,6 +110,17 @@ describe("webapp authentication bridge continuation", () => {
     expect(refresh).toHaveBeenCalledWith(true);
     expect(billing).not.toHaveBeenCalled();
     expect(transport.mock.calls[0][1].body).not.toContain("A".repeat(43));
+  });
+
+  it("offers ArtCraft ID recovery with the desktop destination", () => {
+    vi.stubEnv("VITE_ARTCRAFT_ID_WEB", "true");
+    vi.stubEnv("VITE_ARTCRAFT_ID_DESKTOP_APPROVAL", "true");
+    renderRoutes(<Login />);
+    fireEvent.click(screen.getByRole("link", { name: "Forgot password?" }));
+    expect(screen.getByRole("link", { name: "Recover your ArtCraft ID" }).getAttribute("href"))
+      .toBe("/auth/craft?continue=desktop");
+    expect(screen.getByRole("button", { name: "Send Reset Code" })).toBeTruthy();
+    expect(transport).not.toHaveBeenCalled();
   });
 
   it("preserves the destination through the password reset form and redemption", async () => {

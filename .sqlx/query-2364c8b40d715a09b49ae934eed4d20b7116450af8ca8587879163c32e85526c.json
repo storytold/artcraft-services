@@ -1,0 +1,36 @@
+{
+  "db_name": "MySQL",
+  "query": "\nSELECT s.user_token, s.maybe_craft_session_digest AS `craft_session_digest!: Vec<u8>`\nFROM user_sessions s JOIN users u ON u.token = s.user_token\nWHERE s.token = ? AND s.maybe_craft_session_digest IS NOT NULL\n  AND s.deleted_at IS NULL AND s.expires_at > NOW() AND s.maybe_impersonation_user_token IS NULL\n  AND u.is_banned = FALSE AND u.user_deleted_at IS NULL AND u.mod_deleted_at IS NULL AND u.is_temporary = FALSE\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_token",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 128
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "craft_session_digest!: Vec<u8>",
+        "type_info": {
+          "type": "String",
+          "flags": "BINARY",
+          "char_set": 63,
+          "max_size": 32
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "2364c8b40d715a09b49ae934eed4d20b7116450af8ca8587879163c32e85526c"
+}

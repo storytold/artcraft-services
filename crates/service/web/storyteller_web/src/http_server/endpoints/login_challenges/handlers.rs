@@ -1,7 +1,9 @@
 use actix_artcraft::sessions::user_sessions::http_user_session_manager::HttpUserSessionManager;
+use actix_web::cookie::{time::Duration, SameSite};
 use actix_web::middleware::DefaultHeaders;
 use actix_web::{web, HttpRequest, HttpResponse};
 use artcraft_api_defs::users::login_challenges::*;
+use chrono::Utc;
 use enums::by_table::user_login_challenges::user_login_challenge_failure_type::UserLoginChallengeFailureType;
 use enums::by_table::user_login_challenges::user_login_challenge_status::UserLoginChallengeStatus;
 use mysql_queries::queries::user_login_challenges::create_challenge::{create_challenge, CreateChallengeArgs};
@@ -12,8 +14,8 @@ use mysql_queries::queries::user_login_challenges::lock_by_approval::{lock_by_ap
 use mysql_queries::queries::user_login_challenges::lock_by_device::{lock_by_device, LockByDeviceArgs};
 use mysql_queries::queries::user_login_challenges::login_challenge::LoginChallenge;
 use mysql_queries::queries::user_login_challenges::mark_redeemed::{mark_redeemed, MarkRedeemedArgs};
-use mysql_queries::queries::users::user_sessions::bridge_session::BridgeSession;
-use mysql_queries::queries::users::user_sessions::create_bridge_session::{create_bridge_session, CreateBridgeSessionArgs};
+use mysql_queries::queries::users::user::get::get_craft_identity_account::{get_craft_identity_account, GetCraftIdentityAccountArgs};
+use mysql_queries::queries::users::user_sessions::create_bridge_session::{create_bridge_session, CreateBridgeSessionArgs, CRAFT_DESKTOP_SESSION_PREFIX};
 use mysql_queries::queries::users::user_sessions::find_approving_session::{find_approving_session, FindApprovingSessionArgs};
 use mysql_queries::queries::users::user_sessions::find_redeemed_session::{find_redeemed_session, FindRedeemedSessionArgs};
 use sqlx::{Executor, MySql, MySqlPool, Transaction};
@@ -22,9 +24,16 @@ use tokens::tokens::user_sessions::UserSessionToken;
 use tokens::tokens::users::UserToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use super::craft_identity::{browser_handle, CraftIdentityDesktopConfig};
 use super::security::{new_confirmation_code, new_secret, rate_limit, request_ip, require_approval_origin, secret_hash};
 
 const VERIFICATION_PAGE: &str = "https://app.getartcraft.com/login/desktop";
+
+struct Approver {
+  user_token: String,
+  username: String,
+  maybe_craft_session_digest: Option<[u8; 32]>,
+}
 
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
@@ -74,7 +83,7 @@ pub async fn review(request: HttpRequest, body: web::Json<ReviewLoginChallengeRe
   rate_limit(&request_ip(&request), false)?;
   let hash = secret_hash(&body.approval_token)?;
   let mut tx = pool.begin().await?;
-  let approver = approving_session(&request, &signer, &mut *tx).await?;
+  let approver = approving_account(&request, &signer, &mut *tx).await?;
   let mut challenge = lock_by_approval(LockByApprovalArgs {
     approval_hash: &hash,
     mysql_executor: &mut *tx,
@@ -93,7 +102,7 @@ pub async fn decide(request: HttpRequest, body: web::Json<DecideLoginChallengeRe
   rate_limit(&ip, false)?;
   let hash = secret_hash(&body.approval_token)?;
   let mut tx = pool.begin().await?;
-  let approver = approving_session(&request, &signer, &mut *tx).await?;
+  let approver = approving_account(&request, &signer, &mut *tx).await?;
   let mut challenge = lock_by_approval(LockByApprovalArgs {
     approval_hash: &hash,
     mysql_executor: &mut *tx,
@@ -105,6 +114,7 @@ pub async fn decide(request: HttpRequest, body: web::Json<DecideLoginChallengeRe
       user_token: &approver.user_token,
       ip_address: &ip,
       approve: body.approve,
+      maybe_craft_session_digest: approver.maybe_craft_session_digest.as_ref().filter(|_| body.approve).map(|digest| digest.as_slice()),
       mysql_executor: &mut *tx,
     }).await? {
       challenge.status = if body.approve { UserLoginChallengeStatus::Approved } else { UserLoginChallengeStatus::Failed };
@@ -137,10 +147,27 @@ pub async fn poll(request: HttpRequest, body: web::Json<PollLoginChallengeReques
     return Ok(HttpResponse::Ok().json(result));
   }
   let user = challenge.maybe_deciding_user_token.as_deref().ok_or(CommonWebError::NotAuthorized)?;
+  let maybe_craft_session = match challenge.maybe_craft_session_digest.as_deref() {
+    Some(digest) => {
+      let config = request.app_data::<web::Data<CraftIdentityDesktopConfig>>().ok_or(CommonWebError::ServiceUnavailable)?;
+      let shared = config.identity.check_reference(digest).await?;
+      if shared.local_account_id.as_str() != user {
+        return Err(CommonWebError::NotAuthorized);
+      }
+      Some((digest, shared.expires_at))
+    }
+    None => {
+      if let Some(config) = request.app_data::<web::Data<CraftIdentityDesktopConfig>>() {
+        config.identity.require_unlinked(user).await?;
+      }
+      None
+    }
+  };
   let session = if challenge.status == UserLoginChallengeStatus::Approved {
     let session_id = create_bridge_session(CreateBridgeSessionArgs {
       user_token: user,
       ip_address: &ip,
+      maybe_craft_session,
       mysql_executor: &mut *tx,
     }).await?.ok_or(CommonWebError::NotAuthorized)?;
     let session = find_redeemed_session(FindRedeemedSessionArgs {
@@ -169,7 +196,12 @@ pub async fn poll(request: HttpRequest, body: web::Json<PollLoginChallengeReques
   } else {
     return Err(CommonWebError::NotAuthorized);
   };
-  let cookie = signer.create_cookie(&UserSessionToken::new(session.token), &UserToken::new(session.user_token))?;
+  let mut cookie = signer.create_cookie(&UserSessionToken::new(session.token), &UserToken::new(session.user_token))?;
+  if let Some((_, expiry)) = maybe_craft_session {
+    cookie.set_http_only(true);
+    cookie.set_same_site(SameSite::Lax);
+    cookie.set_max_age(Duration::seconds((expiry - Utc::now()).num_seconds().max(0)));
+  }
   result.status = LoginChallengeState::Redeemed;
   result.maybe_signed_session = Some(cookie.value().to_owned());
   // The new session, challenge transition, and signing must ALL succeed first.
@@ -194,18 +226,44 @@ async fn expire_locked_challenge(challenge: &mut LoginChallenge, tx: &mut Transa
   Ok(expired)
 }
 
-async fn approving_session<'c, T>(request: &HttpRequest, signer: &HttpUserSessionManager, mysql_executor: T) -> Result<BridgeSession, CommonWebError>
+async fn approving_account<'c, T>(request: &HttpRequest, signer: &HttpUserSessionManager, mysql_executor: T) -> Result<Approver, CommonWebError>
 where
   T: Executor<'c, Database = MySql>,
 {
+  let config = request.app_data::<web::Data<CraftIdentityDesktopConfig>>();
+  if let Some(handle) = browser_handle(request)? {
+    let config = config.ok_or(CommonWebError::NotAuthorized)?;
+    let origin = config.verification_page.origin().ascii_serialization();
+    if request.headers().get("Origin").and_then(|value| value.to_str().ok()) != Some(origin.as_str()) {
+      return Err(CommonWebError::Forbidden);
+    }
+    let digest = secret_hash(&handle)?;
+    let session = config.identity.check_reference(&digest).await?;
+    let user = get_craft_identity_account(GetCraftIdentityAccountArgs {
+      user_token: &session.local_account_id,
+      mysql_executor,
+    }).await?.ok_or(CommonWebError::NotAuthorized)?;
+    return Ok(Approver { user_token: session.local_account_id.as_str().to_owned(), username: user.username,
+      maybe_craft_session_digest: Some(digest) });
+  }
   let payload = signer.decode_session_payload_from_request(request).map_err(|_| CommonWebError::NotAuthorized)?.ok_or(CommonWebError::NotAuthorized)?;
-  find_approving_session(FindApprovingSessionArgs {
+  if payload.session_token.starts_with(CRAFT_DESKTOP_SESSION_PREFIX) {
+    return Err(CommonWebError::NotAuthorized);
+  }
+  let session = find_approving_session(FindApprovingSessionArgs {
     session_token: &payload.session_token,
     mysql_executor,
-  }).await?.ok_or(CommonWebError::NotAuthorized)
+  }).await?.ok_or(CommonWebError::NotAuthorized)?;
+  if let Some(config) = config {
+    config.identity.require_unlinked(&session.user_token).await?;
+  }
+  Ok(Approver { user_token: session.user_token, username: session.username, maybe_craft_session_digest: None })
 }
 
-fn verification_page(request: &HttpRequest) -> &'static str {
+fn verification_page(request: &HttpRequest) -> &str {
+  if let Some(config) = request.app_data::<web::Data<CraftIdentityDesktopConfig>>() {
+    return config.verification_page.as_str();
+  }
   let host = request.connection_info().host().to_owned();
   if host.starts_with("localhost:") || host.starts_with("127.0.0.1:") {
     "http://localhost:4201/login/desktop"

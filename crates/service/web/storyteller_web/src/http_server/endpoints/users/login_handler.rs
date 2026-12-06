@@ -34,6 +34,8 @@ use utoipa::ToSchema;
 use artcraft_api_defs::users::login::{LoginErrorType, LoginRequest, LoginSuccessResponse};
 use password::errors::password_confirm_error::PasswordConfirmError;
 use tokens::tokens::users::UserToken;
+use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::http_server::middleware::craft_identity_web::require_legacy_account;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
 use crate::util::enroll_in_studio::enroll_in_studio;
 
@@ -162,6 +164,10 @@ pub async fn login_handler(
   };
 
   let session_token = if password_error.is_none() {
+    require_legacy_account(&http_request, user.token.as_str()).await.map_err(|err| match err {
+      CommonWebError::NotAuthorized => LoginErrorResponse::invalid_credentials(),
+      _ => LoginErrorResponse::server_error(),
+    })?;
     // Normal login path — password matched.
     // NB: bound to the password_version we verified against, so a password reset that committed
     // after the lookup cannot be followed by a session for the old password.

@@ -16,6 +16,7 @@ pub struct UpdateEmailArgs<'e, 't> {
 #[derive(Debug)]
 pub enum UpdateEmailError {
   EmailIsTaken,
+  CredentialOwnerChanged,
   DatabaseError { source: sqlx::Error },
 }
 
@@ -26,6 +27,9 @@ impl Display for UpdateEmailError {
     match self {
       UpdateEmailError::EmailIsTaken => {
         write!(f, "UpdateEmailError: email is taken")
+      }
+      UpdateEmailError::CredentialOwnerChanged => {
+        write!(f, "UpdateEmailError: legacy credential writes are blocked")
       }
       UpdateEmailError::DatabaseError { source } => {
         write!(f, "UpdateEmailError: database error: {:?}", source)
@@ -57,7 +61,7 @@ SET
   password_version = password_version + 1,
   version = version + 1
 WHERE
-  token = ?
+  token = ? AND NOT craft_identity_legacy_credentials_fenced
 LIMIT 1
         "#,
     args.email_address,
@@ -69,7 +73,8 @@ LIMIT 1
   let query_result = args.transactor.execute(query).await;
 
   match query_result {
-    Ok(_) => Ok(()),
+    Ok(result) if result.rows_affected() == 1 => Ok(()),
+    Ok(_) => Err(UpdateEmailError::CredentialOwnerChanged),
     Err(Database(err)) => {
       let maybe_code = err.code()
           .map(|c| c.into_owned());

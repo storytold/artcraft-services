@@ -32,7 +32,7 @@ SET
   password_version = password_version + 1,
   version = version + 1
 WHERE
-  token = ?
+  token = ? AND NOT craft_identity_legacy_credentials_fenced
 LIMIT 1
         "#,
         args.new_password_hash,
@@ -42,9 +42,16 @@ LIMIT 1
 
   let query_result = query.execute(&mut *args.mysql_transaction).await;
 
-  if let Err(err) = query_result {
-    let _r = args.mysql_transaction.rollback().await.ok();
-    return Err(anyhow!("Error updating user password from password reset request: {err}"));
+  match query_result {
+    Ok(result) if result.rows_affected() == 1 => {},
+    Ok(_) => {
+      args.mysql_transaction.rollback().await?;
+      return Err(anyhow!("Legacy password recovery state changed"));
+    }
+    Err(err) => {
+      let _r = args.mysql_transaction.rollback().await.ok();
+      return Err(anyhow!("Error updating user password from password reset request: {err}"));
+    }
   }
 
   let query = sqlx::query!(
