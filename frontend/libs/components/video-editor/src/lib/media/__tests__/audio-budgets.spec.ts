@@ -264,10 +264,30 @@ describe("buildAudioGainAutomation", () => {
       } as ElementAnimations,
     }) as AudioCapableElement;
     const points = buildAudioGainAutomation({ element: dip, fromLocalTime: 0, toLocalTime: 3_600 });
-    expect(points.length).toBeLessThanOrEqual(MAX_AUDIO_GAIN_AUTOMATION_POINTS + 4);
+    expect(points.length).toBeLessThanOrEqual(MAX_AUDIO_GAIN_AUTOMATION_POINTS + 1);
     const bottom = points.find((point) => Math.abs(point.localTime - 30.05) < 1e-6);
     expect(bottom?.gain).toBeCloseTo(resolveEffectiveAudioGain({ element: dip, localTime: 30.05 }), 10);
     expect(bottom!.gain).toBeLessThan(0.05);
     for (let i = 1; i < points.length; i++) expect(points[i].localTime).toBeGreaterThanOrEqual(points[i - 1].localTime);
+  });
+
+  test("keeps grid, keyframes and endpoint within one budget", () => {
+    const dense = libraryAudio({
+      duration: ticks(3_600),
+      animations: {
+        volume: {
+          keys: Array.from({ length: MAX_AUDIO_GAIN_AUTOMATION_POINTS }, (_, index) => ({
+            id: `k${index}`,
+            time: ticks(0.05 + index * 0.0999),
+            value: index % 2 === 0 ? -40 : 0,
+            segmentToNext: "linear" as const,
+            tangentMode: "flat" as const,
+          })),
+        },
+      } as ElementAnimations,
+    }) as AudioCapableElement;
+    const points = buildAudioGainAutomation({ element: dense, fromLocalTime: 0, toLocalTime: 3_600 });
+    expect(points.length).toBeLessThanOrEqual(MAX_AUDIO_GAIN_AUTOMATION_POINTS + 1);
+    expect(points[points.length - 1].localTime).toBe(3_600);
   });
 });

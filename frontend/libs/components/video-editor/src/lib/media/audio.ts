@@ -483,11 +483,13 @@ export async function createTimelineAudioBuffer({
     const from = Math.max(0, -element.startTime);
     const to = Math.min(element.duration, durationSeconds - element.startTime);
     if (pitchPreserved && !(to > from)) continue;
+    // Same trim sanitising as mixAudioChannels, applied before adding the export offset.
+    const safeTrimStart = Number.isFinite(element.trimStart) ? Math.max(0, element.trimStart) : 0;
     const renderedBuffer = pitchPreserved
       ? await renderRetimedBuffer({
           audioContext: context,
           sourceBuffer: element.buffer,
-          trimStart: element.trimStart + from * clampRetimeRate({ rate: element.retime?.rate ?? 1 }),
+          trimStart: safeTrimStart + from * clampRetimeRate({ rate: element.retime?.rate ?? 1 }),
           clipDuration: to - from,
           retime: element.retime,
           maintainPitch: true,
