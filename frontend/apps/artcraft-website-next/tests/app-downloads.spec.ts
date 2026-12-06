@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { freebsdReleaseAssets, type CraftDownload } from "../src/lib/crafting-apps";
 import {
   alternateMacosDownload,
+  orderedMacosPrimaryDownloads,
   pickDownload,
   resolveMacosArchitecture,
 } from "../src/lib/macos-arch";
@@ -185,6 +186,33 @@ test.describe("macOS architecture detection and download selection", () => {
     expect(neutralMain?.fileName).toBe("photocraft-0.25.0-macos-aarch64.dmg");
     expect(alternateMacosDownload(splitMacosDownloads, neutralMain)?.fileName)
       .toBe("photocraft-0.25.0-macos-x86_64.dmg");
+
+    // Card button order stays fixed (Apple Silicon first, Intel second) regardless of detected CPU.
+    expect(orderedMacosPrimaryDownloads(splitMacosDownloads, armMain!).map((d) => d.arch))
+      .toEqual(["aarch64", "x86_64"]);
+    expect(orderedMacosPrimaryDownloads(splitMacosDownloads, intelMain!).map((d) => d.arch))
+      .toEqual(["aarch64", "x86_64"]);
+  });
+
+  test("ignores universal DMGs and recommended CLI zips when picking the alternate macOS build", () => {
+    const bridgeAndRecommendedCli: CraftDownload[] = [
+      ...universalOnlyDownloads,
+      splitMacosDownloads[0],
+      {
+        ...splitMacosDownloads[2],
+        recommended: true,
+      },
+      splitMacosDownloads[1],
+    ];
+    const armMain = pickDownload(bridgeAndRecommendedCli, { platform: "macOS", arch: "aarch64" });
+    expect(armMain?.fileName).toBe("photocraft-0.25.0-macos-aarch64.dmg");
+    expect(alternateMacosDownload(bridgeAndRecommendedCli, armMain)?.fileName)
+      .toBe("photocraft-0.25.0-macos-x86_64.dmg");
+
+    const intelMain = pickDownload(bridgeAndRecommendedCli, { platform: "macOS", arch: "x86_64" });
+    expect(intelMain?.fileName).toBe("photocraft-0.25.0-macos-x86_64.dmg");
+    expect(alternateMacosDownload(bridgeAndRecommendedCli, intelMain)?.fileName)
+      .toBe("photocraft-0.25.0-macos-aarch64.dmg");
   });
 
   test("falls back cleanly to universal builds without a duplicate alternate link", () => {
@@ -193,6 +221,8 @@ test.describe("macOS architecture detection and download selection", () => {
     expect(armFallback?.fileName).toBe("photocraft-0.24.1-macos-universal.dmg");
     expect(intelFallback?.fileName).toBe("photocraft-0.24.1-macos-universal.dmg");
     expect(alternateMacosDownload(universalOnlyDownloads, armFallback)).toBeUndefined();
+    expect(orderedMacosPrimaryDownloads(universalOnlyDownloads, armFallback!).map((d) => d.arch))
+      .toEqual(["universal"]);
     expect(alternateMacosDownload(linuxDownloads, linuxDownloads[0])).toBeUndefined();
   });
 });
@@ -238,3 +268,21 @@ for (const hintState of ["arm", "x86", "missing", "rejected"] as const) {
     });
   });
 }
+
+test.describe("downloads for iPadOS masquerading as macOS", () => {
+  test.use({ userAgent: MACOS_UA });
+
+  test("keeps the neutral layout when touch points indicate iPadOS", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "maxTouchPoints", {
+        configurable: true,
+        value: 5,
+      });
+    });
+
+    await page.goto("/apps/photocraft");
+    const macCard = page.locator("article").filter({ has: page.getByRole("heading", { name: "macOS", exact: true }) });
+    await expect(macCard.getByRole("link", { name: "Standalone for macOS" })).toBeVisible();
+    await expect(page.getByText("Your system")).toHaveCount(0);
+  });
+});
