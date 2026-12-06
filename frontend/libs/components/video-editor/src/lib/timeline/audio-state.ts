@@ -169,10 +169,32 @@ export function buildAudioGainAutomation({
     Number.isFinite(stepSeconds) && stepSeconds > 0
       ? stepSeconds
       : DEFAULT_STEP_SECONDS;
-  const safeStep = Math.max(
+  const span = endTime - startTime;
+  let safeStep = Math.max(
     requestedStep,
-    (endTime - startTime) / (MAX_AUDIO_GAIN_AUTOMATION_POINTS - 1),
+    span / (MAX_AUDIO_GAIN_AUTOMATION_POINTS - 1),
   );
+
+  // A widened step could step over a short dip, so keyframe times are always sampled.
+  // Grid, keyframes and the endpoint share one budget; keyframes get at most half of it.
+  let keyTimes: number[] = [];
+  if (safeStep > requestedStep) {
+    const data = element.animations?.volume;
+    if (isLeafChannelData(data) && isScalarChannel(data)) {
+      keyTimes = [
+        ...new Set(
+          data.keys
+            .map((key) => key.time / TICKS_PER_SECOND)
+            .filter((time) => time > startTime && time < endTime),
+        ),
+      ].slice(0, Math.floor(MAX_AUDIO_GAIN_AUTOMATION_POINTS / 2));
+      safeStep = Math.max(
+        requestedStep,
+        span / (MAX_AUDIO_GAIN_AUTOMATION_POINTS - 1 - keyTimes.length),
+      );
+    }
+  }
+
   const resolveGain = createAudioGainResolver({ element, trackMuted });
   const times: number[] = [];
 
@@ -182,17 +204,9 @@ export function buildAudioGainAutomation({
     times.push(localTime);
   }
 
-  // A widened step could step over a short dip, so keyframe times are always sampled (bounded like the grid).
-  if (safeStep > requestedStep) {
-    const data = element.animations?.volume;
-    if (isLeafChannelData(data) && isScalarChannel(data)) {
-      const keyTimes = data.keys
-        .map((key) => key.time / TICKS_PER_SECOND)
-        .filter((time) => time > startTime && time < endTime)
-        .slice(0, MAX_AUDIO_GAIN_AUTOMATION_POINTS);
-      times.push(...keyTimes);
-      times.sort((left, right) => left - right);
-    }
+  if (keyTimes.length > 0) {
+    times.push(...keyTimes);
+    times.sort((left, right) => left - right);
   }
 
   times.push(endTime);
