@@ -18,9 +18,11 @@ WORKDIR /
 # Install ffmpeg because rust's (symphonia, mp4 crate, etc.) all fail to decode video metadata
 # Install rsync to copy files to other containers
 # Install vim for debugging
+# Install OpenSSL runtime libraries for the target architecture via apt.
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y \
         ffmpeg \
+        libssl3 \
         rsync \
         vim \
         --no-install-recommends \
@@ -202,10 +204,9 @@ COPY --from=builder /tmp/target/release/user-spend-analytics-job /
 # SSL certs are required for crypto
 COPY --from=builder /etc/ssl /etc/ssl
 
-# NB(bt,2023-11-28): These still seem essential even after switching to rustls
-# Required dynamically linked libraries
-COPY --from=builder /usr/lib/x86_64-linux-gnu/libssl.*             /lib/x86_64-linux-gnu/
-COPY --from=builder /usr/lib/x86_64-linux-gnu/libcrypto.*          /lib/x86_64-linux-gnu/
+# The final-container stage installs libssl3 from Ubuntu Jammy, just as the
+# builder's libssl-dev depends on libssl3. Apt selects the architecture's
+# multiarch library directory and lets the dynamic loader resolve the libraries.
 
 # Container includes
 COPY includes/ /includes
