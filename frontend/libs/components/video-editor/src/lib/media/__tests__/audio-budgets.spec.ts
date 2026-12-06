@@ -134,6 +134,16 @@ describe("createTimelineAudioBuffer", () => {
     ).rejects.toThrow(/too long/);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  test("returns no audio for a long timeline without audio", async () => {
+    await expect(
+      createTimelineAudioBuffer({
+        tracks: tracksWith([]),
+        mediaAssets: [],
+        duration: ticks(MAX_TIMELINE_AUDIO_SECONDS + 1),
+      }),
+    ).resolves.toBeNull();
+  });
 });
 
 describe("mixAudioChannels", () => {
