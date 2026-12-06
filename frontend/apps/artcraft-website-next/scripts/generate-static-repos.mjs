@@ -49,7 +49,7 @@ function writeOut(relPath, content) {
 
 console.info("Generating static Linux repositories and Flatpak OCI catalog...");
 
-const [signingConfigured, publicKey, , flatpakIndex] = await Promise.all([
+const [signingConfigured, publicKey, repoApps, flatpakIndex] = await Promise.all([
   isRepoSigningConfigured(),
   getSigningPublicKey(),
   getLinuxRepoApps({ deb: true, rpm: true, arch: true }),
@@ -204,6 +204,22 @@ for (const item of allDownloads) {
     const sigName = `${item.fileName}.sig`;
     const sigUrl = resolvePackageDownloadUrl(sigName);
     if (sigUrl) packageRedirects[sigName] = sigUrl;
+  }
+}
+
+// Nightly packages are only in the repositories, not the download manifest.
+for (const app of repoApps) {
+  for (const asset of [...app.debAssets, ...app.rpmAssets, ...app.archAssets]) {
+    const names = [asset.filename];
+    if (asset.signed) names.push(`${asset.filename}${asset.filename.endsWith(".rpm") ? ".asc" : ".sig"}`);
+    for (const name of names) {
+      const url = packageRedirects[name] ?? resolvePackageDownloadUrl(name);
+      if (url) packageRedirects[name] = url;
+    }
+    // Every package a repository lists must download; a missing redirect 404s for every user.
+    if (!packageRedirects[asset.filename]) {
+      throw new Error(`Repository package ${asset.filename} has no download redirect`);
+    }
   }
 }
 

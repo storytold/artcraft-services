@@ -1,3 +1,4 @@
+use crate::generate::generate_video::providers::kling_4p0::Kling4p0Request;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::cost::KinoviWan3p0CostState;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::request::KinoviWan3p0RequestState;
 use crate::generate::generate_video::providers::artcraft::wan_3p0::cost::ArtcraftWan3p0CostState;
@@ -148,6 +149,7 @@ use crate::generate::generate_video::providers::kinovi::seedance_2p5_preview::re
 
 #[derive(Clone, Debug)]
 pub enum VideoGenerationRequest {
+  Kling4p0(Kling4p0Request),
   ArtcraftGrokImagineVideo(ArtcraftGrokImagineVideoRequestState),
   ArtcraftGrokImagineVideo1p5(ArtcraftGrokImagineVideo1p5RequestState),
   ArtcraftFlux3(ArtcraftFlux3RequestState),
@@ -227,6 +229,7 @@ impl VideoGenerationRequest {
 
   pub fn get_provider(&self) -> RouterProvider {
     match self {
+      Self::Kling4p0(request) => request.provider(),
       Self::ArtcraftGrokImagineVideo(_) => RouterProvider::Artcraft,
       Self::ArtcraftGrokImagineVideo1p5(_) => RouterProvider::Artcraft,
       Self::ArtcraftWan3p0(_) => RouterProvider::Artcraft,
@@ -306,6 +309,7 @@ impl VideoGenerationRequest {
   /// Return a cost estimate to fulfill the request.
   pub fn estimate_cost(&self) -> Result<VideoGenerationCostEstimate, ArtcraftRouterError> {
     match self {
+      Self::Kling4p0(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::ArtcraftGrokImagineVideo(request) => Ok(ArtcraftGrokImagineVideoCostState::from_request(request).estimate_cost()),
       VideoGenerationRequest::ArtcraftGrokImagineVideo1p5(request) => ArtcraftGrokImagineVideo1p5CostState::from_request(request).estimate_cost(),
       VideoGenerationRequest::ArtcraftWan3p0(state) => Ok(ArtcraftWan3p0CostState::from_request(state).estimate_cost()),
@@ -386,6 +390,7 @@ impl VideoGenerationRequest {
   /// If successful, returns the job IDs.
   pub async fn send_request(&self, client: &RouterClient) -> Result<GenerateVideoResponse, ArtcraftRouterError> {
     match self {
+      Self::Kling4p0(request) => request.send(client).await,
       VideoGenerationRequest::ArtcraftGrokImagineVideo(request) => {
         let client_ref = client.get_artcraft_client_ref()?;
         request.send(client_ref).await
