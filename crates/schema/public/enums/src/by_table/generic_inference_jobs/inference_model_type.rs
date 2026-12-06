@@ -107,6 +107,10 @@ pub enum InferenceModelType {
   GptImage2p5Flare,
   #[serde(rename = "gpt_image_2p5_sunburst")]
   GptImage2p5Sunburst,
+  #[serde(rename = "gpt_image_2p6_flare")]
+  GptImage2p6Flare,
+  #[serde(rename = "gpt_image_2p6_sunburst")]
+  GptImage2p6Sunburst,
   #[serde(rename = "grok_image")]
   GrokImage,
   #[serde(rename = "grok_imagine_image")]
@@ -139,6 +143,8 @@ pub enum InferenceModelType {
   Seedream5p0Pro,
   #[serde(rename = "seedream_5p0_pro_u")]
   Seedream5p0ProUltra,
+  #[serde(rename = "seedream_5p5")]
+  Seedream5p5,
   #[serde(rename = "midjourney")]
   Midjourney,
   #[serde(rename = "midjourney_v6")]
@@ -190,6 +196,8 @@ pub enum InferenceModelType {
   Kling3p0Standard,
   #[serde(rename = "kling_3p0_pro")]
   Kling3p0Pro,
+  #[serde(rename = "kling_4p0")]
+  Kling4p0,
   #[serde(rename = "happy_horse_1p0")]
   HappyHorse1p0,
 
@@ -358,6 +366,8 @@ impl InferenceModelType {
       Self::GptImage2 => "gpt_image_2",
       Self::GptImage2p5Flare => "gpt_image_2p5_flare",
       Self::GptImage2p5Sunburst => "gpt_image_2p5_sunburst",
+      Self::GptImage2p6Flare => "gpt_image_2p6_flare",
+      Self::GptImage2p6Sunburst => "gpt_image_2p6_sunburst",
       Self::GrokImage => "grok_image",
       Self::GrokImagineImage => "grok_imagine_image",
       Self::GrokImagineImageQuality => "grok_imagine_image_q",
@@ -374,6 +384,7 @@ impl InferenceModelType {
       Self::Seedream5Lite => "seedream_5_lite",
       Self::Seedream5p0Pro => "seedream_5p0_pro",
       Self::Seedream5p0ProUltra => "seedream_5p0_pro_u",
+      Self::Seedream5p5 => "seedream_5p5",
       Self::Midjourney => "midjourney",
       Self::MidjourneyV6 => "midjourney_v6",
       Self::MidjourneyV6p1 => "midjourney_v6p1",
@@ -399,6 +410,7 @@ impl InferenceModelType {
       Self::Kling2p6Pro => "kling_2p6_pro",
       Self::Kling3p0Standard => "kling_3p0_standard",
       Self::Kling3p0Pro => "kling_3p0_pro",
+      Self::Kling4p0 => "kling_4p0",
       Self::HappyHorse1p0 => "happy_horse_1p0",
       Self::Wan3p0 => "wan_3p0",
       Self::Wan3p0Prime => "wan_3p0_prime",
@@ -500,6 +512,8 @@ impl InferenceModelType {
       "gpt_image_2" => Ok(Self::GptImage2),
       "gpt_image_2p5_flare" => Ok(Self::GptImage2p5Flare),
       "gpt_image_2p5_sunburst" => Ok(Self::GptImage2p5Sunburst),
+      "gpt_image_2p6_flare" => Ok(Self::GptImage2p6Flare),
+      "gpt_image_2p6_sunburst" => Ok(Self::GptImage2p6Sunburst),
       "grok_image" => Ok(Self::GrokImage),
       "grok_imagine_image" => Ok(Self::GrokImagineImage),
       "grok_imagine_image_q" => Ok(Self::GrokImagineImageQuality),
@@ -516,6 +530,7 @@ impl InferenceModelType {
       "seedream_5_lite" => Ok(Self::Seedream5Lite),
       "seedream_5p0_pro" => Ok(Self::Seedream5p0Pro),
       "seedream_5p0_pro_u" => Ok(Self::Seedream5p0ProUltra),
+      "seedream_5p5" => Ok(Self::Seedream5p5),
       "midjourney" => Ok(Self::Midjourney),
       "midjourney_v6" => Ok(Self::MidjourneyV6),
       "midjourney_v6p1" => Ok(Self::MidjourneyV6p1),
@@ -541,6 +556,7 @@ impl InferenceModelType {
       "kling_2p6_pro" => Ok(Self::Kling2p6Pro),
       "kling_3p0_standard" => Ok(Self::Kling3p0Standard),
       "kling_3p0_pro" => Ok(Self::Kling3p0Pro),
+      "kling_4p0" => Ok(Self::Kling4p0),
       "happy_horse_1p0" => Ok(Self::HappyHorse1p0),
       "wan_3p0" => Ok(Self::Wan3p0),
       "wan_3p0_prime" => Ok(Self::Wan3p0Prime),
@@ -646,6 +662,8 @@ impl InferenceModelType {
       Self::GptImage2,
       Self::GptImage2p5Flare,
       Self::GptImage2p5Sunburst,
+      Self::GptImage2p6Flare,
+      Self::GptImage2p6Sunburst,
       Self::GrokImage,
       Self::GrokImagineImage,
       Self::GrokImagineImageQuality,
@@ -662,6 +680,7 @@ impl InferenceModelType {
       Self::Seedream5Lite,
       Self::Seedream5p0Pro,
       Self::Seedream5p0ProUltra,
+      Self::Seedream5p5,
       Self::Midjourney,
       Self::MidjourneyV6,
       Self::MidjourneyV6p1,
@@ -687,6 +706,7 @@ impl InferenceModelType {
       Self::Kling2p6Pro,
       Self::Kling3p0Standard,
       Self::Kling3p0Pro,
+      Self::Kling4p0,
       Self::HappyHorse1p0,
       Self::Wan3p0,
       Self::Wan3p0Prime,
@@ -775,6 +795,8 @@ impl InferenceModelType {
       CommonModelType::GptImage2 => Self::GptImage2,
       CommonModelType::GptImage2p5Flare => Self::GptImage2p5Flare,
       CommonModelType::GptImage2p5Sunburst => Self::GptImage2p5Sunburst,
+      CommonModelType::GptImage2p6Flare => Self::GptImage2p6Flare,
+      CommonModelType::GptImage2p6Sunburst => Self::GptImage2p6Sunburst,
       CommonModelType::GrokImage => Self::GrokImage,
       CommonModelType::GrokImagineImage => Self::GrokImagineImage,
       CommonModelType::GrokImagineImageQuality => Self::GrokImagineImageQuality,
@@ -791,6 +813,7 @@ impl InferenceModelType {
       CommonModelType::Seedream5Lite => Self::Seedream5Lite,
       CommonModelType::Seedream5p0Pro => Self::Seedream5p0Pro,
       CommonModelType::Seedream5p0ProUltra => Self::Seedream5p0ProUltra,
+      CommonModelType::Seedream5p5 => Self::Seedream5p5,
       CommonModelType::Midjourney => Self::Midjourney,
       CommonModelType::MidjourneyV6 => Self::MidjourneyV6,
       CommonModelType::MidjourneyV6p1 => Self::MidjourneyV6p1,
@@ -816,6 +839,7 @@ impl InferenceModelType {
       CommonModelType::Kling2p6Pro => Self::Kling2p6Pro,
       CommonModelType::Kling3p0Standard => Self::Kling3p0Standard,
       CommonModelType::Kling3p0Pro => Self::Kling3p0Pro,
+      CommonModelType::Kling4p0 => Self::Kling4p0,
       CommonModelType::HappyHorse1p0 => Self::HappyHorse1p0,
       CommonModelType::Wan3p0 => Self::Wan3p0,
       CommonModelType::Wan3p0Prime => Self::Wan3p0Prime,
@@ -927,6 +951,8 @@ mod tests {
       assert_serialization(InferenceModelType::GptImage2, "gpt_image_2");
       assert_serialization(InferenceModelType::GptImage2p5Flare, "gpt_image_2p5_flare");
       assert_serialization(InferenceModelType::GptImage2p5Sunburst, "gpt_image_2p5_sunburst");
+      assert_serialization(InferenceModelType::GptImage2p6Flare, "gpt_image_2p6_flare");
+      assert_serialization(InferenceModelType::GptImage2p6Sunburst, "gpt_image_2p6_sunburst");
       assert_serialization(InferenceModelType::GrokImage, "grok_image");
       assert_serialization(InferenceModelType::GrokImagineImage, "grok_imagine_image");
       assert_serialization(InferenceModelType::GrokImagineImageQuality, "grok_imagine_image_q");
@@ -967,6 +993,7 @@ mod tests {
       assert_serialization(InferenceModelType::Kling2p6Pro, "kling_2p6_pro");
       assert_serialization(InferenceModelType::Kling3p0Standard, "kling_3p0_standard");
       assert_serialization(InferenceModelType::Kling3p0Pro, "kling_3p0_pro");
+      assert_serialization(InferenceModelType::Kling4p0, "kling_4p0");
       assert_serialization(InferenceModelType::HappyHorse1p0, "happy_horse_1p0");
       assert_serialization(InferenceModelType::Wan3p0, "wan_3p0");
       assert_serialization(InferenceModelType::Wan3p0Prime, "wan_3p0_prime");
@@ -1065,6 +1092,8 @@ mod tests {
       assert_eq!(InferenceModelType::GptImage2.to_str(), "gpt_image_2");
       assert_eq!(InferenceModelType::GptImage2p5Flare.to_str(), "gpt_image_2p5_flare");
       assert_eq!(InferenceModelType::GptImage2p5Sunburst.to_str(), "gpt_image_2p5_sunburst");
+      assert_eq!(InferenceModelType::GptImage2p6Flare.to_str(), "gpt_image_2p6_flare");
+      assert_eq!(InferenceModelType::GptImage2p6Sunburst.to_str(), "gpt_image_2p6_sunburst");
       assert_eq!(InferenceModelType::GrokImage.to_str(), "grok_image");
       assert_eq!(InferenceModelType::GrokImagineImage.to_str(), "grok_imagine_image");
       assert_eq!(InferenceModelType::GrokImagineImageQuality.to_str(), "grok_imagine_image_q");
@@ -1105,6 +1134,7 @@ mod tests {
       assert_eq!(InferenceModelType::Kling2p6Pro.to_str(), "kling_2p6_pro");
       assert_eq!(InferenceModelType::Kling3p0Standard.to_str(), "kling_3p0_standard");
       assert_eq!(InferenceModelType::Kling3p0Pro.to_str(), "kling_3p0_pro");
+      assert_eq!(InferenceModelType::Kling4p0.to_str(), "kling_4p0");
       assert_eq!(InferenceModelType::HappyHorse1p0.to_str(), "happy_horse_1p0");
       assert_eq!(InferenceModelType::Wan3p0.to_str(), "wan_3p0");
       assert_eq!(InferenceModelType::Wan3p0Prime.to_str(), "wan_3p0_prime");
@@ -1205,6 +1235,8 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("gpt_image_2").unwrap(), InferenceModelType::GptImage2);
       assert_eq!(InferenceModelType::from_str("gpt_image_2p5_flare").unwrap(), InferenceModelType::GptImage2p5Flare);
       assert_eq!(InferenceModelType::from_str("gpt_image_2p5_sunburst").unwrap(), InferenceModelType::GptImage2p5Sunburst);
+      assert_eq!(InferenceModelType::from_str("gpt_image_2p6_flare").unwrap(), InferenceModelType::GptImage2p6Flare);
+      assert_eq!(InferenceModelType::from_str("gpt_image_2p6_sunburst").unwrap(), InferenceModelType::GptImage2p6Sunburst);
       assert_eq!(InferenceModelType::from_str("grok_image").unwrap(), InferenceModelType::GrokImage);
       assert_eq!(InferenceModelType::from_str("grok_imagine_image").unwrap(), InferenceModelType::GrokImagineImage);
       assert_eq!(InferenceModelType::from_str("grok_imagine_image_q").unwrap(), InferenceModelType::GrokImagineImageQuality);
@@ -1245,6 +1277,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("kling_2p6_pro").unwrap(), InferenceModelType::Kling2p6Pro);
       assert_eq!(InferenceModelType::from_str("kling_3p0_standard").unwrap(), InferenceModelType::Kling3p0Standard);
       assert_eq!(InferenceModelType::from_str("kling_3p0_pro").unwrap(), InferenceModelType::Kling3p0Pro);
+      assert_eq!(InferenceModelType::from_str("kling_4p0").unwrap(), InferenceModelType::Kling4p0);
       assert_eq!(InferenceModelType::from_str("happy_horse_1p0").unwrap(), InferenceModelType::HappyHorse1p0);
       assert_eq!(InferenceModelType::from_str("wan_3p0").unwrap(), InferenceModelType::Wan3p0);
       assert_eq!(InferenceModelType::from_str("wan_3p0_prime").unwrap(), InferenceModelType::Wan3p0Prime);

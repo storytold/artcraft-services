@@ -14,6 +14,10 @@ workflows:
     '.github/workflows/lockfile.yml':
         - 'actions/checkout@v7.0.1'
         - 'step-security/harden-runner@v2.22.4'
+    '.github/workflows/rust-check.yml':
+        - 'Swatinem/rust-cache@v2.9.3'
+        - 'actions/checkout@v7.0.1'
+        - 'step-security/harden-runner@v2.22.4'
     '.github/workflows/sonarcloud.yml': []
     '.github/workflows/update-craft-release-versions.yml':
         - 'actions/checkout@v7.0.1'
@@ -24,6 +28,11 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'step-security/harden-runner@v2.22.4'
 dependencies:
+    'Swatinem/rust-cache@v2.9.3':
+        ref: 'v2.9.3'
+        commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
+        owner_id: 580492
+        repo_id: 298565987
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'

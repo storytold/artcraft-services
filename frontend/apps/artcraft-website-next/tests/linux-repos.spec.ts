@@ -7,6 +7,7 @@ import {
   generateRpmPrimaryXml,
   generateRpmRepomdXml,
   generateRpmRepoConfig,
+  assertPacmanEntry,
   generatePacmanDb,
   generatePacmanDesc,
   generatePacmanRepoConfig,
@@ -14,6 +15,7 @@ import {
   getRpmPrimaryGz,
   getRpmRepomdXml,
   getLinuxRepoApps,
+  resetLinuxRepoCachesForTests,
   resolvePackageDownloadUrl,
   withholdUnsignedPackages,
   RPM_REPO_TIMESTAMP,
@@ -31,7 +33,7 @@ import * as openpgp from "openpgp";
 import { createHash } from "node:crypto";
 import { getSigningPublicKey, isRepoSigningConfigured, normalizeArmoredKey, signCleartext, signDetachedArmored, signDetachedBinary } from "../src/lib/repo-signing";
 import { CRAFTING_APPS, craftAppRelease, craftReleaseDownloads } from "../src/lib/crafting-apps";
-import { CRAFT_LAUNCHER_RELEASE } from "../src/lib/crafting-app-releases";
+import { CRAFT_LAUNCHER_RELEASE, CRAFT_NIGHTLY_RELEASES } from "../src/lib/crafting-app-releases";
 import { GET as getInRelease } from "../src/app/apt/dists/[distribution]/InRelease/route";
 import { GET as getReleaseGpg } from "../src/app/apt/dists/[distribution]/Release.gpg/route";
 import { GET as getRpmSignature } from "../src/app/rpm/[arch]/repodata/repomd.xml.asc/route";
@@ -342,8 +344,8 @@ test.describe("Linux Package Repositories (APT, RPM & Pacman)", () => {
 
   test("provides metadata and catalog for /linux setup page", async () => {
     const apps = await getLinuxRepoApps();
-    // ArtCraft Studio, the launcher, and every Craft app that publishes Linux packages.
-    expect(apps).toHaveLength(19);
+    // ArtCraft Studio, the launcher, every Craft app that publishes Linux packages, plus any configured nightlies.
+    expect(apps).toHaveLength(19 + Object.keys(CRAFT_NIGHTLY_RELEASES).length);
     const anicraftApp = apps.find((app) => app.slug === "anicraft");
     expect(anicraftApp?.version).toBe(catalogRelease("anicraft").version);
     expect(anicraftApp?.debAssets).toHaveLength(3);
@@ -413,7 +415,56 @@ optdepend = cups: printing support
       depends: ["glibc", "gcc-libs", "vulkan-icd-loader"],
       provides: ["designcraft=0.17.0-1"],
       optdepends: ["alsa-lib: sound support", "cups: printing support"],
+      pkgname: "ai.storyteller.designcraft",
+      pkgver: "0.17.0-1",
     });
+  });
+
+  test("refuses pacman entries that pacman would split differently", () => {
+    expect(assertPacmanEntry("ai.storyteller.gridcraft.nightly", "0.19.1nightly.20261129.1.g01c94182f5dd-1"))
+      .toBe("ai.storyteller.gridcraft.nightly-0.19.1nightly.20261129.1.g01c94182f5dd-1");
+    expect(assertPacmanEntry("ai.artcraft.app", "1:0.41.1-1")).toBe("ai.artcraft.app-1:0.41.1-1");
+    // The entry that made pacman report "name mismatch" and "version mismatch" for every nightly.
+    expect(() => assertPacmanEntry("ai.storyteller.gridcraft-nightly", "0.19.1-nightly.20261129-1")).toThrow();
+    expect(() => assertPacmanEntry("ai.storyteller.gridcraft", "0.20.0")).toThrow();
+    expect(() => assertPacmanEntry("-bad", "0.20.0-1")).toThrow();
+  });
+
+  test("names nightly pacman entries after the package's .PKGINFO, never with a dashed version", () => {
+    // pacman splits `<name>-<pkgver>-<pkgrel>` on the last two dashes; a dashed nightly version made
+    // it report "name mismatch" and "version mismatch" for every nightly package.
+    const version = "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd";
+    const app = {
+      slug: "gridcraft",
+      name: "gridcraft-nightly",
+      version,
+      description: "GridCraft (Nightly)",
+      section: "graphics",
+      debAssets: [],
+      rpmAssets: [],
+      archAssets: [],
+    };
+    const asset = {
+      arch: "x86_64" as const,
+      filename: `gridcraft-${version}-linux-x86_64.pkg.tar.zst`,
+      size: 10,
+      sha256: "a".repeat(64),
+      installedSize: 20,
+      depends: ["glibc"],
+      provides: [],
+      optdepends: [],
+      pkgname: "ai.storyteller.gridcraft.nightly",
+      pkgver: "0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1",
+      signed: true,
+    };
+
+    const desc = generatePacmanDesc(app, asset);
+    expect(desc).toContain("%NAME%\nai.storyteller.gridcraft.nightly\n");
+    expect(desc).toContain("%VERSION%\n0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1\n");
+
+    // Without .PKGINFO the fallback version still has exactly one dash, before pkgrel.
+    const fallback = generatePacmanDesc(app, { ...asset, pkgname: undefined, pkgver: undefined });
+    expect(fallback).toContain("%VERSION%\n0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1\n");
   });
 
   test("generates valid pacman sync database and repo config", async () => {
@@ -721,5 +772,90 @@ test.describe("signed repositories", () => {
     });
     expect(binaryKey.isPrivate()).toBe(false);
     expect(binaryKey.getFingerprint().toUpperCase()).toBe(fingerprint);
+  });
+
+  test("resolves -nightly Linux packages regardless of GitHub release tag", () => {
+    CRAFT_NIGHTLY_RELEASES.photocraft = {
+      tag: "nightly-20261123-abcdef",
+      version: "0.24.0~nightly.20261123",
+    };
+    try {
+      const base = "https://github.com/storytold/photocraft/releases/download/nightly-20261123-abcdef";
+      expect(
+        resolvePackageDownloadUrl("photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.deb"),
+      ).toBe(`${base}/photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.deb`);
+      expect(
+        resolvePackageDownloadUrl("photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.rpm.asc"),
+      ).toBe(`${base}/photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.rpm.asc`);
+      expect(
+        resolvePackageDownloadUrl("photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.pkg.tar.zst.sig"),
+      ).toBe(`${base}/photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.pkg.tar.zst.sig`);
+      expect(
+        resolvePackageDownloadUrl("photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.AppImage"),
+      ).toBe(`${base}/photocraft-nightly-0.24.0~nightly.20261123-linux-x86_64.AppImage`);
+      expect(
+        resolvePackageDownloadUrl("photocraft-nightly-0.24.0~nightly.20261123-linux-aarch64.AppImage.zsync"),
+      ).toBe(`${base}/photocraft-nightly-0.24.0~nightly.20261123-linux-aarch64.AppImage.zsync`);
+    } finally {
+      delete CRAFT_NIGHTLY_RELEASES.photocraft;
+    }
+  });
+
+  test("emits -nightly packages in APT, RPM, and Pacman repo metadata", async () => {
+    const tag = "nightly-20261123-abcdef";
+    const version = "0.24.0~nightly.20261123";
+    const debName = `photocraft-nightly-${version}-linux-x86_64.deb`;
+    const rpmName = `photocraft-nightly-${version}-linux-x86_64.rpm`;
+    const archName = `photocraft-nightly-${version}-linux-x86_64.pkg.tar.zst`;
+    const shaDeb = "1".repeat(64);
+    const shaRpm = "2".repeat(64);
+    const shaArch = "3".repeat(64);
+    const realFetch = globalThis.fetch;
+
+    CRAFT_NIGHTLY_RELEASES.photocraft = { tag, version };
+    resetLinuxRepoCachesForTests();
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes(`/releases/download/${tag}/SHA256SUMS.txt`)) {
+        return new Response(
+          `${shaDeb}  ${debName}\n${shaRpm}  ${rpmName}\n${shaRpm}  ${rpmName}.asc\n${shaArch}  ${archName}\n${shaArch}  ${archName}.sig\n`,
+          { status: 200 },
+        );
+      }
+      if (url.includes(`/releases/download/${tag}/`) && init?.method === "HEAD") {
+        return new Response(null, { status: 200, headers: { "content-length": "123456" } });
+      }
+      if (url.endsWith(archName)) {
+        return new Response(new Uint8Array(0), { status: 200, headers: { "content-range": "bytes 0-0/123456" } });
+      }
+      return realFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      const apps = await getLinuxRepoApps();
+      const nightly = apps.find((a) => a.name === "photocraft-nightly");
+      expect(nightly).toBeDefined();
+      expect(nightly?.version).toBe(version);
+      expect(nightly?.debAssets.map((a) => a.filename)).toEqual([debName]);
+      expect(nightly?.rpmAssets.map((a) => a.filename)).toEqual([rpmName]);
+      expect(nightly?.archAssets.map((a) => a.filename)).toEqual([archName]);
+
+      const aptPackages = await generateAptPackages("amd64");
+      expect(aptPackages).toContain(`Package: photocraft-nightly\nVersion: ${version}-1`);
+      expect(aptPackages).toContain(`Filename: pool/main/photocraft/${debName}`);
+
+      const rpmXml = await generateRpmPrimaryXml(RPM_REPO_TIMESTAMP, "x86_64");
+      expect(rpmXml).toContain("<name>photocraft-nightly</name>");
+      expect(rpmXml).toContain(`<location href="packages/${rpmName}"/>`);
+      expect(rpmXml).toContain("<file>/usr/bin/photocraft-nightly</file>");
+
+      const pacmanDesc = generatePacmanDesc(nightly!, nightly!.archAssets[0]);
+      expect(pacmanDesc).toContain("%NAME%\nai.storyteller.photocraft-nightly");
+      expect(pacmanDesc).toContain(`%FILENAME%\n${archName}`);
+    } finally {
+      globalThis.fetch = realFetch;
+      delete CRAFT_NIGHTLY_RELEASES.photocraft;
+      resetLinuxRepoCachesForTests();
+    }
   });
 });
