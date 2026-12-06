@@ -23,6 +23,22 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
 
+/launcher-nightly-icons/*
+  Access-Control-Allow-Origin: *
+
+# The asset copier only publishes digest-named PNGs and mutable notices.
+/launcher-nightly-icons/*.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/launcher-nightly-icons/SOURCES.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/launcher-nightly-icons/ATTRIBUTION.md
+  Cache-Control: public, max-age=0, must-revalidate
+
+/launcher-nightly-icons/LICENSE-*.txt
+  Cache-Control: public, max-age=0, must-revalidate
+
 /launcher-screenshots/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
