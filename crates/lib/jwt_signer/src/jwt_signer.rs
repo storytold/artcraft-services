@@ -39,6 +39,9 @@ impl JwtSigner {
     validation.required_spec_claims.clear();
     validation.validate_exp = false;
     validation.validate_nbf = false;
+    // NB: Validation::new turns on `aud` checking with no accepted audience, so a map that
+    // happens to carry an `aud` key would fail to decode. This API only checks the signature.
+    validation.validate_aud = false;
 
     jsonwebtoken::decode::<BTreeMap<String, String>>(jwt, &self.decoding_key, &validation)
       .map(|token_data| token_data.claims)
@@ -96,6 +99,20 @@ mod tests {
     for (k, v) in output_claims.iter() {
       assert_eq!(v, claims[k.as_str()]);
     }
+  }
+
+  #[test]
+  fn test_round_trip_with_aud_claim() {
+    let signer = JwtSigner::new("secret").unwrap();
+
+    let mut claims = BTreeMap::new();
+    claims.insert("aud", "web");
+
+    let jwt = signer.claims_to_jwt(&claims).unwrap();
+
+    let output_claims = signer.jwt_to_claims(&jwt).unwrap();
+
+    assert_eq!(Some(&"web".to_string()), output_claims.get("aud"));
   }
 
   #[test]
