@@ -447,6 +447,10 @@ export async function createTimelineAudioBuffer({
   if (!Number.isFinite(durationSeconds) || durationSeconds < 0) {
     throw new Error("Invalid timeline duration for audio export");
   }
+  // A timeline without audio exports no track, however long it is.
+  if (collectAudibleCandidates({ tracks, mediaAssets }).length === 0) {
+    return null;
+  }
   if (durationSeconds > MAX_TIMELINE_AUDIO_SECONDS) {
     throw new Error(
       `Timeline is too long to export audio (limit ${MAX_TIMELINE_AUDIO_SECONDS / 60} minutes)`,
