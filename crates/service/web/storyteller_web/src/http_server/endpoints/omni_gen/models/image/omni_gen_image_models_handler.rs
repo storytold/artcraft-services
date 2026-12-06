@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use enums::common::generation::common_image_model::CommonImageModel;
+
 use crate::configs::omni_gen::image_models::OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::state::server_state::ServerState;
@@ -23,9 +25,42 @@ use artcraft_api_defs::omni_gen::models::omni_gen_image_models::{
 )]
 pub async fn omni_gen_image_models_handler(
   _http_request: HttpRequest,
-  _query: Query<OmniGenImageModelsQuery>,
+  query: Query<OmniGenImageModelsQuery>,
   _server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<OmniGenImageModelsResponse>, CommonWebError> {
-  let response = (*OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS).clone();
-  Ok(Json(response))
+  Ok(Json(image_models_for_catalog_version(query.catalog_version)))
+}
+
+fn image_models_for_catalog_version(version: Option<u16>) -> OmniGenImageModelsResponse {
+  let mut response = (*OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS).clone();
+  if version.unwrap_or(1) < 2 {
+    // Older Tauri builds can display unknown IDs but reject them at submission.
+    let legacy_model = |model| !matches!(model,
+      CommonImageModel::GptImage2p6Flare | CommonImageModel::GptImage2p6Sunburst | CommonImageModel::Seedream5p5
+    );
+    response.models.retain(|details| legacy_model(details.model));
+    for provider in &mut response.providers {
+      provider.models.retain(|details| legacy_model(details.model));
+    }
+  }
+  response
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn only_updated_clients_discover_new_image_models() {
+    let original = image_models_for_catalog_version(None);
+    let updated = image_models_for_catalog_version(Some(2));
+    for model in [
+      CommonImageModel::GptImage2p6Flare, CommonImageModel::GptImage2p6Sunburst, CommonImageModel::Seedream5p5,
+    ] {
+      assert!(!original.models.iter().any(|item| item.model == model));
+      assert!(!original.providers.iter().flat_map(|p| &p.models).any(|item| item.model == model));
+      assert!(updated.models.iter().any(|item| item.model == model));
+      assert!(updated.providers.iter().flat_map(|p| &p.models).any(|item| item.model == model));
+    }
+  }
 }

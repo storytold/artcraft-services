@@ -1,4 +1,6 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
+use enums::common::generation::common_resolution::CommonResolution;
+
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::model_creator::ModelCreator;
@@ -6,6 +8,35 @@ use enums::common::generation::model_creator::ModelCreator;
 /// Active Kling video models (shown in the list).
 pub fn kling_video_models() -> Vec<OmniGenVideoModelDetails> {
   let mut models = Vec::new();
+
+  models.push(OmniGenVideoModelDetails {
+    model: CommonVideoModel::Kling4p0,
+    model_creator: Some(ModelCreator::Kling),
+    full_name: Some("Kling 4.0".to_string()),
+    text_prompt_supported: Some(true),
+    text_prompt_max_length: Some(26_000),
+    text_to_video_supported: Some(true),
+    starting_keyframe_supported: Some(true),
+    ending_keyframe_supported: Some(true),
+    show_generate_with_sound_toggle: Some(false),
+    aspect_ratio_options: Some(vec![
+      CommonAspectRatio::WideSixteenByNine, CommonAspectRatio::TallNineBySixteen,
+      CommonAspectRatio::Square, CommonAspectRatio::WideFourByThree,
+      CommonAspectRatio::TallThreeByFour, CommonAspectRatio::WideTwentyOneByNine,
+    ]),
+    aspect_ratio_default: Some(CommonAspectRatio::WideSixteenByNine),
+    resolution_options: Some(vec![
+      CommonResolution::SevenTwentyP, CommonResolution::TenEightyP, CommonResolution::FourK,
+    ]),
+    resolution_default: Some(CommonResolution::TenEightyP),
+    duration_seconds_min: Some(3),
+    duration_seconds_max: Some(30),
+    duration_seconds_default: Some(5),
+    batch_size_min: Some(1),
+    batch_size_max: Some(1),
+    batch_size_default: Some(1),
+    ..Default::default()
+  });
 
   models.push(OmniGenVideoModelDetails {
     model: CommonVideoModel::Kling16Pro,
