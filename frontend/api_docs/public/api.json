@@ -32686,6 +32686,13 @@
               "null"
             ]
           },
+          "image_edit_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the model accepts an image as the source of an edit."
+          },
           "image_refs_max": {
             "type": [
               "integer",
@@ -39522,6 +39529,7 @@
           "kling_2p6_pro",
           "kling_3p0_standard",
           "kling_3p0_pro",
+          "kling_4p0",
           "happy_horse_1p0",
           "seedance_1p0_lite",
           "seedance_1p5_pro",

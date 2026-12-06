@@ -34,6 +34,7 @@ pub fn kling_video_models() -> Vec<OmniGenVideoModelDetails> {
     duration_seconds_default: Some(5),
     batch_size_min: Some(1),
     batch_size_max: Some(1),
+    batch_size_options: Some(vec![1]),
     batch_size_default: Some(1),
     ..Default::default()
   });
