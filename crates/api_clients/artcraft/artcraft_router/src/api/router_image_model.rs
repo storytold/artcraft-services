@@ -23,6 +23,10 @@ pub enum RouterImageModel {
   GptImage2p5Flare,
   #[serde(rename = "gpt_image_2p5_sunburst")]
   GptImage2p5Sunburst,
+  #[serde(rename = "gpt_image_2p6_flare")]
+  GptImage2p6Flare,
+  #[serde(rename = "gpt_image_2p6_sunburst")]
+  GptImage2p6Sunburst,
   #[serde(rename = "grok_imagine_image")]
   GrokImagineImage,
   #[serde(rename = "grok_imagine_image_q")]
@@ -49,6 +53,8 @@ pub enum RouterImageModel {
   Seedream5p0Pro,
   #[serde(rename = "seedream_5p0_pro_u")]
   Seedream5p0ProUltra,
+  #[serde(rename = "seedream_5p5")]
+  Seedream5p5,
   #[serde(rename = "qwen_edit_2511_angles")]
   QwenEdit2511Angles,
   #[serde(rename = "flux_2_lora_angles")]
@@ -90,6 +96,7 @@ mod tests {
   #[test]
   fn seedream_5p0_pro_ultra_serializes_to_seedream_5p0_pro_u() {
     assert_round_trip(RouterImageModel::Seedream5p0ProUltra, "seedream_5p0_pro_u");
+    assert_round_trip(RouterImageModel::Seedream5p5, "seedream_5p5");
   }
 
   #[test]
@@ -100,5 +107,7 @@ mod tests {
   #[test]
   fn gpt_image_2p5_sunburst_serializes_to_gpt_image_2p5_sunburst() {
     assert_round_trip(RouterImageModel::GptImage2p5Sunburst, "gpt_image_2p5_sunburst");
+    assert_round_trip(RouterImageModel::GptImage2p6Flare, "gpt_image_2p6_flare");
+    assert_round_trip(RouterImageModel::GptImage2p6Sunburst, "gpt_image_2p6_sunburst");
   }
 }
