@@ -20,6 +20,8 @@ import {
 import type { CraftDownload } from "@/lib/crafting-apps";
 import {
   alternateMacosDownload,
+  macosArchLabel,
+  orderedMacosPrimaryDownloads,
   pickDownload,
   resolveMacosArchitecture,
   type ArchitectureClientHints,
@@ -62,8 +64,10 @@ export function AppPlatformDownloads({
         const isDetected = detected?.platform === platform;
         const main = pickDownload(files, isDetected ? detected : { platform });
         if (!main) return null;
-        const altMac = platform === "macOS" ? alternateMacosDownload(files, main) : undefined;
-        const others = files.filter((download) => download !== main && download !== altMac);
+        const primaryDownloads =
+          platform === "macOS" ? orderedMacosPrimaryDownloads(files, main) : [main];
+        const hasSplitMac = primaryDownloads.length > 1;
+        const others = files.filter((download) => !primaryDownloads.includes(download));
 
         return (
           <article key={platform} data-reveal className="flex min-w-0 flex-col bg-bg">
@@ -88,24 +92,27 @@ export function AppPlatformDownloads({
               </div>
               <p className="mt-5 text-sm text-ink">{main.label}</p>
               <p className="mt-1 text-sm text-muted">{main.description}</p>
-              <Button
-                href={main.href}
-                variant={isDetected ? "primary" : "secondary"}
-                className="mt-6 w-full whitespace-normal text-center"
-              >
-                <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
-                Standalone for {platform}
-              </Button>
-              {altMac && (
-                <Button
-                  href={altMac.href}
-                  variant="secondary"
-                  className="mt-2.5 w-full whitespace-normal text-center"
-                >
-                  <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
-                  {altMac.label}
-                </Button>
-              )}
+              {primaryDownloads.map((download, idx) => {
+                const isPrimaryButton = isDetected && download === main;
+                const buttonLabel =
+                  hasSplitMac && (download.arch === "aarch64" || download.arch === "x86_64")
+                    ? `Standalone for macOS (${macosArchLabel(download.arch)})`
+                    : `Standalone for ${platform}`;
+                return (
+                  <Button
+                    key={download.href}
+                    href={download.href}
+                    variant={isPrimaryButton ? "primary" : "secondary"}
+                    className={twMerge(
+                      idx === 0 ? "mt-6" : "mt-2.5",
+                      "w-full whitespace-normal text-center",
+                    )}
+                  >
+                    <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
+                    {buttonLabel}
+                  </Button>
+                );
+              })}
               {others.length > 0 && (
                 <>
                   <p className="hud-label mt-8 text-faint">
@@ -175,10 +182,17 @@ export function AppHeroDownloadButton({
 }) {
   const detected = useDetectedDesktop();
   const mine = detected && pickDownload(recommended, detected);
+  const altMac = alternateMacosDownload(recommended, mine ?? undefined);
+  const mineLabel =
+    mine && altMac && (mine.arch === "aarch64" || mine.arch === "x86_64")
+      ? `Download for macOS (${macosArchLabel(mine.arch)})`
+      : mine
+        ? `Download for ${mine.group}`
+        : `Download ${name}`;
   return (
     <Button href={mine ? mine.href : "#get-it"} size="lg">
       <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
-      {mine ? `Download for ${mine.group}` : `Download ${name}`}
+      {mineLabel}
     </Button>
   );
 }
@@ -408,19 +422,18 @@ export function LauncherDownloadButton({
                   </Link>
                 </>
               )}
-              {altMac && (
-                <>
-                  {" · "}
-                  <a href={altMac.href} className="underline hover:text-ink">
-                    {altMac.label}
-                  </a>
-                </>
-              )}
             </>
           ) : (
             " "
           )}
         </span>
+        {altMac && (altMac.arch === "x86_64" || altMac.arch === "aarch64") && (
+          <a href={altMac.href} className="text-sm text-muted underline hover:text-ink">
+            {altMac.arch === "x86_64"
+              ? "Intel Mac? Download the Intel build"
+              : "Apple Silicon Mac? Download the Apple Silicon build"}
+          </a>
+        )}
         <AllLauncherDownloadsLink />
       </div>
     </div>
