@@ -4,6 +4,11 @@ on:
   schedule:
     # Hourly, on the hour
     - cron: "0 * * * *"
+  repository_dispatch:
+    # Triggered immediately when any Craft app or launcher release/prerelease is
+    # published, edited, unpublished, deleted, or changes prerelease state,
+    # or the canonical launcher asset repository changes.
+    types: [craft-release-changed, launcher-assets-changed]
   workflow_dispatch:
 
 permissions:
@@ -25,12 +30,43 @@ jobs:
           egress-policy: audit
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The default is the commit that started the run. A run that waited in the concurrency
+          # group for hours then branched from a main that had moved, and its pull request
+          # conflicted with the version update that had merged in the meantime.
+          ref: ${{ github.event.repository.default_branch || 'main' }}
+
+      # The job runs the workflow file from the commit that queued it, even after the checkout
+      # above takes the current default branch. If that file changed in the meantime (for
+      # example a rollback pin in pinnedVersions), applying the stale script to the current
+      # catalog would overwrite the pin. Skip and let a later run use the current file.
+      - name: Stop if this run's workflow is not the one on the default branch
+        id: workflow
+        env:
+          QUEUED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          file=.github/workflows/update-craft-release-versions.yml
+          git fetch --depth=1 origin "$QUEUED_SHA"
+          if git diff --quiet "$QUEUED_SHA" HEAD -- "$file"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This run was queued with a different $file than the commit just checked out."
+            echo "A later run that uses the current file will apply it (for example a rollback pin)."
+            git diff --stat "$QUEUED_SHA" HEAD -- "$file"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check latest releases and update versions
+        if: steps.workflow.outputs.current == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fs = require("fs");
+            const { pathToFileURL } = require("node:url");
+            const { selectDeveloperNightly } = await import(pathToFileURL(
+              require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/select-developer-nightly.mjs")
+            ).href);
 
             const owner = "storytold";
             const file =
@@ -77,6 +113,14 @@ jobs:
             const pinnedVersions = {};
 
             let content = fs.readFileSync(file, "utf8");
+            const datesFile = "frontend/apps/artcraft-website-next/src/lib/craft-release-publication-dates.json";
+            const previousDates = JSON.parse(fs.readFileSync(datesFile, "utf8"));
+            const publicationDates = {};
+            function recordPublication(repo, tag, publishedAt) {
+              if (typeof publishedAt === "string" && Number.isFinite(Date.parse(publishedAt))) {
+                publicationDates[`${repo}@${tag}`] = publishedAt;
+              }
+            }
 
             const assetsMatch = content.match(
               /export const CRAFT_RELEASE_ASSETS:[\s\S]*?=\s*\[([\s\S]*?)\n\];/
@@ -206,6 +250,7 @@ jobs:
                     ...parsed,
                     tag: release.tag_name,
                     assets: release.assets || [],
+                    publishedAt: release.published_at,
                   };
                 })
                 .filter(Boolean)
@@ -232,6 +277,7 @@ jobs:
               }
 
               validateReleaseAssets(repo, fileSlug, selected);
+              recordPublication(`${owner}/${repo}`, selected.tag, selected.publishedAt);
 
               core.info(`${repo}: ${selected.text} (${selected.tag})`);
               return selected.text;
@@ -344,9 +390,283 @@ jobs:
 
             fs.writeFileSync(file, content);
 
+            // Update nightly releases (newest published prerelease per repo with -nightly Linux packages,
+            // regardless of tag format).
+            async function nightlyReleases(repo) {
+              return github.paginate(
+                github.rest.repos.listReleases,
+                { owner, repo, per_page: 30 },
+                response => response.data
+              );
+            }
+            function latestNightlyRelease(releases, fileSlug, repo) {
+              const nightlyPkgPrefix = `${fileSlug}-nightly-`;
+              const escapedNightlyPrefix = nightlyPkgPrefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const escapedSlug = fileSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const linuxAssetPattern = new RegExp(
+                `^(?:${escapedNightlyPrefix}(.+)|${escapedSlug}-([^/]+-nightly\\.[^/]+))-linux-(?:(?:x86_64|aarch64|riscv64)\\.(?:deb|rpm)|(?:x86_64|aarch64)\\.(?:pkg\\.tar\\.zst|AppImage|flatpak))$`
+              );
+              const published = releases
+                .filter(r => !r.draft && r.prerelease)
+                .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at));
+              for (const rel of published) {
+                const names = new Set((rel.assets || []).map(a => a.name));
+                if (!names.has("SHA256SUMS.txt")) continue;
+                let matchedVersion = null;
+                let hasFlatpak = false;
+                let hasAppImage = false;
+                for (const name of names) {
+                  const m = name.match(linuxAssetPattern);
+                  if (m) {
+                    matchedVersion = matchedVersion || m[1] || m[2];
+                    if (name.endsWith(".flatpak")) hasFlatpak = true;
+                    if (name.endsWith(".AppImage")) hasAppImage = true;
+                  }
+                }
+                if (matchedVersion) {
+                  const entry = { tag: rel.tag_name, version: matchedVersion };
+                  recordPublication(`${owner}/${repo}`, rel.tag_name, rel.published_at);
+                  if (hasFlatpak) entry.flatpak = true;
+                  if (hasAppImage) entry.appImage = true;
+                  return entry;
+                }
+              }
+              return null;
+            }
+
+            const launcherOnlyNightlyApps = ["stencilcraft", "loopcraft"];
+            const nightlyTargets = [
+              { key: studio.repo, repo: studio.repo, fileSlug: studio.fileSlug },
+              { key: launcher.fileSlug, repo: launcher.repo, fileSlug: launcher.fileSlug },
+              ...apps.map(app => ({ key: app, repo: app, fileSlug: app })),
+              ...launcherOnlyNightlyApps.map(app => ({ key: app, repo: app, fileSlug: app })),
+            ];
+            const nightlyEntries = {};
+            const developerEntries = {};
+            for (const target of nightlyTargets) {
+              const releases = await nightlyReleases(target.repo);
+              // Timestamp the completed enumeration, not the later static site build.
+              const developer = selectDeveloperNightly(releases, `${owner}/${target.repo}`, target.fileSlug, new Date().toISOString());
+              if (developer) developerEntries[target.key] = developer;
+              const found = latestNightlyRelease(releases, target.fileSlug, target.repo);
+              if (found) {
+                nightlyEntries[target.key] = found;
+              }
+            }
+
+            const nightlyBlockPattern =
+              /(export const CRAFT_NIGHTLY_RELEASES:\s*Partial<[\s\S]*?>\s*=\s*)\{[\s\S]*?\};/;
+            if (!nightlyBlockPattern.test(content)) {
+              throw new Error("Could not find CRAFT_NIGHTLY_RELEASES in crafting-app-releases.ts.");
+            }
+            const formattedNightlies = Object.keys(nightlyEntries).length === 0
+              ? "{}"
+              : `{\n${Object.entries(nightlyEntries)
+                  .map(([k, v]) => {
+                    const keyStr = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+                    const extras = [
+                      v.flatpak ? "flatpak: true" : null,
+                      v.appImage ? "appImage: true" : null,
+                    ].filter(Boolean);
+                    const fields = [`tag: ${JSON.stringify(v.tag)}`, `version: ${JSON.stringify(v.version)}`, ...extras];
+                    return `  ${keyStr}: { ${fields.join(", ")} },`;
+                  })
+                  .join("\n")}\n}`;
+            content = content.replace(nightlyBlockPattern, (_, prefix) => `${prefix}${formattedNightlies};`);
+
+            const developerBlockPattern =
+              /(export const CRAFT_DEVELOPER_RELEASES:\s*Partial<[\s\S]*?>\s*=\s*)\{[\s\S]*?\};/;
+            if (!developerBlockPattern.test(content)) {
+              throw new Error("Could not find CRAFT_DEVELOPER_RELEASES in crafting-app-releases.ts.");
+            }
+            content = content.replace(developerBlockPattern, (_, prefix) =>
+              `${prefix}${JSON.stringify(developerEntries, null, 2)};`);
+
+            // Update non-nightly prereleases (betas / RCs) and community app releases for
+            // static `launcher-catalog.toml` generation.
+            function isNightlyTag(tag) {
+              const stripped = tag.replace(/^[vV]/, "").split("+")[0];
+              const dashIdx = stripped.indexOf("-");
+              if (dashIdx === -1) return false;
+              return stripped
+                .slice(dashIdx + 1)
+                .split(".")
+                .some(part => part.toLowerCase() === "nightly");
+            }
+
+            function parseSemverTag(tag) {
+              const match = tag.match(
+                /^[vV]?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
+              );
+              if (!match) return null;
+              return {
+                major: Number(match[1]),
+                minor: Number(match[2]),
+                patch: Number(match[3]),
+                pre: match[4] ? match[4].split(".") : [],
+                version: tag.replace(/^[vV]/, ""),
+              };
+            }
+
+            function compareSemver(a, b) {
+              for (const key of ["major", "minor", "patch"]) {
+                if (a[key] !== b[key]) return a[key] - b[key];
+              }
+              if (a.pre.length === 0 && b.pre.length === 0) return 0;
+              if (a.pre.length === 0) return 1;
+              if (b.pre.length === 0) return -1;
+              const len = Math.min(a.pre.length, b.pre.length);
+              for (let i = 0; i < len; i++) {
+                const ai = a.pre[i];
+                const bi = b.pre[i];
+                if (ai === bi) continue;
+                const aNum = /^\d+$/.test(ai);
+                const bNum = /^\d+$/.test(bi);
+                if (aNum && bNum) return Number(ai) - Number(bi);
+                if (aNum) return -1;
+                if (bNum) return 1;
+                return ai < bi ? -1 : 1;
+              }
+              return a.pre.length - b.pre.length;
+            }
+
+            async function latestPrerelease(repoOwner, repoName) {
+              const releases = await github.paginate(
+                github.rest.repos.listReleases,
+                { owner: repoOwner, repo: repoName, per_page: 50 },
+                response => response.data
+              );
+              let best = null;
+              for (const rel of releases) {
+                if (rel.draft || isNightlyTag(rel.tag_name)) continue;
+                const parsed = parseSemverTag(rel.tag_name);
+                if (!parsed) continue;
+                const isPre = rel.prerelease || parsed.pre.length > 0;
+                if (!isPre) continue;
+                if (!best || compareSemver(parsed, best.parsed) > 0) {
+                  best = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                }
+              }
+              if (best) recordPublication(`${repoOwner}/${repoName}`, best.tag, best.publishedAt);
+              return best ? { tag: best.tag, version: best.version } : null;
+            }
+
+            const prereleaseTargets = [
+              { key: launcher.fileSlug, repo: launcher.repo },
+              ...apps.map(app => ({ key: app, repo: app })),
+            ];
+            const prereleaseEntries = {};
+            for (const target of prereleaseTargets) {
+              const found = await latestPrerelease(owner, target.repo);
+              if (found) {
+                prereleaseEntries[target.key] = found;
+              }
+            }
+
+            const prereleaseBlockPattern =
+              /(export const CRAFT_PRERELEASE_RELEASES:\s*Partial<[\s\S]*?>\s*=\s*)\{[\s\S]*?\};/;
+            if (!prereleaseBlockPattern.test(content)) {
+              throw new Error("Could not find CRAFT_PRERELEASE_RELEASES in crafting-app-releases.ts.");
+            }
+            const formattedPrereleases = Object.keys(prereleaseEntries).length === 0
+              ? "{}"
+              : `{\n${Object.entries(prereleaseEntries)
+                  .map(([k, v]) => {
+                    const keyStr = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+                    return `  ${keyStr}: { tag: ${JSON.stringify(v.tag)}, version: ${JSON.stringify(v.version)} },`;
+                  })
+                  .join("\n")}\n}`;
+            content = content.replace(prereleaseBlockPattern, (_, prefix) => `${prefix}${formattedPrereleases};`);
+
+            // Track community apps listed in the craft-launcher-assets catalog (non-fatal if an external repo fails).
+            const communityApps = [
+              { id: "solidcraft", repo: "tangency-labs/solidcraft" },
+              { id: "mailcraft", repo: "UCSLabs/mailcraft" },
+            ];
+            const communityEntries = {};
+            let communityQueryFailed = false;
+            for (const community of communityApps) {
+              const [cOwner, cRepo] = community.repo.split("/");
+              try {
+                const releases = await github.paginate(
+                  github.rest.repos.listReleases,
+                  { owner: cOwner, repo: cRepo, per_page: 50 },
+                  response => response.data
+                );
+                let bestStable = null;
+                let bestPre = null;
+                let newestNightly = null;
+                const published = releases
+                  .filter(r => !r.draft)
+                  .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at));
+                for (const rel of published) {
+                  if (isNightlyTag(rel.tag_name)) {
+                    if (!newestNightly) {
+                      newestNightly = { tag: rel.tag_name, version: rel.tag_name.replace(/^[vV]/, ""), publishedAt: rel.published_at };
+                    }
+                    continue;
+                  }
+                  const parsed = parseSemverTag(rel.tag_name);
+                  if (!parsed) continue;
+                  if (rel.prerelease || parsed.pre.length > 0) {
+                    if (!bestPre || compareSemver(parsed, bestPre.parsed) > 0) {
+                      bestPre = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                    }
+                  } else if (!bestStable || compareSemver(parsed, bestStable.parsed) > 0) {
+                    bestStable = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                  }
+                }
+                if (bestStable || bestPre || newestNightly) {
+                  const entry = { repo: community.repo };
+                  if (bestStable) entry.stable = { tag: bestStable.tag, version: bestStable.version };
+                  if (bestPre) entry.prerelease = { tag: bestPre.tag, version: bestPre.version };
+                  if (newestNightly) entry.nightly = { tag: newestNightly.tag, version: newestNightly.version };
+                  for (const selected of [bestStable, bestPre, newestNightly]) {
+                    if (selected) recordPublication(community.repo, selected.tag, selected.publishedAt);
+                  }
+                  communityEntries[community.id] = entry;
+                }
+              } catch (err) {
+                communityQueryFailed = true;
+                core.warning(`Could not query community app ${community.repo}: ${err.message}`);
+              }
+            }
+
+            const communityBlockPattern =
+              /(export const CRAFT_COMMUNITY_RELEASES:\s*Record<string,\s*CraftCommunityAppReleases>\s*=\s*)\{[\s\S]*?\};/;
+            if (!communityBlockPattern.test(content)) {
+              throw new Error("Could not find CRAFT_COMMUNITY_RELEASES in crafting-app-releases.ts.");
+            }
+            const formattedCommunity = Object.keys(communityEntries).length === 0
+              ? "{}"
+              : `{\n${Object.entries(communityEntries)
+                  .map(([k, v]) => {
+                    const keyStr = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+                    const fields = [`repo: ${JSON.stringify(v.repo)}`];
+                    for (const ch of ["stable", "prerelease", "nightly"]) {
+                      if (v[ch]) {
+                        fields.push(`${ch}: { tag: ${JSON.stringify(v[ch].tag)}, version: ${JSON.stringify(v[ch].version)} }`);
+                      }
+                    }
+                    return `  ${keyStr}: { ${fields.join(", ")} },`;
+                  })
+                  .join("\n")}\n}`;
+            if (communityQueryFailed) {
+              // A failed query must not erase what an earlier run recorded: keep the declaration as is.
+              core.warning("Keeping the recorded community releases because a query failed.");
+              for (const [key, date] of Object.entries(previousDates)) {
+                if (communityApps.some(app => key.startsWith(`${app.repo}@`))) publicationDates[key] = date;
+              }
+            } else {
+              content = content.replace(communityBlockPattern, (_, prefix) => `${prefix}${formattedCommunity};`);
+            }
+            fs.writeFileSync(file, content);
+
+            fs.writeFileSync(datesFile, JSON.stringify(Object.fromEntries(Object.entries(publicationDates).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             core.info("Release versions updated successfully.");
 
       - name: Create or update pull request
+        if: steps.workflow.outputs.current == 'true'
         id: create-pr
         uses: step-security/create-pull-request@50c103da2b9ca12cd5bc013fc6931051a5aa872b # v8.1.1
         with:
@@ -401,3 +721,17 @@ jobs:
 
           echo "Unable to merge pull request $PR_NUMBER after 5 attempts." >&2
           exit 1
+
+      # Release assets may change without a version change, and releases published with
+      # GITHUB_TOKEN may not trigger a release event workflow. Rebuild on dispatch,
+      # manual or scheduled reconciliation even when no version PR was needed.
+      - name: Trigger Cloudflare deploy when no version PR was needed
+        if: steps.workflow.outputs.current == 'true' && steps.create-pr.outputs.pull-request-number == ''
+        env:
+          DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "CLOUDFLARE_DEPLOY_HOOK is not configured; skipping direct deploy."
+            exit 0
+          fi
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 30 --request POST "$DEPLOY_HOOK"
