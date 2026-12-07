@@ -285,7 +285,7 @@ export const CRAFT_NIGHTLY_RELEASES: Partial<
   figcraft: { tag: "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1", version: "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1", flatpak: true, appImage: true },
   texturecraft: { tag: "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf", version: "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf", flatpak: true, appImage: true },
   materialcraft: { tag: "v0.4.1-nightly.20261206.47608733594.1.g9c3f1763ec50", version: "0.4.1-nightly.20261206.47608733594.1.g9c3f1763ec50", flatpak: true, appImage: true },
-  wordcraft: { tag: "v0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e", version: "0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e", flatpak: true, appImage: true },
+  wordcraft: { tag: "v0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6", version: "0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6", flatpak: true, appImage: true },
   soundcraft: { tag: "v0.21.0-nightly.20261207.47757270577.1.gbaaa1e087443", version: "0.21.0-nightly.20261207.47757270577.1.gbaaa1e087443", flatpak: true, appImage: true },
   deckcraft: { tag: "v0.20.0-nightly.20261206.47591050947.1.g053061d820d1", version: "0.20.0-nightly.20261206.47591050947.1.g053061d820d1", flatpak: true, appImage: true },
   cadcraft: { tag: "v0.21.0-nightly.20261207.47724773395.1.g787864e05626", version: "0.21.0-nightly.20261207.47724773395.1.g787864e05626", flatpak: true, appImage: true },
@@ -313,7 +313,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.1-nightly.20261204.47427194430.1.g56bc4d6d67ce",
     "version": "0.23.1-nightly.20261204.47427194430.1.g56bc4d6d67ce",
     "publishedAt": "2026-12-05T00:08:06Z",
-    "reconciledAt": "2026-12-07T07:17:08.566Z",
+    "reconciledAt": "2026-12-07T08:19:18.228Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -491,7 +491,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "version": "0.25.1-nightly.20261201.46594001454.1.g84335645dabd",
     "publishedAt": "2026-12-01T09:52:08Z",
-    "reconciledAt": "2026-12-07T07:17:09.895Z",
+    "reconciledAt": "2026-12-07T08:19:19.909Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -669,7 +669,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261207.47740189828.1.gded130a71dad",
     "version": "0.21.0-nightly.20261207.47740189828.1.gded130a71dad",
     "publishedAt": "2026-12-07T03:55:15Z",
-    "reconciledAt": "2026-12-07T07:17:10.980Z",
+    "reconciledAt": "2026-12-07T08:19:22.249Z",
     "assets": [
       {
         "name": "filmcraft-0.21.0-nightly.20261207.47740189828.1.gded130a71dad-linux-aarch64.AppImage",
@@ -847,7 +847,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261206.47607120533.1.g79cb398991f1",
     "version": "0.22.0-nightly.20261206.47607120533.1.g79cb398991f1",
     "publishedAt": "2026-12-06T05:15:40Z",
-    "reconciledAt": "2026-12-07T07:17:11.862Z",
+    "reconciledAt": "2026-12-07T08:19:23.459Z",
     "assets": [
       {
         "name": "lightcraft-0.22.0-nightly.20261206.47607120533.1.g79cb398991f1-linux-aarch64.AppImage",
@@ -1025,7 +1025,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.2-nightly.20261206.47626237758.1.g3e815ce09d5a",
     "version": "0.23.2-nightly.20261206.47626237758.1.g3e815ce09d5a",
     "publishedAt": "2026-12-06T09:29:05Z",
-    "reconciledAt": "2026-12-07T07:17:13.213Z",
+    "reconciledAt": "2026-12-07T08:19:25.309Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1203,7 +1203,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.26.0-nightly.20261205.47465011455.1.gcacf3ebba787",
     "version": "0.26.0-nightly.20261205.47465011455.1.gcacf3ebba787",
     "publishedAt": "2026-12-05T02:47:07Z",
-    "reconciledAt": "2026-12-07T07:17:14.440Z",
+    "reconciledAt": "2026-12-07T08:19:27.709Z",
     "assets": [
       {
         "name": "effectcraft-0.26.0-nightly.20261205.47465011455.1.gcacf3ebba787-linux-aarch64.AppImage",
@@ -1381,7 +1381,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261205.47453474976.1.ga9ee73d5aa3a",
     "version": "0.3.0-nightly.20261205.47453474976.1.ga9ee73d5aa3a",
     "publishedAt": "2026-12-05T00:52:09Z",
-    "reconciledAt": "2026-12-07T07:17:14.995Z",
+    "reconciledAt": "2026-12-07T08:19:28.273Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261205.47453474976.1.ga9ee73d5aa3a-linux-aarch64.AppImage",
@@ -1559,7 +1559,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261207.47730457637.1.g4a5e9218db50",
     "version": "0.22.0-nightly.20261207.47730457637.1.g4a5e9218db50",
     "publishedAt": "2026-12-07T02:36:23Z",
-    "reconciledAt": "2026-12-07T07:17:16.256Z",
+    "reconciledAt": "2026-12-07T08:19:29.871Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261207.47730457637.1.g4a5e9218db50-linux-aarch64.AppImage",
@@ -1737,7 +1737,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "version": "0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1",
     "publishedAt": "2026-11-30T03:20:14Z",
-    "reconciledAt": "2026-12-07T07:17:17.101Z",
+    "reconciledAt": "2026-12-07T08:19:30.827Z",
     "assets": [
       {
         "name": "figcraft-0.18.1-nightly.20261130.46342081301.1.gd73600f01fb1-linux-aarch64.AppImage",
@@ -1915,7 +1915,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "version": "0.6.1-nightly.20261130.46364364437.1.gead9faea40bf",
     "publishedAt": "2026-11-30T06:52:33Z",
-    "reconciledAt": "2026-12-07T07:17:17.682Z",
+    "reconciledAt": "2026-12-07T08:19:31.661Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2093,7 +2093,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.4.1-nightly.20261206.47608733594.1.g9c3f1763ec50",
     "version": "0.4.1-nightly.20261206.47608733594.1.g9c3f1763ec50",
     "publishedAt": "2026-12-06T05:14:49Z",
-    "reconciledAt": "2026-12-07T07:17:18.255Z",
+    "reconciledAt": "2026-12-07T08:19:32.482Z",
     "assets": [
       {
         "name": "materialcraft-0.4.1-nightly.20261206.47608733594.1.g9c3f1763ec50-linux-aarch64.AppImage",
@@ -2268,180 +2268,180 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     ]
   },
   "wordcraft": {
-    "tag": "v0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e",
-    "version": "0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e",
-    "publishedAt": "2026-12-05T08:05:14Z",
-    "reconciledAt": "2026-12-07T07:17:19.231Z",
+    "tag": "v0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6",
+    "version": "0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6",
+    "publishedAt": "2026-12-07T08:15:36Z",
+    "reconciledAt": "2026-12-07T08:19:34.189Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
         "size": 12484,
-        "sha256": "ad3afa09095cc85532d308171844f90e8469ec8d00dab06e12ffa714518090c8"
+        "sha256": "1dda00eaf5f4cbdcd636d416d85b30e4b4cf567422412ba109610dfd9ce0b86f"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 5007,
-        "sha256": "1875d26cd9e73a2a698848c16ec1779b8614f2cb0316505275dbfd9c820185cc"
+        "sha256": "6cbda4e441718cb1e979a2f1125d83eeb71ff60eb38c6e78b8dcdb4a3c89416a"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.AppImage",
-        "size": 150383112,
-        "sha256": "85d8cb989905cdc7b43c0d347f6b43951a9491385462d6d09734663b60253f22"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.AppImage",
+        "size": 152619528,
+        "sha256": "f16d4b6c44fe08ce0e87407cf8c07c313c5758fb04068e57275a6e45df6b3143"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.AppImage.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.AppImage.asc",
         "size": 228,
-        "sha256": "2965a4c2e98eb05e99b6d7c0e8b921a5ef5192493ef1bd2585f1af368bbe89ee"
+        "sha256": "e15789bf7310542faf41ba88d36fa1321d0d70e34c03031c73e9f464f566325b"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.AppImage.zsync",
-        "size": 257345,
-        "sha256": "5eedd7d017e0c325656cd0587e7c4d5571da98fd02554175ee9de0ffa566d2e0"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.AppImage.zsync",
+        "size": 261167,
+        "sha256": "0360a7c44a1629311927c85a133a4ee5b5f7335d15bb06274d59d21683126120"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.AppImage.zsync.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "9ff159e80fe8d20a9495a2f8b10417ed6c8f01e151efe68dd5f7d9858eedc9a7"
+        "sha256": "cee8a9f08dc63d5f3a431d8626b2857c3b27d026197920a8c1a9bdb3cff0e9aa"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.deb",
-        "size": 166184418,
-        "sha256": "e44becf836f6bae7ee254048913f739dc252969dad2752417fabb2b564fff90e"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.deb",
+        "size": 168920550,
+        "sha256": "e2c68b17958a312edf50ffc0604abc3af369427bad223ff701ff567a1c53d088"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.deb.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.deb.asc",
         "size": 228,
-        "sha256": "dcec3073a830830f004b8d60296a4bab511e4dbf5e1159f47f6ab62da854ff71"
+        "sha256": "2e6c2360ee6d02207c8c29029a3f159c260babdf26d46bea0326986ee8fff00d"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.flatpak",
-        "size": 102760152,
-        "sha256": "1f0c6ba010c13744598d8866842955bf9876d5d618808e97402ea3161b3f2791"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.flatpak",
+        "size": 103713608,
+        "sha256": "051f8b5d9fbbcb1946e704e932551135738a8e2cabc6602522df66362fc7f78f"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.flatpak.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.flatpak.asc",
         "size": 228,
-        "sha256": "d2f45cd86e60d2a79ea708d2186768f9ad4aedfab96c1ca376518954b0339a41"
+        "sha256": "24c126e946ebc2330389ed30774f587bfc2fef26e30fc410932f8d08c34e7fc5"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.oci-manifest.json",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.oci-manifest.json",
         "size": 494,
-        "sha256": "19d1d7d9dfdf5d851bd3c1717df1614ff7b7cb344b6d3ee04a04fb8fc4559562"
+        "sha256": "49e53479fd866443ed714ce8b47dad234aaa4b4406b63108fa8a651e83a9608e"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.oci.sig",
-        "size": 387,
-        "sha256": "8e3eb0d65b5ff9d3451f64a62797136ccb268d751730b9a4e0b4b5d9e6b3541e"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.oci.sig",
+        "size": 386,
+        "sha256": "5525e3f56c6b1f03ff83abaee95a1ec1af5cd72c11e7cd31ce6657c587de7033"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.pkg.tar.zst",
-        "size": 114364268,
-        "sha256": "7ce75c1abc8d97547884c9e63c0663a2c5616da06064682bf74be6c6aabe9275"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.pkg.tar.zst",
+        "size": 115517623,
+        "sha256": "dcb43788bee5c09567059a585aa9e6232289d9567ff7c2f667dac9c699b7e998"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.pkg.tar.zst.sig",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "5cec6656174c20ae28db9fe96c8ca8aab8ad5cf7c035dd9baa2747d52e2d2041"
+        "sha256": "a3c05bbd4454e932b5fe68a31b6c7274e7212ff075bcc3186d9a357884403ae6"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.rpm",
-        "size": 164955511,
-        "sha256": "d8d0db161e481a4b3a08b776f47e89fa8cc08a6d431e42cb34b4f42e62af36f9"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.rpm",
+        "size": 167652216,
+        "sha256": "525bff6b43ec2131cbd7ef334e7899ab6bf57d94476fa9e195621c039c0966a1"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-aarch64.rpm.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-aarch64.rpm.asc",
         "size": 228,
-        "sha256": "85c52906f0b767d95ce4b0d3412a8fc4c1df5363a1cf6243ba65eab9443176df"
+        "sha256": "74fce5c55d8963701c35c93f0721288f921619e54c21f0c4b4e5a8723455c194"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64-nightly.tar.gz",
-        "size": 117184470,
-        "sha256": "b92e05f5ae6c5b785b6bf276e063fbdd32453b94f44dabd09f41229e168c50fa"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64-nightly.tar.gz",
+        "size": 119794185,
+        "sha256": "d4ebd33b0ac08c7c0aa8ceb276e9ea20b02ca96bb3438a07832685512199cec2"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64-nightly.tar.gz.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64-nightly.tar.gz.asc",
         "size": 228,
-        "sha256": "df60bd2d1b1e39fcadb9dca27785deec86de3ba51e7c578509e6303bfea64f51"
+        "sha256": "429bc5c6a9916528117c689503490326656a69dbc1671dfbc1cfdb1516d75f32"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.AppImage",
-        "size": 156068344,
-        "sha256": "0b9ecb2eb8fcc56858d057737547baab4a9f38e64b6c29b00aa3172e112a11d7"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.AppImage",
+        "size": 158427640,
+        "sha256": "29bce2a005d9e5cb55e8bcdc6a478449df433009308603214f82e79e030eac89"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.AppImage.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.AppImage.asc",
         "size": 228,
-        "sha256": "22248546489a3b33803c89bd8747763fdc901691da235e46f83aac367ae54a78"
+        "sha256": "9525591bc6e66bd411ca4a075ca83666cb0a8c3fce34b767132ade1c68b65083"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.AppImage.zsync",
-        "size": 267059,
-        "sha256": "4a959891a32e8b6be83a1753d2e33b1c75cfc48c4a219f008c8790b5bdcb9779"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.AppImage.zsync",
+        "size": 271091,
+        "sha256": "553a5c7368f0dbc7af638ab9f36e404667bd8c172daec774a7c2070290b1662d"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.AppImage.zsync.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "e0cd475a27283ee45454f645a96d5842acf1cb1807a4e389165709e7f33f6190"
+        "sha256": "3e4d8c2cc98b8f16d76a418f7c195df8cd21b6616332fdaf30d519fa17054271"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.deb",
-        "size": 170470750,
-        "sha256": "e715cd4d92e36e45618c514c30663caa5e8922270142bfae2a928278c58deba7"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.deb",
+        "size": 173187534,
+        "sha256": "2d028aaf8f4a8073f2a5677beffa075711349f5561a8843e23460e76fdb577bf"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.deb.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.deb.asc",
         "size": 228,
-        "sha256": "b540ff3afcc8e6d83fa7e0673817a70bda4d5fbd98180b138dd355c2a6a2a0dc"
+        "sha256": "fda38df1a995d464ddc7c4d61e3a1d93696f5020b2f64c3a9e3dc4c0288d8caf"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.flatpak",
-        "size": 109354896,
-        "sha256": "34fe8c90caf31a64b87fe5e69623fe685c26e18d9dd0632cc9c970dd28a00fe4"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.flatpak",
+        "size": 111185264,
+        "sha256": "4b642a2eed14a38202af172dc041a1136f50051b8d80c82e799e9464d8b18020"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.flatpak.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.flatpak.asc",
         "size": 228,
-        "sha256": "32f08ed7bf5a1d412442318365ebe36c765c46888956e22f6d34fa0807146060"
+        "sha256": "f9573affec1bd60f33b2d969a912e6c070e3bb1aa2c237ca4ab41aff9f38d208"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.oci-manifest.json",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.oci-manifest.json",
         "size": 494,
-        "sha256": "4071fa7c0d5aa64631e648e8107edf2d6e6397925cbb2e974ec647e4934bf212"
+        "sha256": "ad131de16bf2fa291a883a30ea7acce2b858350564867f196478e0191d37dee0"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.oci.sig",
-        "size": 388,
-        "sha256": "156a50d4996c2904602de3e18a9efa756cd155dec15d1a2b7ca66bce1808653f"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.oci.sig",
+        "size": 381,
+        "sha256": "a2f0929e2a42a8a60a2a6dc766ca00c3edd85660d6d9f80424c2a380a2447348"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.pkg.tar.zst",
-        "size": 117965207,
-        "sha256": "6e73e6be5569bdef6038191b5022ab195f78e70f81ae98bef5b7d4fd3cbc3114"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.pkg.tar.zst",
+        "size": 119256596,
+        "sha256": "89469951d47955599e7839d782633d57f613c771d0dd338d9e598c27361a56ec"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.pkg.tar.zst.sig",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "8337d25fcd2621fcb6befebf334c32256129c2b66012586d637a67c608799b8d"
+        "sha256": "317cf7be95b7bbc13dac45fcd0fad8a1a4c88e998ba0925cc9c5cb52b7e8653a"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.rpm",
-        "size": 169480235,
-        "sha256": "0201c08f48df3fcfd1b5793a60142a8da4c29920df30ec0c9e605c48d83be45b"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.rpm",
+        "size": 172197351,
+        "sha256": "9ab0cf2a8ae89d73c1ddcdea5c2a948929d08b0f60dbf6e9aebf1dbb17d624da"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-linux-x86_64.rpm.asc",
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-linux-x86_64.rpm.asc",
         "size": 228,
-        "sha256": "55eded2d5756cb63e029b2c4aaa91541b3264c87de0d6b7c745306073ed6205c"
+        "sha256": "448edfa92c7e67c4e48493ab85ee18f4f7a971f6bf2bc45c6563194ac4edb9f6"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-macos-aarch64-nightly.zip",
-        "size": 108254505,
-        "sha256": "cc0e17253f398ee0b943e24d31771ba305127680fb59a53664958ddbd09e46d0"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-macos-aarch64-nightly.zip",
+        "size": 110597199,
+        "sha256": "724b8511c1ddabdd3a2415219cf538545a0713d8cf9a6502f8b87024a38110e2"
       },
       {
-        "name": "wordcraft-0.20.1-nightly.20261205.47491966738.1.ga4ad65c3721e-windows-x86_64-nightly.zip",
-        "size": 105604189,
-        "sha256": "6aaf9e1d622c3816c6a477f929604919960ddd094276d4cfe2b2ae5b5d66aa66"
+        "name": "wordcraft-0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6-windows-x86_64-nightly.zip",
+        "size": 107494833,
+        "sha256": "c6cdd4db509a00e5f6fe912bf693e862dbcf4ebb1514b262d17868e8e26e520e"
       }
     ]
   },
@@ -2449,7 +2449,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261207.47757270577.1.gbaaa1e087443",
     "version": "0.21.0-nightly.20261207.47757270577.1.gbaaa1e087443",
     "publishedAt": "2026-12-07T06:07:49Z",
-    "reconciledAt": "2026-12-07T07:17:20.019Z",
+    "reconciledAt": "2026-12-07T08:19:35.034Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2627,7 +2627,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261206.47591050947.1.g053061d820d1",
     "version": "0.20.0-nightly.20261206.47591050947.1.g053061d820d1",
     "publishedAt": "2026-12-06T01:50:52Z",
-    "reconciledAt": "2026-12-07T07:17:20.813Z",
+    "reconciledAt": "2026-12-07T08:19:36.220Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261206.47591050947.1.g053061d820d1-linux-aarch64.AppImage",
@@ -2805,7 +2805,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261207.47724773395.1.g787864e05626",
     "version": "0.21.0-nightly.20261207.47724773395.1.g787864e05626",
     "publishedAt": "2026-12-07T01:33:30Z",
-    "reconciledAt": "2026-12-07T07:17:22.069Z",
+    "reconciledAt": "2026-12-07T08:19:38.005Z",
     "assets": [
       {
         "name": "cadcraft-0.21.0-nightly.20261207.47724773395.1.g787864e05626-linux-aarch64.AppImage",
@@ -2983,7 +2983,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261207.47743506590.1.ga00dfeda7e5f",
     "version": "0.20.0-nightly.20261207.47743506590.1.ga00dfeda7e5f",
     "publishedAt": "2026-12-07T04:11:20Z",
-    "reconciledAt": "2026-12-07T07:17:22.987Z",
+    "reconciledAt": "2026-12-07T08:19:39.139Z",
     "assets": [
       {
         "name": "gridcraft-0.20.0-nightly.20261207.47743506590.1.ga00dfeda7e5f-linux-aarch64.AppImage",
@@ -3161,7 +3161,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.6.1-nightly.20261205.47494664280.1.gbb3209f684b1",
     "version": "0.6.1-nightly.20261205.47494664280.1.gbb3209f684b1",
     "publishedAt": "2026-12-05T08:05:26Z",
-    "reconciledAt": "2026-12-07T07:17:23.704Z",
+    "reconciledAt": "2026-12-07T08:19:39.842Z",
     "assets": [
       {
         "name": "craft-anything-0.6.1-nightly.20261205.47494664280.1.gbb3209f684b1-linux-aarch64.AppImage",
@@ -3339,7 +3339,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.0-nightly.20261204.47284813348.1.gccfb9ba96b93",
     "version": "0.1.0-nightly.20261204.47284813348.1.gccfb9ba96b93",
     "publishedAt": "2026-12-04T07:50:33Z",
-    "reconciledAt": "2026-12-07T07:17:24.112Z",
+    "reconciledAt": "2026-12-07T08:19:40.430Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
