@@ -112,6 +112,8 @@ html {
 
 body {
   background: var(--bg);
+  /* Keep the snow above this background and below the page content. */
+  isolation: isolate;
   color: var(--ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;

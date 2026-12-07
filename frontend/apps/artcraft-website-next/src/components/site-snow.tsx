@@ -6,15 +6,20 @@ import styles from "./site-snow.module.css";
 // Browser timeouts use a signed 32-bit delay.
 const maxTimeoutDelay = 2 ** 31 - 1;
 
-// Fixed offsets keep the pattern consistent whenever the snow starts.
-const flakes = Array.from({ length: 36 }, (_, index) => ({
-  left: `${(index * 37.7 + 3) % 100}%`,
-  "--size": `${((2 + (index * 13 % 23) / 10) * 1.2).toFixed(2)}px`,
-  "--drift": `${(index * 23 % 73) - 36}px`,
-  "--duration": `${15 + index * 7 % 13}s`,
-  "--delay": `-${(index * 7.3) % 27}s`,
-  opacity: 0.32 + (index * 11 % 31) / 100,
-}) satisfies CSSProperties & Record<`--${string}`, string>);
+// Fixed offsets give each gutter its own repeatable pattern.
+const gutters = [0, 1].map((side) =>
+  Array.from({ length: 10 }, (_, index) => {
+    const offset = index * 2 + side;
+    return {
+      left: `${20 + (offset * 37.7) % 56}%`,
+      "--size": `${((2 + (offset * 13 % 23) / 10) * 1.2).toFixed(2)}px`,
+      "--drift": `${(offset * 23 % 9) - 4}px`,
+      "--duration": `${15 + offset * 7 % 13}s`,
+      "--delay": `-${(offset * 7.3) % 27}s`,
+      opacity: 0.32 + (offset * 11 % 31) / 100,
+    } satisfies CSSProperties & Record<`--${string}`, string>;
+  }),
+);
 
 export default function SiteSnow() {
   const [snowing, setSnowing] = useState(false);
@@ -69,8 +74,12 @@ export default function SiteSnow() {
 
   return (
     <div className={styles.snow} aria-hidden="true" data-site-snow>
-      {flakes.map((style, index) => (
-        <span key={index} className={styles.flake} style={style} />
+      {gutters.map((flakes, side) => (
+        <div key={side} className={styles.gutter}>
+          {flakes.map((style, index) => (
+            <span key={index} className={styles.flake} style={style} />
+          ))}
+        </div>
       ))}
     </div>
   );

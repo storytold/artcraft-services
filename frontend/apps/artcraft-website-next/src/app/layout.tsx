@@ -129,6 +129,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
         />
+        <SiteSnow />
         <MotionProvider>
           {/* First child: its effect must run before every intro consumer
               (the ruler cascade reads introClock.scale at mount). */}
@@ -137,7 +138,6 @@ export default function RootLayout({
           <main id="main">{children}</main>
           <SiteFooter />
           <ScrollRuler />
-          <SiteSnow />
         </MotionProvider>
         <TunerPanel />
         <LandingContext />
