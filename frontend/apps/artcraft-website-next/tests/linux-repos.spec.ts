@@ -28,9 +28,11 @@ import {
   getRequestBaseUrl,
   buildTar,
   createPkgInfoScanner,
+  readDebControl,
 } from "../src/lib/linux-repos";
 import * as openpgp from "openpgp";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { getSigningPublicKey, isRepoSigningConfigured, normalizeArmoredKey, signCleartext, signDetachedArmored, signDetachedBinary } from "../src/lib/repo-signing";
 import { CRAFTING_APPS, craftAppRelease, craftReleaseDownloads } from "../src/lib/crafting-apps";
 import { CRAFT_LAUNCHER_RELEASE, CRAFT_NIGHTLY_RELEASES } from "../src/lib/crafting-app-releases";
@@ -418,6 +420,57 @@ optdepend = cups: printing support
       pkgname: "ai.storyteller.designcraft",
       pkgver: "0.17.0-1",
     });
+  });
+
+  test("copies each package's own control fields into the APT index", async () => {
+    // apt reinstalls an installed package on every upgrade when the index's Installed-Size or
+    // Depends differ from the .deb's control file (storytold/artcraft-services#347).
+    const fieldsApt = ["Package", "Version", "Architecture", "Installed-Size", "Depends", "Pre-Depends", "Recommends", "Conflicts", "Breaks", "Replaces"];
+    const amd64Packages = await generateAptPackages("amd64");
+    const filename = `pdfcraft-${pdf}-linux-x86_64.deb`;
+    const stanza = amd64Packages.split("\n\n").find((s) => s.includes(`/${filename}\n`));
+    expect(stanza).toBeDefined();
+
+    const res = await fetch(pdfcraft.download(filename), { headers: { Range: "bytes=0-131071" } });
+    const control = await readDebControl(new Uint8Array(await res.arrayBuffer()));
+    expect(control && "control" in control).toBeTruthy();
+    const controlText = (control as { control: string }).control;
+
+    const field = (text: string, name: string) => text.match(new RegExp(`^${name}:(.*)$`, "m"))?.[1].trim();
+    expect(field(controlText, "Installed-Size")).toBeDefined();
+    for (const name of fieldsApt) {
+      expect(field(stanza!, name), name).toBe(field(controlText, name));
+    }
+  });
+
+  test("reads a .deb control file whatever its tar path, and asks for more bytes when cut off", async () => {
+    const control = "Package: demo\nVersion: 1.0-1\nInstalled-Size: 42\nDescription: Demo\n Second line.\n";
+    const controlTar = gzipSync(buildTar([
+      { name: "./", type: "dir" },
+      { name: "./md5sums", type: "file", content: "x".repeat(2000) },
+      { name: "./control", type: "file", content: control },
+    ]));
+    const arMember = (name: string, data: Buffer) => {
+      const header = `${name.padEnd(16)}${"0".padEnd(12)}${"0".padEnd(6)}${"0".padEnd(6)}${"100644".padEnd(8)}${String(data.length).padEnd(10)}\`\n`;
+      return Buffer.concat([Buffer.from(header, "latin1"), data, Buffer.alloc(data.length % 2, "\n")]);
+    };
+    const deb = Buffer.concat([
+      Buffer.from("!<arch>\n", "latin1"),
+      arMember("debian-binary", Buffer.from("2.0\n")),
+      arMember("control.tar.gz", controlTar),
+      arMember("data.tar.gz", Buffer.alloc(4096)),
+    ]);
+
+    expect(await readDebControl(deb)).toEqual({ control });
+    // A prefix that ends inside the control member asks for more until it has all of it.
+    let have = 100;
+    let read = await readDebControl(deb.subarray(0, have));
+    while (read && "needBytes" in read) {
+      expect(read.needBytes).toBeGreaterThan(have);
+      have = read.needBytes;
+      read = await readDebControl(deb.subarray(0, have));
+    }
+    expect(read).toEqual({ control });
   });
 
   test("refuses pacman entries that pacman would split differently", () => {
