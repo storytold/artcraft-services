@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { freebsdReleaseAssets, type CraftDownload } from "../src/lib/crafting-apps";
 import {
   alternateMacosDownload,
+  hasSplitMacosDownloads,
   orderedMacosPrimaryDownloads,
   pickDownload,
   resolveMacosArchitecture,
@@ -213,6 +214,13 @@ test.describe("macOS architecture detection and download selection", () => {
     expect(intelMain?.fileName).toBe("photocraft-0.25.0-macos-x86_64.dmg");
     expect(alternateMacosDownload(bridgeAndRecommendedCli, intelMain)?.fileName)
       .toBe("photocraft-0.25.0-macos-aarch64.dmg");
+
+    // Even before hydration (when neutral pick selects universal), keep the split pair stable.
+    const neutralBridge = pickDownload(bridgeAndRecommendedCli, { platform: "macOS" });
+    expect(orderedMacosPrimaryDownloads(bridgeAndRecommendedCli, neutralBridge!).map((d) => d.arch))
+      .toEqual(["aarch64", "x86_64"]);
+    expect(hasSplitMacosDownloads(bridgeAndRecommendedCli)).toBe(true);
+    expect(hasSplitMacosDownloads(universalOnlyDownloads)).toBe(false);
   });
 
   test("falls back cleanly to universal builds without a duplicate alternate link", () => {

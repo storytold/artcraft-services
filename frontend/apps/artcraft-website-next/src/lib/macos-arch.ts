@@ -72,17 +72,43 @@ export function alternateMacosDownload(
 
 /**
  * Ordered primary buttons for a platform card. When macOS publishes separate
- * Apple Silicon and Intel DMGs, keep Apple Silicon first and Intel second so
- * buttons never swap targets mid-hydration; callers move only the `primary`
- * button variant to the detected architecture.
+ * Apple Silicon and Intel DMGs, derive the pair independently of `selected`
+ * and keep Apple Silicon first and Intel second so buttons never shift or swap
+ * targets during hydration (including on bridge catalogs that also list a
+ * universal DMG). Falls back to `[selected]` while only universal exists.
  */
 export function orderedMacosPrimaryDownloads(
   downloads: readonly CraftDownload[],
   selected: CraftDownload,
 ): CraftDownload[] {
-  const alt = alternateMacosDownload(downloads, selected);
-  if (!alt) return [selected];
-  return selected.arch === "aarch64" ? [selected, alt] : [alt, selected];
+  const pair = splitMacosPair(downloads, fileExtension(selected.fileName));
+  return pair ?? [selected];
+}
+
+/** True when the list contains both Apple Silicon and Intel recommended macOS DMGs. */
+export function hasSplitMacosDownloads(downloads: readonly CraftDownload[]): boolean {
+  return splitMacosPair(downloads, ".dmg") !== undefined;
+}
+
+function splitMacosPair(
+  downloads: readonly CraftDownload[],
+  ext: string,
+): [CraftDownload, CraftDownload] | undefined {
+  const arm = downloads.find(
+    (download) =>
+      download.group === "macOS" &&
+      download.recommended &&
+      download.arch === "aarch64" &&
+      fileExtension(download.fileName) === ext,
+  );
+  const intel = downloads.find(
+    (download) =>
+      download.group === "macOS" &&
+      download.recommended &&
+      download.arch === "x86_64" &&
+      fileExtension(download.fileName) === ext,
+  );
+  return arm && intel ? [arm, intel] : undefined;
 }
 
 function fileExtension(fileName: string): string {
