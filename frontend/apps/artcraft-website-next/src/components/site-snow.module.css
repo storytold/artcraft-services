@@ -6,8 +6,8 @@
   pointer-events: none;
   color: #718aa4;
   /* Line up with the site's 1280px content rails. On narrow pages keep
-     flakes inside the outer 16px, before the reading area's padding. */
-  --gutter-width: max(1rem, (100% - 80rem) / 2);
+     flakes inside the outer 1rem, before the reading area's padding. */
+  --gutter-width: max(1rem, (100% - 1280px) / 2);
 }
 
 .gutter {
