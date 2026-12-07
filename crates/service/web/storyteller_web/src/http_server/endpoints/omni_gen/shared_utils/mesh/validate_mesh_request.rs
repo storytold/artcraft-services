@@ -1,5 +1,6 @@
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_mesh_cost_and_generate_request::OmniGenMeshCostAndGenerateRequest;
 use enums::common::generation::common_mesh_model::CommonMeshModel;
+use enums::common::generation::common_mesh_output_type::CommonMeshOutputType;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 
@@ -11,7 +12,7 @@ const HUNYUAN_MAX_FACE_COUNT: u64 = 1_500_000;
 const TRIPO_MIN_FACE_COUNT: u64 = 1_000;
 const TRIPO_MAX_FACE_COUNT: u64 = 2_000_000;
 
-/// Target polycount range for Meshy 6.
+/// Target polycount range for Meshy.
 const MESHY_MIN_FACE_COUNT: u64 = 100;
 const MESHY_MAX_FACE_COUNT: u64 = 300_000;
 
@@ -114,6 +115,7 @@ pub fn validate_mesh_request(
     }
     CommonMeshModel::Hunyuan3d3p1Rapid
     | CommonMeshModel::MeshyV6
+    | CommonMeshModel::MeshyV7p1
     | CommonMeshModel::Rodin2p5Fast => {
       // Text or (single/batch) image input; no multi-view side images.
       if !has_primary_image && !has_prompt {
@@ -146,10 +148,15 @@ pub fn validate_mesh_request(
     }
   }
 
+  if model == CommonMeshModel::MeshyV7p1
+    && request.mesh_output_type == Some(CommonMeshOutputType::LowPoly) {
+    return Err(bad_input("low-poly output requires meshy_v6".to_string()));
+  }
+
   if let Some(face_count) = request.face_count {
     let range = match model {
       CommonMeshModel::Tripo3dH3p1 => Some((TRIPO_MIN_FACE_COUNT, TRIPO_MAX_FACE_COUNT)),
-      CommonMeshModel::MeshyV6 => Some((MESHY_MIN_FACE_COUNT, MESHY_MAX_FACE_COUNT)),
+      CommonMeshModel::MeshyV6 | CommonMeshModel::MeshyV7p1 => Some((MESHY_MIN_FACE_COUNT, MESHY_MAX_FACE_COUNT)),
       CommonMeshModel::Hunyuan3d2p0
       | CommonMeshModel::Hunyuan3d2p1
       | CommonMeshModel::Hunyuan3d3
@@ -183,6 +190,16 @@ mod tests {
   use tokens::tokens::media_files::MediaFileToken;
 
   use super::*;
+
+  #[test]
+  fn low_poly_stays_on_meshy_v6() {
+    let mut request = base_request(CommonMeshModel::MeshyV6);
+    request.mesh_output_type = Some(CommonMeshOutputType::LowPoly);
+    assert!(validate_mesh_request(&request).is_ok());
+
+    request.model = Some(CommonMeshModel::MeshyV7p1);
+    assert!(validate_mesh_request(&request).is_err());
+  }
 
   mod image_requirement_tests {
     use super::*;
