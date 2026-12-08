@@ -1,0 +1,74 @@
+{
+  "anicraft@v0.3.0": [
+    "anicraft-0.3.0-freebsd-aarch64.tar.gz",
+    "anicraft-0.3.0-freebsd-x86_64.tar.gz"
+  ],
+  "artcraft-launcher@v0.20.7": [
+    "artcraft-launcher-0.20.7-freebsd-aarch64.tar.gz",
+    "artcraft-launcher-0.20.7-freebsd-x86_64.tar.gz"
+  ],
+  "cadcraft@v0.21.0": [
+    "cadcraft-0.21.0-freebsd-aarch64.tar.gz",
+    "cadcraft-0.21.0-freebsd-x86_64.tar.gz"
+  ],
+  "craft-anything@v0.7.0": [
+    "craft-anything-0.7.0-freebsd-aarch64.tar.gz",
+    "craft-anything-0.7.0-freebsd-x86_64.tar.gz"
+  ],
+  "deckcraft@v0.20.0": [
+    "deckcraft-0.20.0-freebsd-aarch64.tar.gz",
+    "deckcraft-0.20.0-freebsd-x86_64.tar.gz"
+  ],
+  "designcraft@v0.22.0": [
+    "designcraft-0.22.0-freebsd-aarch64.tar.gz",
+    "designcraft-0.22.0-freebsd-x86_64.tar.gz"
+  ],
+  "effectcraft@v0.26.0": [
+    "effectcraft-0.26.0-freebsd-aarch64.tar.gz",
+    "effectcraft-0.26.0-freebsd-x86_64.tar.gz"
+  ],
+  "figcraft@v0.20.0": [
+    "figcraft-0.20.0-freebsd-aarch64.tar.gz",
+    "figcraft-0.20.0-freebsd-x86_64.tar.gz"
+  ],
+  "filmcraft@v0.21.1": [
+    "filmcraft-0.21.1-freebsd-aarch64.tar.gz",
+    "filmcraft-0.21.1-freebsd-x86_64.tar.gz"
+  ],
+  "gridcraft@v0.20.0": [
+    "gridcraft-0.20.0-freebsd-aarch64.tar.gz",
+    "gridcraft-0.20.0-freebsd-x86_64.tar.gz"
+  ],
+  "lightcraft@v0.22.0": [
+    "lightcraft-0.22.0-freebsd-aarch64.tar.gz",
+    "lightcraft-0.22.0-freebsd-x86_64.tar.gz"
+  ],
+  "materialcraft@v0.5.0": [
+    "materialcraft-0.5.0-freebsd-aarch64.tar.gz",
+    "materialcraft-0.5.0-freebsd-x86_64.tar.gz"
+  ],
+  "pdfcraft@v0.23.2": [
+    "pdfcraft-0.23.2-freebsd-aarch64.tar.gz",
+    "pdfcraft-0.23.2-freebsd-x86_64.tar.gz"
+  ],
+  "photocraft@v0.24.3": [
+    "photocraft-0.24.3-freebsd-aarch64.tar.gz",
+    "photocraft-0.24.3-freebsd-x86_64.tar.gz"
+  ],
+  "soundcraft@v0.21.0": [
+    "soundcraft-0.21.0-freebsd-aarch64.tar.gz",
+    "soundcraft-0.21.0-freebsd-x86_64.tar.gz"
+  ],
+  "texturecraft@v0.7.2": [
+    "texturecraft-0.7.2-freebsd-aarch64.tar.gz",
+    "texturecraft-0.7.2-freebsd-x86_64.tar.gz"
+  ],
+  "vectorcraft@v0.25.3": [
+    "vectorcraft-0.25.3-freebsd-aarch64.tar.gz",
+    "vectorcraft-0.25.3-freebsd-x86_64.tar.gz"
+  ],
+  "wordcraft@v0.20.2": [
+    "wordcraft-0.20.2-freebsd-aarch64.tar.gz",
+    "wordcraft-0.20.2-freebsd-x86_64.tar.gz"
+  ]
+}

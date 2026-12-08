@@ -9,6 +9,7 @@ import type { CraftAppSlug } from "./crafting-apps";
 // If a release renames, adds or drops files, edit CRAFT_RELEASE_ASSETS, or
 // pass a custom list as craftRelease's second argument for a single app.
 //
+// The updater records published FreeBSD filenames per release in craft-freebsd-assets.json.
 // Release tags are `v<version>` and live at github.com/storytold/<slug>.
 
 export type CraftDesktopPlatform = "macOS" | "Windows" | "Linux" | "FreeBSD";
@@ -202,14 +203,6 @@ export const CRAFT_RELEASE_ASSETS: readonly CraftReleaseAsset[] = [
     group: "Other",
     label: "SHA-256 checksums",
     description: "Verify any download above.",
-  },
-  {
-    file: "{slug}-{version}-freebsd-x86_64.tar.gz",
-    group: "FreeBSD",
-    label: "FreeBSD (x86_64)",
-    description: "Plain binaries for FreeBSD 15.1.",
-    arch: "x86_64",
-    recommended: true,
   },
 ];
 
