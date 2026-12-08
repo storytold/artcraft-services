@@ -708,8 +708,8 @@ export async function readDebControl(deb: Uint8Array): Promise<DebControlRead> {
       return { needBytes: offset + 60 };
     }
     const name = bytes.toString("latin1", offset, offset + 16).trim().replace(/\/$/, "");
-    const size = Number.parseInt(bytes.toString("latin1", offset + 48, offset + 58).trim(), 10);
-    if (!Number.isSafeInteger(size) || size < 0) {
+    const size = parseHeaderSize(bytes.toString("latin1", offset + 48, offset + 58), 10);
+    if (size === null) {
       return null;
     }
     const start = offset + 60;
@@ -790,16 +790,38 @@ async function decompressDebMember(name: string, data: Buffer): Promise<Buffer |
   return null;
 }
 
+/** Text up to the first NUL, as tar and ar header fields are terminated. */
+function headerField(text: string): string {
+  const nul = text.indexOf("\0");
+  return nul === -1 ? text : text.slice(0, nul);
+}
+
+/**
+ * Parses an archive header's size field (octal for tar, decimal for ar). Anything but digits, or a
+ * size past a safe integer, is null: a negative size would never move the reader past its entry.
+ */
+function parseHeaderSize(field: string, radix: 8 | 10): number | null {
+  const text = headerField(field).trim();
+  if (!(radix === 8 ? /^[0-7]+$/ : /^\d+$/).test(text)) {
+    return null;
+  }
+  const size = Number.parseInt(text, radix);
+  return Number.isSafeInteger(size) ? size : null;
+}
+
 /** Returns the text of a regular file in a complete tar archive, matching `name` or `./name`. */
 function readTarFile(tar: Buffer, name: string): string | null {
   let offset = 0;
   while (offset + 512 <= tar.length) {
     const header = tar.subarray(offset, offset + 512);
-    const entryName = header.toString("utf-8", 0, 100).replace(/\0[\s\S]*$/, "");
+    const entryName = headerField(header.toString("utf-8", 0, 100));
     if (!entryName) {
       return null;
     }
-    const size = Number.parseInt(header.toString("latin1", 124, 136).replace(/[\0 ]+$/, "").trim(), 8) || 0;
+    const size = parseHeaderSize(header.toString("latin1", 124, 136), 8);
+    if (size === null) {
+      return null;
+    }
     const type = header.toString("latin1", 156, 157);
     const start = offset + 512;
     if (entryName.replace(/^\.\//, "") === name && (type === "0" || type === "\0") && start + size <= tar.length) {

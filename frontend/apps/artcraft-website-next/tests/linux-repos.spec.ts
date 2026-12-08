@@ -59,6 +59,21 @@ function catalogRelease(slug: string) {
   return { version: release.version, download, count };
 }
 
+// An `ar` member as a .deb holds it: a 60-byte header, the data, and a pad byte to an even offset.
+function arMember(name: string, data: Buffer) {
+  const header = `${name.padEnd(16)}${"0".padEnd(12)}${"0".padEnd(6)}${"0".padEnd(6)}${"100644".padEnd(8)}${String(data.length).padEnd(10)}\`\n`;
+  return Buffer.concat([Buffer.from(header, "latin1"), data, Buffer.alloc(data.length % 2, "\n")]);
+}
+
+function debWithControl(controlMember: Buffer, controlName = "control.tar.gz") {
+  return Buffer.concat([
+    Buffer.from("!<arch>\n", "latin1"),
+    arMember("debian-binary", Buffer.from("2.0\n")),
+    arMember(controlName, controlMember),
+    arMember("data.tar.gz", Buffer.alloc(4096)),
+  ]);
+}
+
 const pdfcraft = catalogRelease("pdfcraft");
 const craftAnything = catalogRelease("craft-anything");
 const launcherVersion = CRAFT_LAUNCHER_RELEASE!.version;
@@ -450,16 +465,7 @@ optdepend = cups: printing support
       { name: "./md5sums", type: "file", content: "x".repeat(2000) },
       { name: "./control", type: "file", content: control },
     ]));
-    const arMember = (name: string, data: Buffer) => {
-      const header = `${name.padEnd(16)}${"0".padEnd(12)}${"0".padEnd(6)}${"0".padEnd(6)}${"100644".padEnd(8)}${String(data.length).padEnd(10)}\`\n`;
-      return Buffer.concat([Buffer.from(header, "latin1"), data, Buffer.alloc(data.length % 2, "\n")]);
-    };
-    const deb = Buffer.concat([
-      Buffer.from("!<arch>\n", "latin1"),
-      arMember("debian-binary", Buffer.from("2.0\n")),
-      arMember("control.tar.gz", controlTar),
-      arMember("data.tar.gz", Buffer.alloc(4096)),
-    ]);
+    const deb = debWithControl(controlTar);
 
     expect(await readDebControl(deb)).toEqual({ control });
     // A prefix that ends inside the control member asks for more until it has all of it.
@@ -471,6 +477,24 @@ optdepend = cups: printing support
       read = await readDebControl(deb.subarray(0, have));
     }
     expect(read).toEqual({ control });
+  });
+
+  test("refuses a .deb whose archive headers give a size that is not a nonnegative integer", async () => {
+    const control = "Package: demo\nVersion: 1.0-1\n";
+    const controlTar = buildTar([
+      { name: "./md5sums", type: "file", content: "x".repeat(2000) },
+      { name: "./control", type: "file", content: control },
+    ]);
+    expect(await readDebControl(debWithControl(controlTar, "control.tar"))).toEqual({ control });
+
+    // A negative tar size once left the reader on the same entry forever, so this would hang.
+    for (const size of ["-1000", "-0001000", "12x", "99999999999"]) {
+      const tar = Buffer.from(controlTar);
+      tar.write(size.padEnd(11, "\0") + "\0", 124, 12, "latin1");
+      const read = await readDebControl(debWithControl(tar, "control.tar"));
+      // The largest octal size is past the archive end and simply skips it; none of these is control.
+      expect(read, size).toBeNull();
+    }
   });
 
   test("refuses pacman entries that pacman would split differently", () => {
