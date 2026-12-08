@@ -24,12 +24,14 @@ use shared_env_var_config::logging::DEFAULT_RUST_LOG;
 use errors::AnyhowResult;
 use jobs_common::job_stats::JobStats;
 use kinovi_web_client::creds::kinovi_web_session::KinoviWebSession;
+use kinovi_web_client::happy_wan_api::HappyWanApiClient;
 use server_environment::ServerEnvironment;
 use shared_env_var_config::mysql::env_get_mysql_connection_string_or_default;
 
 use crate::http_server::run_http_server::{launch_http_server, CreateServerArgs};
 use crate::jobs::character_polling_job::character_polling_main_loop::character_polling_main_loop;
 use crate::jobs::credits_checking_job::credits_checking_main_loop::credits_checking_main_loop;
+use crate::jobs::kinovi_api_polling::poll_kinovi_api;
 use crate::jobs::order_polling_job::order_polling_main_loop::order_polling_main_loop;
 use crate::jobs::order_processing_job::order_processing_main_loop::order_processing_main_loop;
 use crate::job_dependencies::JobDependencies;
@@ -131,6 +133,15 @@ async fn main() -> AnyhowResult<()> {
     .timeout(DOWNLOAD_TIMEOUT)
     .build()?;
 
+  let kinovi_api_download_client = reqwest::Client::builder()
+    .timeout(DOWNLOAD_TIMEOUT)
+    .redirect(reqwest::redirect::Policy::none())
+    .build()?;
+  let happy_wan_client = easyenv::get_env_string_optional("KINOVI_API_KEY")
+    .filter(|key| !key.trim().is_empty())
+    .map(HappyWanApiClient::new)
+    .transpose()?;
+
   let kinovi_version = get_kinovi_version()?;
   let kinovi_session = get_kinovi_session(kinovi_version)?;
 
@@ -201,6 +212,7 @@ async fn main() -> AnyhowResult<()> {
     mysql_pool,
     public_bucket_client,
     download_client,
+    kinovi_api_download_client,
     kinovi_web_session: kinovi_session,
     kinovi_version,
     server_environment,
@@ -263,6 +275,10 @@ async fn main() -> AnyhowResult<()> {
     credits_checking_main_loop(credits_deps).await;
   });
 
+  let mut happy_wan_handle = happy_wan_client.map(|client| {
+    tokio::spawn(poll_kinovi_api(job_dependencies.clone(), client))
+  });
+
   let maybe_character_handle = if kinovi_version.has_characters() {
     let character_deps = job_dependencies;
     Some(tokio::spawn(async move {
@@ -293,6 +309,12 @@ async fn main() -> AnyhowResult<()> {
         None => std::future::pending().await,
       }
     } => ("character polling", result),
+    result = async {
+      match happy_wan_handle.as_mut() {
+        Some(handle) => handle.await,
+        None => std::future::pending().await,
+      }
+    } => ("Kinovi API polling", result),
   };
 
   let was_shutdown_requested = application_shutdown.get();
@@ -314,6 +336,9 @@ async fn main() -> AnyhowResult<()> {
     let _ = processing_handle.await;
     let _ = credits_handle.await;
     if let Some(handle) = character_handle {
+      let _ = handle.await;
+    }
+    if let Some(handle) = happy_wan_handle {
       let _ = handle.await;
     }
   };

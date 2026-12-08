@@ -54,6 +54,9 @@ pub enum InferenceJobProductCategory {
   #[serde(rename = "grok_api_video")]
   GrokApiVideo,
 
+  #[serde(rename = "kinovi_api_video")]
+  KinoviApiVideo,
+
   // =============== BEEBLE ===============
 
   #[serde(rename = "beeble_video")]
@@ -194,6 +197,7 @@ impl InferenceJobProductCategory {
       Self::FalBgRemoval => "fal_bg_removal",
       Self::GmiCloudVideo => "gmicloud_video",
       Self::GrokApiVideo => "grok_api_video",
+      Self::KinoviApiVideo => "kinovi_api_video",
       Self::BeebleVideo => "beeble_video",
       Self::Seedance2ProVideo => "seedance2pro_video",
       Self::Seedance2ProCharacter => "seedance2pro_character",
@@ -239,6 +243,7 @@ impl InferenceJobProductCategory {
       "fal_bg_removal" => Ok(Self::FalBgRemoval),
       "gmicloud_video" => Ok(Self::GmiCloudVideo),
       "grok_api_video" => Ok(Self::GrokApiVideo),
+      "kinovi_api_video" => Ok(Self::KinoviApiVideo),
       "beeble_video" => Ok(Self::BeebleVideo),
       "seedance2pro_video" => Ok(Self::Seedance2ProVideo),
       "seedance2pro_character" => Ok(Self::Seedance2ProCharacter),
@@ -287,6 +292,7 @@ impl InferenceJobProductCategory {
       Self::FalBgRemoval,
       Self::GmiCloudVideo,
       Self::GrokApiVideo,
+      Self::KinoviApiVideo,
       Self::BeebleVideo,
       Self::Seedance2ProVideo,
       Self::Seedance2ProCharacter,
@@ -463,7 +469,7 @@ mod tests {
     #[test]
     fn all_variants() {
       // Static check
-      const EXPECTED_COUNT : usize = 40;
+      const EXPECTED_COUNT : usize = 41;
 
       assert_eq!(InferenceJobProductCategory::all_variants().len(), EXPECTED_COUNT);
       assert_eq!(InferenceJobProductCategory::iter().len(), EXPECTED_COUNT);
