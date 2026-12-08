@@ -29,6 +29,9 @@ pub enum InferenceJobExternalThirdParty {
   #[serde(rename = "grok_api")]
   GrokApi,
 
+  #[serde(rename = "kinovi_api")]
+  KinoviApi,
+
   /// Seedance 2 Pro jobs
   #[serde(rename = "seedance2pro")]
   Seedance2Pro,
@@ -58,6 +61,7 @@ impl InferenceJobExternalThirdParty {
       Self::Fal => "fal",
       Self::GmiCloud => "gmicloud",
       Self::GrokApi => "grok_api",
+      Self::KinoviApi => "kinovi_api",
       Self::Seedance2Pro => "seedance2pro",
       Self::Seedance2ProAlt => "seedance2pro_alt",
       Self::Seedance2ProBytePlusUltra => "seedance2pro_bpu",
@@ -71,6 +75,7 @@ impl InferenceJobExternalThirdParty {
       "fal" => Ok(Self::Fal),
       "gmicloud" => Ok(Self::GmiCloud),
       "grok_api" => Ok(Self::GrokApi),
+      "kinovi_api" => Ok(Self::KinoviApi),
       "seedance2pro" => Ok(Self::Seedance2Pro),
       "seedance2pro_alt" => Ok(Self::Seedance2ProAlt),
       "seedance2pro_bpu" => Ok(Self::Seedance2ProBytePlusUltra),
@@ -87,6 +92,7 @@ impl InferenceJobExternalThirdParty {
       Self::Fal,
       Self::GmiCloud,
       Self::GrokApi,
+      Self::KinoviApi,
       Self::Seedance2Pro,
       Self::Seedance2ProAlt,
       Self::Seedance2ProBytePlusUltra,
@@ -142,7 +148,7 @@ mod tests {
     #[test]
     fn all_variants() {
       // Static check
-      const EXPECTED_COUNT : usize = 8;
+      const EXPECTED_COUNT : usize = 9;
       
       assert_eq!(InferenceJobExternalThirdParty::all_variants().len(), EXPECTED_COUNT);
       assert_eq!(InferenceJobExternalThirdParty::iter().len(), EXPECTED_COUNT);
