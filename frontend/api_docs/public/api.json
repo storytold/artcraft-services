@@ -11516,7 +11516,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 2 exposes models supported by the updated Studio clients.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 3 when enabled.",
             "required": false,
             "schema": {
               "type": [
@@ -17761,6 +17761,7 @@
           "midjourney_8",
           "nano_banana",
           "nano_banana_2",
+          "nano_banana_3",
           "nano_banana_pro",
           "seedream_4",
           "seedream_4p5",
@@ -17849,6 +17850,7 @@
           "gemini_25_flash",
           "nano_banana",
           "nano_banana_2",
+          "nano_banana_3",
           "nano_banana_pro",
           "seedream_4",
           "seedream_4p5",
@@ -32822,7 +32824,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Version 2 exposes models supported by the updated Studio clients.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 3 when enabled.",
             "minimum": 0
           },
           "provider": {

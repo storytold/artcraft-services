@@ -25,6 +25,7 @@ members = [
   "crates/api_clients/rootly_client",
   "crates/api_clients/runwayml_client",
   "crates/api_clients/kinovi_web_client",
+  "crates/api_clients/replicate_client",
   "crates/api_clients/thumbnail_generator",
   "crates/api_clients/worldlabs_api_client",
 
@@ -269,6 +270,7 @@ mysql_testing = { path = "crates/schema/database/mysql_testing" }
 pager = { path = "crates/lib/pager" }
 primitives = { path = "crates/lib/data/primitives" }
 kinovi_web_client = { path = "crates/api_clients/kinovi_web_client" }
+replicate_client = { path = "crates/api_clients/replicate_client" }
 server_environment = { path = "crates/lib/server_environment" }
 sha1_hash = { path = "crates/lib/sha1_hash" }
 shared_service_components = { path = "crates/lib/shared_service_components" }

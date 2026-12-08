@@ -20,7 +20,7 @@ pub async fn process_one_order(
   let order = &details.kinovi_record;
   let download_client = match details.source {
     OrderSource::Web => &deps.download_client,
-    OrderSource::Api => &deps.kinovi_api_download_client,
+    OrderSource::Api | OrderSource::Replicate => &deps.api_download_client,
   };
 
   match &order.task_status {
@@ -31,7 +31,7 @@ pub async fn process_one_order(
       // both fall to the video handler for back-compat.
       match &order.media_type {
         Some(OrderMediaType::Audio) => process_successful_audio_job(deps, job, order).await,
-        Some(OrderMediaType::Image) => process_successful_image_job(deps, job, order).await,
+        Some(OrderMediaType::Image) => process_successful_image_job(deps, job, order, details.source).await,
         Some(OrderMediaType::Video) | None => process_successful_video_job(deps, job, order, download_client).await,
         Some(OrderMediaType::Unknown(other)) => {
           warn!(

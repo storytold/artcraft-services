@@ -7173,6 +7173,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "replicate_client"
+version = "0.0.1"
+dependencies = [
+ "errors",
+ "reqwest 0.12.23",
+ "serde",
+]
+
+[[package]]
 name = "reqwest"
 version = "0.11.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7867,6 +7876,7 @@ dependencies = [
  "mysql_queries",
  "pager",
  "rand 0.9.2",
+ "replicate_client",
  "reqwest 0.12.23",
  "rootly_client",
  "rootly_config",
@@ -8680,6 +8690,7 @@ dependencies = [
  "redis_common",
  "redis_schema",
  "regex",
+ "replicate_client",
  "reqwest 0.12.23",
  "resend-rs",
  "reusable_types",

@@ -25,6 +25,7 @@ use errors::AnyhowResult;
 use jobs_common::job_stats::JobStats;
 use kinovi_web_client::creds::kinovi_web_session::KinoviWebSession;
 use kinovi_web_client::happy_wan_api::HappyWanApiClient;
+use replicate_client::ReplicateClient;
 use server_environment::ServerEnvironment;
 use shared_env_var_config::mysql::env_get_mysql_connection_string_or_default;
 
@@ -32,6 +33,7 @@ use crate::http_server::run_http_server::{launch_http_server, CreateServerArgs};
 use crate::jobs::character_polling_job::character_polling_main_loop::character_polling_main_loop;
 use crate::jobs::credits_checking_job::credits_checking_main_loop::credits_checking_main_loop;
 use crate::jobs::kinovi_api_polling::poll_kinovi_api;
+use crate::jobs::replicate_polling::poll_replicate;
 use crate::jobs::order_polling_job::order_polling_main_loop::order_polling_main_loop;
 use crate::jobs::order_processing_job::order_processing_main_loop::order_processing_main_loop;
 use crate::job_dependencies::JobDependencies;
@@ -133,10 +135,14 @@ async fn main() -> AnyhowResult<()> {
     .timeout(DOWNLOAD_TIMEOUT)
     .build()?;
 
-  let kinovi_api_download_client = reqwest::Client::builder()
+  let api_download_client = reqwest::Client::builder()
     .timeout(DOWNLOAD_TIMEOUT)
     .redirect(reqwest::redirect::Policy::none())
     .build()?;
+  let replicate_client = easyenv::get_env_string_optional("REPLICATE_API_TOKEN")
+    .filter(|key| !key.trim().is_empty())
+    .map(ReplicateClient::new)
+    .transpose()?;
   let happy_wan_client = easyenv::get_env_string_optional("KINOVI_API_KEY")
     .filter(|key| !key.trim().is_empty())
     .map(HappyWanApiClient::new)
@@ -212,7 +218,7 @@ async fn main() -> AnyhowResult<()> {
     mysql_pool,
     public_bucket_client,
     download_client,
-    kinovi_api_download_client,
+    api_download_client,
     kinovi_web_session: kinovi_session,
     kinovi_version,
     server_environment,
@@ -279,6 +285,10 @@ async fn main() -> AnyhowResult<()> {
     tokio::spawn(poll_kinovi_api(job_dependencies.clone(), client))
   });
 
+  let mut replicate_handle = replicate_client.map(|client| {
+    tokio::spawn(poll_replicate(job_dependencies.clone(), client))
+  });
+
   let maybe_character_handle = if kinovi_version.has_characters() {
     let character_deps = job_dependencies;
     Some(tokio::spawn(async move {
@@ -315,6 +325,12 @@ async fn main() -> AnyhowResult<()> {
         None => std::future::pending().await,
       }
     } => ("Kinovi API polling", result),
+    result = async {
+      match replicate_handle.as_mut() {
+        Some(handle) => handle.await,
+        None => std::future::pending().await,
+      }
+    } => ("Replicate polling", result),
   };
 
   let was_shutdown_requested = application_shutdown.get();
@@ -340,6 +356,11 @@ async fn main() -> AnyhowResult<()> {
     }
     if let Some(handle) = happy_wan_handle {
       let _ = handle.await;
+    }
+    if first_exited != "Replicate polling" {
+      if let Some(handle) = replicate_handle {
+        let _ = handle.await;
+      }
     }
   };
 

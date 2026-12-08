@@ -21,11 +21,13 @@ use tokens::tokens::media_files::MediaFileToken;
 use crate::alert_on_error::alert_pager_and_return_err;
 use crate::download_result_bytes::download_result_bytes;
 use crate::job_dependencies::JobDependencies;
+use crate::order_reconciler::OrderSource;
 use crate::jobs::order_processing_job::is_job_status_terminal::is_job_status_terminal;
 
 const PREFIX: &str = "artcraft_";
 const SUFFIX: &str = ".png";
 const MIME_TYPE: &str = "image/png";
+const MAX_REPLICATE_IMAGE_BYTES: usize = 72 * 1024 * 1024;
 
 /// Process a completed Midjourney image order from Kinovi.
 ///
@@ -38,6 +40,7 @@ pub async fn process_successful_image_job(
   deps: &JobDependencies,
   job: &PendingKinoviWebJob,
   order: &OrderStatus,
+  source: OrderSource,
 ) -> AnyhowResult<()> {
   if order.results.is_empty() {
     return Err(anyhow!(
@@ -65,7 +68,7 @@ pub async fn process_successful_image_job(
   };
 
   for (idx, result) in order.results.iter().enumerate() {
-    let token = match download_and_store_one_image(deps, job, order, result, idx, maybe_batch_prompt_token.as_ref()).await {
+    let token = match download_and_store_one_image(deps, job, order, result, idx, maybe_batch_prompt_token.as_ref(), source).await {
       Ok(t) => t,
       Err(err) => {
         // The first image is the headline result. If it fails, surface
@@ -179,6 +182,7 @@ async fn download_and_store_one_image(
   result: &MediaResult,
   index: usize,
   maybe_batch_token: Option<&BatchGenerationToken>,
+  source: OrderSource,
 ) -> AnyhowResult<MediaFileToken> {
   let image_url = result.url.as_str();
 
@@ -187,9 +191,10 @@ async fn download_and_store_one_image(
     index + 1, order.results.len(), order.order_id, image_url,
   );
 
-  let image_bytes: Vec<u8> = download_result_bytes(&deps.download_client, image_url)
-    .await
-    .map_err(|err| anyhow!("error downloading image {}: {:?}", index, err))?;
+  let image_bytes = match source {
+    OrderSource::Replicate => download_replicate_png(&deps.api_download_client, image_url).await,
+    _ => download_result_bytes(&deps.download_client, image_url).await,
+  }.map_err(|err| anyhow!("error downloading image {}: {:?}", index, err))?;
 
   info!(
     "Downloaded {} bytes for image {}/{} of order {}",
@@ -238,6 +243,24 @@ async fn download_and_store_one_image(
     .map_err(|err| anyhow!("media_file insert failed for image {}: {:?}", index, err))?;
 
   Ok(media_file_token)
+}
+
+async fn download_replicate_png(client: &reqwest::Client, url: &str) -> AnyhowResult<Vec<u8>> {
+  let mut response = client.get(url).send().await?;
+  if !response.status().is_success() {
+    return Err(anyhow!("Replicate image download returned HTTP {}", response.status()));
+  }
+  let mut bytes = Vec::new();
+  while let Some(chunk) = response.chunk().await? {
+    if chunk.len() > MAX_REPLICATE_IMAGE_BYTES - bytes.len() {
+      return Err(anyhow!("Replicate image exceeds the result size limit"));
+    }
+    bytes.extend_from_slice(&chunk);
+  }
+  if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+    return Err(anyhow!("Replicate returned a result that is not a PNG"));
+  }
+  Ok(bytes)
 }
 
 #[cfg(test)]

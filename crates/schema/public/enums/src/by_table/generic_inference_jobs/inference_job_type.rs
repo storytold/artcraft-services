@@ -34,6 +34,8 @@ pub enum InferenceJobType {
 
   #[serde(rename = "kinovi_api_queue")]
   KinoviApiQueue,
+  #[serde(rename = "replicate_queue")]
+  ReplicateQueue,
 
   /// Seedance 2 Pro jobs. We poll for results.
   #[serde(rename = "seedance2pro_queue")]
@@ -161,6 +163,7 @@ impl InferenceJobType {
       Self::GmiCloudQueue => "gmicloud_queue",
       Self::GrokApiQueue => "grok_api_queue",
       Self::KinoviApiQueue => "kinovi_api_queue",
+      Self::ReplicateQueue => "replicate_queue",
       Self::ArtcraftMinimaxH3Turbo => "artcraft_minimax_h3_turbo",
       Self::ArtcraftMinimaxH3Ultra => "artcraft_minimax_h3_ultra",
       Self::BeebleQueue => "beeble_queue",
@@ -198,6 +201,7 @@ impl InferenceJobType {
       "gmicloud_queue" => Ok(Self::GmiCloudQueue),
       "grok_api_queue" => Ok(Self::GrokApiQueue),
       "kinovi_api_queue" => Ok(Self::KinoviApiQueue),
+      "replicate_queue" => Ok(Self::ReplicateQueue),
       "artcraft_minimax_h3_turbo" => Ok(Self::ArtcraftMinimaxH3Turbo),
       "artcraft_minimax_h3_ultra" => Ok(Self::ArtcraftMinimaxH3Ultra),
       "beeble_queue" => Ok(Self::BeebleQueue),
@@ -238,6 +242,7 @@ impl InferenceJobType {
       Self::GmiCloudQueue,
       Self::GrokApiQueue,
       Self::KinoviApiQueue,
+      Self::ReplicateQueue,
       Self::ArtcraftMinimaxH3Turbo,
       Self::ArtcraftMinimaxH3Ultra,
       Self::BeebleQueue,
@@ -391,7 +396,7 @@ mod tests {
     #[test]
     fn all_variants() {
       // Static check
-      const EXPECTED_COUNT : usize = 32;
+      const EXPECTED_COUNT : usize = 33;
       
       assert_eq!(InferenceJobType::all_variants().len(), EXPECTED_COUNT);
       assert_eq!(InferenceJobType::iter().len(), EXPECTED_COUNT);

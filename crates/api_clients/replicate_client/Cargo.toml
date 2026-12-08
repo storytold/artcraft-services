@@ -1,0 +1,10 @@
+[package]
+name = "replicate_client"
+edition = "2024"
+version = "0.0.1"
+publish = false
+
+[dependencies]
+errors.workspace = true
+reqwest.workspace = true
+serde.workspace = true

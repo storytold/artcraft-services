@@ -5,4 +5,5 @@ pub mod gmicloud;
 pub mod grok_api;
 pub mod kinovi_api;
 pub mod kinovi_web;
+pub mod replicate;
 pub mod worldlabs;
