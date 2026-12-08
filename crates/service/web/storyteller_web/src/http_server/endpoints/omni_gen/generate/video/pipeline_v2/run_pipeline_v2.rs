@@ -233,7 +233,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     ).await,
     VideoExecution::HappyWan { client, inputs, .. } => client.create_task(&inputs).await
       .map(|task_id| GenerateVideoResponse::KinoviApi { task_id })
-      .map_err(CommonWebError::from_error),
+      .map_err(CommonWebError::from_anyhow_error),
   };
 
   // 5. On failure, refund wallet for Kinovi requests.
