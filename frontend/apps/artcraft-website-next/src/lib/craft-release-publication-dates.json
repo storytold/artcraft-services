@@ -8,7 +8,7 @@
   "storytold/craft-anything@v0.6.1-nightly.20261208.47952717649.1.g402c97e6c71b": "2026-12-08T00:57:05Z",
   "storytold/craft-launcher@v0.20.7": "2026-11-30T14:15:03Z",
   "storytold/deckcraft@v0.20.0": "2026-11-28T20:55:59Z",
-  "storytold/deckcraft@v0.20.0-nightly.20261206.47591050947.1.g053061d820d1": "2026-12-06T01:50:52Z",
+  "storytold/deckcraft@v0.20.0-nightly.20261208.47959311466.1.g680f2bb980a4": "2026-12-08T01:58:20Z",
   "storytold/designcraft@v0.22.0": "2026-11-28T21:18:29Z",
   "storytold/designcraft@v0.22.0-nightly.20261207.47730457637.1.g4a5e9218db50": "2026-12-07T02:36:23Z",
   "storytold/effectcraft@v0.26.0": "2026-11-29T09:09:26Z",
@@ -37,8 +37,8 @@
   "storytold/vectorcraft@v0.25.3": "2026-12-07T13:53:05Z",
   "storytold/wordcraft@v0.20.2": "2026-12-07T03:43:15Z",
   "storytold/wordcraft@v0.20.2-nightly.20261207.47768873778.1.g3abcdfe227f6": "2026-12-07T08:15:36Z",
-  "tangency-labs/solidcraft@v0.54.0": "2026-12-02T06:35:59Z",
   "tangency-labs/solidcraft@v0.57.0-nightly.20261207.194.1": "2026-12-07T06:07:07Z",
   "tangency-labs/solidcraft@v0.58.0": "2026-12-07T22:28:24Z",
+  "tangency-labs/solidcraft@v0.58.1": "2026-12-08T01:41:57Z",
   "UCSLabs/mailcraft@v0.16.0": "2026-11-30T00:18:23Z"
 }
