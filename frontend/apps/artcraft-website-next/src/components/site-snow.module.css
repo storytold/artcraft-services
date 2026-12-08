@@ -1,19 +1,20 @@
 .snow {
   display: none;
   position: fixed;
-  z-index: -1;
+  z-index: 0;
   inset: 0;
   pointer-events: none;
   color: #718aa4;
   /* Line up with the site's 1280px content rails. On narrow pages keep
      flakes inside the outer 1rem, before the reading area's padding. */
-  --gutter-width: max(1rem, (100% - 1280px) / 2);
+  --gutter-min: 1rem;
+  --gutter-width: max(var(--gutter-min), (100% - 1280px) / 2);
 }
 
 .gutter {
   position: absolute;
   inset-block: 3rem 0;
-  inline-size: max(0px, calc(var(--gutter-width) - var(--rail-clearance, 0px)));
+  inline-size: calc(var(--gutter-width) - var(--rail-clearance, 0px));
   overflow: hidden;
 }
 
@@ -27,7 +28,8 @@
 
 :global(html[data-ruler-side="left"]) .gutter:first-child,
 :global(html[data-ruler-side="right"]) .gutter:last-child {
-  --rail-clearance: var(--ruler-rail, 0px);
+  /* Leave an inner strip under the translucent ruler when the rail is wider. */
+  --rail-clearance: min(var(--ruler-rail, 0px), calc(var(--gutter-width) - var(--gutter-min)));
 }
 
 :global(:root[data-theme="dark"]) .snow {
@@ -59,5 +61,9 @@
 }
 
 @media (max-width: 48rem) {
-  .flake:nth-child(n + 7) { display: none; }
+  .flake[data-mobile-hidden] { display: none; }
+}
+
+@media (width > 48rem) {
+  .flake[data-desktop-hidden] { display: none; }
 }
