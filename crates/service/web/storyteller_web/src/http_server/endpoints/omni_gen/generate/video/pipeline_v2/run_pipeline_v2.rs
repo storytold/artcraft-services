@@ -273,7 +273,7 @@ fn prepare_happy_wan<'a>(
   let prompt = builder.prompt.as_deref().map(str::trim).filter(|prompt| !prompt.is_empty())
     .ok_or_else(|| CommonWebError::BadInputWithSimpleMessage("HappyWan requires a prompt".to_owned()))?;
   let mut image_urls = Vec::new();
-  for frame in [&builder.start_frame, &builder.end_frame].into_iter().flatten() {
+  for frame in builder.start_frame.iter().chain(&builder.end_frame) {
     let url = match frame {
       ImageRef::MediaFileToken(token) => media_urls.and_then(|urls| urls.get(token)),
       ImageRef::Url(_) => None,
