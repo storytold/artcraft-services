@@ -234,6 +234,20 @@ build command only validates those files; regenerate them with
 `bash script/build_api_docs.sh` when the HTTP API changes. See
 [the API docs README](./frontend/api_docs/README.md).
 
+## HappyWan on Kinovi
+
+HappyWan uses Kinovi's public API for text and first/last-keyframe video.
+The API keeps it disabled by default. The picker entry requires video catalog
+version 3 or newer.
+
+Give a `seedance2-pro-job` worker and `storyteller-web` the same
+`KINOVI_API_KEY`. Start the worker with the updated image before setting
+`HAPPYWAN_ENABLED=true` on `storyteller-web`. The worker polls pending jobs and
+uses the existing Kinovi video finalization and refund workflow.
+
+To stop accepting new HappyWan requests, turn off `HAPPYWAN_ENABLED` and
+leave the worker and its key in place while pending jobs finish.
+
 ## Automated Craft Release Version Updates
 
 The `.github/workflows/update-craft-release-versions.yml` workflow automatically updates the release versions of the Craft Launcher and Crafting Apps.
