@@ -25,7 +25,7 @@ pub struct JobDependencies {
   pub download_client: reqwest::Client,
 
   /// Download REST results without following redirects from their allowed hosts.
-  pub kinovi_api_download_client: reqwest::Client,
+  pub api_download_client: reqwest::Client,
 
   /// Session credentials for polling seedance2-pro.com.
   pub kinovi_web_session: KinoviWebSession,

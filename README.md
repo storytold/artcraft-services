@@ -248,6 +248,20 @@ uses the existing Kinovi video finalization and refund workflow.
 To stop accepting new HappyWan requests, turn off `HAPPYWAN_ENABLED` and
 leave the worker and its key in place while pending jobs finish.
 
+## Nano Banana 3 on Replicate
+
+Nano Banana 3 supports prompt-to-image and reference-image editing at 1K, 2K,
+and 4K. The v3 image catalog lists it when the API is enabled. The individual
+image prices are 4, 6, and 14 ArtCraft credits, respectively.
+
+Give a `seedance2-pro-job` worker and `storyteller-web` the same
+`REPLICATE_API_TOKEN`. Start the updated worker before setting
+`NANO_BANANA_3_ENABLED=true` on `storyteller-web`. The worker polls Replicate
+and uses the existing image finalization and refund workflow.
+
+To stop submissions, turn off `NANO_BANANA_3_ENABLED` and leave the worker
+and its token in place while pending predictions finish.
+
 ## Automated Craft Release Version Updates
 
 The `.github/workflows/update-craft-release-versions.yml` workflow automatically updates the release versions of the Craft Launcher and Crafting Apps.

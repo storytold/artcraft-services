@@ -41,6 +41,7 @@ pub enum GenerateImageResponse {
   Artcraft(ArtcraftImageResponsePayload),
   Fal(FalImageResponsePayload),
   KinoviWeb(KinoviWebImageResponsePayload),
+  Replicate { prediction_id: String },
 }
 
 impl GenerateImageResponse {

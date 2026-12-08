@@ -13,6 +13,7 @@ pub type OrderId = String;
 pub enum OrderSource {
   Web,
   Api,
+  Replicate,
 }
 
 /// A finished external order (Kinovi reports it `Completed` or `Failed`) paired

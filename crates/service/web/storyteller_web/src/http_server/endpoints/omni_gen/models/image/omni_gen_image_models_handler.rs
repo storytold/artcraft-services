@@ -26,13 +26,19 @@ use artcraft_api_defs::omni_gen::models::omni_gen_image_models::{
 pub async fn omni_gen_image_models_handler(
   _http_request: HttpRequest,
   query: Query<OmniGenImageModelsQuery>,
-  _server_state: web::Data<Arc<ServerState>>,
+  server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<OmniGenImageModelsResponse>, CommonWebError> {
-  Ok(Json(image_models_for_catalog_version(query.catalog_version)))
+  Ok(Json(image_models_for_catalog_version(query.catalog_version, server_state.inference_providers.maybe_replicate.is_some())))
 }
 
-fn image_models_for_catalog_version(version: Option<u16>) -> OmniGenImageModelsResponse {
+fn image_models_for_catalog_version(version: Option<u16>, nano_banana_3_enabled: bool) -> OmniGenImageModelsResponse {
   let mut response = (*OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS).clone();
+  if version.unwrap_or(1) < 3 || !nano_banana_3_enabled {
+    response.models.retain(|details| details.model != CommonImageModel::NanoBanana3);
+    for provider in &mut response.providers {
+      provider.models.retain(|details| details.model != CommonImageModel::NanoBanana3);
+    }
+  }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
     let legacy_model = |model| !matches!(model,
@@ -51,9 +57,19 @@ mod tests {
   use super::*;
 
   #[test]
+  fn nano_banana_3_requires_catalog_v3_and_an_enabled_provider() {
+    for (version, enabled, expected) in [(2, true, false), (3, false, false), (3, true, true)] {
+      let catalog = image_models_for_catalog_version(Some(version), enabled);
+      assert_eq!(catalog.models.iter().any(|item| item.model == CommonImageModel::NanoBanana3), expected);
+      assert_eq!(catalog.providers.iter().flat_map(|provider| &provider.models)
+        .any(|item| item.model == CommonImageModel::NanoBanana3), expected);
+    }
+  }
+
+  #[test]
   fn only_updated_clients_discover_new_image_models() {
-    let original = image_models_for_catalog_version(None);
-    let updated = image_models_for_catalog_version(Some(2));
+    let original = image_models_for_catalog_version(None, true);
+    let updated = image_models_for_catalog_version(Some(2), true);
     for model in [
       CommonImageModel::GptImage2p6Flare, CommonImageModel::GptImage2p6Sunburst, CommonImageModel::Seedream5p5,
     ] {
