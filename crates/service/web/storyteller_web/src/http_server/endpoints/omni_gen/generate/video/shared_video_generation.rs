@@ -27,6 +27,7 @@ use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
@@ -90,10 +91,13 @@ pub async fn run_authenticated_video_generation(
   auth: VideoGenerationAuth<'_>,
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
-  if request.model == Some(CommonVideoModel::HappyWan1p0)
-    && server_state.inference_providers.maybe_happy_wan.is_none()
-  {
-    return Err(CommonWebError::NotFound);
+  if request.model == Some(CommonVideoModel::HappyWan1p0) {
+    if server_state.inference_providers.maybe_happy_wan.is_none() {
+      return Err(CommonWebError::NotFound);
+    }
+    if matches!(request.maybe_output_format, Some(CommonVideoOutputFormat::Mov)) {
+      return Err(CommonWebError::BadInputWithSimpleMessage("HappyWan supports MP4 output".to_owned()));
+    }
   }
 
   let debug_log_event_token = DebugLogEventToken::generate();
