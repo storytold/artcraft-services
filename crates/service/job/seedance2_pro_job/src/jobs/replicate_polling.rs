@@ -86,3 +86,28 @@ fn terminal_image_order(id: &str, prediction: PredictionResult) -> Option<OrderS
     total_credits: None,
   })
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn only_terminal_predictions_enter_order_reconciliation() {
+    assert!(terminal_image_order("abcd1234", PredictionResult::Pending).is_none());
+
+    let url = "https://replicate.delivery/pbxt/image.png";
+    let success = terminal_image_order("abcd1234", PredictionResult::Succeeded(url.parse().unwrap())).unwrap();
+    assert_eq!(success.order_id, "abcd1234");
+    assert_eq!(success.task_status, TaskStatus::Completed);
+    assert_eq!(success.media_type, Some(OrderMediaType::Image));
+    assert_eq!(success.result_url.as_deref(), Some(url));
+    assert_eq!(success.results[0].url, url);
+
+    for result in [PredictionResult::Failed, PredictionResult::InvalidOutput] {
+      let failed = terminal_image_order("abcd1234", result).unwrap();
+      assert_eq!(failed.task_status, TaskStatus::Failed);
+      assert!(failed.results.is_empty());
+      assert!(failed.fail_reason.is_some());
+    }
+  }
+}

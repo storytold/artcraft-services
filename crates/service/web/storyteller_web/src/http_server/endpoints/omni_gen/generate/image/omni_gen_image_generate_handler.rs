@@ -18,9 +18,6 @@ use enums::common::generation_provider::GenerationProvider;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
-use mysql_queries::queries::generic_inference::api_providers::replicate::insert_generic_inference_job_for_replicate::{
-  insert_generic_inference_job_for_replicate, InsertGenericInferenceJobForReplicateArgs,
-};
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
 use mysql_queries::queries::generic_inference::api_providers::kinovi_web::insert_generic_inference_job_for_kinovi_web_queue_with_apriori_job_token::KinoviVersion;
 use mysql_queries::queries::idepotency_tokens::insert_idempotency_token::insert_idempotency_token;
@@ -37,6 +34,7 @@ use crate::http_server::endpoints::generate::common::payments_error_test::paymen
 use crate::http_server::endpoints::omni_gen::generate::image::hydrate_to_router_request::hydrate_to_router_request;
 use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::insert_fal_job::{insert_fal_job, InsertFalJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::insert_kinovi_web_jobs::{insert_kinovi_web_jobs, InsertKinoviWebJobsArgs};
+use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::insert_replicate_image_job::insert_replicate_image_job;
 use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::image::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
@@ -304,6 +302,19 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // so the row lands on the correct queue (the KinoviWeb/Kinovi worker
   // for Midjourney; the Fal worker for everything else).
 
+  let shared = SharedJobArgs {
+    apriori_job_token: &pipeline_result.apriori_job_token,
+    idempotency_token: &idempotency_token,
+    user_token,
+    maybe_avt_token: maybe_avt_token.as_ref(),
+    maybe_model_type: request.model.map(|v| v.to_common_model_type()),
+    maybe_prompt_token: prompt_token.as_ref(),
+    maybe_debug_log_event_token: Some(&debug_log_event_token),
+    maybe_platform_type,
+    ip_address: &ip_address,
+    transaction: &mut transaction,
+  };
+
   let job_token: InferenceJobToken = match &pipeline_result.response {
     GenerateImageResponse::KinoviWeb(payload) => {
       info!("Inserting kinovi_web image job(s) with token: {:?}", pipeline_result.apriori_job_token);
@@ -319,18 +330,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
         maybe_additional_order_ids: payload.maybe_order_ids.as_deref(),
         maybe_wallet_ledger_entry_token: pipeline_result.maybe_wallet_ledger_entry_token.as_ref(),
         kinovi_version,
-        shared: SharedJobArgs {
-          apriori_job_token: &pipeline_result.apriori_job_token,
-          idempotency_token: &idempotency_token,
-          user_token,
-          maybe_avt_token: maybe_avt_token.as_ref(),
-          maybe_model_type: request.model.map(|v| v.to_common_model_type()),
-          maybe_prompt_token: prompt_token.as_ref(),
-          maybe_debug_log_event_token: Some(&debug_log_event_token),
-          maybe_platform_type,
-          ip_address: &ip_address,
-          transaction: &mut transaction,
-        },
+        shared,
       }).await?;
       result.primary_job_token
     }
@@ -339,36 +339,15 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       let external_job_id = payload.request_id.clone().unwrap_or_default();
       insert_fal_job(InsertFalJobArgs {
         external_job_id: &external_job_id,
-        shared: SharedJobArgs {
-          apriori_job_token: &pipeline_result.apriori_job_token,
-          idempotency_token: &idempotency_token,
-          user_token,
-          maybe_avt_token: maybe_avt_token.as_ref(),
-          maybe_model_type: request.model.map(|v| v.to_common_model_type()),
-          maybe_prompt_token: prompt_token.as_ref(),
-          maybe_debug_log_event_token: Some(&debug_log_event_token),
-          maybe_platform_type,
-          ip_address: &ip_address,
-          transaction: &mut transaction,
-        },
+        shared,
       }).await?
     }
     GenerateImageResponse::Replicate { prediction_id } => {
-      insert_generic_inference_job_for_replicate(InsertGenericInferenceJobForReplicateArgs {
-        apriori_job_token: &pipeline_result.apriori_job_token,
-        uuid_idempotency_token: &idempotency_token,
+      insert_replicate_image_job(
         prediction_id,
-        maybe_model_type: request.model.map(|model| model.to_common_model_type()),
-        maybe_prompt_token: prompt_token.as_ref(),
-        maybe_wallet_ledger_entry_token: pipeline_result.maybe_wallet_ledger_entry_token.as_ref(),
-        creator_user_token: user_token,
-        maybe_avt_token: maybe_avt_token.as_ref(),
-        creator_ip_address: &ip_address,
-        maybe_platform_type,
-        maybe_cost_estimates: None,
-        maybe_debug_log_event_token: Some(&debug_log_event_token),
-        mysql_executor: &mut *transaction,
-      }).await.map_err(CommonWebError::from_error)?
+        pipeline_result.maybe_wallet_ledger_entry_token.as_ref(),
+        shared,
+      ).await?
     }
     GenerateImageResponse::Artcraft(payload) => {
       // The omni image pipeline never dispatches via the Artcraft provider

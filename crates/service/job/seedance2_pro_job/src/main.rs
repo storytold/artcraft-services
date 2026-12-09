@@ -354,8 +354,10 @@ async fn main() -> AnyhowResult<()> {
     if let Some(handle) = character_handle {
       let _ = handle.await;
     }
-    if let Some(handle) = happy_wan_handle {
-      let _ = handle.await;
+    if first_exited != "Kinovi API polling" {
+      if let Some(handle) = happy_wan_handle {
+        let _ = handle.await;
+      }
     }
     if first_exited != "Replicate polling" {
       if let Some(handle) = replicate_handle {

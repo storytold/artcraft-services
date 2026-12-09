@@ -8,6 +8,20 @@ use enums::common::generation_provider::GenerationProvider;
 use once_cell::sync::Lazy;
 use enums::common::generation::common_quality::CommonQuality;
 
+const NANO_BANANA_ASPECT_RATIOS: [CommonAspectRatio; 11] = [
+  CommonAspectRatio::Auto,
+  CommonAspectRatio::WideTwentyOneByNine,
+  CommonAspectRatio::WideSixteenByNine,
+  CommonAspectRatio::WideThreeByTwo,
+  CommonAspectRatio::WideFourByThree,
+  CommonAspectRatio::WideFiveByFour,
+  CommonAspectRatio::Square,
+  CommonAspectRatio::TallFourByFive,
+  CommonAspectRatio::TallThreeByFour,
+  CommonAspectRatio::TallTwoByThree,
+  CommonAspectRatio::TallNineBySixteen,
+];
+
 pub const OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS: Lazy<OmniGenImageModelsResponse> = Lazy::new(|| {
   let models = build_omni_gen_image_models();
   let providers = build_omni_gen_image_model_providers();
@@ -218,19 +232,7 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
     full_name: Some("Nano Banana 2".to_string()),
     text_prompt_supported: Some(true),
     image_refs_supported: Some(true),
-    aspect_ratio_options: Some(vec![
-      CommonAspectRatio::Auto,
-      CommonAspectRatio::WideTwentyOneByNine,
-      CommonAspectRatio::WideSixteenByNine,
-      CommonAspectRatio::WideThreeByTwo,
-      CommonAspectRatio::WideFourByThree,
-      CommonAspectRatio::WideFiveByFour,
-      CommonAspectRatio::Square,
-      CommonAspectRatio::TallFourByFive,
-      CommonAspectRatio::TallThreeByFour,
-      CommonAspectRatio::TallTwoByThree,
-      CommonAspectRatio::TallNineBySixteen,
-    ]),
+    aspect_ratio_options: Some(NANO_BANANA_ASPECT_RATIOS.to_vec()),
     aspect_ratio_default: Some(CommonAspectRatio::Square),
     aspect_ratio_default_when_editing: Some(CommonAspectRatio::Auto),
     resolution_options: Some(vec![
@@ -258,19 +260,7 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
       image_refs_supported: Some(true),
       image_edit_supported: Some(true),
       image_refs_max: Some(MAX_REFERENCE_IMAGES as u16),
-      aspect_ratio_options: Some(vec![
-        CommonAspectRatio::Auto,
-        CommonAspectRatio::WideTwentyOneByNine,
-        CommonAspectRatio::WideSixteenByNine,
-        CommonAspectRatio::WideThreeByTwo,
-        CommonAspectRatio::WideFourByThree,
-        CommonAspectRatio::WideFiveByFour,
-        CommonAspectRatio::Square,
-        CommonAspectRatio::TallFourByFive,
-        CommonAspectRatio::TallThreeByFour,
-        CommonAspectRatio::TallTwoByThree,
-        CommonAspectRatio::TallNineBySixteen,
-      ]),
+      aspect_ratio_options: Some(NANO_BANANA_ASPECT_RATIOS.to_vec()),
       aspect_ratio_default: Some(CommonAspectRatio::Square),
       aspect_ratio_default_when_editing: Some(CommonAspectRatio::Auto),
       resolution_options: Some(vec![
@@ -292,19 +282,7 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
     full_name: Some("Nano Banana Pro".to_string()),
     text_prompt_supported: Some(true),
     image_refs_supported: Some(true),
-    aspect_ratio_options: Some(vec![
-      CommonAspectRatio::Auto,
-      CommonAspectRatio::WideTwentyOneByNine,
-      CommonAspectRatio::WideSixteenByNine,
-      CommonAspectRatio::WideThreeByTwo,
-      CommonAspectRatio::WideFourByThree,
-      CommonAspectRatio::WideFiveByFour,
-      CommonAspectRatio::Square,
-      CommonAspectRatio::TallFourByFive,
-      CommonAspectRatio::TallThreeByFour,
-      CommonAspectRatio::TallTwoByThree,
-      CommonAspectRatio::TallNineBySixteen,
-    ]),
+    aspect_ratio_options: Some(NANO_BANANA_ASPECT_RATIOS.to_vec()),
     aspect_ratio_default: Some(CommonAspectRatio::Square),
     aspect_ratio_default_when_editing: Some(CommonAspectRatio::Auto),
     resolution_options: Some(vec![

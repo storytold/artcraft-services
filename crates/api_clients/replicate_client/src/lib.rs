@@ -127,6 +127,32 @@ mod tests {
   use super::*;
 
   #[test]
+  fn classifies_prediction_lifecycle_and_missing_outputs() {
+    let prediction = |status: &str| Prediction {
+      id: "abcd1234".to_owned(),
+      status: status.to_owned(),
+      output: None,
+    }.result_for("abcd1234");
+    for status in ["starting", "processing"] {
+      assert!(matches!(prediction(status).unwrap(), PredictionResult::Pending));
+    }
+    for status in ["failed", "canceled"] {
+      assert!(matches!(prediction(status).unwrap(), PredictionResult::Failed));
+    }
+    assert!(matches!(prediction("succeeded").unwrap(), PredictionResult::InvalidOutput));
+    assert!(prediction("unrecognized").is_err());
+  }
+
+  #[test]
+  fn validates_configuration_and_prediction_ids() {
+    assert!(ReplicateClient::new(" ".to_owned()).is_err());
+    assert!(ReplicateClient::new("unit-test".to_owned()).is_ok());
+    assert!(valid_prediction_id("abcd1234"));
+    assert!(!valid_prediction_id(""));
+    assert!(!valid_prediction_id(&"a".repeat(65)));
+  }
+
+  #[test]
   fn only_the_requested_prediction_can_supply_a_replicate_image() {
     let result = |id: &str, url: &str| Prediction {
       id: id.to_owned(),

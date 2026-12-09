@@ -1,5 +1,5 @@
-use mysql_queries::queries::generic_inference::api_providers::kinovi_api::insert_generic_inference_job_for_kinovi_api::{
-  insert_generic_inference_job_for_kinovi_api, InsertGenericInferenceJobForKinoviApiArgs,
+use mysql_queries::queries::generic_inference::api_providers::insert_polled_generation_job::{
+  insert_polled_generation_job, InsertPolledGenerationJobArgs, PolledGenerationProvider,
 };
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
@@ -13,10 +13,11 @@ pub async fn insert_kinovi_api_job(
   maybe_wallet_ledger_entry_token: Option<&WalletLedgerEntryToken>,
   shared: SharedJobArgs<'_, '_>,
 ) -> Result<InferenceJobToken, CommonWebError> {
-  insert_generic_inference_job_for_kinovi_api(InsertGenericInferenceJobForKinoviApiArgs {
+  insert_polled_generation_job(InsertPolledGenerationJobArgs {
     apriori_job_token: shared.apriori_job_token,
     uuid_idempotency_token: shared.idempotency_token,
-    task_id,
+    provider: PolledGenerationProvider::KinoviApi,
+    external_job_id: task_id,
     maybe_model_type: shared.maybe_model_type,
     maybe_prompt_token: shared.maybe_prompt_token,
     maybe_wallet_ledger_entry_token,

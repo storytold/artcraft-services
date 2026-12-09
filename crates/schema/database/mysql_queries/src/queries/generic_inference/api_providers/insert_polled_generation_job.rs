@@ -21,10 +21,16 @@ use crate::queries::generic_inference::api_providers::common::insert_generic_inf
 };
 use crate::queries::generic_inference::common::job_cost_estimates::JobCostEstimates;
 
-pub struct InsertGenericInferenceJobForReplicateArgs<'a, T> {
+pub enum PolledGenerationProvider {
+  KinoviApi,
+  Replicate,
+}
+
+pub struct InsertPolledGenerationJobArgs<'a, T> {
   pub apriori_job_token: &'a InferenceJobToken,
   pub uuid_idempotency_token: &'a str,
-  pub prediction_id: &'a str,
+  pub provider: PolledGenerationProvider,
+  pub external_job_id: &'a str,
   pub maybe_model_type: Option<CommonModelType>,
   pub maybe_prompt_token: Option<&'a PromptToken>,
   pub maybe_wallet_ledger_entry_token: Option<&'a WalletLedgerEntryToken>,
@@ -37,20 +43,35 @@ pub struct InsertGenericInferenceJobForReplicateArgs<'a, T> {
   pub mysql_executor: T,
 }
 
-pub async fn insert_generic_inference_job_for_replicate<'c, T>(
-  args: InsertGenericInferenceJobForReplicateArgs<'_, T>,
+pub async fn insert_polled_generation_job<'c, T>(
+  args: InsertPolledGenerationJobArgs<'_, T>,
 ) -> Result<InferenceJobToken, DatabaseQueryError>
 where
   T: Executor<'c, Database = MySql> + 'c,
 {
+  let (job_type, external_third_party, product_category, inference_category) = match args.provider {
+    PolledGenerationProvider::KinoviApi => (
+      InferenceJobType::KinoviApiQueue,
+      InferenceJobExternalThirdParty::KinoviApi,
+      InferenceJobProductCategory::KinoviApiVideo,
+      InferenceCategory::VideoGeneration,
+    ),
+    PolledGenerationProvider::Replicate => (
+      InferenceJobType::ReplicateQueue,
+      InferenceJobExternalThirdParty::Replicate,
+      InferenceJobProductCategory::ReplicateImage,
+      InferenceCategory::ImageGeneration,
+    ),
+  };
+
   insert_generic_inference_job_for_provider(InsertGenericInferenceJobForProviderArgs {
     apriori_job_token: args.apriori_job_token,
     uuid_idempotency_token: args.uuid_idempotency_token,
-    job_type: InferenceJobType::ReplicateQueue,
-    external_third_party: InferenceJobExternalThirdParty::Replicate,
-    external_third_party_id: args.prediction_id,
-    product_category: InferenceJobProductCategory::ReplicateImage,
-    inference_category: InferenceCategory::ImageGeneration,
+    job_type,
+    external_third_party,
+    external_third_party_id: args.external_job_id,
+    product_category,
+    inference_category,
     maybe_model_type: args.maybe_model_type,
     maybe_prompt_token: args.maybe_prompt_token,
     maybe_wallet_ledger_entry_token: args.maybe_wallet_ledger_entry_token,
