@@ -57,7 +57,7 @@ async fn recoverable_provider_billing_nano_banana_2p1_omni_api() {
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_nano_banana_3_omni_gen() {
-  exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3), Surface::OmniGen, 4).await;
+  exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3), Surface::OmniGen, 12).await;
 }
 
 #[actix_web::test]
@@ -82,8 +82,8 @@ async fn providers_must_be_enabled_to_quote_catalog_prices() {
   ).await.unwrap();
   assert_eq!(video_quote.cost_in_credits, Some(44));
 
-  for model in [CommonImageModel::NanoBanana2p1, CommonImageModel::NanoBanana3] {
-    for (resolution, credits) in [(CommonResolution::OneK, 4), (CommonResolution::TwoK, 6), (CommonResolution::FourK, 14)] {
+  for (model, four_k_credits) in [(CommonImageModel::NanoBanana2p1, 14), (CommonImageModel::NanoBanana3, 12)] {
+    for (resolution, credits) in [(CommonResolution::OneK, 4), (CommonResolution::TwoK, 6), (CommonResolution::FourK, four_k_credits)] {
       let image = serde_json::from_value(serde_json::json!({"model": model, "resolution": resolution})).unwrap();
       let quote = omni_gen_image_cost_handler(
         TestRequest::default().to_http_request(), Json(image), Data::new(harness.server_state.clone()),
@@ -236,10 +236,15 @@ async fn generate(
       let http_request = TestRequest::post().uri(uri)
         .insert_header(("Authorization", format!("Bearer {}", api_key.as_str_be_careful())))
         .peer_addr("127.0.0.1:9999".parse().unwrap()).to_http_request();
+      let resolution = match model {
+        CommonImageModel::NanoBanana3 => CommonResolution::FourK,
+        _ => CommonResolution::OneK,
+      };
       let request = serde_json::json!({
         "idempotency_token": uuid_v4_like(),
         "model": model,
         "prompt": prompt,
+        "resolution": resolution,
       });
       let state = Data::new(harness.server_state.clone());
       match surface {

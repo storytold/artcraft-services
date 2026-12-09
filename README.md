@@ -256,8 +256,9 @@ off and keep the worker running until pending jobs finish.
 
 ## Nano Banana on Replicate
 
-The v3 image catalog exposes Nano Banana 2.1 and 3 when enabled. Each model
-generates or edits one image at 1K, 2K, or 4K for 4, 6, or 14 credits.
+The v3 image catalog exposes Nano Banana 2.1 and 3 when enabled. Both generate
+or edit one image per request. Nano Banana 2.1 costs 4, 6, or 14 credits at 1K,
+2K, or 4K. Nano Banana 3 costs 4, 6, or 12 credits at the same resolutions.
 
 Set the same `REPLICATE_API_TOKEN` on `seedance2-pro-job` and `storyteller-web`.
 Start the updated worker, then restart the API with
