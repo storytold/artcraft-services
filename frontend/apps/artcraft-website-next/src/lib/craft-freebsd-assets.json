@@ -3,9 +3,11 @@
     "anicraft-0.3.0-freebsd-aarch64.tar.gz",
     "anicraft-0.3.0-freebsd-x86_64.tar.gz"
   ],
-  "artcraft-launcher@v0.20.7": [
-    "artcraft-launcher-0.20.7-freebsd-aarch64.tar.gz",
-    "artcraft-launcher-0.20.7-freebsd-x86_64.tar.gz"
+  "artcraft-launcher@v0.20.8": [
+    "artcraft-launcher-0.20.8-freebsd-aarch64.pkg",
+    "artcraft-launcher-0.20.8-freebsd-aarch64.tar.gz",
+    "artcraft-launcher-0.20.8-freebsd-x86_64.pkg",
+    "artcraft-launcher-0.20.8-freebsd-x86_64.tar.gz"
   ],
   "cadcraft@v0.21.0": [
     "cadcraft-0.21.0-freebsd-aarch64.tar.gz",
