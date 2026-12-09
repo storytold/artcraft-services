@@ -25,21 +25,25 @@ use super::support::{base_generate_request, uuid_v4_like, TestHarness};
 const STARTING_BALANCE: u64 = 20_000;
 
 #[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_happy_wan_omni_gen() {
   exercise_billing(ProviderRoute::HappyWan, Surface::OmniGen, 44).await;
 }
 
 #[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_happy_wan_omni_api() {
   exercise_billing(ProviderRoute::HappyWan, Surface::OmniApi, 44).await;
 }
 
 #[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_nano_banana_2p1_omni_api() {
   exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana2p1), Surface::OmniApi, 4).await;
 }
 
 #[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_nano_banana_3_omni_gen() {
   exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3), Surface::OmniGen, 4).await;
 }
