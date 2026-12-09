@@ -48,8 +48,11 @@ export default function FreeBSDPage() {
             <TerminalBox command={setup} />
           </div>
           <div>
-            <p className="text-sm font-medium text-ink">Install PhotoCraft by name. Subsequent releases are available through the usual pkg upgrade.</p>
-            <TerminalBox command="pkg install photocraft" />
+            <p className="text-sm font-medium text-ink">List the available apps, then install one by its package name. Use <code>pkg upgrade</code> to get updates.</p>
+            <TerminalBox command={`pkg rquery -r ArtCraft '%n'
+
+# Example: install PhotoCraft
+pkg install photocraft`} />
           </div>
         </div>
       </SectionShell>
