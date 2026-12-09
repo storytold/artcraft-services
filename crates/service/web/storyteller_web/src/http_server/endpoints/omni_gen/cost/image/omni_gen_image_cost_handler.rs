@@ -4,7 +4,7 @@ use actix_web::web::Json;
 use actix_web::{web, HttpRequest};
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_image_cost_and_generate_request::OmniGenImageCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_image_cost_response::OmniGenImageCostResponse;
-use artcraft_router::api::image_list_ref::ImageListRef;
+use enums::common::generation::common_image_model::CommonImageModel;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::generate::generate_image::generate_image_request_builder::GenerateImageRequestBuilder;
 use artcraft_router::generate::generate_image::image_generation_cost_estimate::ImageGenerationCostEstimate;
@@ -29,8 +29,12 @@ use crate::state::server_state::ServerState;
 pub async fn omni_gen_image_cost_handler(
   _http_request: HttpRequest,
   request: Json<OmniGenImageCostAndGenerateRequest>,
-  _server_state: web::Data<Arc<ServerState>>,
+  server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<OmniGenImageCostResponse>, CommonWebError> {
+  if matches!(request.model, Some(CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3))
+    && server_state.inference_providers.maybe_replicate.is_none() {
+    return Err(CommonWebError::NotFound);
+  }
   let mut builder = hydrate_to_router_request(&request)?;
 
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation

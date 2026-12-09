@@ -1,6 +1,8 @@
 use beeble_client::creds::beeble_api_key::BeebleApiKey;
 use errors::AnyhowResult;
 use fal_client::creds::fal_api_key::FalApiKey;
+use kinovi_web_client::happy_wan_api::HappyWanApiClient;
+use replicate_client::ReplicateClient;
 
 /// All third-party inference provider credentials and configuration grouped together.
 pub struct InferenceProviders {
@@ -9,6 +11,8 @@ pub struct InferenceProviders {
   pub grok_api: GrokApiData,
   pub beeble: BeebleData,
   pub kinovi_web: KinoviWebData,
+  pub maybe_happy_wan: Option<HappyWanApiClient>,
+  pub maybe_replicate: Option<ReplicateClient>,
   pub openai: OpenAiData,
   pub worldlabs: WorldLabsData,
 }
@@ -85,6 +89,16 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
       cookies_volcengine: easyenv::get_env_string_required("SEEDANCE2PRO_COOKIES")?,
       cookies_byteplus: easyenv::get_env_string_required("SEEDANCE2PRO_WHITELIST_COOKIES")?,
       cookies_byteplus_ultra: easyenv::get_env_string_required("SEEDANCE2PRO_BYTEPLUS_ULTRA_COOKIES")?,
+    },
+    maybe_happy_wan: if easyenv::get_env_bool_or_default("HAPPYWAN_ENABLED", false) {
+      Some(HappyWanApiClient::new(easyenv::get_env_string_required("KINOVI_API_KEY")?)?)
+    } else {
+      None
+    },
+    maybe_replicate: if easyenv::get_env_bool_or_default("REPLICATE_IMAGE_MODELS_ENABLED", false) {
+      Some(ReplicateClient::new(easyenv::get_env_string_required("REPLICATE_API_TOKEN")?)?)
+    } else {
+      None
     },
     openai: OpenAiData {
       api_key: easyenv::get_env_string_required("OPENAI_API_KEY")?,

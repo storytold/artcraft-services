@@ -234,6 +234,37 @@ build command only validates those files; regenerate them with
 `bash script/build_api_docs.sh` when the HTTP API changes. See
 [the API docs README](./frontend/api_docs/README.md).
 
+## Billing recovery for HappyWan and Nano Banana
+
+Apply the [generation charge recovery migration](./_database/sql/migrations/2026-12-09-170000-0000_create_generation_charge_recovery)
+before starting the updated API or worker. After five minutes, the worker
+can recover charges for submissions that still lack a job. Keep the worker
+running through that window when disabling the models.
+
+## HappyWan (Wan 4.0) on Kinovi
+
+HappyWan uses Kinovi for text and keyframe video. The v3 catalog lists
+it when enabled.
+
+Give a `seedance2-pro-job` worker and `storyteller-web` the same
+`KINOVI_API_KEY`. Start the worker with the updated image before setting
+`HAPPYWAN_ENABLED=true` on `storyteller-web`. The worker polls pending jobs and
+uses the existing Kinovi video finalization and refund workflow.
+
+To stop accepting new requests, restart the API with `HAPPYWAN_ENABLED`
+off and keep the worker running until pending jobs finish.
+
+## Nano Banana on Replicate
+
+The v3 image catalog exposes Nano Banana 2.1 and 3 when enabled. Both generate
+or edit one image per request. Nano Banana 2.1 costs 4, 6, or 14 credits at 1K,
+2K, or 4K. Nano Banana 3 costs 4, 6, or 12 credits at the same resolutions.
+
+Set the same `REPLICATE_API_TOKEN` on `seedance2-pro-job` and `storyteller-web`.
+Start the updated worker, then restart the API with
+`REPLICATE_IMAGE_MODELS_ENABLED=true`. To stop accepting jobs, restart the API
+with the flag off and keep the worker running until pending jobs finish.
+
 ## Automated Craft Release Version Updates
 
 The `.github/workflows/update-craft-release-versions.yml` workflow automatically updates the release versions of the Craft Launcher and Crafting Apps.

@@ -27,6 +27,7 @@ use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
@@ -51,6 +52,7 @@ use crate::http_server::endpoints::omni_gen::generate::video::helpers::resolve_k
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::write_prompt_records::{
   write_prompt_records, WritePromptRecordsArgs,
 };
+use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_kinovi_api_job::insert_kinovi_api_job;
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_fal_job::{insert_fal_job, InsertFalJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_gmicloud_job::{insert_gmicloud_job, InsertGmiCloudJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_grok_api_job::{insert_grok_api_job, InsertGrokApiJobArgs};
@@ -89,6 +91,15 @@ pub async fn run_authenticated_video_generation(
   auth: VideoGenerationAuth<'_>,
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
+  if request.model == Some(CommonVideoModel::HappyWan1p0) {
+    if server_state.inference_providers.maybe_happy_wan.is_none() {
+      return Err(CommonWebError::NotFound);
+    }
+    if matches!(request.maybe_output_format, Some(CommonVideoOutputFormat::Mov)) {
+      return Err(CommonWebError::BadInputWithSimpleMessage("HappyWan supports MP4 output".to_owned()));
+    }
+  }
+
   let debug_log_event_token = DebugLogEventToken::generate();
 
   let maybe_prompt_model_type: Option<CommonModelType> = request.model
@@ -347,6 +358,26 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // -- Inference job --
 
   let (primary_job_token, all_job_tokens) = match &pipeline_result.response {
+    GenerateVideoResponse::KinoviApi { task_id } => {
+      let token = insert_kinovi_api_job(
+        task_id,
+        pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref(),
+        SharedJobArgs {
+          apriori_job_token: &pipeline_result.billing.apriori_job_token,
+          idempotency_token: &idempotency_token,
+          user_token,
+          maybe_avt_token: maybe_avt_token.as_ref(),
+          maybe_model_type: request.model.map(|v| v.to_common_model_type()),
+          maybe_prompt_token: prompt_token.as_ref(),
+          maybe_debug_log_event_token: Some(&debug_log_event_token),
+          maybe_platform_type,
+          maybe_cost_estimates: Some(pipeline_result.cost_estimates),
+          ip_address: &ip_address,
+          transaction: &mut transaction,
+        },
+      ).await?;
+      (token.clone(), vec![token])
+    }
     GenerateVideoResponse::KinoviWeb(payload) => {
       info!("Inserting kinovi_web job(s) with token: {:?}", pipeline_result.billing.apriori_job_token);
 

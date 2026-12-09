@@ -24,6 +24,9 @@ pub struct JobDependencies {
   /// with a request deadline so a stalled download can't park a loop forever.
   pub download_client: reqwest::Client,
 
+  /// Download REST results without following redirects from their allowed hosts.
+  pub api_download_client: reqwest::Client,
+
   /// Session credentials for polling seedance2-pro.com.
   pub kinovi_web_session: KinoviWebSession,
 

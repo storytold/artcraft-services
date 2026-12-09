@@ -16,6 +16,8 @@ export enum CommonImageModel {
   GptImage2p6Sunburst = "gpt_image_2p6_sunburst",
   NanaBanana = "nano_banana",
   NanaBanana2 = "nano_banana_2",
+  NanoBanana2p1 = "nano_banana_2p1",
+  NanoBanana3 = "nano_banana_3",
   NanaBananaPro = "nano_banana_pro",
   Seedream4 = "seedream_4",
   Seedream4p5 = "seedream_4p5",

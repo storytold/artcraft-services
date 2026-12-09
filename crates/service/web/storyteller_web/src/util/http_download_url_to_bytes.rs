@@ -8,6 +8,11 @@ use wreq::{Client, StatusCode};
 
 const USER_AGENT: &str = "storyteller-web/1.0";
 
+#[cfg(test)]
+tokio::task_local! {
+  pub(crate) static FIXTURE_MEDIA_DOWNLOAD: Box<dyn Fn(&str) -> Option<Bytes> + Send + Sync>;
+}
+
 /// Follow up to this many redirects. Many legitimate file URLs (CDN edges,
 /// Wikimedia's `Special:FilePath`, S3 pre-sign indirections) answer with a 3xx
 /// before serving the bytes, so we must follow them rather than treat the 3xx
@@ -71,6 +76,11 @@ fn redirect_policy(attempt: Attempt) -> wreq::redirect::Action {
 
 /// Downloads a (binary) file to memory. Good for images, etc. Not great for large files.
 pub async fn http_download_url_to_bytes(url: &str) -> Result<Bytes, DownloadFileToBytesError> {
+  #[cfg(test)]
+  if let Ok(Some(bytes)) = FIXTURE_MEDIA_DOWNLOAD.try_with(|download| download(url)) {
+    return Ok(bytes);
+  }
+
   // Normalize like the client does (e.g. a space becomes %20), then validate and request that exact URL.
   let url = match url::Url::parse(url).ok().and_then(|u| u.as_str().parse::<wreq::Uri>().ok()) {
     Some(uri) if !is_forbidden_destination(&uri) => uri.to_string(),

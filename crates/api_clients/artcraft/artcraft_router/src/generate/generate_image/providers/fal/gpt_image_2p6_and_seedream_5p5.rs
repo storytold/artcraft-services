@@ -21,10 +21,9 @@ use crate::generate::generate_image::image_generation_request::ImageGenerationRe
 use crate::generate::generate_image::providers::artcraft::build_common::{build_artcraft_omni_image_request, max_batch_count, plan_batch_count_with_max};
 use crate::generate::generate_image::providers::artcraft::request_common::send_artcraft_omni_image_request;
 
-// GPT Image 2.5 uses 10%. Seedream 5.0 Pro's 7¢/12¢ retail prices
-// match 20% on its 5.76¢/9.88¢ supplier estimates, rounded up per image.
-const GPT_IMAGE_MARKUP_PERCENT: u64 = 110;
-const SEEDREAM_MARKUP_PERCENT: u64 = 120;
+// Retail multipliers in basis points. Round up per output image.
+const GPT_IMAGE_RETAIL_BASIS_POINTS: u64 = 10_500;
+const SEEDREAM_RETAIL_BASIS_POINTS: u64 = 11_500;
 
 #[derive(Clone, Debug)]
 pub struct GptImage2p6OrSeedream5p5Request {
@@ -162,7 +161,7 @@ fn plan_seedream(builder: &GenerateImageRequestBuilder, count: u16, references: 
     "num_images": count,
     "output_format": "png",
   });
-  (payload, price_image_batch(builder.provider, per_image, count, SEEDREAM_MARKUP_PERCENT))
+  (payload, price_image_batch(builder.provider, per_image, count, SEEDREAM_RETAIL_BASIS_POINTS))
 }
 
 fn plan_gpt_image(builder: &GenerateImageRequestBuilder, count: u16, references: usize) -> (Value, u64) {
@@ -195,12 +194,12 @@ fn plan_gpt_image(builder: &GenerateImageRequestBuilder, count: u16, references:
     "quality": quality,
     "reasoning_effort": "low",
   });
-  (payload, price_image_batch(builder.provider, per_image, count, GPT_IMAGE_MARKUP_PERCENT))
+  (payload, price_image_batch(builder.provider, per_image, count, GPT_IMAGE_RETAIL_BASIS_POINTS))
 }
 
-fn price_image_batch(provider: RouterProvider, hundredths_per_image: u64, count: u16, markup_percent: u64) -> u64 {
+fn price_image_batch(provider: RouterProvider, hundredths_per_image: u64, count: u16, retail_basis_points: u64) -> u64 {
   if matches!(provider, RouterProvider::Artcraft) {
-    (hundredths_per_image * markup_percent).div_ceil(10_000) * u64::from(count)
+    (hundredths_per_image * retail_basis_points).div_ceil(1_000_000) * u64::from(count)
   } else {
     (hundredths_per_image * u64::from(count)).div_ceil(100)
   }
@@ -211,6 +210,84 @@ mod tests {
   use super::*;
   use crate::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
   use tokens::tokens::media_files::MediaFileToken;
+
+  #[test]
+  fn gpt_image_preserves_ratio_and_quality_in_the_quote_and_payload() {
+    use RouterAspectRatio as Ratio;
+    use RouterQuality as Quality;
+
+    for (ratio, width, height) in [
+      (Ratio::WideFourByThree, 1024, 768),
+      (Ratio::TallThreeByFour, 768, 1024),
+      (Ratio::WideSixteenByNine, 1920, 1072),
+      (Ratio::TallNineBySixteen, 1072, 1920),
+    ] {
+      let mut previous_cost = 0;
+      for (quality, label) in [(Quality::Low, "low"), (Quality::Medium, "medium"), (Quality::Max, "max")] {
+        let result = request(GenerateImageRequestBuilder {
+          aspect_ratio: Some(ratio),
+          quality: Some(quality),
+          ..builder(RouterImageModel::GptImage2p6Flare)
+        });
+        assert!(matches!(result.provider(), RouterProvider::Fal));
+        let cost = result.estimate_cost().cost_in_credits.unwrap();
+        assert!(cost > previous_cost);
+        previous_cost = cost;
+        let Request::Fal { payload, .. } = result.request else { panic!("expected Fal payload") };
+        assert_eq!(payload["quality"], label);
+        assert_eq!(payload["image_size"], json!({ "width": width, "height": height }));
+      }
+    }
+  }
+
+  #[test]
+  fn seedream_respects_output_budget_across_landscape_and_portrait() {
+    use RouterAspectRatio as Ratio;
+    use RouterResolution as Res;
+
+    for (resolution, expected_cost, dimensions) in [
+      (Res::OneK, 3, [(1280, 720), (720, 1280), (1280, 960), (960, 1280), (1024, 1024)]),
+      (Res::TwoK, 6, [(2560, 1440), (1440, 2560), (2304, 1728), (1728, 2304), (2048, 2048)]),
+      (Res::FourK, 12, [(3840, 2160), (2160, 3840), (3312, 2480), (2480, 3312), (2880, 2880)]),
+    ] {
+      let ratios = [Ratio::WideSixteenByNine, Ratio::TallNineBySixteen, Ratio::WideFourByThree, Ratio::TallThreeByFour, Ratio::Square];
+      for (ratio, (width, height)) in ratios.into_iter().zip(dimensions) {
+        let result = request(GenerateImageRequestBuilder {
+          resolution: Some(resolution),
+          aspect_ratio: Some(ratio),
+          ..builder(RouterImageModel::Seedream5p5)
+        });
+        assert_eq!(result.estimate_cost().cost_in_credits, Some(expected_cost));
+        let Request::Fal { payload, .. } = result.request else { panic!("expected Fal payload") };
+        assert_eq!(payload["image_size"], json!({ "width": width, "height": height }));
+      }
+    }
+  }
+
+  #[test]
+  fn image_validation_rejects_options_only_the_other_provider_accepts() {
+    let model = RouterImageModel::GptImage2p6Sunburst;
+    for params in [
+      GenerateImageRequestBuilder { prompt: Some(" ".into()), ..builder(model) },
+      GenerateImageRequestBuilder { prompt: Some("é".repeat(32_001)), ..builder(model) },
+      GenerateImageRequestBuilder { resolution: Some(RouterResolution::FourK), ..builder(model) },
+      GenerateImageRequestBuilder { aspect_ratio: Some(RouterAspectRatio::WideTwentyOneByNine), ..builder(model) },
+    ] {
+      assert!(matches!(params.build2(), Err(ArtcraftRouterError::InvalidInput(_))));
+    }
+
+    let artcraft_urls = GenerateImageRequestBuilder {
+      provider: RouterProvider::Artcraft,
+      image_inputs: Some(ImageListRef::Urls(vec!["https://example.com/reference.png".into()])),
+      ..builder(model)
+    };
+    assert!(matches!(artcraft_urls.build2(), Err(ArtcraftRouterError::Client(ClientError::ArtcraftOnlySupportsMediaTokens))));
+    let fal_tokens = GenerateImageRequestBuilder {
+      image_inputs: Some(ImageListRef::MediaFileTokens(vec![MediaFileToken::generate()])),
+      ..builder(model)
+    };
+    assert!(matches!(fal_tokens.build2(), Err(ArtcraftRouterError::Client(ClientError::FalOnlySupportsUrls))));
+  }
 
   #[test]
   fn image_models_select_their_own_text_and_edit_endpoints() {
@@ -263,15 +340,20 @@ mod tests {
   #[test]
   fn gpt_image_quote_applies_its_markup_consistently_with_or_without_a_prompt() {
     for model in [RouterImageModel::GptImage2p6Flare, RouterImageModel::GptImage2p6Sunburst] {
-      let mut params = GenerateImageRequestBuilder {
-        image_batch_count: Some(2), ..builder(model)
-      };
-      assert_eq!(request(params.clone()).cost_cents, 13);
-      params.provider = RouterProvider::Artcraft;
-      let debit = request(params.clone()).cost_cents;
-      params.prompt = None;
-      assert_eq!(request(params).cost_cents, debit);
-      assert_eq!(debit, 14);
+      for (quality, aspect_ratio, supplier_cents, retail_credits) in [
+        (RouterQuality::Low, Some(RouterAspectRatio::Wide), 6, 8),
+        (RouterQuality::High, None, 13, 14),
+        (RouterQuality::XHigh, None, 21, 22),
+      ] {
+        let mut params = GenerateImageRequestBuilder {
+          quality: Some(quality), aspect_ratio, image_batch_count: Some(2), ..builder(model)
+        };
+        assert_eq!(request(params.clone()).cost_cents, supplier_cents);
+        params.provider = RouterProvider::Artcraft;
+        assert_eq!(request(params.clone()).cost_cents, retail_credits);
+        params.prompt = None;
+        assert_eq!(request(params).cost_cents, retail_credits);
+      }
     }
   }
 
@@ -295,7 +377,7 @@ mod tests {
         assert_eq!(result.cost_cents, 12);
 
         params.provider = RouterProvider::Artcraft;
-        assert_eq!(request(params).cost_cents, 15);
+        assert_eq!(request(params).cost_cents, 14);
       }
     }
   }

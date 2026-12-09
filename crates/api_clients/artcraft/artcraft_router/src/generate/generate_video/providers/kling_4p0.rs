@@ -23,8 +23,8 @@ use crate::generate::generate_video::video_generation_cost_estimate::VideoGenera
 use crate::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
 use crate::generate::generate_video::video_generation_request::VideoGenerationRequest;
 
-// Match Kling 3.0's 15% retail markup after the supplier total rounds up to cents.
-const KLING_MARKUP_PERCENT: u64 = 115;
+// Retail multiplier in basis points, applied to the supplier total in whole cents.
+const KLING_RETAIL_BASIS_POINTS: u64 = 11_000;
 
 #[derive(Clone, Debug)]
 pub struct Kling4p0Request {
@@ -62,7 +62,7 @@ pub fn build_kling_4p0(mut builder: GenerateVideoRequestBuilder) -> Result<Video
   };
   let base_cost_cents = (rate * u64::from(duration)).div_ceil(10);
   let cost_cents = if matches!(builder.provider, RouterProvider::Artcraft) {
-    (base_cost_cents * KLING_MARKUP_PERCENT).div_ceil(100)
+    (base_cost_cents * KLING_RETAIL_BASIS_POINTS).div_ceil(10_000)
   } else {
     base_cost_cents
   };
@@ -133,8 +133,8 @@ impl Kling4p0Request {
 
 fn ratio(ratio: Option<RouterAspectRatio>) -> Result<&'static str, ArtcraftRouterError> {
   match ratio {
-    None | Some(RouterAspectRatio::Auto | RouterAspectRatio::WideSixteenByNine) => Ok("16:9"),
-    Some(RouterAspectRatio::TallNineBySixteen) => Ok("9:16"),
+    None | Some(RouterAspectRatio::Auto | RouterAspectRatio::Wide | RouterAspectRatio::WideSixteenByNine) => Ok("16:9"),
+    Some(RouterAspectRatio::Tall | RouterAspectRatio::TallNineBySixteen) => Ok("9:16"),
     Some(RouterAspectRatio::Square) => Ok("1:1"),
     Some(RouterAspectRatio::WideFourByThree) => Ok("4:3"),
     Some(RouterAspectRatio::TallThreeByFour) => Ok("3:4"),
@@ -180,6 +180,52 @@ mod tests {
   use tokens::tokens::media_files::MediaFileToken;
 
   #[test]
+  fn text_video_uses_requested_catalog_ratios_and_720p_quote() {
+    use RouterAspectRatio as Ratio;
+    for (ratio, expected) in [
+      (Ratio::Wide, "16:9"),
+      (Ratio::Tall, "9:16"),
+      (Ratio::Square, "1:1"),
+      (Ratio::WideFourByThree, "4:3"),
+      (Ratio::TallThreeByFour, "3:4"),
+      (Ratio::WideTwentyOneByNine, "21:9"),
+    ] {
+      let result = request(GenerateVideoRequestBuilder {
+        aspect_ratio: Some(ratio),
+        resolution: Some(RouterResolution::SevenTwentyP),
+        ..builder()
+      });
+      assert!(matches!(result.provider(), RouterProvider::Fal));
+      assert!(result.estimate_cost().cost_in_credits < request(builder()).estimate_cost().cost_in_credits);
+      let Request::Fal { payload, .. } = result.request else { panic!("expected Fal payload") };
+      assert_eq!(payload["aspect_ratio"], expected);
+      assert_eq!(payload["resolution"], "720p");
+    }
+  }
+
+  #[test]
+  fn rejects_options_kling_does_not_send_to_the_provider() {
+    for params in [
+      GenerateVideoRequestBuilder { video_batch_count: Some(2), ..builder() },
+      GenerateVideoRequestBuilder { duration_seconds: Some(31), ..builder() },
+      GenerateVideoRequestBuilder { resolution: Some(RouterResolution::FourEightyP), ..builder() },
+      GenerateVideoRequestBuilder { prompt: Some("é".repeat(26_001)), ..builder() },
+      GenerateVideoRequestBuilder { prompt: None, ..builder() },
+      GenerateVideoRequestBuilder { aspect_ratio: Some(RouterAspectRatio::TallTwoByThree), ..builder() },
+      GenerateVideoRequestBuilder { reference_images: Some(ImageListRef::Urls(vec!["https://example.com/reference.png".into()])), ..builder() },
+    ] {
+      assert!(matches!(params.build2(), Err(ArtcraftRouterError::InvalidInput(_))));
+    }
+
+    let frame = GenerateVideoRequestBuilder {
+      start_frame: Some(ImageRef::Url("https://example.com/start.png".into())),
+      end_frame: Some(ImageRef::MediaFileToken(MediaFileToken::generate())),
+      ..builder()
+    };
+    assert!(matches!(frame.build2(), Err(ArtcraftRouterError::Client(ClientError::FalOnlySupportsUrls))));
+  }
+
+  #[test]
   fn text_mode_uses_the_text_endpoint_and_requested_duration() {
     let Kling4p0Request { request, .. } = request(GenerateVideoRequestBuilder { duration_seconds: Some(30), ..builder() });
     let Request::Fal { endpoint, payload } = request else {
@@ -208,7 +254,7 @@ mod tests {
     params.end_frame = Some(ImageRef::MediaFileToken(MediaFileToken::generate()));
     let artcraft = request(params);
     assert_eq!(fal.cost_cents, 1318);
-    assert_eq!(artcraft.cost_cents, 1516);
+    assert_eq!(artcraft.cost_cents, 1450);
     assert!(artcraft.cost_cents > request(builder()).cost_cents);
     let Request::Artcraft(omni) = artcraft.request else {
       panic!("expected an Omni request")
@@ -217,11 +263,11 @@ mod tests {
   }
 
   #[test]
-  fn five_seconds_at_default_resolution_quotes_136_credits() {
+  fn five_seconds_at_default_resolution_quotes_130_credits() {
     let fal = request(builder());
     let artcraft = request(GenerateVideoRequestBuilder { provider: RouterProvider::Artcraft, ..builder() });
     assert_eq!(fal.cost_cents, 118);
-    assert_eq!(artcraft.estimate_cost().cost_in_credits, Some(136));
+    assert_eq!(artcraft.estimate_cost().cost_in_credits, Some(130));
   }
 
   #[test]

@@ -1,0 +1,36 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT job_token AS `job_token: InferenceJobToken`, ledger_entry_token AS `ledger_entry_token: WalletLedgerEntryToken`\nFROM generation_charge_recovery\nWHERE recover_after <= UTC_TIMESTAMP(6)\nORDER BY recover_after, job_token\nLIMIT 32",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "job_token: InferenceJobToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | PRIMARY_KEY | BINARY",
+          "char_set": 46,
+          "max_size": 128
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ledger_entry_token: WalletLedgerEntryToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | BINARY",
+          "char_set": 46,
+          "max_size": 128
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ac0c7a80b44648226663fd084173849eb960f633cc80ca3bf9554f0ab39fd883"
+}
