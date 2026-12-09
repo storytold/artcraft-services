@@ -3,9 +3,11 @@
     "anicraft-0.3.0-freebsd-aarch64.tar.gz",
     "anicraft-0.3.0-freebsd-x86_64.tar.gz"
   ],
-  "artcraft-launcher@v0.20.7": [
-    "artcraft-launcher-0.20.7-freebsd-aarch64.tar.gz",
-    "artcraft-launcher-0.20.7-freebsd-x86_64.tar.gz"
+  "artcraft-launcher@v0.20.9": [
+    "artcraft-launcher-0.20.9-freebsd-aarch64.pkg",
+    "artcraft-launcher-0.20.9-freebsd-aarch64.tar.gz",
+    "artcraft-launcher-0.20.9-freebsd-x86_64.pkg",
+    "artcraft-launcher-0.20.9-freebsd-x86_64.tar.gz"
   ],
   "cadcraft@v0.21.0": [
     "cadcraft-0.21.0-freebsd-aarch64.tar.gz",
@@ -51,9 +53,11 @@
     "pdfcraft-0.23.2-freebsd-aarch64.tar.gz",
     "pdfcraft-0.23.2-freebsd-x86_64.tar.gz"
   ],
-  "photocraft@v0.24.3": [
-    "photocraft-0.24.3-freebsd-aarch64.tar.gz",
-    "photocraft-0.24.3-freebsd-x86_64.tar.gz"
+  "photocraft@v0.24.4": [
+    "photocraft-0.24.4-freebsd-aarch64.pkg",
+    "photocraft-0.24.4-freebsd-aarch64.tar.gz",
+    "photocraft-0.24.4-freebsd-x86_64.pkg",
+    "photocraft-0.24.4-freebsd-x86_64.tar.gz"
   ],
   "soundcraft@v0.21.0": [
     "soundcraft-0.21.0-freebsd-aarch64.tar.gz",
@@ -67,8 +71,10 @@
     "vectorcraft-0.25.3-freebsd-aarch64.tar.gz",
     "vectorcraft-0.25.3-freebsd-x86_64.tar.gz"
   ],
-  "wordcraft@v0.20.2": [
-    "wordcraft-0.20.2-freebsd-aarch64.tar.gz",
-    "wordcraft-0.20.2-freebsd-x86_64.tar.gz"
+  "wordcraft@v0.21.0": [
+    "wordcraft-0.21.0-freebsd-aarch64.pkg",
+    "wordcraft-0.21.0-freebsd-aarch64.tar.gz",
+    "wordcraft-0.21.0-freebsd-x86_64.pkg",
+    "wordcraft-0.21.0-freebsd-x86_64.tar.gz"
   ]
 }
