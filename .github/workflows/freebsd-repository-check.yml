@@ -1,0 +1,43 @@
+name: FreeBSD package repository checks
+
+on:
+  pull_request:
+    paths:
+      - frontend/apps/artcraft-website-next/**
+      - .github/workflows/freebsd-package-repository.yml
+      - .github/workflows/freebsd-repository-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: FreeBSD 15.1 pkg catalogs (amd64 and aarch64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            frontend/apps/artcraft-website-next/scripts/freebsd
+            frontend/apps/artcraft-website-next/src/lib
+      - name: Build signed catalogs and import both with pkg
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          release: '15.1'
+          copyback: false
+          prepare: pkg install -y python312 curl gnupg
+          run: |
+            set -eu
+            work=$(mktemp -d)
+            trap 'rm -rf "$work"' EXIT
+            # Release checksums use ArtCraft's public key. Catalogs use an ephemeral test key.
+            curl -fsSL --retry 3 https://getartcraft.com/keys/artcraft.gpg -o "$work/releases.gpg"
+            pkg key -t eddsa --create "$work/test.key" > /dev/null
+            python3.12 frontend/apps/artcraft-website-next/scripts/freebsd/build-repo.py \
+              "$work/snapshot" "$work/test.key" "$work/releases.gpg"
