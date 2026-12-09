@@ -92,7 +92,8 @@ pub async fn omni_api_image_generate_handler(
 
   // ==================== MODEL ACCESS CHECK ==================== //
 
-  if request.model == Some(CommonImageModel::NanoBanana3) && server_state.inference_providers.maybe_replicate.is_none() {
+  if matches!(request.model, Some(CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3))
+    && server_state.inference_providers.maybe_replicate.is_none() {
     return Err(CommonWebError::NotFound);
   }
 
@@ -359,7 +360,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
         apriori_job_token: &pipeline_result.apriori_job_token,
         uuid_idempotency_token: &idempotency_token,
         prediction_id,
-        maybe_model_type: Some(CommonImageModel::NanoBanana3.to_common_model_type()),
+        maybe_model_type: request.model.map(|model| model.to_common_model_type()),
         maybe_prompt_token: prompt_token.as_ref(),
         maybe_wallet_ledger_entry_token: pipeline_result.maybe_wallet_ledger_entry_token.as_ref(),
         creator_user_token: user_token,

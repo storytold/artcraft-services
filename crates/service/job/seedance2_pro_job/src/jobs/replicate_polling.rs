@@ -66,9 +66,9 @@ fn terminal_image_order(id: &str, prediction: PredictionResult) -> Option<OrderS
   let (task_status, result_url, fail_reason) = match prediction {
     PredictionResult::Pending => return None,
     PredictionResult::Succeeded(url) => (TaskStatus::Completed, Some(url.to_string()), None),
-    PredictionResult::Failed => (TaskStatus::Failed, None, Some(FailureReason::from_reason("Nano Banana 3 generation failed"))),
+    PredictionResult::Failed => (TaskStatus::Failed, None, Some(FailureReason::from_reason("Replicate image generation failed"))),
     PredictionResult::InvalidOutput => (
-      TaskStatus::Failed, None, Some(FailureReason::from_reason("Nano Banana 3 returned no supported image")),
+      TaskStatus::Failed, None, Some(FailureReason::from_reason("Replicate image generation returned no supported image")),
     ),
   };
   let results = result_url.iter().map(|url| MediaResult {

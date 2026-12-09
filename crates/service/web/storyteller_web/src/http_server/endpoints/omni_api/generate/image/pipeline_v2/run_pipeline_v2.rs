@@ -23,7 +23,7 @@ use crate::http_server::endpoints::generate::common::generation_debug_logs::{
 use crate::http_server::endpoints::omni_api::generate::image::pipeline_result::ImagePipelineResult;
 use crate::http_server::endpoints::omni_api::shared_utils::kinovi_account::KinoviAccount;
 use crate::http_server::endpoints::omni_api::shared_utils::map_kinovi_web_router_error::map_router_error_to_web_error;
-use crate::http_server::endpoints::omni_gen::generate::image::submit_nano_banana_3::submit_nano_banana_3;
+use crate::http_server::endpoints::omni_gen::generate::image::submit_replicate_nano_banana::submit_replicate_nano_banana;
 use crate::state::server_state::ServerState;
 use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::MediaFilesAsCdnUrlListAndMap;
 
@@ -57,8 +57,8 @@ pub async fn run_pipeline_v2(
     mut mysql_connection,
   } = args;
 
-  if matches!(router_builder.model, RouterImageModel::NanoBanana3) {
-    return submit_nano_banana_3(router_builder, server_state, user_token, resolved_media, mysql_connection).await;
+  if matches!(router_builder.model, RouterImageModel::NanoBanana2p1 | RouterImageModel::NanoBanana3) {
+    return submit_replicate_nano_banana(router_builder, server_state, user_token, resolved_media, mysql_connection).await;
   }
 
   let hydrated_builder = apply_hydrated_media_inputs(

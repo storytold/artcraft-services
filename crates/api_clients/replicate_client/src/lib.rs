@@ -4,7 +4,6 @@ use errors::{anyhow, AnyhowResult};
 use reqwest::{redirect::Policy, Client, Url};
 use serde::{Deserialize, Serialize};
 
-const CREATE_PREDICTION: &str = "https://api.replicate.com/v1/models/google/nano-banana-3/predictions";
 const PREDICTIONS: &str = "https://api.replicate.com/v1/predictions";
 
 #[derive(Clone)]
@@ -13,8 +12,13 @@ pub struct ReplicateClient {
   api_token: String,
 }
 
+pub enum NanoBananaModel {
+  V2p1,
+  V3,
+}
+
 #[derive(Serialize)]
-pub struct NanoBanana3Input<'a> {
+pub struct NanoBananaInput<'a> {
   pub prompt: &'a str,
   pub resolution: &'static str,
   pub aspect_ratio: &'static str,
@@ -45,11 +49,15 @@ impl ReplicateClient {
     Ok(Self { http, api_token })
   }
 
-  pub async fn create_nano_banana_3(&self, input: &NanoBanana3Input<'_>) -> AnyhowResult<String> {
-    let body = ProviderRequest {
-      input: ProviderInput { request: input, output_format: "png", thinking_level: "minimal" },
+  pub async fn create_nano_banana(&self, model: NanoBananaModel, input: &NanoBananaInput<'_>) -> AnyhowResult<String> {
+    let (endpoint, thinking_level) = match model {
+      NanoBananaModel::V2p1 => ("https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions", None),
+      NanoBananaModel::V3 => ("https://api.replicate.com/v1/models/google/nano-banana-3/predictions", Some("minimal")),
     };
-    let prediction: Prediction = self.http.post(CREATE_PREDICTION)
+    let body = ProviderRequest {
+      input: ProviderInput { request: input, output_format: "png", thinking_level },
+    };
+    let prediction: Prediction = self.http.post(endpoint)
       .bearer_auth(&self.api_token)
       .json(&body)
       .send().await?.error_for_status()?.json().await?;
@@ -73,9 +81,10 @@ impl ReplicateClient {
 #[derive(Serialize)]
 struct ProviderInput<'a> {
   #[serde(flatten)]
-  request: &'a NanoBanana3Input<'a>,
+  request: &'a NanoBananaInput<'a>,
   output_format: &'static str,
-  thinking_level: &'static str,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  thinking_level: Option<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -118,7 +127,7 @@ mod tests {
   use super::*;
 
   #[test]
-  fn nano_banana_3_only_uses_output_from_the_requested_prediction_and_cdn() {
+  fn only_the_requested_prediction_can_supply_a_replicate_image() {
     let result = |id: &str, url: &str| Prediction {
       id: id.to_owned(),
       status: "succeeded".to_owned(),

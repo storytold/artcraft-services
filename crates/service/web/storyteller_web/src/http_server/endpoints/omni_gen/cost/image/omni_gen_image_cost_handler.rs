@@ -31,7 +31,8 @@ pub async fn omni_gen_image_cost_handler(
   request: Json<OmniGenImageCostAndGenerateRequest>,
   server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<OmniGenImageCostResponse>, CommonWebError> {
-  if request.model == Some(CommonImageModel::NanoBanana3) && server_state.inference_providers.maybe_replicate.is_none() {
+  if matches!(request.model, Some(CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3))
+    && server_state.inference_providers.maybe_replicate.is_none() {
     return Err(CommonWebError::NotFound);
   }
   let mut builder = hydrate_to_router_request(&request)?;

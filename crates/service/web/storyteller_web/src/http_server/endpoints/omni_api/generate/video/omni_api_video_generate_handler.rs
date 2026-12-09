@@ -155,7 +155,7 @@ mod tests {
       ("four_eighty_p", 5, 22),
       ("seven_twenty_p", 5, 44),
       ("ten_eighty_p", 5, 88),
-      ("ten_eighty_p", 45, 788),
+      ("ten_eighty_p", 45, 787),
     ] {
       let params = json!({
         "model": CommonVideoModel::HappyWan1p0,

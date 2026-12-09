@@ -31,12 +31,13 @@ pub async fn omni_gen_image_models_handler(
   Ok(Json(image_models_for_catalog_version(query.catalog_version, server_state.inference_providers.maybe_replicate.is_some())))
 }
 
-fn image_models_for_catalog_version(version: Option<u16>, nano_banana_3_enabled: bool) -> OmniGenImageModelsResponse {
+fn image_models_for_catalog_version(version: Option<u16>, replicate_enabled: bool) -> OmniGenImageModelsResponse {
   let mut response = (*OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS).clone();
-  if version.unwrap_or(1) < 3 || !nano_banana_3_enabled {
-    response.models.retain(|details| details.model != CommonImageModel::NanoBanana3);
+  if version.unwrap_or(1) < 3 || !replicate_enabled {
+    let available = |model| !matches!(model, CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3);
+    response.models.retain(|details| available(details.model));
     for provider in &mut response.providers {
-      provider.models.retain(|details| details.model != CommonImageModel::NanoBanana3);
+      provider.models.retain(|details| available(details.model));
     }
   }
   if version.unwrap_or(1) < 2 {
@@ -57,12 +58,18 @@ mod tests {
   use super::*;
 
   #[test]
-  fn nano_banana_3_requires_catalog_v3_and_an_enabled_provider() {
+  fn replicate_models_require_catalog_v3_and_an_enabled_provider() {
     for (version, enabled, expected) in [(2, true, false), (3, false, false), (3, true, true)] {
       let catalog = image_models_for_catalog_version(Some(version), enabled);
-      assert_eq!(catalog.models.iter().any(|item| item.model == CommonImageModel::NanoBanana3), expected);
-      assert_eq!(catalog.providers.iter().flat_map(|provider| &provider.models)
-        .any(|item| item.model == CommonImageModel::NanoBanana3), expected);
+      for model in [CommonImageModel::NanoBanana2p1, CommonImageModel::NanoBanana3] {
+        let details = catalog.models.iter().find(|item| item.model == model);
+        assert_eq!(details.is_some(), expected);
+        if let Some(details) = details {
+          assert_eq!(details.image_edit_supported, Some(true));
+        }
+        assert_eq!(catalog.providers.iter().flat_map(|provider| &provider.models)
+          .any(|item| item.model == model), expected);
+      }
     }
   }
 

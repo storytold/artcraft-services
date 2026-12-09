@@ -10,7 +10,7 @@ use enums::common::generation::model_creator::ModelCreator;
 pub fn happy_wan_video_model() -> OmniGenVideoModelDetails {
   OmniGenVideoModelDetails {
     model: CommonVideoModel::HappyWan1p0,
-    full_name: Some("HappyWan 1.0".to_owned()),
+    full_name: Some("HappyWan 1.0 (Wan 4.0)".to_owned()),
     model_creator: Some(ModelCreator::Alibaba),
     extra_info: Some("Generate up to 45 seconds from text or first and last frames.".to_owned()),
     text_to_video_supported: Some(true),

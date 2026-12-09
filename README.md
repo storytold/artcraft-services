@@ -234,33 +234,28 @@ build command only validates those files; regenerate them with
 `bash script/build_api_docs.sh` when the HTTP API changes. See
 [the API docs README](./frontend/api_docs/README.md).
 
-## HappyWan on Kinovi
+## HappyWan (Wan 4.0) on Kinovi
 
-HappyWan uses Kinovi's public API for text and first/last-keyframe video.
-The API keeps it disabled by default. The picker entry requires video catalog
-version 3 or newer.
+HappyWan uses Kinovi for text and keyframe video. The v3 catalog lists
+it when enabled.
 
 Give a `seedance2-pro-job` worker and `storyteller-web` the same
 `KINOVI_API_KEY`. Start the worker with the updated image before setting
 `HAPPYWAN_ENABLED=true` on `storyteller-web`. The worker polls pending jobs and
 uses the existing Kinovi video finalization and refund workflow.
 
-To stop accepting new HappyWan requests, turn off `HAPPYWAN_ENABLED` and
-leave the worker and its key in place while pending jobs finish.
+To stop accepting new requests, restart the API with `HAPPYWAN_ENABLED`
+off and keep the worker running until pending jobs finish.
 
-## Nano Banana 3 on Replicate
+## Nano Banana on Replicate
 
-Nano Banana 3 supports prompt-to-image and reference-image editing at 1K, 2K,
-and 4K. The v3 image catalog lists it when the API is enabled. The individual
-image prices are 4, 6, and 14 ArtCraft credits, respectively.
+The v3 image catalog exposes Nano Banana 2.1 and 3 when enabled. Each model
+generates or edits one image at 1K, 2K, or 4K for 4, 6, or 14 credits.
 
-Give a `seedance2-pro-job` worker and `storyteller-web` the same
-`REPLICATE_API_TOKEN`. Start the updated worker before setting
-`NANO_BANANA_3_ENABLED=true` on `storyteller-web`. The worker polls Replicate
-and uses the existing image finalization and refund workflow.
-
-To stop submissions, turn off `NANO_BANANA_3_ENABLED` and leave the worker
-and its token in place while pending predictions finish.
+Set the same `REPLICATE_API_TOKEN` on `seedance2-pro-job` and `storyteller-web`.
+Start the updated worker, then restart the API with
+`REPLICATE_IMAGE_MODELS_ENABLED=true`. To stop accepting jobs, restart the API
+with the flag off and keep the worker running until pending jobs finish.
 
 ## Automated Craft Release Version Updates
 

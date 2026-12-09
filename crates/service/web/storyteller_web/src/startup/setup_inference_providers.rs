@@ -95,7 +95,7 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
     } else {
       None
     },
-    maybe_replicate: if easyenv::get_env_bool_or_default("NANO_BANANA_3_ENABLED", false) {
+    maybe_replicate: if easyenv::get_env_bool_or_default("REPLICATE_IMAGE_MODELS_ENABLED", false) {
       Some(ReplicateClient::new(easyenv::get_env_string_required("REPLICATE_API_TOKEN")?)?)
     } else {
       None
