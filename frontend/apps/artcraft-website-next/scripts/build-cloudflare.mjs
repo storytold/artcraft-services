@@ -12,6 +12,7 @@ const STASH_DIR = join(ROOT, ".build-route-stash");
 // but that are replaced in production by build-time static files + the Cloudflare Worker.
 const DYNAMIC_ROUTE_PATHS = [
   "pkg",
+  "freebsd-setup",
   "apt",
   "rpm",
   "arch",

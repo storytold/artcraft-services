@@ -20,6 +20,7 @@
     "test:launcher-catalog": "node --test scripts/fetch-launcher-assets.test.mjs scripts/sign-launcher-catalog.test.mjs scripts/generate-launcher-catalog.test.mjs"
   },
   "dependencies": {
+    "@noble/curves": "^1.9.7",
     "@radix-ui/react-navigation-menu": "^1.2.22",
     "@react-three/drei": "10.7.7",
     "@react-three/fiber": "9.6.1",

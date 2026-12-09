@@ -18,7 +18,7 @@ test("the setup page links the preferred published file for each architecture", 
   }
   const config = await request.get("/freebsd-setup/ArtCraft.conf");
   expect(await config.text()).toContain('signature_type: "pubkey"');
-  expect(await config.text()).toContain('/pkg/${ABI}');
+  expect(await config.text()).toContain(new URL(config.url()).origin + '/pkg/${ABI}');
 });
 
 test("pkg resolves signed catalogs by ABI and versioned release assets", async ({ request }) => {
@@ -26,11 +26,6 @@ test("pkg resolves signed catalogs by ABI and versioned release assets", async (
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status()).toBe(302);
     return response.headers().location;
-  }
-  for (const abi of ["FreeBSD:15:amd64", "FreeBSD:15:aarch64"]) {
-    expect(await location(`/pkg/${abi}/data.pkg`)).toBe(
-      `https://raw.githubusercontent.com/storytold/artcraft-services/freebsd-pkg/${abi}/data.pkg`,
-    );
   }
   const file = "artcraft-launcher-0.20.8-freebsd-x86_64.pkg";
   const path = `/All/artcraft-launcher/v0.20.8/${file}`;

@@ -1,7 +1,7 @@
 import releases from "./craft-freebsd-assets.json" with { type: "json" };
 
 const architectures = new Map([["FreeBSD:15:amd64", "x86_64"], ["FreeBSD:15:aarch64", "aarch64"]]);
-const catalogs = "https://raw.githubusercontent.com/storytold/artcraft-services/freebsd-pkg";
+
 const apps = new Set(Object.keys(releases).map((key) => key.split("@")[0]));
 
 export function freebsdReleaseUrl(slug, tag, filename) {
@@ -9,17 +9,27 @@ export function freebsdReleaseUrl(slug, tag, filename) {
   return `https://github.com/storytold/${repo}/releases/download/${tag}/${filename}`;
 }
 
+export function freebsdConfig(baseUrl) {
+  return new Response(`ArtCraft: {
+  url: "${baseUrl}/pkg/\${ABI}",
+  signature_type: "pubkey",
+  pubkey: "/usr/local/etc/pkg/keys/artcraft.pub",
+  enabled: yes
+}
+`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+
 // Older cached catalogs must still be able to fetch their versioned payloads.
-export function freebsdRepoResponse(pathname) {
+export function freebsdRepoResponse(pathname, serveAsset) {
   const [, prefix, segment, ...parts] = pathname.split("/");
   const abi = segment?.replace(/%3A/gi, ":");
   if (prefix === "pkg") {
     if (abi === "artcraft.pub" && !parts.length) {
-      return Response.redirect(`${catalogs}/artcraft.pub`, 302);
+      return serveAsset("/pkg/artcraft.pub", "application/octet-stream");
     }
     const arch = architectures.get(abi);
     if (arch && parts.length === 1 && ["meta", "meta.conf", "data.pkg", "packagesite.pkg"].includes(parts[0])) {
-      return Response.redirect(`${catalogs}/${abi}/${parts[0]}`, 302);
+      return serveAsset(`/pkg/${abi}/${parts[0]}`, parts[0].endsWith(".pkg") ? "application/octet-stream" : "text/plain");
     }
     const [pool, slug, tag, filename] = parts;
     if (arch && parts.length === 4 && pool === "All" && apps.has(slug) &&

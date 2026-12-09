@@ -24,6 +24,7 @@
       "/keys/*",
       "/oci-signatures/*",
       "/pkg/*",
+      "/freebsd-setup/*",
       "/apt/*",
       "/rpm/*",
       "/arch/*",
