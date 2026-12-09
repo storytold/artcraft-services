@@ -81,10 +81,11 @@ def build(output, key, release_key):
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
         expected = stage_packages(stage, release_key)
+        missing = [abi for abi in ARCHES.values() if not expected[abi]]
+        if missing:
+            raise ValueError(f"No native packages for {', '.join(missing)}; refusing to publish an incomplete snapshot")
         for abi in ARCHES.values():
             packages = stage / abi
-            if not packages.exists():
-                continue
             dest = output / abi
             dest.mkdir()
             subprocess.run(["pkg", "repo", "-o", dest, packages, f"eddsa:{key}"],
