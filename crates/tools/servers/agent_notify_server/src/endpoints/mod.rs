@@ -42,11 +42,11 @@ mod tests {
       .insert_header(("origin", "https://evil.example"))
       .insert_header(("sec-fetch-site", "cross-site"))
       .to_request();
-    assert_eq!(status(req).await, StatusCode::NOT_FOUND);
+    assert_eq!(status(req).await, StatusCode::METHOD_NOT_ALLOWED);
     let req = test::TestRequest::post()
       .uri("/stop")
       .insert_header(("sec-fetch-site", "same-site"))
       .to_request();
-    assert_eq!(status(req).await, StatusCode::NOT_FOUND);
+    assert_eq!(status(req).await, StatusCode::METHOD_NOT_ALLOWED);
   }
 }

@@ -4,9 +4,15 @@ use actix_web::test::TestRequest;
 use actix_web::web::{Data, Json};
 use actix_web::ResponseError;
 use artcraft_api_keys::ArtcraftApiKey;
+use artcraft_router::generate::generate_image::generate_image_response::{
+  FalImageResponsePayload, GenerateImageResponse, KinoviWebImageResponsePayload,
+};
 use enums::common::generation::common_image_model::CommonImageModel;
+use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::job_status_plus::JobStatusPlus;
 use kinovi_web_client::happy_wan_api::HappyWanApiClient;
+use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
   list_due_generation_charges, GenerationChargeRecovery, ListDueGenerationChargesArgs,
 };
@@ -18,7 +24,13 @@ use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::omni_api::generate::image::omni_api_image_generate_handler::omni_api_image_generate_handler;
+use crate::http_server::endpoints::omni_gen::cost::image::omni_gen_image_cost_handler::omni_gen_image_cost_handler;
+use crate::http_server::endpoints::omni_gen::cost::video::omni_gen_video_cost_handler::omni_gen_video_cost_handler;
+use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::insert_image_generation_job::insert_image_generation_job;
+use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::image::omni_gen_image_generate_handler::omni_gen_image_generate_handler;
+use crate::http_server::endpoints::omni_gen::generate::image::pipeline_result::ImagePipelineResult;
+use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 
 use super::support::{base_generate_request, uuid_v4_like, TestHarness};
 
@@ -48,6 +60,86 @@ async fn recoverable_provider_billing_nano_banana_3_omni_gen() {
   exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3), Surface::OmniGen, 4).await;
 }
 
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn providers_must_be_enabled_to_quote_catalog_prices() {
+  let mut harness = TestHarness::create().await;
+  let happy_wan = base_generate_request(CommonVideoModel::HappyWan1p0);
+  let video_quote = omni_gen_video_cost_handler(
+    TestRequest::default().to_http_request(), Json(happy_wan.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await;
+  assert!(matches!(video_quote, Err(CommonWebError::NotFound)));
+
+  let image = serde_json::from_value(serde_json::json!({"model": CommonImageModel::NanoBanana3})).unwrap();
+  let image_quote = omni_gen_image_cost_handler(
+    TestRequest::default().to_http_request(), Json(image), Data::new(harness.server_state.clone()),
+  ).await;
+  assert!(matches!(image_quote, Err(CommonWebError::NotFound)));
+
+  enable_polled_providers(&mut harness);
+  let video_quote = omni_gen_video_cost_handler(
+    TestRequest::default().to_http_request(), Json(happy_wan), Some(Data::new(harness.server_state.clone())),
+  ).await.unwrap();
+  assert_eq!(video_quote.cost_in_credits, Some(44));
+
+  for model in [CommonImageModel::NanoBanana2p1, CommonImageModel::NanoBanana3] {
+    for (resolution, credits) in [(CommonResolution::OneK, 4), (CommonResolution::TwoK, 6), (CommonResolution::FourK, 14)] {
+      let image = serde_json::from_value(serde_json::json!({"model": model, "resolution": resolution})).unwrap();
+      let quote = omni_gen_image_cost_handler(
+        TestRequest::default().to_http_request(), Json(image), Data::new(harness.server_state.clone()),
+      ).await.unwrap();
+      assert_eq!(quote.cost_in_credits, Some(credits));
+      assert_eq!(quote.failures_are_refunded, Some(true));
+    }
+  }
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn shared_image_registration_preserves_fal_and_kinovi_pending_jobs() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let responses = [
+    GenerateImageResponse::Fal(FalImageResponsePayload {
+      request_id: Some(uuid_v4_like()),
+      gateway_request_id: None,
+      maybe_status_url: None,
+      maybe_response_url: None,
+      maybe_outbound_request: None,
+    }),
+    GenerateImageResponse::KinoviWeb(KinoviWebImageResponsePayload {
+      order_id: uuid_v4_like(),
+      task_id: uuid_v4_like(),
+      maybe_order_ids: Some(vec![uuid_v4_like()]),
+      maybe_task_ids: None,
+    }),
+  ];
+
+  for response in responses {
+    let mut transaction = harness.pool.begin().await.unwrap();
+    let pipeline = ImagePipelineResult {
+      apriori_job_token: InferenceJobToken::generate(),
+      response,
+      maybe_wallet_ledger_entry_token: None,
+    };
+    let job_token = insert_image_generation_job(&pipeline, KinoviAccount::Volcengine, SharedJobArgs {
+      apriori_job_token: &pipeline.apriori_job_token,
+      idempotency_token: &uuid_v4_like(),
+      user_token: &user.user_token,
+      maybe_avt_token: None,
+      maybe_prompt_token: None,
+      maybe_debug_log_event_token: None,
+      maybe_model_type: None,
+      maybe_platform_type: None,
+      ip_address: "127.0.0.1",
+      transaction: &mut transaction,
+    }).await.unwrap();
+    transaction.commit().await.unwrap();
+    assert_eq!(job_token, pipeline.apriori_job_token);
+    assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+  }
+}
+
 #[derive(Clone, Copy)]
 enum Surface {
   OmniGen,
@@ -61,10 +153,7 @@ enum ProviderRoute {
 
 async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
   let mut harness = TestHarness::create().await;
-  let port = reqwest::Url::parse(&harness.stub_kinovi_base_url).unwrap().port().unwrap();
-  let providers = &mut Arc::get_mut(&mut harness.server_state).unwrap().inference_providers;
-  providers.maybe_happy_wan = Some(HappyWanApiClient::for_local_test(port).unwrap());
-  providers.maybe_replicate = Some(ReplicateClient::for_local_test(port).unwrap());
+  enable_polled_providers(&mut harness);
   let user = harness.create_funded_user(STARTING_BALANCE).await;
   let api_key = harness.create_api_key(&user).await;
 
@@ -113,6 +202,13 @@ async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
   assert!(require_charge_for_job_registration(&charge.job_token, &charge.ledger_entry_token, &mut transaction)
     .await.is_err());
   transaction.rollback().await.unwrap();
+}
+
+fn enable_polled_providers(harness: &mut TestHarness) {
+  let port = reqwest::Url::parse(&harness.stub_kinovi_base_url).unwrap().port().unwrap();
+  let providers = &mut Arc::get_mut(&mut harness.server_state).unwrap().inference_providers;
+  providers.maybe_happy_wan = Some(HappyWanApiClient::for_local_test(port).unwrap());
+  providers.maybe_replicate = Some(ReplicateClient::for_local_test(port).unwrap());
 }
 
 async fn generate(

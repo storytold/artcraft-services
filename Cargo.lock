@@ -7905,6 +7905,7 @@ dependencies = [
  "log",
  "mimetypes",
  "mysql_queries",
+ "mysql_testing",
  "pager",
  "rand 0.9.2",
  "replicate_client",

@@ -70,6 +70,7 @@ use crate::state::server_state::{
 };
 use crate::threads::db_health_checker_thread::db_health_check_status::HealthCheckStatus;
 use crate::util::troll_user_bans::troll_user_ban_list::TrollUserBanList;
+use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 const TEST_COOKIE_DOMAIN: &str = "localhost";
 const TEST_COOKIE_SECRET: &str = "test_cookie_secret";
@@ -146,11 +147,11 @@ impl TestHarness {
     request: OmniGenVideoCostAndGenerateRequest,
   ) -> Result<OmniGenVideoGenerateResponse, CommonWebError> {
     let http_request = self.authed_request(user);
-    omni_gen_video_generate_handler(
+    FIXTURE_MEDIA_DOWNLOAD.scope(self.media_download_fixture(), omni_gen_video_generate_handler(
       http_request,
       Json(request),
       Data::new(self.server_state.clone()),
-    )
+    ))
     .await
     .map(Json::into_inner)
   }
@@ -230,11 +231,11 @@ impl TestHarness {
       .peer_addr("127.0.0.1:9999".parse().expect("peer addr"))
       .to_http_request();
 
-    omni_api_video_generate_handler(
+    FIXTURE_MEDIA_DOWNLOAD.scope(self.media_download_fixture(), omni_api_video_generate_handler(
       http_request,
       Json(api_request),
       Data::new(self.server_state.clone()),
-    )
+    ))
     .await
     .map(Json::into_inner)
   }
@@ -269,6 +270,14 @@ impl TestHarness {
     )
     .await
     .map(Json::into_inner)
+  }
+
+  fn media_download_fixture(&self) -> Box<dyn Fn(&str) -> Option<bytes::Bytes> + Send + Sync> {
+    let origin = self.stub_kinovi_base_url.clone();
+    Box::new(move |url| {
+      let path = url.strip_prefix(&origin)?.strip_prefix('/')?;
+      stub_video_response(path).map(|(_, bytes)| bytes.into())
+    })
   }
 
   /// A dummy HTTP request carrying the user's session cookie.
@@ -438,25 +447,14 @@ fn spawn_stub_server() -> String {
         let body_start = buffer[..read_total].windows(4).position(|w| w == b"\r\n\r\n")
           .map(|index| index + 4).unwrap_or(read_total);
         let request_body = &buffer[body_start..read_total];
-        let filename = request_line.split_whitespace().nth(1).unwrap_or("")
+        let path = request_line.split_whitespace().nth(1).unwrap_or("");
+        let filename = path
           .split('?').next().unwrap_or("").rsplit('/').next().unwrap_or("").to_string();
-        let maybe_uploaded = stub_traffic().lock().unwrap().uploads.get(&filename).cloned();
-
 
         let (status, content_type, body): (&str, &str, Vec<u8>) =
-          if request_line.starts_with("GET") && maybe_uploaded.is_some() {
-            let mime = if filename.ends_with(".mov") { "video/quicktime" } else { "video/mp4" };
-            ("200 OK", mime, maybe_uploaded.unwrap())
-          } else if request_line.starts_with("GET") {
-            match extract_fixture_duration_millis(&request_line) {
-              Some(millis) => ("200 OK", "video/mp4", fixture_video_bytes(millis)),
-              // URL-ingested uploads land under the `video_` bucket prefix
-              // (see MediaUploadKind::bucket_prefix); serve those a default
-              // 5s fixture. Token-fixture paths without a prefix stay 404 —
-              // the charge-then-refund tests depend on that.
-              None if request_line.contains("/video_") => {
-                ("200 OK", "video/mp4", fixture_video_bytes(5_000))
-              }
+          if request_line.starts_with("GET") {
+            match stub_video_response(path) {
+              Some((mime, bytes)) => ("200 OK", mime, bytes),
               None => ("404 Not Found", "text/plain", b"not found".to_vec()),
             }
           } else if request_line.starts_with("PUT") {
@@ -494,6 +492,17 @@ fn spawn_stub_server() -> String {
   });
 
   base_url
+}
+
+fn stub_video_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
+  let filename = path.split('?').next()?.rsplit('/').next()?;
+  if let Some(bytes) = stub_traffic().lock().unwrap().uploads.get(filename).cloned() {
+    let mime = if filename.ends_with(".mov") { "video/quicktime" } else { "video/mp4" };
+    return Some((mime, bytes));
+  }
+  let millis = extract_fixture_duration_millis(path)
+    .or_else(|| path.split('/').any(|part| part.starts_with("video_")).then_some(5_000))?;
+  Some(("video/mp4", fixture_video_bytes(millis)))
 }
 
 fn polled_provider_fixture(
