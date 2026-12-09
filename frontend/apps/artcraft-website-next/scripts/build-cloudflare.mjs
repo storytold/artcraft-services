@@ -11,6 +11,7 @@ const STASH_DIR = join(ROOT, ".build-route-stash");
 // Dynamic route handlers that Next.js dev/Playwright tests use directly,
 // but that are replaced in production by build-time static files + the Cloudflare Worker.
 const DYNAMIC_ROUTE_PATHS = [
+  "pkg",
   "apt",
   "rpm",
   "arch",

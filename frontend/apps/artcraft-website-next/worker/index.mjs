@@ -1,3 +1,4 @@
+import { freebsdRepoResponse } from "../src/lib/freebsd-repo.mjs";
 import {
   FLATPAK_APPS,
   FLATPAK_INDEX,
@@ -487,6 +488,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
+
+    if (pathname.startsWith("/pkg/")) return freebsdRepoResponse(pathname);
 
     // 1. Legacy & route redirects
     if (pathname === "/checkout_success") {

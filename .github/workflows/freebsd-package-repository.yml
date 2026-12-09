@@ -1,0 +1,111 @@
+name: Publish FreeBSD package repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/apps/artcraft-website-next/src/lib/craft-freebsd-assets.json
+      - frontend/apps/artcraft-website-next/scripts/freebsd/**
+      - .github/workflows/freebsd-package-repository.yml
+  # Release catalog merges made by GITHUB_TOKEN may not emit a push event.
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: freebsd-package-repository
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SITE: frontend/apps/artcraft-website-next
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            frontend/apps/artcraft-website-next/scripts/freebsd
+            frontend/apps/artcraft-website-next/src/lib
+      - name: Check published inputs
+        id: inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          manifest="$SITE/src/lib/craft-freebsd-assets.json"
+          git ls-files -s -- "$manifest" "$SITE/scripts/freebsd" "$SITE/src/lib/repo-signing.ts" \
+            "$SITE/package-lock.json" .github/workflows/freebsd-package-repository.yml > "$RUNNER_TEMP/pkg-inputs"
+          # Assets can be replaced without changing the tag or filenames.
+          jq -r 'to_entries[] | select(any(.value[]; endswith(".pkg"))) | .key' "$manifest" |
+          while IFS=@ read -r slug tag; do
+            repo=$slug
+            if test "$slug" = artcraft-launcher; then repo=craft-launcher; fi
+            gh api "repos/storytold/$repo/releases/tags/$tag" --jq \
+              '.assets[] | select((.name | endswith(".pkg")) or (.name | startswith("SHA256SUMS.txt"))) | [.name,.id,.digest] | @tsv' |
+              sort >> "$RUNNER_TEMP/pkg-inputs"
+          done
+          digest=$(sha256sum "$RUNNER_TEMP/pkg-inputs" | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          if test -n "$(git ls-remote --heads origin freebsd-pkg)"; then
+            git fetch --depth=1 origin refs/heads/freebsd-pkg:refs/remotes/origin/freebsd-pkg
+            if test "$(git show origin/freebsd-pkg:inputs.sha256)" = "$digest" && test "$GITHUB_EVENT_NAME" != workflow_dispatch; then
+              echo 'current=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.inputs.outputs.current != 'true'
+        with:
+          node-version: 24
+      - name: Install signing tool dependencies
+        if: steps.inputs.outputs.current != 'true'
+        run: npm ci --prefix "$SITE" --ignore-scripts --omit=dev
+      - name: Encode the Linux signing subkey for pkg
+        if: steps.inputs.outputs.current != 'true'
+        env:
+          LINUX_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
+        run: node "$SITE/scripts/freebsd/pkg-key.mjs" .pkg-signing-key release-key.gpg
+      - name: Build and verify native catalogs
+        if: steps.inputs.outputs.current != 'true'
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          release: '15.1'
+          sync: nfs
+          prepare: pkg install -y python312 curl gnupg
+          run: |
+            set -eu
+            python3.12 frontend/apps/artcraft-website-next/scripts/freebsd/build-repo.py snapshot .pkg-signing-key release-key.gpg
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f .pkg-signing-key
+      - name: Publish both catalogs in a single branch update
+        if: success() && steps.inputs.outputs.current != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.inputs.outputs.digest }}
+        run: |
+          set -eu
+          previous=$(git rev-parse --verify refs/remotes/origin/freebsd-pkg || true)
+          if test -n "$previous"; then
+            git show "$previous:artcraft.pub" | cmp - snapshot/artcraft.pub
+          fi
+          echo "$DIGEST" > snapshot/inputs.sha256
+          # Keep the data branch independent of the monorepo and publish by fast-forward only.
+          git -C snapshot init -b freebsd-pkg
+          if test -n "$previous"; then
+            git -C snapshot fetch --depth=1 "$GITHUB_WORKSPACE" refs/remotes/origin/freebsd-pkg
+            git -C snapshot reset --mixed FETCH_HEAD
+          fi
+          git -C snapshot config user.name 'github-actions[bot]'
+          git -C snapshot config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C snapshot add --all
+          if git -C snapshot diff --cached --quiet; then exit 0; fi
+          git -C snapshot commit -m "Publish FreeBSD catalogs for $(git rev-parse --short HEAD)"
+          gh auth setup-git
+          git -C snapshot push "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/freebsd-pkg

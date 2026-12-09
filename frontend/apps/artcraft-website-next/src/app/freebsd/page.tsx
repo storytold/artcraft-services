@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import RevealManager from "@/components/reveal-manager";
+import { Accent, PageHeader } from "@/components/page/page-header";
+import { SectionEyebrow, SectionShell } from "@/components/landing/section-shell";
+import releases from "@/lib/craft-freebsd-assets.json";
+import { craftAppName, getCraftApp } from "@/lib/crafting-apps";
+import { freebsdReleaseUrl } from "@/lib/freebsd-repo.mjs";
+
+export const metadata: Metadata = {
+  title: "FreeBSD packages and downloads",
+  description: "Install and update ArtCraft apps on FreeBSD and GhostBSD with pkg.",
+  alternates: { canonical: "/freebsd" },
+};
+
+const setup = `mkdir -p /usr/local/etc/pkg/keys /usr/local/etc/pkg/repos
+fetch -o /usr/local/etc/pkg/keys/artcraft.pub https://getartcraft.com/pkg/artcraft.pub &&
+  fetch -o /usr/local/etc/pkg/repos/ArtCraft.conf https://getartcraft.com/freebsd-setup/ArtCraft.conf &&
+  pkg update -r ArtCraft`;
+
+export default function FreeBSDPage() {
+  return (
+    <>
+      <RevealManager />
+      <PageHeader id="freebsd" index="01" label="FreeBSD packages" annotation="amd64 · aarch64"
+        title={<>Install on <Accent>FreeBSD</Accent>.</>}
+        lede="Use pkg to install and update stable ArtCraft apps on FreeBSD 15.1 or later in the 15 series, including compatible GhostBSD systems." />
+      <SectionShell id="setup">
+        <SectionEyebrow index="02" label="Repository setup" />
+        <div className="space-y-5 px-6 py-10 md:px-10">
+          <p>Run these commands as root to add the ArtCraft signing key and repository. Keep your system package repository enabled for dependencies.</p>
+          <pre className="overflow-x-auto border border-line p-4"><code>{setup}</code></pre>
+          <p>Install PhotoCraft by name. Subsequent releases are available through the usual pkg upgrade.</p>
+          <pre className="overflow-x-auto border border-line p-4"><code>pkg install photocraft</code></pre>
+        </div>
+      </SectionShell>
+      <SectionShell id="downloads">
+        <SectionEyebrow index="03" label="Standalone downloads" />
+        <div className="px-6 py-8 md:px-10">
+          <p className="mb-6 text-muted">Choose a package for your architecture. Apps that only publish an archive are available as tarballs.</p>
+          <ul className="divide-y divide-line">
+            {Object.entries(releases).map(([key, files]) => {
+              const [slug, tag] = key.split("@");
+              const app = getCraftApp(slug);
+              return (
+                <li key={key} className="flex flex-wrap items-baseline gap-x-6 gap-y-2 py-3">
+                  <span className="min-w-52 font-medium">{app ? craftAppName(app) : "ArtCraft Launcher"} · {tag}</span>
+                  {["x86_64", "aarch64"].map((arch) => {
+                    const builds = files.filter((file) => file.includes(`-freebsd-${arch}.`));
+                    const file = builds.find((name) => name.endsWith(".pkg")) ?? builds[0];
+                    return file && <a key={arch} className="underline" href={freebsdReleaseUrl(slug, tag, file)}>
+                      {arch === "x86_64" ? "amd64" : arch} {file.endsWith(".pkg") ? ".pkg" : ".tar.gz"}
+                    </a>;
+                  })}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </SectionShell>
+    </>
+  );
+}

@@ -23,6 +23,7 @@
       "/index/*",
       "/keys/*",
       "/oci-signatures/*",
+      "/pkg/*",
       "/apt/*",
       "/rpm/*",
       "/arch/*",

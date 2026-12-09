@@ -93,6 +93,9 @@ export function AppPlatformDownloads({
                 <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
                 Standalone for {platform}
               </Button>
+              {platform === "FreeBSD" && (
+                <Link href="/freebsd" className="hud-label mt-4 text-muted hover:text-ink">FreeBSD package repository →</Link>
+              )}
               {others.length > 0 && (
                 <>
                   <p className="hud-label mt-8 text-faint">
@@ -386,10 +389,10 @@ export function LauncherDownloadButton({
           {shown ? (
             <>
               For {shown.group} · {shown.label}
-              {shown.group === "Linux" && (
+              {(shown.group === "Linux" || shown.group === "FreeBSD") && (
                 <>
                   {" · "}
-                  <Link href="/linux" className="underline hover:text-ink">
+                  <Link href={shown.group === "FreeBSD" ? "/freebsd" : "/linux"} className="underline hover:text-ink">
                     Repository Setup
                   </Link>
                 </>
