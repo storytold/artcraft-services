@@ -27,7 +27,7 @@ export default function FreeBSDPage() {
       <RevealManager />
       <PageHeader id="freebsd" index="01" label="FreeBSD packages" annotation="amd64 · aarch64"
         title={<>Install on <Accent>FreeBSD</Accent>.</>}
-        lede="Use pkg to install and update stable ArtCraft apps on FreeBSD 15.1 or later in the 15 series, including compatible GhostBSD systems."
+        lede="Use pkg to install and update stable ArtCraft apps on FreeBSD 15.1."
         aside={
           <div data-reveal className="mt-8 flex items-center justify-center xl:mt-0 xl:shrink-0">
             {["light", "dark"].map((theme) => (
