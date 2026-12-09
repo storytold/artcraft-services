@@ -66,20 +66,22 @@ pkg install photocraft`} />
               const app = getCraftApp(slug);
               const name = app ? craftAppName(app) : "ArtCraft Launcher";
               return (
-                <li key={key} className="flex flex-wrap items-center gap-2 py-3">
-                  <span className="min-w-52 font-medium">{name} · {tag}</span>
-                  {["x86_64", "aarch64"].map((arch) => {
-                    const builds = files.filter((file) => file.includes(`-freebsd-${arch}.`));
-                    const file = builds.find((name) => name.endsWith(".pkg")) ?? builds[0];
-                    const label = arch === "x86_64" ? "amd64" : arch;
-                    return file && (
-                      <Button key={arch} variant="secondary" className="min-h-11 px-5 py-3"
-                        href={freebsdReleaseUrl(slug, tag, file)}
-                        aria-label={`Download ${name} for ${label}`}>
-                        {label}
-                      </Button>
-                    );
-                  })}
+                <li key={key} className="grid gap-y-2 py-3 sm:grid-cols-[16rem_1fr] sm:items-center sm:gap-x-12">
+                  <span className="font-medium">{name} · {tag}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {["x86_64", "aarch64"].map((arch) => {
+                      const builds = files.filter((file) => file.includes(`-freebsd-${arch}.`));
+                      const file = builds.find((name) => name.endsWith(".pkg")) ?? builds[0];
+                      const label = arch === "x86_64" ? "amd64" : arch;
+                      return file && (
+                        <Button key={arch} variant="secondary" size="sm"
+                          href={freebsdReleaseUrl(slug, tag, file)}
+                          aria-label={`Download ${name} for ${label}`}>
+                          {label}
+                        </Button>
+                      );
+                    })}
+                  </div>
                 </li>
               );
             })}
