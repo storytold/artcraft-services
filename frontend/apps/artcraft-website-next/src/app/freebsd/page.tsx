@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Button } from "@/components/ui/button";
 import { TerminalBox } from "@/components/ui/terminal-box";
 import { mediaUrl } from "@/lib/links";
 import styles from "./page.module.css";
@@ -60,15 +61,21 @@ export default function FreeBSDPage() {
             {Object.entries(releases).map(([key, files]) => {
               const [slug, tag] = key.split("@");
               const app = getCraftApp(slug);
+              const name = app ? craftAppName(app) : "ArtCraft Launcher";
               return (
-                <li key={key} className="flex flex-wrap items-baseline gap-x-6 gap-y-2 py-3">
-                  <span className="min-w-52 font-medium">{app ? craftAppName(app) : "ArtCraft Launcher"} · {tag}</span>
+                <li key={key} className="flex flex-wrap items-center gap-2 py-3">
+                  <span className="min-w-52 font-medium">{name} · {tag}</span>
                   {["x86_64", "aarch64"].map((arch) => {
                     const builds = files.filter((file) => file.includes(`-freebsd-${arch}.`));
                     const file = builds.find((name) => name.endsWith(".pkg")) ?? builds[0];
-                    return file && <a key={arch} className="underline" href={freebsdReleaseUrl(slug, tag, file)}>
-                      {arch === "x86_64" ? "amd64" : arch} {file.endsWith(".pkg") ? ".pkg" : ".tar.gz"}
-                    </a>;
+                    const label = arch === "x86_64" ? "amd64" : arch;
+                    return file && (
+                      <Button key={arch} variant="secondary" size="sm"
+                        href={freebsdReleaseUrl(slug, tag, file)}
+                        aria-label={`Download ${name} for ${label}`}>
+                        {label}
+                      </Button>
+                    );
                   })}
                 </li>
               );
