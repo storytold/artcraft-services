@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::time::Duration;
 
 use errors::AnyhowResult;
@@ -8,14 +9,14 @@ use wreq::{Client, redirect::Policy};
 use crate::requests::poll_orders::failure_reason::FailureReason;
 use crate::requests::poll_orders::poll_orders::{MediaResult, OrderMediaType, OrderStatus, TaskStatus};
 
-const CREATE_TASK: &str = "https://kinovi.ai/api/v1/jobs/createTask";
-const RECORD_INFO: &str = "https://kinovi.ai/api/v1/jobs/recordInfo";
+const API_ORIGIN: &str = "https://kinovi.ai";
 
 /// Uses Kinovi's documented bearer-token API, independent of web sessions.
 #[derive(Clone)]
 pub struct HappyWanApiClient {
   http: Client,
   api_key: String,
+  origin: Cow<'static, str>,
 }
 
 #[derive(Serialize)]
@@ -65,11 +66,18 @@ impl HappyWanApiClient {
       return Err(errors::anyhow!("KINOVI_API_KEY is empty"));
     }
     let http = Client::builder().timeout(Duration::from_secs(12)).redirect(Policy::none()).build()?;
-    Ok(Self { http, api_key })
+    Ok(Self { http, api_key, origin: Cow::Borrowed(API_ORIGIN) })
+  }
+
+  #[cfg(feature = "test-support")]
+  pub fn for_local_test(port: u16) -> AnyhowResult<Self> {
+    let mut client = Self::new("test-key".to_string())?;
+    client.origin = Cow::Owned(format!("http://127.0.0.1:{port}"));
+    Ok(client)
   }
 
   pub async fn create_task(&self, inputs: &HappyWanInputs<'_>) -> AnyhowResult<String> {
-    let response: TaskCreated = self.http.post(CREATE_TASK)
+    let response: TaskCreated = self.http.post(format!("{}/api/v1/jobs/createTask", self.origin))
       .bearer_auth(&self.api_key)
       .json(&inputs.create_task())
       .send().await?.error_for_status()?.json().await?;
@@ -82,7 +90,7 @@ impl HappyWanApiClient {
   /// Adapt the terminal REST result to the existing Kinovi video finalizer.
   /// Only a reported terminal failure is eligible for the existing refund.
   pub async fn poll_task(&self, task_id: &str) -> AnyhowResult<Option<OrderStatus>> {
-    let response: RecordInfo = self.http.get(RECORD_INFO)
+    let response: RecordInfo = self.http.get(format!("{}/api/v1/jobs/recordInfo", self.origin))
       .bearer_auth(&self.api_key)
       .query(&[("taskId", task_id)])
       .send().await?.error_for_status()?.json().await?;

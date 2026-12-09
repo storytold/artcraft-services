@@ -11,6 +11,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.sqlx/**'
+      - '_database/sql/**'
       - 'crates/**'
       - '.github/workflows/rust-check.yml'
   workflow_dispatch:
@@ -27,6 +28,21 @@ jobs:
     name: cargo check
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    services:
+      billing-test-mysql:
+        image: mysql:8.4.11
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: artcraft_billing_test
+          MYSQL_USER: billing_test
+          MYSQL_PASSWORD: billing-ci-local
+        ports:
+          - 127.0.0.1::3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping --protocol=tcp --host=127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     env:
       # storyteller-web and mysql_queries compile only against the committed .sqlx metadata,
       # and CI has no MySQL. See .claude/rules/testing.md.
@@ -70,3 +86,9 @@ jobs:
       # examples, none of which the Docker build compiles.
       - name: cargo check
         run: cargo check --locked --workspace --all-targets
+
+      - name: Billing recovery integration tests
+        env:
+          ARTCRAFT_TEST_DATABASE_URL: mysql://billing_test:billing-ci-local@127.0.0.1:${{ job.services.billing-test-mysql.ports[3306] }}/artcraft_billing_test?ssl-mode=DISABLED
+          CARGO_PROFILE_TEST_DEBUG: "0"
+        run: cargo test --locked -p storyteller-web --bin storyteller-web recoverable_provider_billing

@@ -334,7 +334,7 @@ pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGene
 }
 
 /// A unique 32-hex-char idempotency token (accepted UUID format).
-fn uuid_v4_like() -> String {
+pub(super) fn uuid_v4_like() -> String {
   use std::sync::atomic::{AtomicU64, Ordering};
   static COUNTER: AtomicU64 = AtomicU64::new(0);
   let count = COUNTER.fetch_add(1, Ordering::Relaxed);
@@ -462,6 +462,10 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("POST /api/v1/jobs/createTask ") {
+            polled_provider_fixture(request_body, "inputs", "taskId")
+          } else if request_line.starts_with("POST /v1/models/google/nano-banana-") {
+            polled_provider_fixture(request_body, "input", "id")
           } else if request_line.contains("uploads.signedUploadUrl") {
             let extension = if head.contains("mov") { "mov" } else { "mp4" };
             let upload_url = format!("{base_url}/upload-target/materials/test/fixture.{extension}");
@@ -490,6 +494,23 @@ fn spawn_stub_server() -> String {
   });
 
   base_url
+}
+
+fn polled_provider_fixture(
+  body: &[u8],
+  input_key: &str,
+  id_key: &str,
+) -> (&'static str, &'static str, Vec<u8>) {
+  let payload: Value = serde_json::from_slice(body).expect("provider request JSON");
+  let prompt = payload[input_key]["prompt"].as_str().expect("provider prompt");
+  match prompt.strip_prefix("accept:") {
+    Some(id) => (
+      "200 OK",
+      "application/json",
+      serde_json::to_vec(&serde_json::json!({ (id_key): id, "status": "starting" })).unwrap(),
+    ),
+    None => ("422 Unprocessable Entity", "application/json", br#"{"error":"fixture rejection"}"#.to_vec()),
+  }
 }
 
 /// `GET /media/.../dur2500ms_abc.mp4 HTTP/1.1` → `Some(2500)`.

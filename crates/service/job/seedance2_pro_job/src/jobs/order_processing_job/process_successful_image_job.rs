@@ -1,4 +1,4 @@
-use anyhow::anyhow;
+use anyhow::{anyhow, Context};
 use log::{error, info, warn};
 
 use bucket_paths::legacy::typified_paths::public::media_files::bucket_file_path::MediaFileBucketPath;
@@ -194,7 +194,7 @@ async fn download_and_store_one_image(
   let image_bytes = match source {
     OrderSource::Replicate => download_replicate_png(&deps.api_download_client, image_url).await,
     _ => download_result_bytes(&deps.download_client, image_url).await,
-  }.map_err(|err| anyhow!("error downloading image {}: {:?}", index, err))?;
+  }.with_context(|| format!("error downloading image {index}"))?;
 
   info!(
     "Downloaded {} bytes for image {}/{} of order {}",
@@ -245,6 +245,17 @@ async fn download_and_store_one_image(
   Ok(media_file_token)
 }
 
+#[derive(Debug)]
+pub struct InvalidReplicateImage(&'static str);
+
+impl std::fmt::Display for InvalidReplicateImage {
+  fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    formatter.write_str(self.0)
+  }
+}
+
+impl std::error::Error for InvalidReplicateImage {}
+
 async fn download_replicate_png(client: &reqwest::Client, url: &str) -> AnyhowResult<Vec<u8>> {
   let mut response = client.get(url).send().await?;
   if !response.status().is_success() {
@@ -253,12 +264,12 @@ async fn download_replicate_png(client: &reqwest::Client, url: &str) -> AnyhowRe
   let mut bytes = Vec::new();
   while let Some(chunk) = response.chunk().await? {
     if chunk.len() > MAX_REPLICATE_IMAGE_BYTES - bytes.len() {
-      return Err(anyhow!("Replicate image exceeds the result size limit"));
+      return Err(InvalidReplicateImage("Replicate image exceeds the result size limit").into());
     }
     bytes.extend_from_slice(&chunk);
   }
   if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-    return Err(anyhow!("Replicate returned a result that is not a PNG"));
+    return Err(InvalidReplicateImage("Replicate returned a result that is not a PNG").into());
   }
   Ok(bytes)
 }
@@ -286,5 +297,37 @@ mod tests {
     let s = path.get_full_object_path_str().to_string();
     assert!(s.ends_with(".png"), "expected .png suffix, got {}", s);
     assert!(s.contains("artcraft_"), "expected `artcraft_` prefix in path, got {}", s);
+  }
+
+  #[actix_web::test]
+  async fn replicate_classifies_invalid_images_as_terminal_and_http_errors_as_retryable() {
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let invalid = download_replicate_png(&client, &serve_image("200 OK", b"invalid"))
+      .await.context("error downloading image").unwrap_err();
+    assert!(invalid.downcast_ref::<InvalidReplicateImage>().is_some());
+    let unavailable = download_replicate_png(&client, &serve_image("503 Service Unavailable", b""))
+      .await.unwrap_err();
+    assert!(unavailable.downcast_ref::<InvalidReplicateImage>().is_none());
+  }
+
+  fn serve_image(status: &'static str, body: &'static [u8]) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+      let (mut stream, _) = listener.accept().unwrap();
+      stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+      let mut request = BufReader::new(&mut stream);
+      let mut line = String::new();
+      while request.read_line(&mut line).unwrap() != 0 && line != "\r\n" {
+        line.clear();
+      }
+      write!(stream, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+      stream.write_all(body).unwrap();
+    });
+    format!("http://{address}/image")
   }
 }

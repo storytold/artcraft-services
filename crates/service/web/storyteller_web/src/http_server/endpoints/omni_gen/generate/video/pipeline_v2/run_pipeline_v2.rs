@@ -18,11 +18,13 @@ use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::users::UserToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::billing::wallets::recover_generation_charge::refund_failed_generation_submission;
 use crate::http_server::endpoint_helpers::refund_wallet_after_api_failure::refund_wallet_after_api_failure;
+use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::GenerationChargeRecovery;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::{
   insert_provider_request_debug_log, provider_request_debug_log_type, GenerationDebugLogContext,
 };
-use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet;
+use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet_for_registration;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::build_router_client::build_router_client;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::pipeline_result::PipelineResult;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::resolve_media_tokens_to_urls::resolve_media_tokens_to_urls;
@@ -198,7 +200,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   info!("v2 estimated cost: {} credits (estimates: {:?})", cost, cost_estimates);
 
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
-  let billing = bill_wallet(user_token, cost, &mut mysql_connection).await?;
+  let billing = bill_wallet_for_registration(user_token, cost, is_happy_wan, &mut mysql_connection).await?;
 
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
@@ -238,7 +240,14 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   // 5. On failure, refund wallet for Kinovi requests.
   if let Err(ref err) = result {
-    if is_happy_wan || matches!(provider, RouterProvider::KinoviWeb) {
+    if is_happy_wan {
+      if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
+        refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
+          job_token: billing.apriori_job_token.clone(),
+          ledger_entry_token: ledger_entry_token.clone(),
+        }).await;
+      }
+    } else if matches!(provider, RouterProvider::KinoviWeb) {
       if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
         warn!("Kinovi v2 generation failed, issuing refund for {}: {:?}", ledger_entry_token.as_str(), err);
 

@@ -217,7 +217,9 @@ skip_database_tests = []
 
 [dev-dependencies]
 # Testing/Dev Deps: Internal
+kinovi_web_client = { workspace = true, features = ["test-support"] }
 mysql_testing = { path = "../../../schema/database/mysql_testing" }
+replicate_client = { workspace = true, features = ["test-support"] }
 # The test dependency graph enables both rustls crypto backends, so tests
 # must install one explicitly before anything builds a TLS config.
 rustls = { version = "0.23", features = ["aws-lc-rs"] }

@@ -3,15 +3,15 @@ use artcraft_router::api::router_image_model::RouterImageModel;
 use artcraft_router::generate::generate_image::generate_image_request_builder::GenerateImageRequestBuilder;
 use artcraft_router::generate::generate_image::generate_image_response::GenerateImageResponse;
 use artcraft_router::generate::generate_image::providers::artcraft::replicate_nano_banana::ReplicateNanoBananaSettings;
-use log::error;
+use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::GenerationChargeRecovery;
 use replicate_client::{NanoBananaInput, NanoBananaModel};
 use sqlx::{pool::PoolConnection, MySql};
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::users::UserToken;
 
-use crate::billing::wallets::attempt_wallet_deduction::attempt_wallet_deduction_else_common_web_error;
+use crate::billing::wallets::attempt_wallet_deduction::deduct_recoverable_generation_charge;
+use crate::billing::wallets::recover_generation_charge::refund_failed_generation_submission;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
-use crate::http_server::endpoint_helpers::refund_wallet_after_api_failure::refund_wallet_after_api_failure;
 use crate::http_server::endpoints::omni_gen::generate::image::pipeline_result::ImagePipelineResult;
 use crate::http_server::endpoints::omni_gen::shared_utils::map_kinovi_web_router_error::map_router_error_to_web_error;
 use crate::state::server_state::ServerState;
@@ -46,8 +46,8 @@ pub async fn submit_replicate_nano_banana(
   };
 
   let apriori_job_token = InferenceJobToken::generate();
-  let deduction = attempt_wallet_deduction_else_common_web_error(
-    user_token, Some(apriori_job_token.as_str()), settings.retail_credits(), &mut mysql_connection,
+  let deduction = deduct_recoverable_generation_charge(
+    user_token, &apriori_job_token, settings.retail_credits(), &mut mysql_connection,
   ).await?;
   drop(mysql_connection);
 
@@ -55,14 +55,10 @@ pub async fn submit_replicate_nano_banana(
   let prediction_id = match client.create_nano_banana(model, &input).await {
     Ok(id) => id,
     Err(err) => {
-      match server_state.mysql_pool.acquire().await {
-        Ok(mut connection) => {
-          if let Err(refund_err) = refund_wallet_after_api_failure(&deduction.ledger_entry_token, &mut connection).await {
-            error!("Nano Banana submission refund failed: {refund_err:?}");
-          }
-        }
-        Err(refund_err) => error!("Could not acquire a connection for Nano Banana refund: {refund_err}"),
-      }
+      refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
+        job_token: apriori_job_token,
+        ledger_entry_token: deduction.ledger_entry_token,
+      }).await;
       return Err(CommonWebError::from_anyhow_error(err));
     }
   };

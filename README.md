@@ -234,6 +234,13 @@ build command only validates those files; regenerate them with
 `bash script/build_api_docs.sh` when the HTTP API changes. See
 [the API docs README](./frontend/api_docs/README.md).
 
+## Billing recovery for HappyWan and Nano Banana
+
+Apply the [generation charge recovery migration](./_database/sql/migrations/2026-12-09-170000-0000_create_generation_charge_recovery)
+before starting the updated API or worker. After five minutes, the worker
+can recover charges for submissions that still lack a job. Keep the worker
+running through that window when disabling the models.
+
 ## HappyWan (Wan 4.0) on Kinovi
 
 HappyWan uses Kinovi for text and keyframe video. The v3 catalog lists

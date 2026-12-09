@@ -4,6 +4,7 @@ use mysql_queries::queries::generic_inference::api_providers::insert_polled_gene
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 
+use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 
 use super::shared_job_args::SharedJobArgs;
@@ -13,6 +14,9 @@ pub async fn insert_replicate_image_job(
   maybe_wallet_ledger_entry_token: Option<&WalletLedgerEntryToken>,
   shared: SharedJobArgs<'_, '_>,
 ) -> Result<InferenceJobToken, CommonWebError> {
+  if let Some(ledger_entry_token) = maybe_wallet_ledger_entry_token {
+    require_charge_for_job_registration(shared.apriori_job_token, ledger_entry_token, shared.transaction).await?;
+  }
   insert_polled_generation_job(InsertPolledGenerationJobArgs {
     apriori_job_token: shared.apriori_job_token,
     uuid_idempotency_token: shared.idempotency_token,

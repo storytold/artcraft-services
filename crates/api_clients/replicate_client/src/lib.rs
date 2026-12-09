@@ -1,15 +1,17 @@
+use std::borrow::Cow;
 use std::time::Duration;
 
 use errors::{anyhow, AnyhowResult};
 use reqwest::{redirect::Policy, Client, Url};
 use serde::{Deserialize, Serialize};
 
-const PREDICTIONS: &str = "https://api.replicate.com/v1/predictions";
+const API_ORIGIN: &str = "https://api.replicate.com";
 
 #[derive(Clone)]
 pub struct ReplicateClient {
   http: Client,
   api_token: String,
+  origin: Cow<'static, str>,
 }
 
 pub enum NanoBananaModel {
@@ -46,14 +48,22 @@ impl ReplicateClient {
       return Err(anyhow!("REPLICATE_API_TOKEN is empty"));
     }
     let http = Client::builder().timeout(Duration::from_secs(15)).redirect(Policy::none()).build()?;
-    Ok(Self { http, api_token })
+    Ok(Self { http, api_token, origin: Cow::Borrowed(API_ORIGIN) })
+  }
+
+  #[cfg(feature = "test-support")]
+  pub fn for_local_test(port: u16) -> AnyhowResult<Self> {
+    let mut client = Self::new("test-token".to_string())?;
+    client.origin = Cow::Owned(format!("http://127.0.0.1:{port}"));
+    Ok(client)
   }
 
   pub async fn create_nano_banana(&self, model: NanoBananaModel, input: &NanoBananaInput<'_>) -> AnyhowResult<String> {
     let (endpoint, thinking_level) = match model {
-      NanoBananaModel::V2p1 => ("https://api.replicate.com/v1/models/google/nano-banana-2.1/predictions", None),
-      NanoBananaModel::V3 => ("https://api.replicate.com/v1/models/google/nano-banana-3/predictions", Some("minimal")),
+      NanoBananaModel::V2p1 => ("nano-banana-2.1", None),
+      NanoBananaModel::V3 => ("nano-banana-3", Some("minimal")),
     };
+    let endpoint = format!("{}/v1/models/google/{endpoint}/predictions", self.origin);
     let body = ProviderRequest {
       input: ProviderInput { request: input, output_format: "png", thinking_level },
     };
@@ -71,7 +81,7 @@ impl ReplicateClient {
     if !valid_prediction_id(prediction_id) {
       return Err(anyhow!("Invalid Replicate prediction ID"));
     }
-    let prediction: Prediction = self.http.get(format!("{PREDICTIONS}/{prediction_id}"))
+    let prediction: Prediction = self.http.get(format!("{}/v1/predictions/{prediction_id}", self.origin))
       .bearer_auth(&self.api_token)
       .send().await?.error_for_status()?.json().await?;
     prediction.result_for(prediction_id)
