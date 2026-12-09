@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { TerminalBox } from "@/components/ui/terminal-box";
+import { mediaUrl } from "@/lib/links";
+import styles from "./page.module.css";
 import RevealManager from "@/components/reveal-manager";
 import { Accent, PageHeader } from "@/components/page/page-header";
 import { SectionEyebrow, SectionShell } from "@/components/landing/section-shell";
@@ -23,14 +26,30 @@ export default function FreeBSDPage() {
       <RevealManager />
       <PageHeader id="freebsd" index="01" label="FreeBSD packages" annotation="amd64 · aarch64"
         title={<>Install on <Accent>FreeBSD</Accent>.</>}
-        lede="Use pkg to install and update stable ArtCraft apps on FreeBSD 15.1 or later in the 15 series, including compatible GhostBSD systems." />
+        lede="Use pkg to install and update stable ArtCraft apps on FreeBSD 15.1 or later in the 15 series, including compatible GhostBSD systems."
+        aside={
+          <div data-reveal className="mt-8 flex items-center justify-center xl:mt-0 xl:shrink-0">
+            {["light", "dark"].map((theme) => (
+              // The Foundation provides separate full-color marks for light and dark backgrounds.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={theme} src={mediaUrl(theme === "light" ? "/images/freebsd-logo.png" : "/images/freebsd-logo-dark.png")}
+                alt="FreeBSD logo" width={375} height={304} draggable={false}
+                className={`h-36 w-auto object-contain sm:h-44 md:h-52 ${theme === "light" ? styles.light : styles.dark}`} />
+            ))}
+          </div>
+        }
+      />
       <SectionShell id="setup">
         <SectionEyebrow index="02" label="Repository setup" />
-        <div className="space-y-5 px-6 py-10 md:px-10">
-          <p>Run these commands as root to add the ArtCraft signing key and repository. Keep your system package repository enabled for dependencies.</p>
-          <pre className="overflow-x-auto border border-line p-4"><code>{setup}</code></pre>
-          <p>Install PhotoCraft by name. Subsequent releases are available through the usual pkg upgrade.</p>
-          <pre className="overflow-x-auto border border-line p-4"><code>pkg install photocraft</code></pre>
+        <div className="flex flex-col gap-8 border-b border-line bg-bg p-6 md:p-10">
+          <div>
+            <p className="text-sm font-medium text-ink">Run these commands as root to add the ArtCraft signing key and repository. Keep your system package repository enabled for dependencies.</p>
+            <TerminalBox command={setup} />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-ink">Install PhotoCraft by name. Subsequent releases are available through the usual pkg upgrade.</p>
+            <TerminalBox command="pkg install photocraft" />
+          </div>
         </div>
       </SectionShell>
       <SectionShell id="downloads">
