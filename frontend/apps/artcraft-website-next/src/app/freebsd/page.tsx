@@ -73,7 +73,7 @@ pkg install photocraft`} />
                     const file = builds.find((name) => name.endsWith(".pkg")) ?? builds[0];
                     const label = arch === "x86_64" ? "amd64" : arch;
                     return file && (
-                      <Button key={arch} variant="secondary" size="sm"
+                      <Button key={arch} variant="secondary" className="min-h-11 px-5 py-3"
                         href={freebsdReleaseUrl(slug, tag, file)}
                         aria-label={`Download ${name} for ${label}`}>
                         {label}
