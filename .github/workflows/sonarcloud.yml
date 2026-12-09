@@ -17,14 +17,11 @@ concurrency:
 
 jobs:
   sonarcloud:
-    # Tracked at @main so org-wide CI improvements propagate without PR churn.
-    uses: storytold/craft-common-actions/.github/workflows/sonarcloud.yml@main
+    uses: storytold/craft-common-actions/.github/workflows/sonarcloud.yml@295e391bc531ccaea76eeaab2a8ff9491a56795a # Socket-only MySQL coverage
     with:
-      # storyteller-web and mysql_queries compile only against the committed .sqlx metadata, and
-      # storyteller-web's database tests need a MySQL that CI doesn't have (.claude/rules/testing.md).
       sqlx-offline: true
       linux-test-packages: ffmpeg
-      cargo-features: storyteller-web/skip_database_tests
+      mysql-test-url-env: ARTCRAFT_TEST_DATABASE_URL
       timeout-minutes: 120
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

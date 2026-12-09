@@ -44,8 +44,7 @@ jobs:
           --health-timeout=5s
           --health-retries=20
     env:
-      # storyteller-web and mysql_queries compile only against the committed .sqlx metadata,
-      # and CI has no MySQL. See .claude/rules/testing.md.
+      # Compile against committed SQLx metadata. Fixture tests use the test service above.
       SQLX_OFFLINE: "true"
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: "0"
