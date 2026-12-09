@@ -1,7 +1,7 @@
 .snow {
   display: none;
   position: fixed;
-  /* Paint above full-bleed panels and their reveal layers, below the site chrome. */
+  /* Paint above full-bleed backgrounds, below article content and the site chrome. */
   z-index: 1;
   inset: 0;
   pointer-events: none;
