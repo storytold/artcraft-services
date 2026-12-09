@@ -1607,12 +1607,12 @@ export function createTarHeader(
 }
 
 export function buildTar(
-  entries: Array<{ name: string; type: "file" | "dir"; content?: string; mtime?: number }>,
+  entries: Array<{ name: string; type: "file" | "dir"; content?: string | Buffer; mtime?: number }>,
 ): Buffer {
   const blocks: Buffer[] = [];
   for (const entry of entries) {
     const isDir = entry.type === "dir";
-    const contentBuf = isDir || !entry.content ? Buffer.alloc(0) : Buffer.from(entry.content, "utf-8");
+    const contentBuf = isDir || !entry.content ? Buffer.alloc(0) : Buffer.from(entry.content);
     const header = createTarHeader(entry.name, contentBuf.length, isDir ? "5" : "0", entry.mtime ?? PACMAN_REPO_TIMESTAMP);
     blocks.push(header);
     if (!isDir && contentBuf.length > 0) {
@@ -1733,7 +1733,7 @@ export async function generatePacmanDb(
   arch: string,
   timestamp: number = PACMAN_REPO_TIMESTAMP,
 ): Promise<Buffer> {
-  const entries: Array<{ name: string; type: "file" | "dir"; content?: string; mtime?: number }> = [];
+  const entries: Array<{ name: string; type: "file" | "dir"; content?: string | Buffer; mtime?: number }> = [];
   const apps = await getLinuxRepoApps({ arch: true });
 
   for (const app of apps) {
