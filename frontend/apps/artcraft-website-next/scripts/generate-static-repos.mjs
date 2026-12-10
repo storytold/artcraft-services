@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { buildFreebsdRepo } from "./freebsd/build-repo.mjs";
 import { artcraftStudioDownloads } from "../src/lib/artcraft-studio.ts";
 import { getTutorialItems } from "../src/lib/content.ts";
 import { craftLauncherDownloads } from "../src/lib/craft-launcher.ts";
@@ -174,6 +175,7 @@ async function buildFlatpakSignatures() {
 
 await Promise.all([
   buildAptRepo(),
+  signingConfigured && buildFreebsdRepo(writeOut),
   buildRpmRepos(),
   buildPacmanRepos(),
   buildFlatpakSignatures(),

@@ -34,9 +34,13 @@ const MINIMAX_GATED_MODELS: [CommonVideoModel; 2] = [
 pub async fn omni_gen_video_models_handler(
   http_request: HttpRequest,
   server_state: web::Data<Arc<ServerState>>,
-  _query: Query<OmniGenVideoModelsQuery>,
+  query: Query<OmniGenVideoModelsQuery>,
 ) -> Result<Json<OmniGenVideoModelsResponse>, CommonWebError> {
-  let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
+  let mut response = video_models_for_catalog_version(query.catalog_version);
+
+  if !server_state.inference_providers.happy_wan_enabled {
+    remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
+  }
 
   if !can_see_minimax(&http_request, &server_state).await? {
     remove_models(&mut response, &MINIMAX_GATED_MODELS);
@@ -114,6 +118,18 @@ pub async fn can_use_quicktime(
   Ok(user_feature_flags.can_use_quicktime())
 }
 
+fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsResponse {
+  let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
+  if version.unwrap_or(1) < 2 {
+    // Older Tauri builds can display unknown IDs but reject them at submission.
+    remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
+  }
+  if version.unwrap_or(1) < 3 {
+    remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
+  }
+  response
+}
+
 /// Strip the given models from both the top-level model list and every
 /// provider's model list.
 fn remove_models(response: &mut OmniGenVideoModelsResponse, hidden_models: &[CommonVideoModel]) {
@@ -152,4 +168,30 @@ pub async fn can_see_happy_horse(
   let can_use_happy_horse_ratelimited = user_feature_flags.can_use_happy_horse_rate_limited();
 
   Ok(can_use_happy_horse || can_use_happy_horse_ratelimited)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn happy_wan_is_exposed_only_in_catalog_version_three_or_later() {
+    for (version, expected) in [(None, false), (Some(2), false), (Some(3), true), (Some(4), true)] {
+      let catalog = video_models_for_catalog_version(version);
+      let is_happy_wan = |model| model == CommonVideoModel::HappyWan1p0;
+      assert_eq!(catalog.models.iter().any(|item| is_happy_wan(item.model)), expected);
+      assert_eq!(catalog.providers.iter().flat_map(|p| &p.models).any(|item| is_happy_wan(item.model)), expected);
+    }
+  }
+
+  #[test]
+  fn only_updated_clients_discover_kling_4p0() {
+    let original = video_models_for_catalog_version(None);
+    let updated = video_models_for_catalog_version(Some(2));
+    let kling4 = CommonVideoModel::Kling4p0;
+    assert!(!original.models.iter().any(|item| item.model == kling4));
+    assert!(!original.providers.iter().flat_map(|p| &p.models).any(|item| item.model == kling4));
+    assert!(updated.models.iter().any(|item| item.model == kling4));
+    assert!(updated.providers.iter().flat_map(|p| &p.models).any(|item| item.model == kling4));
+  }
 }

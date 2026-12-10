@@ -15,11 +15,13 @@ use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::users::UserToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::billing::wallets::recover_generation_charge::refund_failed_generation_submission;
 use crate::http_server::endpoint_helpers::refund_wallet_after_api_failure::refund_wallet_after_api_failure;
+use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::GenerationChargeRecovery;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::{
   insert_provider_request_debug_log, provider_request_debug_log_type, GenerationDebugLogContext,
 };
-use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet;
+use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet_for_registration;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::build_router_client::build_router_client;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::pipeline_result::PipelineResult;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::resolve_media_tokens_to_urls::resolve_media_tokens_to_urls;
@@ -67,8 +69,9 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   let router_builder = router_builder.clone();
 
+  let is_happy_wan = matches!(router_builder.model, RouterVideoModel::HappyWan1p0);
   let provider = match router_builder.model {
-    RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
+    RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0Fast => RouterProvider::KinoviWeb,
@@ -126,11 +129,10 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     resolve_media_tokens_to_urls(&mut exec_builder, media_file_to_url_map.as_ref());
   }
 
-  let draft_or_request = exec_builder.build2()
-      .map_err(|e| {
-        warn!("Failed to build2 for v2 pipeline: {}", e);
-        CommonWebError::from_error(e)
-      })?;
+  let execution = exec_builder.build2().map_err(|err| {
+    warn!("Failed to build2 for v2 pipeline: {}", err);
+    map_router_error_to_web_error(err)
+  })?;
 
   // 2. Calculate cost.
   //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
@@ -157,21 +159,17 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // router defers to the underlying provider crates (kinovi_web_client,
   // gmicloud_client, grok_api_client, the fal pricing modules, etc.) per
   // request variant. Bookkeeping only — failures must not block generation.
-  let maybe_provider_cost_estimate = match draft_or_request.estimate_cost() {
-    Ok(estimate) => Some(estimate),
+  let (provider_credits, provider_cents) = match execution.estimate_cost() {
+    Ok(estimate) => (estimate.cost_in_credits, estimate.cost_in_usd_cents),
     Err(err) => {
       warn!("Failed to estimate provider cost for v2 video: {}", err);
-      None
+      (None, None)
     }
   };
 
   let cost_estimates = JobCostEstimates {
-    maybe_external_third_party_cost_credits: maybe_provider_cost_estimate.as_ref()
-      .and_then(|e| e.cost_in_credits)
-      .and_then(|v| u32::try_from(v).ok()),
-    maybe_external_third_party_cost_usd_cents: maybe_provider_cost_estimate.as_ref()
-      .and_then(|e| e.cost_in_usd_cents)
-      .and_then(|v| u32::try_from(v).ok()),
+    maybe_external_third_party_cost_credits: provider_credits.and_then(|v| u32::try_from(v).ok()),
+    maybe_external_third_party_cost_usd_cents: provider_cents.and_then(|v| u32::try_from(v).ok()),
     maybe_system_cost_credits: system_cost_estimate.cost_in_credits
       .and_then(|v| u32::try_from(v).ok()),
     maybe_system_cost_usd_cents: system_cost_estimate.cost_in_usd_cents
@@ -181,7 +179,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   info!("v2 estimated cost: {} credits (estimates: {:?})", cost, cost_estimates);
 
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
-  let billing = bill_wallet(user_token, cost, &mut mysql_connection).await?;
+  let billing = bill_wallet_for_registration(user_token, cost, is_happy_wan, &mut mysql_connection).await?;
 
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
@@ -190,7 +188,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     insert_provider_request_debug_log(
       debug_log_context,
       debug_log_type,
-      &format!("{:#?}", draft_or_request),
+      &format!("{:#?}", execution),
       &mut *mysql_connection,
     ).await;
   }
@@ -204,7 +202,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   //    The entire block is wrapped so Kinovi failures trigger a refund.
   //    NB: No pooled DB connection is held across this call.
   let result = upload_and_generate(
-    draft_or_request,
+    execution,
     server_state,
     media_file_to_url_map.as_ref(),
     kinovi_character_id_map.as_ref(),
@@ -214,7 +212,14 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   // 5. On failure, refund wallet for Kinovi requests.
   if let Err(ref err) = result {
-    if matches!(provider, RouterProvider::KinoviWeb) {
+    if is_happy_wan {
+      if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
+        refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
+          job_token: billing.apriori_job_token.clone(),
+          ledger_entry_token: ledger_entry_token.clone(),
+        }).await;
+      }
+    } else if matches!(provider, RouterProvider::KinoviWeb) {
       if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
         warn!("Kinovi v2 generation failed, issuing refund for {}: {:?}", ledger_entry_token.as_str(), err);
 

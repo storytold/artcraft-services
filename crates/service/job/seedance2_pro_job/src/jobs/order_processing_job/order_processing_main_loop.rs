@@ -6,6 +6,7 @@ use mysql_queries::queries::generic_inference::web::get_inference_job_status_val
 use crate::job_dependencies::JobDependencies;
 use crate::jobs::order_processing_job::is_job_status_terminal::is_job_status_terminal;
 use crate::jobs::order_processing_job::process_one_order::process_one_order;
+use crate::jobs::order_processing_job::recover_generation_charges::recover_generation_charges;
 use crate::with_deadline::{with_deadline, DATABASE_DEADLINE};
 
 /// How long to nap when the reconciler is empty before peeking again.
@@ -31,13 +32,17 @@ pub const HEARTBEAT_NAME: &str = "order_processing";
 /// the conclusion. Runs independently of polling, so an order is handled as
 /// soon as it's staged rather than after a whole batch.
 pub async fn order_processing_main_loop(deps: JobDependencies) {
+  tokio::join!(process_orders(&deps), recover_generation_charges(&deps));
+}
+
+async fn process_orders(deps: &JobDependencies) {
   while !deps.application_shutdown.get() {
     deps.heartbeats.beat(HEARTBEAT_NAME);
 
     let details = match deps.order_reconciler.peek_random() {
       Some(details) => details,
       None => {
-        nap(&deps, IDLE_SLEEP).await;
+        nap(deps, IDLE_SLEEP).await;
         continue;
       }
     };
@@ -78,7 +83,7 @@ pub async fn order_processing_main_loop(deps: JobDependencies) {
           "Failed to read status for job {} (order {}): {:?}. Leaving staged; backing off.",
           job_token.as_str(), order_id, err,
         );
-        nap(&deps, ERROR_BACKOFF).await;
+        nap(deps, ERROR_BACKOFF).await;
         continue;
       }
     }
@@ -89,7 +94,7 @@ pub async fn order_processing_main_loop(deps: JobDependencies) {
     let outcome = with_deadline(
       "order processing",
       ORDER_PROCESSING_DEADLINE,
-      process_one_order(&deps, &details),
+      process_one_order(deps, &details),
     ).await;
 
     match outcome {

@@ -14,6 +14,7 @@ use crate::http_server::common_responses::common_web_error::CommonWebError;
 /// Map an artcraft router error to a web error, unwrapping Kinovi bad requests.
 pub fn map_router_error_to_web_error(error: ArtcraftRouterError) -> CommonWebError {
   match error {
+    ArtcraftRouterError::InvalidInput(message) => CommonWebError::BadInputWithSimpleMessage(message),
     ArtcraftRouterError::Provider(
       ProviderError::KinoviWeb(KinoviWebError::ApiBadRequest(bad_request))
     ) => {
