@@ -63,9 +63,11 @@
     "soundcraft-0.21.0-freebsd-aarch64.tar.gz",
     "soundcraft-0.21.0-freebsd-x86_64.tar.gz"
   ],
-  "texturecraft@v0.7.2": [
-    "texturecraft-0.7.2-freebsd-aarch64.tar.gz",
-    "texturecraft-0.7.2-freebsd-x86_64.tar.gz"
+  "texturecraft@v0.7.3": [
+    "texturecraft-0.7.3-freebsd-aarch64.pkg",
+    "texturecraft-0.7.3-freebsd-aarch64.tar.gz",
+    "texturecraft-0.7.3-freebsd-x86_64.pkg",
+    "texturecraft-0.7.3-freebsd-x86_64.tar.gz"
   ],
   "vectorcraft@v0.25.3": [
     "vectorcraft-0.25.3-freebsd-aarch64.tar.gz",
