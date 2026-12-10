@@ -9,6 +9,7 @@ use crate::api::image_list_ref::ImageListRef;
 use crate::api::image_ref::ImageRef;
 use crate::api::router_aspect_ratio::RouterAspectRatio;
 use crate::api::router_resolution::RouterResolution;
+use crate::api::router_provider::RouterProvider;
 use crate::api::video_list_ref::VideoListRef;
 use crate::client::router_artcraft_client::RouterArtcraftClient;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
@@ -17,6 +18,8 @@ use crate::generate::generate_video::generate_video_request_builder::GenerateVid
 use crate::generate::generate_video::generate_video_response::GenerateVideoResponse;
 use crate::generate::generate_video::providers::artcraft::request_common::send_artcraft_omni_video_request;
 use crate::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
+use crate::generate::generate_video::providers::kinovi::happy_wan_1p0::draft::KinoviHappyWan1p0Draft;
+use crate::generate::generate_video::video_generation_draft::VideoGenerationDraftRequest;
 use crate::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
 use crate::generate::generate_video::video_generation_request::VideoGenerationRequest;
 use tokens::tokens::media_files::MediaFileToken;
@@ -49,6 +52,13 @@ pub struct HappyWanSettings {
 
 pub fn build_happy_wan_1p0(builder: GenerateVideoRequestBuilder) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
   let settings = HappyWanSettings::from_builder(&builder)?;
+  if matches!(builder.provider, RouterProvider::KinoviWeb) {
+    let prompt = builder.prompt.filter(|value| !value.trim().is_empty())
+      .ok_or_else(|| invalid("HappyWan requires a prompt"))?;
+    return Ok(VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviHappyWan1p0(
+      KinoviHappyWan1p0Draft { prompt, settings, start_frame: builder.start_frame, end_frame: builder.end_frame },
+    )));
+  }
   let idempotency_token = builder.get_or_generate_idempotency_token();
   let request = OmniGenVideoCostAndGenerateRequest {
     model: Some(CommonVideoModel::HappyWan1p0),
@@ -138,6 +148,18 @@ impl HappyWanSettings {
       resolution,
       supplier_hundredths: rate * u64::from(duration_seconds),
     })
+  }
+
+  pub(crate) fn estimate_supplier_cost(&self) -> VideoGenerationCostEstimate {
+    VideoGenerationCostEstimate {
+      cost_in_credits: None,
+      cost_in_usd_cents: Some(self.supplier_cost_cents()),
+      is_free: false,
+      is_unlimited: false,
+      is_rate_limited: false,
+      has_watermark: false,
+      failures_are_refunded: Some(true),
+    }
   }
 
   pub fn supplier_cost_cents(&self) -> u64 {

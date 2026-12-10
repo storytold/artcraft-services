@@ -8722,7 +8722,6 @@ dependencies = [
  "redis_common",
  "redis_schema",
  "regex",
- "replicate_client",
  "reqwest 0.12.23",
  "resend-rs",
  "reusable_types",

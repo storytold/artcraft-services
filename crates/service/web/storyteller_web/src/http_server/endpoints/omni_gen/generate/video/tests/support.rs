@@ -460,24 +460,35 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
-          } else if request_line.starts_with("POST /api/v1/jobs/createTask ") {
-            polled_provider_fixture(request_body, "inputs", "taskId")
-          } else if request_line.starts_with("POST /v1/models/google/nano-banana-") {
-            polled_provider_fixture(request_body, "input", "id")
+          } else if request_line.starts_with("POST /google/nano-banana-") {
+            let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
+            match provider_job_id(&payload["prompt"]) {
+              Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
+              None => fixture_rejection(),
+            }
           } else if request_line.contains("uploads.signedUploadUrl") {
             let extension = if head.contains("mov") { "mov" } else { "mp4" };
             let upload_url = format!("{base_url}/upload-target/materials/test/fixture.{extension}");
             let json = format!(r#"[{{"result":{{"data":{{"json":"{upload_url}"}}}}}}]"#);
             ("200 OK", "application/json", json.into_bytes())
           } else {
-            if let Ok(payload) = serde_json::from_slice(request_body) {
-              stub_traffic().lock().unwrap().workflows.push(payload);
+            let payload: Value = serde_json::from_slice(request_body).unwrap_or_default();
+            let request = &payload["0"]["json"];
+            let happy_wan = request["businessType"] == "happywan-video-generation";
+            let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
+            stub_traffic().lock().unwrap().workflows.push(payload);
+            if happy_wan && fixture_job.is_none() {
+              fixture_rejection()
+            } else {
+              let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
+              let order_id = fixture_job.filter(|_| happy_wan)
+                .unwrap_or_else(|| format!("ord_test_{process_prefix:016x}_{order_number:04}"));
+              let task_id = format!("task_test_{process_prefix:016x}_{order_number:04}");
+              let json = serde_json::json!([{ "result": { "data": { "json": {
+                "taskId": task_id, "orderId": order_id, "violationWarning": false
+              } } } }]);
+              ("200 OK", "application/json", serde_json::to_vec(&json).unwrap())
             }
-            let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
-            let json = format!(
-              r#"[{{"result":{{"data":{{"json":{{"taskId":"task_test_{process_prefix:016x}_{order_number:04}","orderId":"ord_test_{process_prefix:016x}_{order_number:04}","violationWarning":false}}}}}}}}]"#,
-            );
-            ("200 OK", "application/json", json.into_bytes())
           };
 
         let response = format!(
@@ -505,21 +516,12 @@ fn stub_video_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
   Some(("video/mp4", fixture_video_bytes(millis)))
 }
 
-fn polled_provider_fixture(
-  body: &[u8],
-  input_key: &str,
-  id_key: &str,
-) -> (&'static str, &'static str, Vec<u8>) {
-  let payload: Value = serde_json::from_slice(body).expect("provider request JSON");
-  let prompt = payload[input_key]["prompt"].as_str().expect("provider prompt");
-  match prompt.strip_prefix("accept:") {
-    Some(id) => (
-      "200 OK",
-      "application/json",
-      serde_json::to_vec(&serde_json::json!({ (id_key): id, "status": "starting" })).unwrap(),
-    ),
-    None => ("422 Unprocessable Entity", "application/json", br#"{"error":"fixture rejection"}"#.to_vec()),
-  }
+fn provider_job_id(prompt: &Value) -> Option<&str> {
+  prompt.as_str()?.strip_prefix("accept:")
+}
+
+fn fixture_rejection() -> (&'static str, &'static str, Vec<u8>) {
+  ("422 Unprocessable Entity", "application/json", br#"{"error":"fixture rejection"}"#.to_vec())
 }
 
 /// `GET /media/.../dur2500ms_abc.mp4 HTTP/1.1` → `Some(2500)`.
@@ -687,7 +689,7 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     server_environment,
     // Server-side media downloads (reference probing, upload resolution) hit
     // the stub instead of the real CDN.
-    maybe_media_cdn_override_url: Some(media_cdn_override_url),
+    maybe_media_cdn_override_url: Some(media_cdn_override_url.clone()),
     flags: setup_static_feature_flags(paging_flags).expect("feature flags"),
     third_party_url_redirector: ThirdPartyUrlRedirector::new(server_environment),
     health_check_status: HealthCheckStatus::new(),
@@ -706,11 +708,11 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     auto_gc_bucket_client: dummies.auto_gc_bucket_client.clone(),
     seedance_video_bucket: None,
     inference_providers: InferenceProviders {
-      maybe_happy_wan: None,
-      maybe_replicate: None,
+      happy_wan_enabled: false,
       fal: FalData {
         api_key: fal_client::creds::fal_api_key::FalApiKey::new("test".to_string()),
         webhook_url: "http://localhost/webhook".to_string(),
+        queue_base_url: Some(media_cdn_override_url),
       },
       gmicloud: GmiCloudData {
         api_key: gmicloud_client::creds::gmicloud_api_key::GmiCloudApiKey::new("test".to_string()),

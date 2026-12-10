@@ -11,14 +11,12 @@ use enums::common::generation::common_image_model::CommonImageModel;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::job_status_plus::JobStatusPlus;
-use kinovi_web_client::happy_wan_api::HappyWanApiClient;
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
   list_due_generation_charges, GenerationChargeRecovery, ListDueGenerationChargesArgs,
 };
 use mysql_queries::queries::wallets::refund::refund_unregistered_generation_charge::refund_unregistered_generation_charge;
 use mysql_testing::fixtures::users::TestUser;
-use replicate_client::ReplicateClient;
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 
 use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
@@ -51,18 +49,18 @@ async fn recoverable_provider_billing_happy_wan_omni_api() {
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_nano_banana_2p1_omni_api() {
-  exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana2p1), Surface::OmniApi, 4).await;
+  exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana2p1), Surface::OmniApi, 5).await;
 }
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_nano_banana_3_omni_gen() {
-  exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3), Surface::OmniGen, 12).await;
+  exercise_billing(ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3), Surface::OmniGen, 15).await;
 }
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
-async fn providers_must_be_enabled_to_quote_catalog_prices() {
+async fn quotes_happy_wan_when_enabled_and_nano_banana_through_fal() {
   let mut harness = TestHarness::create().await;
   let happy_wan = base_generate_request(CommonVideoModel::HappyWan1p0);
   let video_quote = omni_gen_video_cost_handler(
@@ -70,26 +68,19 @@ async fn providers_must_be_enabled_to_quote_catalog_prices() {
   ).await;
   assert!(matches!(video_quote, Err(CommonWebError::NotFound)));
 
-  let image = serde_json::from_value(serde_json::json!({"model": CommonImageModel::NanoBanana3})).unwrap();
-  let image_quote = omni_gen_image_cost_handler(
-    TestRequest::default().to_http_request(), Json(image), Data::new(harness.server_state.clone()),
-  ).await;
-  assert!(matches!(image_quote, Err(CommonWebError::NotFound)));
-
-  enable_polled_providers(&mut harness);
+  enable_happy_wan(&mut harness);
   let video_quote = omni_gen_video_cost_handler(
     TestRequest::default().to_http_request(), Json(happy_wan), Some(Data::new(harness.server_state.clone())),
   ).await.unwrap();
   assert_eq!(video_quote.cost_in_credits, Some(44));
 
-  for (model, four_k_credits) in [(CommonImageModel::NanoBanana2p1, 14), (CommonImageModel::NanoBanana3, 12)] {
-    for (resolution, credits) in [(CommonResolution::OneK, 4), (CommonResolution::TwoK, 6), (CommonResolution::FourK, four_k_credits)] {
+  for (model, four_k_credits) in [(CommonImageModel::NanoBanana2p1, 16), (CommonImageModel::NanoBanana3, 15)] {
+    for (resolution, credits) in [(CommonResolution::OneK, 5), (CommonResolution::TwoK, 7), (CommonResolution::FourK, four_k_credits)] {
       let image = serde_json::from_value(serde_json::json!({"model": model, "resolution": resolution})).unwrap();
       let quote = omni_gen_image_cost_handler(
-        TestRequest::default().to_http_request(), Json(image), Data::new(harness.server_state.clone()),
+        TestRequest::default().to_http_request(), Json(image),
       ).await.unwrap();
       assert_eq!(quote.cost_in_credits, Some(credits));
-      assert_eq!(quote.failures_are_refunded, Some(true));
     }
   }
 }
@@ -153,7 +144,7 @@ enum ProviderRoute {
 
 async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
   let mut harness = TestHarness::create().await;
-  enable_polled_providers(&mut harness);
+  enable_happy_wan(&mut harness);
   let user = harness.create_funded_user(STARTING_BALANCE).await;
   let api_key = harness.create_api_key(&user).await;
 
@@ -204,11 +195,8 @@ async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
   transaction.rollback().await.unwrap();
 }
 
-fn enable_polled_providers(harness: &mut TestHarness) {
-  let port = reqwest::Url::parse(&harness.stub_kinovi_base_url).unwrap().port().unwrap();
-  let providers = &mut Arc::get_mut(&mut harness.server_state).unwrap().inference_providers;
-  providers.maybe_happy_wan = Some(HappyWanApiClient::for_local_test(port).unwrap());
-  providers.maybe_replicate = Some(ReplicateClient::for_local_test(port).unwrap());
+fn enable_happy_wan(harness: &mut TestHarness) {
+  Arc::get_mut(&mut harness.server_state).unwrap().inference_providers.happy_wan_enabled = true;
 }
 
 async fn generate(

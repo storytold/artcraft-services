@@ -92,7 +92,6 @@ redis_common = { path = "../../../schema/database/redis_common" }
 redis_schema = { path = "../../../schema/database/redis_schema" }
 reusable_types = { path = "../../../schema/public/reusable_types" }
 kinovi_web_client.workspace = true
-replicate_client.workspace = true
 server_environment = { path = "../../../lib/server_environment" }
 thumbnail_generator = { path = "../../../api_clients/thumbnail_generator" }
 tokens.workspace = true
@@ -219,7 +218,6 @@ skip_database_tests = []
 # Testing/Dev Deps: Internal
 kinovi_web_client = { workspace = true, features = ["test-support"] }
 mysql_testing = { path = "../../../schema/database/mysql_testing" }
-replicate_client = { workspace = true, features = ["test-support"] }
 # The test dependency graph enables both rustls crypto backends, so tests
 # must install one explicitly before anything builds a TLS config.
 rustls = { version = "0.23", features = ["aws-lc-rs"] }

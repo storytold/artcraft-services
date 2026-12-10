@@ -11,6 +11,7 @@ pub mod gpt_image_2p5_flare;
 pub mod gpt_image_2p5_sunburst;
 pub mod nano_banana;
 pub mod nano_banana_2;
+pub mod nano_banana_2p1_and_3;
 pub mod nano_banana_pro;
 pub mod qwen_edit_2511_angles;
 pub mod seedream_4;

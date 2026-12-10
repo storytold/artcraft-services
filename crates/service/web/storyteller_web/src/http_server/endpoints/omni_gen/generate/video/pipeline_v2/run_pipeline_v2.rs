@@ -4,9 +4,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use log::{error, info, warn};
-use artcraft_router::api::image_ref::ImageRef;
-use artcraft_router::generate::generate_video::providers::happy_wan_1p0::HappyWanSettings;
-use kinovi_web_client::happy_wan_api::{HappyWanApiClient, HappyWanInputs};
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
@@ -53,15 +50,6 @@ pub struct RunPipelineV2Args<'a> {
   pub mysql_connection: sqlx::pool::PoolConnection<sqlx::MySql>,
 }
 
-enum VideoExecution<'a> {
-  Routed(VideoGenerationDraftOrRequest),
-  HappyWan {
-    client: &'a HappyWanApiClient,
-    inputs: HappyWanInputs<'a>,
-    supplier_cost_cents: u64,
-  },
-}
-
 // NB: This pipeline does an external generation call (`upload_and_generate`) that can take many
 // seconds. It deliberately does NOT hold a pooled DB connection across that call — it acquires
 // short-lived connections only for the billing and (on failure) refund writes. Holding a pooled
@@ -83,8 +71,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   let is_happy_wan = matches!(router_builder.model, RouterVideoModel::HappyWan1p0);
   let provider = match router_builder.model {
-    RouterVideoModel::HappyWan1p0 => RouterProvider::Artcraft,
-    RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
+    RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0Fast => RouterProvider::KinoviWeb,
@@ -142,15 +129,10 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     resolve_media_tokens_to_urls(&mut exec_builder, media_file_to_url_map.as_ref());
   }
 
-  let execution = if is_happy_wan {
-    prepare_happy_wan(&router_builder, server_state, media_file_to_url_map.as_ref())?
-  } else {
-    let request = exec_builder.build2().map_err(|err| {
-      warn!("Failed to build2 for v2 pipeline: {}", err);
-      map_router_error_to_web_error(err)
-    })?;
-    VideoExecution::Routed(request)
-  };
+  let execution = exec_builder.build2().map_err(|err| {
+    warn!("Failed to build2 for v2 pipeline: {}", err);
+    map_router_error_to_web_error(err)
+  })?;
 
   // 2. Calculate cost.
   //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
@@ -177,15 +159,12 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // router defers to the underlying provider crates (kinovi_web_client,
   // gmicloud_client, grok_api_client, the fal pricing modules, etc.) per
   // request variant. Bookkeeping only — failures must not block generation.
-  let (provider_credits, provider_cents) = match &execution {
-    VideoExecution::Routed(request) => match request.estimate_cost() {
-      Ok(estimate) => (estimate.cost_in_credits, estimate.cost_in_usd_cents),
-      Err(err) => {
-        warn!("Failed to estimate provider cost for v2 video: {}", err);
-        (None, None)
-      }
-    },
-    VideoExecution::HappyWan { supplier_cost_cents, .. } => (None, Some(*supplier_cost_cents)),
+  let (provider_credits, provider_cents) = match execution.estimate_cost() {
+    Ok(estimate) => (estimate.cost_in_credits, estimate.cost_in_usd_cents),
+    Err(err) => {
+      warn!("Failed to estimate provider cost for v2 video: {}", err);
+      (None, None)
+    }
   };
 
   let cost_estimates = JobCostEstimates {
@@ -205,13 +184,11 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
   // upload/enqueue fails.
-  if let (VideoExecution::Routed(draft_or_request), Some(debug_log_type)) =
-    (&execution, provider_request_debug_log_type(provider))
-  {
+  if let Some(debug_log_type) = provider_request_debug_log_type(provider) {
     insert_provider_request_debug_log(
       debug_log_context,
       debug_log_type,
-      &format!("{:#?}", draft_or_request),
+      &format!("{:#?}", execution),
       &mut *mysql_connection,
     ).await;
   }
@@ -224,19 +201,14 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // 4. Upload media (if draft) and generate video.
   //    The entire block is wrapped so Kinovi failures trigger a refund.
   //    NB: No pooled DB connection is held across this call.
-  let result = match execution {
-    VideoExecution::Routed(draft_or_request) => upload_and_generate(
-      draft_or_request,
-      server_state,
-      media_file_to_url_map.as_ref(),
-      kinovi_character_id_map.as_ref(),
-      kinovi_account,
-      predownloaded_media_paths,
-    ).await,
-    VideoExecution::HappyWan { client, inputs, .. } => client.create_task(&inputs).await
-      .map(|task_id| GenerateVideoResponse::KinoviApi { task_id })
-      .map_err(CommonWebError::from_anyhow_error),
-  };
+  let result = upload_and_generate(
+    execution,
+    server_state,
+    media_file_to_url_map.as_ref(),
+    kinovi_character_id_map.as_ref(),
+    kinovi_account,
+    predownloaded_media_paths,
+  ).await;
 
   // 5. On failure, refund wallet for Kinovi requests.
   if let Err(ref err) = result {
@@ -270,37 +242,6 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   info!("v2 generation response: {:?}", response);
 
   Ok(PipelineResult { billing, response, cost_estimates })
-}
-
-fn prepare_happy_wan<'a>(
-  builder: &'a GenerateVideoRequestBuilder,
-  server_state: &'a ServerState,
-  media_urls: Option<&'a HashMap<MediaFileToken, String>>,
-) -> Result<VideoExecution<'a>, CommonWebError> {
-  let client = server_state.inference_providers.maybe_happy_wan.as_ref().ok_or(CommonWebError::NotFound)?;
-  let settings = HappyWanSettings::from_builder(builder).map_err(map_router_error_to_web_error)?;
-  let prompt = builder.prompt.as_deref().map(str::trim).filter(|prompt| !prompt.is_empty())
-    .ok_or_else(|| CommonWebError::BadInputWithSimpleMessage("HappyWan requires a prompt".to_owned()))?;
-  let mut image_urls = Vec::new();
-  for frame in builder.start_frame.iter().chain(&builder.end_frame) {
-    let url = match frame {
-      ImageRef::MediaFileToken(token) => media_urls.and_then(|urls| urls.get(token)),
-      ImageRef::Url(_) => None,
-    }.ok_or_else(|| CommonWebError::BadInputWithSimpleMessage("HappyWan requires an accessible ArtCraft keyframe".to_owned()))?;
-    image_urls.push(url.as_str());
-  }
-  Ok(VideoExecution::HappyWan {
-    client,
-    supplier_cost_cents: settings.supplier_cost_cents(),
-    inputs: HappyWanInputs {
-      prompt,
-      aspect_ratio: settings.provider_aspect_ratio,
-      duration: settings.duration_seconds,
-      resolution: settings.provider_resolution,
-      audio: settings.generate_audio,
-      image_urls,
-    },
-  })
 }
 
 /// Finalize the draft (uploading media if needed), then send the generation request.

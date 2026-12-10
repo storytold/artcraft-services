@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::time::Duration;
 
 use errors::AnyhowResult;
-use serde_derive::{Deserialize, Serialize};
+use serde_derive::Deserialize;
 use url::Url;
 use wreq::{Client, redirect::Policy};
 
@@ -11,36 +11,12 @@ use crate::requests::poll_orders::poll_orders::{MediaResult, OrderMediaType, Ord
 
 const API_ORIGIN: &str = "https://kinovi.ai";
 
-/// Uses Kinovi's documented bearer-token API, independent of web sessions.
+/// Polls HappyWan jobs submitted by older API builds.
 #[derive(Clone)]
 pub struct HappyWanApiClient {
   http: Client,
   api_key: String,
   origin: Cow<'static, str>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HappyWanInputs<'a> {
-  pub prompt: &'a str,
-  pub aspect_ratio: &'static str,
-  pub resolution: &'static str,
-  pub duration: u16,
-  pub audio: bool,
-  #[serde(skip_serializing_if = "Vec::is_empty")]
-  pub image_urls: Vec<&'a str>,
-}
-
-#[derive(Serialize)]
-struct CreateTask<'a> {
-  model: &'static str,
-  inputs: &'a HappyWanInputs<'a>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct TaskCreated {
-  task_id: String,
 }
 
 #[derive(Deserialize)]
@@ -76,17 +52,6 @@ impl HappyWanApiClient {
     Ok(client)
   }
 
-  pub async fn create_task(&self, inputs: &HappyWanInputs<'_>) -> AnyhowResult<String> {
-    let response: TaskCreated = self.http.post(format!("{}/api/v1/jobs/createTask", self.origin))
-      .bearer_auth(&self.api_key)
-      .json(&inputs.create_task())
-      .send().await?.error_for_status()?.json().await?;
-    if !is_valid_task_id(&response.task_id) {
-      return Err(errors::anyhow!("Kinovi returned an invalid task ID"));
-    }
-    Ok(response.task_id)
-  }
-
   /// Adapt the terminal REST result to the existing Kinovi video finalizer.
   /// Only a reported terminal failure is eligible for the existing refund.
   pub async fn poll_task(&self, task_id: &str) -> AnyhowResult<Option<OrderStatus>> {
@@ -95,13 +60,6 @@ impl HappyWanApiClient {
       .query(&[("taskId", task_id)])
       .send().await?.error_for_status()?.json().await?;
     response.into_terminal_order(task_id)
-  }
-}
-
-impl<'a> HappyWanInputs<'a> {
-  fn create_task(&'a self) -> CreateTask<'a> {
-    let model = if self.image_urls.is_empty() { "happywan-text-to-video" } else { "happywan-image-to-video" };
-    CreateTask { model, inputs: self }
   }
 }
 
@@ -144,10 +102,6 @@ impl RecordInfo {
   }
 }
 
-fn is_valid_task_id(id: &str) -> bool {
-  !id.is_empty() && id.len() <= 64 && id.bytes().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, b'_' | b'-'))
-}
-
 fn is_allowed_output_url(raw: &str) -> bool {
   matches!(Url::parse(raw), Ok(url)
     if url.scheme() == "https" && url.port().is_none()
@@ -158,27 +112,6 @@ fn is_allowed_output_url(raw: &str) -> bool {
 #[cfg(test)]
 mod tests {
   use super::*;
-
-  #[test]
-  fn creates_distinct_text_and_keyframe_requests() {
-    let mut inputs = HappyWanInputs {
-      prompt: "A lake at dawn",
-      aspect_ratio: "16:9",
-      resolution: "720p",
-      duration: 45,
-      audio: false,
-      image_urls: vec![],
-    };
-    let text = serde_json::to_value(inputs.create_task()).unwrap();
-    assert_eq!(text["model"], "happywan-text-to-video");
-    assert!(text["inputs"].get("imageUrls").is_none());
-    inputs.image_urls = vec!["https://example.com/start.png", "https://example.com/end.png"];
-    let keyframe = serde_json::to_value(inputs.create_task()).unwrap();
-    assert_eq!(keyframe["model"], "happywan-image-to-video");
-    assert_eq!(keyframe["inputs"]["imageUrls"][1], "https://example.com/end.png");
-    assert_eq!(keyframe["inputs"]["duration"], 45);
-    assert_eq!(keyframe["inputs"]["audio"], false);
-  }
 
   #[test]
   fn only_matching_terminal_records_with_trusted_outputs_can_settle_a_job() {

@@ -39,6 +39,7 @@ use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::non_unique::debug_logs_event_token::DebugLogEventToken;
 use tokens::tokens::users::UserToken;
 
+use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::GenerationDebugLogContext;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
@@ -52,7 +53,6 @@ use crate::http_server::endpoints::omni_gen::generate::video::helpers::resolve_k
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::write_prompt_records::{
   write_prompt_records, WritePromptRecordsArgs,
 };
-use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_kinovi_api_job::insert_kinovi_api_job;
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_fal_job::{insert_fal_job, InsertFalJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_gmicloud_job::{insert_gmicloud_job, InsertGmiCloudJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_grok_api_job::{insert_grok_api_job, InsertGrokApiJobArgs};
@@ -92,7 +92,7 @@ pub async fn run_authenticated_video_generation(
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
   if request.model == Some(CommonVideoModel::HappyWan1p0) {
-    if server_state.inference_providers.maybe_happy_wan.is_none() {
+    if !server_state.inference_providers.happy_wan_enabled {
       return Err(CommonWebError::NotFound);
     }
     if matches!(request.maybe_output_format, Some(CommonVideoOutputFormat::Mov)) {
@@ -229,7 +229,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   let kinovi_account = match request.model {
     // Wan uses shared2@ (the BytePlus Ultra account) without separate Ultra model variants.
-    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime) => KinoviAccount::BytePlusUltra,
+    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0) => KinoviAccount::BytePlusUltra,
     // BytePlus Ultra
     Some(CommonVideoModel::Seedance2p0BytePlusUltra) => KinoviAccount::BytePlusUltra,
     Some(CommonVideoModel::Seedance2p0BytePlusUltraFast) => KinoviAccount::BytePlusUltra,
@@ -358,27 +358,14 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // -- Inference job --
 
   let (primary_job_token, all_job_tokens) = match &pipeline_result.response {
-    GenerateVideoResponse::KinoviApi { task_id } => {
-      let token = insert_kinovi_api_job(
-        task_id,
-        pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref(),
-        SharedJobArgs {
-          apriori_job_token: &pipeline_result.billing.apriori_job_token,
-          idempotency_token: &idempotency_token,
-          user_token,
-          maybe_avt_token: maybe_avt_token.as_ref(),
-          maybe_model_type: request.model.map(|v| v.to_common_model_type()),
-          maybe_prompt_token: prompt_token.as_ref(),
-          maybe_debug_log_event_token: Some(&debug_log_event_token),
-          maybe_platform_type,
-          maybe_cost_estimates: Some(pipeline_result.cost_estimates),
-          ip_address: &ip_address,
-          transaction: &mut transaction,
-        },
-      ).await?;
-      (token.clone(), vec![token])
-    }
     GenerateVideoResponse::KinoviWeb(payload) => {
+      if request.model == Some(CommonVideoModel::HappyWan1p0) {
+        if let Some(ledger_entry_token) = &pipeline_result.billing.maybe_wallet_ledger_entry_token {
+          require_charge_for_job_registration(
+            &pipeline_result.billing.apriori_job_token, ledger_entry_token, &mut transaction,
+          ).await?;
+        }
+      }
       info!("Inserting kinovi_web job(s) with token: {:?}", pipeline_result.billing.apriori_job_token);
 
       let kinovi_version = match kinovi_account {

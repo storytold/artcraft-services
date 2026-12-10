@@ -34,7 +34,7 @@ use crate::generate::generate_image::providers::artcraft::nano_banana::cost::Art
 use crate::generate::generate_image::providers::artcraft::nano_banana::request::ArtcraftNanoBananaRequestState;
 use crate::generate::generate_image::providers::artcraft::nano_banana_2::cost::ArtcraftNanoBanana2CostState;
 use crate::generate::generate_image::providers::artcraft::nano_banana_2::request::ArtcraftNanoBanana2RequestState;
-use crate::generate::generate_image::providers::artcraft::replicate_nano_banana::ArtcraftReplicateNanoBananaRequest;
+use crate::generate::generate_image::providers::fal::nano_banana_2p1_and_3::NanoBanana2p1Or3Request;
 use crate::generate::generate_image::providers::artcraft::nano_banana_pro::cost::ArtcraftNanoBananaProCostState;
 use crate::generate::generate_image::providers::artcraft::nano_banana_pro::request::ArtcraftNanoBananaProRequestState;
 use crate::generate::generate_image::providers::artcraft::qwen_edit_2511_angles::cost::ArtcraftQwenEdit2511AnglesCostState;
@@ -95,6 +95,7 @@ use crate::generate::generate_image::providers::kinovi::seedream_5p0_pro::reques
 #[derive(Clone, Debug)]
 pub enum ImageGenerationRequest {
   GptImage2p6OrSeedream5p5(GptImage2p6OrSeedream5p5Request),
+  NanoBanana2p1Or3(NanoBanana2p1Or3Request),
   // ── Artcraft provider (omni-gen image endpoint) ──
   ArtcraftFlux1Dev(ArtcraftFlux1DevRequestState),
   ArtcraftFlux1Schnell(ArtcraftFlux1SchnellRequestState),
@@ -107,7 +108,6 @@ pub enum ImageGenerationRequest {
   ArtcraftGptImage2p5Sunburst(ArtcraftGptImage2p5SunburstRequestState),
   ArtcraftNanoBanana(ArtcraftNanoBananaRequestState),
   ArtcraftNanoBanana2(ArtcraftNanoBanana2RequestState),
-  ArtcraftReplicateNanoBanana(ArtcraftReplicateNanoBananaRequest),
   ArtcraftNanoBananaPro(ArtcraftNanoBananaProRequestState),
   ArtcraftSeedream4(ArtcraftSeedream4RequestState),
   ArtcraftSeedream4p5(ArtcraftSeedream4p5RequestState),
@@ -161,7 +161,7 @@ impl ImageGenerationRequest {
       Self::ArtcraftGptImage2p5Sunburst(_) => RouterProvider::Artcraft,
       Self::ArtcraftNanoBanana(_) => RouterProvider::Artcraft,
       Self::ArtcraftNanoBanana2(_) => RouterProvider::Artcraft,
-      Self::ArtcraftReplicateNanoBanana(_) => RouterProvider::Artcraft,
+      Self::NanoBanana2p1Or3(request) => request.provider(),
       Self::ArtcraftNanoBananaPro(_) => RouterProvider::Artcraft,
       Self::ArtcraftSeedream4(_) => RouterProvider::Artcraft,
       Self::ArtcraftSeedream4p5(_) => RouterProvider::Artcraft,
@@ -236,7 +236,7 @@ impl ImageGenerationRequest {
       Self::ArtcraftNanoBanana2(request) => {
         Ok(ArtcraftNanoBanana2CostState::from_request(request).estimate_cost())
       }
-      Self::ArtcraftReplicateNanoBanana(request) => Ok(request.estimate_cost()),
+      Self::NanoBanana2p1Or3(request) => Ok(request.estimate_cost()),
       Self::ArtcraftNanoBananaPro(request) => {
         Ok(ArtcraftNanoBananaProCostState::from_request(request).estimate_cost())
       }
@@ -345,10 +345,7 @@ impl ImageGenerationRequest {
         let artcraft_client = client.get_artcraft_client_ref()?;
         request.send(artcraft_client).await
       }
-      Self::ArtcraftReplicateNanoBanana(request) => {
-        let artcraft_client = client.get_artcraft_client_ref()?;
-        request.send(artcraft_client).await
-      }
+      Self::NanoBanana2p1Or3(request) => request.send(client).await,
       Self::ArtcraftNanoBananaPro(request) => {
         let artcraft_client = client.get_artcraft_client_ref()?;
         request.send(artcraft_client).await

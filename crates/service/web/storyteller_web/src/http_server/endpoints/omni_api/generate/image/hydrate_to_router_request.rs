@@ -123,6 +123,10 @@ mod tests {
       ("seedream_5p5", Some("one_k"), 4),
       ("seedream_5p5", Some("two_k"), 7),
       ("seedream_5p5", Some("four_k"), 14),
+      ("nano_banana_2p1", Some("one_k"), 5),
+      ("nano_banana_2p1", Some("four_k"), 16),
+      ("nano_banana_3", Some("one_k"), 5),
+      ("nano_banana_3", Some("four_k"), 15),
     ] {
       let quote_body = json!({ "model": model, "aspect_ratio": "square", "resolution": resolution });
       let quote_request: OmniGenImageCostAndGenerateRequest = serde_json::from_value(quote_body.clone()).unwrap();

@@ -1,12 +1,9 @@
-use std::sync::Arc;
-
 use enums::common::generation::common_image_model::CommonImageModel;
 
 use crate::configs::omni_gen::image_models::OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
-use crate::state::server_state::ServerState;
 use actix_web::web::{Json, Query};
-use actix_web::{web, HttpRequest};
+use actix_web::HttpRequest;
 use artcraft_api_defs::omni_gen::models::omni_gen_image_models::{
   OmniGenImageModelsQuery,
   OmniGenImageModelsResponse,
@@ -26,14 +23,13 @@ use artcraft_api_defs::omni_gen::models::omni_gen_image_models::{
 pub async fn omni_gen_image_models_handler(
   _http_request: HttpRequest,
   query: Query<OmniGenImageModelsQuery>,
-  server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<OmniGenImageModelsResponse>, CommonWebError> {
-  Ok(Json(image_models_for_catalog_version(query.catalog_version, server_state.inference_providers.maybe_replicate.is_some())))
+  Ok(Json(image_models_for_catalog_version(query.catalog_version)))
 }
 
-fn image_models_for_catalog_version(version: Option<u16>, replicate_enabled: bool) -> OmniGenImageModelsResponse {
+fn image_models_for_catalog_version(version: Option<u16>) -> OmniGenImageModelsResponse {
   let mut response = (*OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS).clone();
-  if version.unwrap_or(1) < 3 || !replicate_enabled {
+  if version.unwrap_or(1) < 3 {
     let available = |model| !matches!(model, CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3);
     response.models.retain(|details| available(details.model));
     for provider in &mut response.providers {
@@ -58,9 +54,9 @@ mod tests {
   use super::*;
 
   #[test]
-  fn replicate_models_require_catalog_v3_and_an_enabled_provider() {
-    for (version, enabled, expected) in [(2, true, false), (3, false, false), (3, true, true)] {
-      let catalog = image_models_for_catalog_version(Some(version), enabled);
+  fn nano_banana_2p1_and_3_require_catalog_v3() {
+    for (version, expected) in [(None, false), (Some(2), false), (Some(3), true)] {
+      let catalog = image_models_for_catalog_version(version);
       for model in [CommonImageModel::NanoBanana2p1, CommonImageModel::NanoBanana3] {
         let details = catalog.models.iter().find(|item| item.model == model);
         assert_eq!(details.is_some(), expected);
@@ -75,8 +71,8 @@ mod tests {
 
   #[test]
   fn only_updated_clients_discover_new_image_models() {
-    let original = image_models_for_catalog_version(None, true);
-    let updated = image_models_for_catalog_version(Some(2), true);
+    let original = image_models_for_catalog_version(None);
+    let updated = image_models_for_catalog_version(Some(2));
     for model in [
       CommonImageModel::GptImage2p6Flare, CommonImageModel::GptImage2p6Sunburst, CommonImageModel::Seedream5p5,
     ] {

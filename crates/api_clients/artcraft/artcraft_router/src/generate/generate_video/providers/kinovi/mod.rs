@@ -1,4 +1,5 @@
 pub mod happy_horse_1p0;
+pub mod happy_wan_1p0;
 pub mod seedance_2p0;
 pub mod seedance_2p0_fast;
 pub mod seedance_2p0_mini;
