@@ -40,16 +40,20 @@ pub async fn insert_image_generation_job(
     GenerateImageResponse::Fal(payload) => {
       info!("Inserting fal image job with token: {:?}", pipeline_result.apriori_job_token);
       let external_job_id = payload.request_id.as_deref().unwrap_or_default();
-      if matches!(shared.maybe_model_type, Some(CommonModelType::NanoBanana2p1 | CommonModelType::NanoBanana3)) {
+      let maybe_wallet_ledger_entry_token = if matches!(shared.maybe_model_type, Some(CommonModelType::NanoBanana2p1 | CommonModelType::NanoBanana3)) {
         if external_job_id.is_empty() {
           return Err(CommonWebError::server_error_with_message("Fal did not return a request ID"));
         }
         if let Some(ledger_entry_token) = &pipeline_result.maybe_wallet_ledger_entry_token {
           require_charge_for_job_registration(shared.apriori_job_token, ledger_entry_token, shared.transaction).await?;
         }
-      }
+        pipeline_result.maybe_wallet_ledger_entry_token.as_ref()
+      } else {
+        None
+      };
       insert_fal_job(InsertFalJobArgs {
         external_job_id,
+        maybe_wallet_ledger_entry_token,
         shared,
       }).await?
     }
