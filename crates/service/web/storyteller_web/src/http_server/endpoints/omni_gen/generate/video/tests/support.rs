@@ -272,16 +272,16 @@ impl TestHarness {
     .map(Json::into_inner)
   }
 
-  fn media_download_fixture(&self) -> Box<dyn Fn(&str) -> Option<bytes::Bytes> + Send + Sync> {
+  pub(super) fn media_download_fixture(&self) -> Box<dyn Fn(&str) -> Option<bytes::Bytes> + Send + Sync> {
     let origin = self.stub_kinovi_base_url.clone();
     Box::new(move |url| {
       let path = url.strip_prefix(&origin)?.strip_prefix('/')?;
-      stub_video_response(path).map(|(_, bytes)| bytes.into())
+      stub_media_response(path).map(|(_, bytes)| bytes.into())
     })
   }
 
   /// A dummy HTTP request carrying the user's session cookie.
-  fn authed_request(&self, user: &TestUser) -> HttpRequest {
+  pub(super) fn authed_request(&self, user: &TestUser) -> HttpRequest {
     let cookie = self
       .server_state
       .session_cookie_manager
@@ -453,7 +453,7 @@ fn spawn_stub_server() -> String {
 
         let (status, content_type, body): (&str, &str, Vec<u8>) =
           if request_line.starts_with("GET") {
-            match stub_video_response(path) {
+            match stub_media_response(path) {
               Some((mime, bytes)) => ("200 OK", mime, bytes),
               None => ("404 Not Found", "text/plain", b"not found".to_vec()),
             }
@@ -467,7 +467,7 @@ fn spawn_stub_server() -> String {
               None => fixture_rejection(),
             }
           } else if request_line.contains("uploads.signedUploadUrl") {
-            let extension = if head.contains("mov") { "mov" } else { "mp4" };
+            let extension = ["mov", "wav"].into_iter().find(|extension| head.contains(extension)).unwrap_or("mp4");
             let upload_url = format!("{base_url}/upload-target/materials/test/fixture.{extension}");
             let json = format!(r#"[{{"result":{{"data":{{"json":"{upload_url}"}}}}}}]"#);
             ("200 OK", "application/json", json.into_bytes())
@@ -505,8 +505,11 @@ fn spawn_stub_server() -> String {
   base_url
 }
 
-fn stub_video_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
+fn stub_media_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
   let filename = path.split('?').next()?.rsplit('/').next()?;
+  if filename.starts_with("happywan_reference_audio_") && filename.ends_with(".wav") {
+    return Some(("audio/wav", fixture_audio_bytes()));
+  }
   if let Some(bytes) = stub_traffic().lock().unwrap().uploads.get(filename).cloned() {
     let mime = if filename.ends_with(".mov") { "video/quicktime" } else { "video/mp4" };
     return Some((mime, bytes));
@@ -531,6 +534,19 @@ fn extract_fixture_duration_millis(request_line: &str) -> Option<u64> {
   let end = rest.find("ms")?;
   // Bound the ffmpeg work a request line can demand.
   rest[..end].parse().ok().filter(|millis| *millis <= MAX_FIXTURE_DURATION_MILLIS)
+}
+
+fn fixture_audio_bytes() -> Vec<u8> {
+  static WAV: OnceLock<Vec<u8>> = OnceLock::new();
+
+  WAV.get_or_init(|| {
+    let output = std::process::Command::new("ffmpeg")
+      .args(["-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "3", "-f", "wav", "pipe:1"])
+      .output()
+      .expect("ffmpeg must be installed to generate audio fixtures");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    output.stdout
+  }).clone()
 }
 
 const MAX_FIXTURE_DURATION_MILLIS: u64 = 60_000;

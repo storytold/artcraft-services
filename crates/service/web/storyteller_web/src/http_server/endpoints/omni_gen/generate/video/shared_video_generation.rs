@@ -23,6 +23,9 @@ use sqlx::{Acquire, MySql};
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
+use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
+  measured_reference_video_input_seconds, validate_reference_inputs,
+};
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::common::generation::common_model_type::CommonModelType;
@@ -91,7 +94,8 @@ pub async fn run_authenticated_video_generation(
   auth: VideoGenerationAuth<'_>,
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
-  if request.model == Some(CommonVideoModel::HappyWan1p0) {
+  let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
+  if is_happy_wan {
     if !server_state.inference_providers.happy_wan_enabled {
       return Err(CommonWebError::NotFound);
     }
@@ -128,6 +132,12 @@ pub async fn run_authenticated_video_generation(
       error!("Error inserting idempotency token: {:?}", err);
       CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
     })?;
+
+  let mut router_builder = hydrate_to_router_request(request)?;
+  if is_happy_wan {
+    validate_reference_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
 
   // ==================== RESOLVE MEDIA TOKENS ==================== //
 
@@ -173,7 +183,6 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     ).await?;
 
   let is_wan = matches!(request.model, Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime));
-  let mut router_builder = hydrate_to_router_request(request)?;
   if is_wan {
     router_builder = normalize_wan_3p0_builder(router_builder).map_err(|error| {
       CommonWebError::BadInputWithSimpleMessage(error.to_string())
@@ -182,14 +191,14 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   // ==================== REFERENCE VIDEO INPUT SECONDS ==================== //
 
-  // Seedance 2.5 bills reference-video input seconds; Wan needs them for
+  // Seedance 2.5 and HappyWan bill reference-video input seconds. Wan needs them for
   // its combined input/output limit. Stored durations cannot be trusted, so every
   // reference video is downloaded and ffprobed; the downloaded files are
   // kept and handed to the pipeline so the Kinovi upload reuses them
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
 
-  if is_wan || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
+  if is_wan || is_happy_wan || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -202,7 +211,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
       // Downloads + ffprobe are slow — release the pool slot across them,
       // then re-acquire for billing. Seedance uses a billing fallback for
-      // unmeasurable files; Wan requires a successful measurement.
+      // unmeasurable files. Wan and HappyWan require a successful measurement.
       drop(mysql_connection);
       let probed = download_and_probe_reference_videos(&video_sources).await;
       if is_wan {
@@ -211,18 +220,18 @@ server_state.maybe_media_cdn_override_url.as_deref(),
             router_builder.duration_seconds.unwrap_or(5), &probed.durations_millis,
           )?,
         );
+      } else if is_happy_wan {
+        router_builder.total_reference_video_input_seconds = Some(
+          measured_reference_video_input_seconds(&probed.durations_millis)
+            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+        );
+      } else {
+        router_builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
       }
       mysql_connection = server_state.mysql_pool.acquire().await?;
 
       maybe_probed_reference_videos = Some(probed);
     }
-  }
-
-  // ==================== HYDRATE ROUTER REQUEST ==================== //
-
-  if !is_wan {
-    router_builder.total_reference_video_input_seconds =
-      maybe_probed_reference_videos.as_ref().map(|probed| probed.total_input_seconds);
   }
 
   // ==================== PIPELINE DISPATCH ==================== //

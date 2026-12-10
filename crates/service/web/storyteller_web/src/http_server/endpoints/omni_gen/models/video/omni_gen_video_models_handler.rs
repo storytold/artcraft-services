@@ -185,6 +185,22 @@ mod tests {
   }
 
   #[test]
+  fn happy_wan_advertises_all_reference_media_in_the_picker() {
+    let catalog = video_models_for_catalog_version(Some(3));
+    let happy_wan = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
+    assert_eq!(happy_wan.starting_keyframe_supported, Some(true));
+    assert_eq!(happy_wan.ending_keyframe_supported, Some(true));
+    assert_eq!(happy_wan.image_references_supported, Some(true));
+    assert_eq!(happy_wan.video_references_supported, Some(true));
+    assert_eq!(happy_wan.audio_references_supported, Some(true));
+    assert_eq!(happy_wan.image_references_max, Some(50));
+    assert_eq!(happy_wan.video_references_max, Some(10));
+    assert_eq!(happy_wan.audio_references_max, Some(10));
+    assert_eq!(happy_wan.video_references_max_total_duration_seconds, Some(45));
+    assert_eq!(happy_wan.audio_references_max_total_duration_seconds, Some(45));
+  }
+
+  #[test]
   fn only_updated_clients_discover_kling_4p0() {
     let original = video_models_for_catalog_version(None);
     let updated = video_models_for_catalog_version(Some(2));

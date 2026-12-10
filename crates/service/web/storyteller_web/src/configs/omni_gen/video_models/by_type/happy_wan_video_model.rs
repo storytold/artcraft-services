@@ -1,11 +1,27 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
-  DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MIN_DURATION_SECONDS,
+  DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MAX_REFERENCE_AUDIO,
+  MAX_REFERENCE_DURATION_SECONDS, MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEOS, MIN_DURATION_SECONDS,
 };
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::model_creator::ModelCreator;
+
+pub fn happy_wan_reference_video_model() -> OmniGenVideoModelDetails {
+  OmniGenVideoModelDetails {
+    extra_info: Some("Generate up to 45 seconds from text, keyframes, or image, video and audio references.".to_owned()),
+    image_references_supported: Some(true),
+    image_references_max: Some(MAX_REFERENCE_IMAGES),
+    video_references_supported: Some(true),
+    video_references_max: Some(MAX_REFERENCE_VIDEOS),
+    video_references_max_total_duration_seconds: Some(MAX_REFERENCE_DURATION_SECONDS),
+    audio_references_supported: Some(true),
+    audio_references_max: Some(MAX_REFERENCE_AUDIO),
+    audio_references_max_total_duration_seconds: Some(MAX_REFERENCE_DURATION_SECONDS),
+    ..happy_wan_video_model()
+  }
+}
 
 pub fn happy_wan_video_model() -> OmniGenVideoModelDetails {
   OmniGenVideoModelDetails {
