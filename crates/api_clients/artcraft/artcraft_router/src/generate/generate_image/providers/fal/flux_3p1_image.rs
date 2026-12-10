@@ -1,38 +1,22 @@
-use std::sync::Arc;
-
-use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_image_cost_and_generate_request::OmniGenImageCostAndGenerateRequest;
-use serde_json::{json, Value};
+use serde_json::json;
 
 use crate::api::image_list_ref::ImageListRef;
 use crate::api::router_aspect_ratio::RouterAspectRatio;
 use crate::api::router_image_model::RouterImageModel;
 use crate::api::router_provider::RouterProvider;
 use crate::api::router_resolution::RouterResolution;
-use crate::client::router_client::RouterClient;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::errors::client_error::ClientError;
 use crate::generate::generate_image::generate_image_request_builder::GenerateImageRequestBuilder;
-use crate::generate::generate_image::generate_image_response::{FalImageResponsePayload, GenerateImageResponse};
-use crate::generate::generate_image::image_generation_cost_estimate::ImageGenerationCostEstimate;
 use crate::generate::generate_image::image_generation_draft_or_request::ImageGenerationDraftOrRequest;
 use crate::generate::generate_image::image_generation_request::ImageGenerationRequest;
 use crate::generate::generate_image::providers::artcraft::build_common::build_artcraft_omni_image_request;
-use crate::generate::generate_image::providers::artcraft::request_common::send_artcraft_omni_image_request;
+use super::request_common::{FalImageRequest, Request};
 
 pub const MAX_REFERENCE_IMAGES: u8 = 10;
 const RETAIL_PERCENT: u64 = 115;
 
-#[derive(Clone, Debug)]
-pub struct Flux3p1ImageRequest {
-  cost_cents: u64,
-  request: Request,
-}
-
-#[derive(Clone, Debug)]
-enum Request {
-  Artcraft(OmniGenImageCostAndGenerateRequest),
-  Fal { endpoint: &'static str, payload: Value },
-}
+pub type Flux3p1ImageRequest = FalImageRequest;
 
 pub fn build_flux_3p1_image(
   builder: GenerateImageRequestBuilder,
@@ -102,43 +86,6 @@ pub fn build_flux_3p1_image(
   })))
 }
 
-impl Flux3p1ImageRequest {
-  pub fn provider(&self) -> RouterProvider {
-    match self.request {
-      Request::Artcraft(_) => RouterProvider::Artcraft,
-      Request::Fal { .. } => RouterProvider::Fal,
-    }
-  }
-
-  pub fn estimate_cost(&self) -> ImageGenerationCostEstimate {
-    ImageGenerationCostEstimate {
-      cost_in_credits: Some(self.cost_cents),
-      cost_in_usd_cents: Some(self.cost_cents),
-      is_free: false,
-      is_unlimited: false,
-      is_rate_limited: false,
-      has_watermark: false,
-      failures_are_refunded: None,
-    }
-  }
-
-  pub async fn send(&self, client: &RouterClient) -> Result<GenerateImageResponse, ArtcraftRouterError> {
-    match &self.request {
-      Request::Artcraft(request) => send_artcraft_omni_image_request(request, client.get_artcraft_client_ref()?).await,
-      Request::Fal { endpoint, payload } => {
-        let response = client.get_fal_client_ref()?.submit(endpoint, payload).await?;
-        Ok(GenerateImageResponse::Fal(FalImageResponsePayload {
-          request_id: response.request_id,
-          gateway_request_id: response.gateway_request_id,
-          maybe_status_url: response.status_url,
-          maybe_response_url: response.response_url,
-          maybe_outbound_request: Some(Arc::new(payload.clone())),
-        }))
-      },
-    }
-  }
-}
-
 fn aspect_ratio(ratio: Option<RouterAspectRatio>) -> Result<&'static str, ArtcraftRouterError> {
   use RouterAspectRatio::*;
   match ratio {
@@ -201,4 +148,37 @@ mod tests {
       }
     }
   }
+
+  #[test]
+  fn fal_text_uses_the_requested_aspect_ratio_and_regular_rate() {
+    use RouterAspectRatio::*;
+
+    let builder = GenerateImageRequestBuilder {
+      model: RouterImageModel::Flux3p1ImageFast,
+      provider: RouterProvider::Fal,
+      resolution: Some(RouterResolution::TwoK),
+      image_batch_count: Some(1),
+      image_inputs: None,
+      ..base_nano_banana_2_image_request()
+    };
+    for (ratio, expected) in [
+      (Square, "1:1"), (WideThreeByTwo, "3:2"), (WideFourByThree, "4:3"),
+      (WideFiveByFour, "5:4"), (WideSixteenByNine, "16:9"), (WideTwentyOneByNine, "21:9"),
+      (TallTwoByThree, "2:3"), (TallThreeByFour, "3:4"), (TallFourByFive, "4:5"),
+      (TallNineBySixteen, "9:16"),
+    ] {
+      let draft = GenerateImageRequestBuilder { aspect_ratio: Some(ratio), ..builder.clone() }.build2().unwrap();
+      assert!(matches!(draft.get_provider(), RouterProvider::Fal));
+      assert_eq!(draft.estimate_cost().unwrap().cost_in_usd_cents, Some(4));
+      let ImageGenerationDraftOrRequest::Request(ImageGenerationRequest::Flux3p1Image(request)) = draft else {
+        panic!("expected FLUX");
+      };
+      let Request::Fal { endpoint, payload } = request.request else { panic!("expected fal"); };
+      assert_eq!(endpoint, "blackforestlabs/flux-3.1/fast/text-to-image");
+      assert_eq!(payload["resolution"], "2k");
+      assert_eq!(payload["aspect_ratio"], expected);
+      assert!(payload.get("image_urls").is_none());
+    }
+  }
+
 }

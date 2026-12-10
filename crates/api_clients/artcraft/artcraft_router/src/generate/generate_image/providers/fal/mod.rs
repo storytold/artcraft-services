@@ -19,3 +19,4 @@ pub mod seedream_4;
 pub mod seedream_4p5;
 pub mod seedream_5_lite;
 pub mod gpt_image_2p6_and_seedream_5p5;
+pub(crate) mod request_common;

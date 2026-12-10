@@ -242,12 +242,27 @@ mod tests {
 
   #[test]
   fn price_uses_the_same_resolution_and_duration_for_supplier_and_retail() {
-    for (model, provider, supplier, retail) in [
-      (RouterVideoModel::ViduQ4, RouterProvider::KinoviWeb, 45, 52),
-      (RouterVideoModel::Seedance2p5Flash, RouterProvider::KinoviWeb, 91, 104),
-      (RouterVideoModel::HappyWanPrime, RouterProvider::Fal, 70, 81),
+    use RouterProvider::{Fal, KinoviWeb};
+    use RouterResolution::*;
+    use RouterVideoModel::{HappyWanPrime, Seedance2p5Flash, ViduQ4};
+
+    for (model, provider, resolution, supplier, retail) in [
+      (ViduQ4, KinoviWeb, SevenTwentyP, 45, 52),
+      (ViduQ4, KinoviWeb, TenEightyP, 57, 66),
+      (ViduQ4, KinoviWeb, TwoK, 90, 104),
+      (ViduQ4, KinoviWeb, FourK, 185, 213),
+      (Seedance2p5Flash, KinoviWeb, FourEightyP, 41, 47),
+      (Seedance2p5Flash, KinoviWeb, SevenTwentyP, 91, 104),
+      (HappyWanPrime, Fal, FourEightyP, 34, 40),
+      (HappyWanPrime, Fal, SevenTwentyP, 70, 81),
+      (HappyWanPrime, Fal, TenEightyP, 140, 161),
     ] {
-      let builder = GenerateVideoRequestBuilder { model, provider: RouterProvider::Artcraft, ..Default::default() };
+      let builder = GenerateVideoRequestBuilder {
+        model,
+        provider: RouterProvider::Artcraft,
+        resolution: Some(resolution),
+        ..Default::default()
+      };
       let settings = Settings::from_builder(&builder).unwrap();
       assert_eq!(settings.cost_cents(provider), supplier);
       assert_eq!(builder.build2().unwrap().estimate_cost().unwrap().cost_in_credits, Some(retail));
@@ -278,4 +293,22 @@ mod tests {
     assert_eq!(payload["end_image_url"], "https://example.com/last.png");
     assert_eq!(payload["audio"], false);
   }
+
+  #[test]
+  fn incompatible_flash_options_are_rejected_before_billing() {
+    let flash = GenerateVideoRequestBuilder {
+      model: RouterVideoModel::Seedance2p5Flash,
+      provider: RouterProvider::Artcraft,
+      ..Default::default()
+    };
+    for invalid_request in [
+      GenerateVideoRequestBuilder { resolution: Some(RouterResolution::TenEightyP), ..flash.clone() },
+      GenerateVideoRequestBuilder { duration_seconds: Some(31), ..flash.clone() },
+      GenerateVideoRequestBuilder { video_batch_count: Some(2), ..flash.clone() },
+      GenerateVideoRequestBuilder { reference_videos: Some(VideoListRef::Urls(vec!["https://example.com/video.mp4".into()])), ..flash },
+    ] {
+      assert!(matches!(invalid_request.build2(), Err(ArtcraftRouterError::InvalidInput(_))));
+    }
+  }
+
 }

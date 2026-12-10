@@ -150,4 +150,62 @@ mod tests {
     assert_eq!(payload["imageUrls"], json!([first, last]));
     assert!(payload.get("uploadedUrls").is_none());
   }
+
+  #[tokio::test]
+  async fn flash_text_finalizes_without_media_and_keeps_its_price() {
+    use kinovi_web_client::creds::kinovi_web_session::KinoviWebSession;
+
+    use crate::api::router_resolution::RouterResolution;
+    use crate::api::router_video_model::RouterVideoModel;
+    use crate::client::router_client::RouterClient;
+    use crate::client::router_kinovi_web_client::RouterKinoviWebClient;
+    use crate::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
+    use crate::generate::generate_video::video_generation_request::VideoGenerationRequest;
+
+    let builder = GenerateVideoRequestBuilder {
+      provider: RouterProvider::KinoviWeb,
+      model: RouterVideoModel::Seedance2p5Flash,
+      prompt: Some("A flying kite".into()),
+      resolution: Some(RouterResolution::FourEightyP),
+      ..Default::default()
+    };
+    let VideoGenerationDraftOrRequest::Draft(draft) = builder.build2().unwrap() else {
+      panic!("expected a Kinovi draft");
+    };
+    let client = RouterClient::KinoviWeb(RouterKinoviWebClient::new(
+      KinoviWebSession::from_cookies_string("test-cookie".into()),
+    ));
+    let context = VideoGenerationDraftContext { client: Some(&client), ..Default::default() };
+    assert_eq!(draft.estimate_cost().unwrap().cost_in_usd_cents, Some(41));
+    let request = draft.finalize(context).await.unwrap();
+    assert!(matches!(request.get_provider(), RouterProvider::KinoviWeb));
+    assert_eq!(request.estimate_cost().unwrap().cost_in_usd_cents, Some(41));
+    let VideoGenerationRequest::CatalogVideo(request) = request else { panic!("expected catalog video"); };
+    let Submission::Kinovi { payload, .. } = request.submission else { panic!("expected Kinovi"); };
+    assert_eq!(payload["mode"], "normal");
+    assert_eq!(payload["outputResolution"], "480p");
+    assert!(payload.get("imageUrls").is_none());
+  }
+
+  #[test]
+  fn vidu_requires_media_and_a_prompt_for_references() {
+    use crate::api::router_video_model::RouterVideoModel;
+
+    let builder = GenerateVideoRequestBuilder {
+      provider: RouterProvider::KinoviWeb,
+      model: RouterVideoModel::ViduQ4,
+      ..Default::default()
+    };
+    assert!(builder.clone().build2().is_err());
+    let with_references = GenerateVideoRequestBuilder {
+      reference_images: Some(ImageListRef::Urls(vec!["https://example.com/image.png".into()])),
+      ..builder
+    };
+    assert!(with_references.clone().build2().is_err());
+    let prompted = GenerateVideoRequestBuilder { prompt: Some("Animate the subject".into()), ..with_references };
+    let draft = prompted.build2().unwrap();
+    assert!(matches!(draft.get_provider(), RouterProvider::KinoviWeb));
+    assert_eq!(draft.estimate_cost().unwrap().cost_in_usd_cents, Some(45));
+  }
+
 }
