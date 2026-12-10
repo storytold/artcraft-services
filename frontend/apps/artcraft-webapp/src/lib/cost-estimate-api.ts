@@ -95,19 +95,22 @@ const PROMPT_3D_RESOLUTION_TO_OMNI_GEN: Record<string, string> = {
 // fills the same slot via the OmniGen HTTP cost endpoint.
 export function useStage3DCostEstimate(): void {
   const selectedModel = useSelectedImageModel(ModelPage.Stage3D);
+  const aspectRatio = usePrompt3DStore((s) => s.aspectRatio);
   const resolution = usePrompt3DStore((s) => s.resolution);
-  const referenceImageCount = usePrompt3DStore((s) => s.referenceImages.length);
+  const referenceImages = usePrompt3DStore((s) => s.referenceImages);
+  const referenceImageCount = referenceImages.filter((image) => image.mediaToken).length + 1;
   const setEstimatedCreditsForPage = useCostBreakdownModalStore(
     (s) => s.setEstimatedCreditsForPage,
   );
 
   const credits = useImageCostEstimate({
     model: selectedModel?.id ?? "",
+    aspectRatio,
     resolution: selectedModel?.canChangeResolution
       ? PROMPT_3D_RESOLUTION_TO_OMNI_GEN[resolution]
       : undefined,
     numImages: 1,
-    hasReferenceImages: referenceImageCount > 0,
+    hasReferenceImages: true,
     imageMediaTokenCount: referenceImageCount,
   });
 

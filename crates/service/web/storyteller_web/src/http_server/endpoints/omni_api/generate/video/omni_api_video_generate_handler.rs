@@ -150,6 +150,55 @@ mod tests {
   use super::*;
 
   #[test]
+  fn happy_wan_quotes_use_the_same_prices_as_omni_api_requests() {
+    for (resolution, duration, expected_credits) in [
+      ("four_eighty_p", 5, 22),
+      ("seven_twenty_p", 5, 44),
+      ("ten_eighty_p", 5, 88),
+      ("ten_eighty_p", 45, 787),
+    ] {
+      let params = json!({
+        "model": CommonVideoModel::HappyWan1p0,
+        "prompt": "Fog moving across a lake",
+        "duration_seconds": duration,
+        "resolution": resolution,
+        "generate_audio": false,
+      });
+      let quote_request: OmniGenVideoCostAndGenerateRequest = serde_json::from_value(params.clone()).unwrap();
+      let api_request: OmniApiVideoGenerateRequest = serde_json::from_value(params).unwrap();
+      validate_video_request(&api_request).unwrap();
+      for request in [quote_request, to_omni_gen_request(api_request)] {
+        let request = hydrate_to_router_request(&request).unwrap().build2().unwrap();
+        assert_eq!(request.estimate_cost().unwrap().cost_in_credits, Some(expected_credits));
+      }
+    }
+  }
+
+  #[test]
+  fn kling_4p0_has_matching_omni_gen_quotes_and_omni_api_prices() {
+    for (resolution, duration_seconds, expected_credits) in [
+      ("ten_eighty_p", 5, 130),
+      ("four_k", 24, 1450),
+    ] {
+      let quote_body = json!({
+        "model": CommonVideoModel::Kling4p0,
+        "duration_seconds": duration_seconds,
+        "resolution": resolution,
+      });
+      let quote_request: OmniGenVideoCostAndGenerateRequest = serde_json::from_value(quote_body.clone()).unwrap();
+      let mut generate_body = quote_body;
+      generate_body["prompt"] = json!("A cat in space");
+      let api_request: OmniApiVideoGenerateRequest = serde_json::from_value(generate_body).unwrap();
+      validate_video_request(&api_request).unwrap();
+      for request in [quote_request, to_omni_gen_request(api_request)] {
+        validate_omni_gen(&request).unwrap();
+        let cost = hydrate_to_router_request(&request).unwrap().build2().unwrap().estimate_cost().unwrap();
+        assert_eq!(cost.cost_in_credits, Some(expected_credits), "{resolution} at {duration_seconds}s");
+      }
+    }
+  }
+
+  #[test]
   fn kinovi_batches_reach_shared_generation_with_the_full_retail_price() {
     // Both handlers use this hydration and ArtCraft pricing path. The API
     // handler additionally converts its request into the omni_gen shape.

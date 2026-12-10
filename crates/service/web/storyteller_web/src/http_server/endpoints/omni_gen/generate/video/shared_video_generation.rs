@@ -27,6 +27,7 @@ use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
@@ -38,6 +39,7 @@ use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::non_unique::debug_logs_event_token::DebugLogEventToken;
 use tokens::tokens::users::UserToken;
 
+use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::GenerationDebugLogContext;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
@@ -89,6 +91,15 @@ pub async fn run_authenticated_video_generation(
   auth: VideoGenerationAuth<'_>,
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
+  if request.model == Some(CommonVideoModel::HappyWan1p0) {
+    if !server_state.inference_providers.happy_wan_enabled {
+      return Err(CommonWebError::NotFound);
+    }
+    if matches!(request.maybe_output_format, Some(CommonVideoOutputFormat::Mov)) {
+      return Err(CommonWebError::BadInputWithSimpleMessage("HappyWan supports MP4 output".to_owned()));
+    }
+  }
+
   let debug_log_event_token = DebugLogEventToken::generate();
 
   let maybe_prompt_model_type: Option<CommonModelType> = request.model
@@ -218,7 +229,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   let kinovi_account = match request.model {
     // Wan uses shared2@ (the BytePlus Ultra account) without separate Ultra model variants.
-    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime) => KinoviAccount::BytePlusUltra,
+    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0) => KinoviAccount::BytePlusUltra,
     // BytePlus Ultra
     Some(CommonVideoModel::Seedance2p0BytePlusUltra) => KinoviAccount::BytePlusUltra,
     Some(CommonVideoModel::Seedance2p0BytePlusUltraFast) => KinoviAccount::BytePlusUltra,
@@ -348,6 +359,13 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   let (primary_job_token, all_job_tokens) = match &pipeline_result.response {
     GenerateVideoResponse::KinoviWeb(payload) => {
+      if request.model == Some(CommonVideoModel::HappyWan1p0) {
+        if let Some(ledger_entry_token) = &pipeline_result.billing.maybe_wallet_ledger_entry_token {
+          require_charge_for_job_registration(
+            &pipeline_result.billing.apriori_job_token, ledger_entry_token, &mut transaction,
+          ).await?;
+        }
+      }
       info!("Inserting kinovi_web job(s) with token: {:?}", pipeline_result.billing.apriori_job_token);
 
       let kinovi_version = match kinovi_account {

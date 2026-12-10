@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO generation_charge_recovery (job_token, ledger_entry_token, recover_after) VALUES (?, ?, UTC_TIMESTAMP(6) + INTERVAL 5 MINUTE)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "9e87d0cbb459a6b319691dd6ea161b468c04df767ee904c06fa9508405ee0864"
+}

@@ -9,6 +9,7 @@ pub struct InferenceProviders {
   pub grok_api: GrokApiData,
   pub beeble: BeebleData,
   pub kinovi_web: KinoviWebData,
+  pub happy_wan_enabled: bool,
   pub openai: OpenAiData,
   pub worldlabs: WorldLabsData,
 }
@@ -18,6 +19,8 @@ pub struct InferenceProviders {
 pub struct FalData {
   pub api_key: FalApiKey,
   pub webhook_url: String,
+  #[cfg(test)]
+  pub queue_base_url: Option<String>,
 }
 
 /// GmiCloud integration
@@ -66,6 +69,8 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
     fal: FalData {
       api_key: FalApiKey::new(easyenv::get_env_string_required("FAL_API_KEY")?),
       webhook_url: easyenv::get_env_string_required("FAL_WEBHOOK_URL")?,
+      #[cfg(test)]
+      queue_base_url: None,
     },
     gmicloud: GmiCloudData {
       api_key: gmicloud_client::creds::gmicloud_api_key::GmiCloudApiKey::new(
@@ -86,6 +91,7 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
       cookies_byteplus: easyenv::get_env_string_required("SEEDANCE2PRO_WHITELIST_COOKIES")?,
       cookies_byteplus_ultra: easyenv::get_env_string_required("SEEDANCE2PRO_BYTEPLUS_ULTRA_COOKIES")?,
     },
+    happy_wan_enabled: easyenv::get_env_bool_or_default("HAPPYWAN_ENABLED", false),
     openai: OpenAiData {
       api_key: easyenv::get_env_string_required("OPENAI_API_KEY")?,
     },

@@ -9,12 +9,20 @@ use kinovi_web_client::requests::poll_orders::poll_orders::OrderStatus;
 /// Kinovi's `order_id`. Used as the key into the reconciler.
 pub type OrderId = String;
 
+#[derive(Clone, Copy)]
+pub enum OrderSource {
+  Web,
+  Api,
+  Replicate,
+}
+
 /// A finished external order (Kinovi reports it `Completed` or `Failed`) paired
 /// with our database job record, staged for reconciliation into our own system.
 #[derive(Clone)]
 pub struct OrderDetails {
   /// The order payload fetched from Kinovi (success or failure details).
   pub kinovi_record: OrderStatus,
+  pub source: OrderSource,
   /// Our database job that this order fulfills.
   pub database_record: PendingKinoviWebJob,
 }
@@ -53,6 +61,7 @@ impl OrderReconciler {
     order_id: OrderId,
     kinovi_order: OrderStatus,
     database_record: PendingKinoviWebJob,
+    source: OrderSource,
   ) -> bool {
     let mut map = self.inner.write().expect("order reconciler lock poisoned");
 
@@ -60,7 +69,7 @@ impl OrderReconciler {
       return false;
     }
 
-    map.insert(order_id, OrderDetails { kinovi_record: kinovi_order, database_record });
+    map.insert(order_id, OrderDetails { kinovi_record: kinovi_order, database_record, source });
     true
   }
 

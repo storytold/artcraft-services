@@ -1,6 +1,7 @@
 pub mod flux_video_models;
 pub mod grok_video_models;
 pub mod happy_horse_video_models;
+pub mod happy_wan_video_model;
 pub mod kling_video_models;
 pub mod minimax_video_models;
 pub mod seedance_1x_video_models;

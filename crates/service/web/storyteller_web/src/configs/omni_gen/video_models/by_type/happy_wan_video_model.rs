@@ -1,0 +1,41 @@
+use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
+use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
+  DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MIN_DURATION_SECONDS,
+};
+use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
+use enums::common::generation::common_resolution::CommonResolution;
+use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::generation::model_creator::ModelCreator;
+
+pub fn happy_wan_video_model() -> OmniGenVideoModelDetails {
+  OmniGenVideoModelDetails {
+    model: CommonVideoModel::HappyWan1p0,
+    full_name: Some("HappyWan 1.0 (Wan 4.0)".to_owned()),
+    model_creator: Some(ModelCreator::Alibaba),
+    extra_info: Some("Generate up to 45 seconds from text or first and last frames.".to_owned()),
+    text_to_video_supported: Some(true),
+    text_prompt_supported: Some(true),
+    text_prompt_max_length: Some(MAX_PROMPT_CHARS as u16),
+    starting_keyframe_supported: Some(true),
+    ending_keyframe_supported: Some(true),
+    show_generate_with_sound_toggle: Some(true),
+    aspect_ratio_options: Some(vec![
+      CommonAspectRatio::WideSixteenByNine,
+      CommonAspectRatio::TallNineBySixteen,
+      CommonAspectRatio::Square,
+    ]),
+    aspect_ratio_default: Some(CommonAspectRatio::WideSixteenByNine),
+    resolution_options: Some(vec![
+      CommonResolution::FourEightyP,
+      CommonResolution::SevenTwentyP,
+      CommonResolution::TenEightyP,
+    ]),
+    resolution_default: Some(CommonResolution::SevenTwentyP),
+    batch_size_options: Some(vec![1]),
+    batch_size_default: Some(1),
+    duration_seconds_min: Some(MIN_DURATION_SECONDS),
+    duration_seconds_max: Some(MAX_DURATION_SECONDS),
+    duration_seconds_default: Some(DEFAULT_DURATION_SECONDS),
+    ..Default::default()
+  }
+}

@@ -35,18 +35,18 @@ mod tests {
     // Plain POST from curl / the agent script.
     assert_eq!(status(test::TestRequest::post().uri("/stop").to_request()).await, StatusCode::OK);
     // GET navigation (link, img, redirect) is not a mutation route anymore.
-    assert_eq!(status(test::TestRequest::get().uri("/stop").to_request()).await, StatusCode::NOT_FOUND);
+    assert_eq!(status(test::TestRequest::get().uri("/stop").to_request()).await, StatusCode::METHOD_NOT_ALLOWED);
     // Cross-site form POST from another web page.
     let req = test::TestRequest::post()
       .uri("/stop")
       .insert_header(("origin", "https://evil.example"))
       .insert_header(("sec-fetch-site", "cross-site"))
       .to_request();
-    assert_eq!(status(req).await, StatusCode::NOT_FOUND);
+    assert_eq!(status(req).await, StatusCode::METHOD_NOT_ALLOWED);
     let req = test::TestRequest::post()
       .uri("/stop")
       .insert_header(("sec-fetch-site", "same-site"))
       .to_request();
-    assert_eq!(status(req).await, StatusCode::NOT_FOUND);
+    assert_eq!(status(req).await, StatusCode::METHOD_NOT_ALLOWED);
   }
 }

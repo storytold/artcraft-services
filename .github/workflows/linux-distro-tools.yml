@@ -1,4 +1,4 @@
-name: Linux package repository tools
+name: Package repository tools
 
 on:
   pull_request:
@@ -200,6 +200,9 @@ jobs:
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Cloudflare builds the PR head, including its pinned nightly release manifest.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -213,3 +216,59 @@ jobs:
         run: node --test scripts/verify-flatpak-signatures.test.mjs
       - name: Verify repository via ${{ matrix.name }}
         run: ./scripts/test-distro-repos.sh ${{ matrix.distro }} "${{ needs.wait-for-deploy.outputs.deploy-url }}" ${{ matrix.arch }}
+
+  freebsd:
+    name: FreeBSD 15.1 (pkg, ${{ matrix.arch }})
+    needs: wait-for-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Cloudflare builds the PR head, including its pinned nightly release manifest.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            frontend/apps/artcraft-website-next/src/lib
+      - name: List expected native packages
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          jq -r --arg suffix "-freebsd-$ARCH.pkg" 'to_entries[] | select(any(.value[]; endswith($suffix))) | .key | sub("@v"; " ")' \
+            frontend/apps/artcraft-website-next/src/lib/craft-freebsd-assets.json | sort > expected-pkgs
+          test -s expected-pkgs
+      - name: Install packages by name from the deployment
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        env:
+          DEPLOY_URL: ${{ needs.wait-for-deploy.outputs.deploy-url }}
+        with:
+          release: '15.1'
+          arch: ${{ matrix.arch }}
+          envs: DEPLOY_URL
+          copyback: false
+          run: |
+            set -eu
+            export ASSUME_ALWAYS_YES=yes
+            pkg bootstrap -f
+            mkdir -p /usr/local/etc/pkg/repos /usr/local/etc/pkg/keys
+            conf=/usr/local/etc/pkg/repos/ArtCraft.conf
+            fetch -o "$conf" "$DEPLOY_URL/freebsd-setup/ArtCraft.conf"
+            grep -F "$DEPLOY_URL/pkg/" "$conf"
+            grep -F 'signature_type: "pubkey"' "$conf"
+            fetch -o /usr/local/etc/pkg/keys/artcraft.pub "$DEPLOY_URL/pkg/artcraft.pub"
+            pkg update -f
+            pkg rquery -r ArtCraft '%n %v' | sort > actual-pkgs
+            diff -u expected-pkgs actual-pkgs
+            while read -r name version; do
+              pkg install -y "$name"
+              test "$(pkg query '%v %R' "$name")" = "$version ArtCraft"
+              pkg check -ds "$name"
+            done < expected-pkgs
