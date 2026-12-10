@@ -3,7 +3,9 @@ use std::sync::Arc;
 use actix_web::test::TestRequest;
 use actix_web::web::{Data, Json};
 use actix_web::ResponseError;
-use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::EstimateFields;
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{
+  EstimateFields, HappyWanOperation,
+};
 use artcraft_api_keys::ArtcraftApiKey;
 use artcraft_router::generate::generate_image::generate_image_response::{
   FalImageResponsePayload, GenerateImageResponse, KinoviWebImageResponsePayload,
@@ -15,6 +17,7 @@ use enums::by_table::media_files::media_file_type::MediaFileType;
 use enums::common::generation::common_image_model::CommonImageModel;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::visibility::Visibility;
 use fal_client::polling::poll_job_status::poll_job_status::{FalJobStatus, PollJobStatusResponse};
@@ -135,6 +138,61 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
     assert!(video_urls.iter().all(|url| url.as_str().unwrap().ends_with(".mp4")));
     assert!(params["audioUrls"][0].as_str().unwrap().ends_with(".wav"));
     assert!(params.get("mode").is_none());
+  }
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn happy_wan_edit_and_extend_quote_and_charge_measured_source_duration() {
+  let mut harness = TestHarness::create().await;
+  enable_happy_wan(&mut harness);
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 8_300)
+    .await.unwrap();
+  let api_key = harness.create_api_key(&user).await;
+
+  for (operation, provider_model, task_type, surface) in [
+    (HappyWanOperation::Edit, "happywan-edit", "edit", Surface::OmniGen),
+    (HappyWanOperation::Extend, "happywan-extend", "extend", Surface::OmniApi),
+  ] {
+    let prompt = format!("accept:{}", uuid_v4_like());
+    let mut request = base_generate_request(CommonVideoModel::HappyWan1p0);
+    request.prompt = Some(prompt.clone());
+    request.happy_wan_operation = Some(operation);
+    request.reference_video_media_tokens = Some(vec![video.clone()]);
+    request.maybe_output_format = Some(CommonVideoOutputFormat::Mov);
+    let http_request = TestRequest::post()
+      .uri("/v1/omni_gen/cost/video")
+      .insert_header(("Authorization", format!("Bearer {}", api_key.as_str_be_careful())))
+      .to_http_request();
+    let quote = FIXTURE_MEDIA_DOWNLOAD.scope(
+      harness.media_download_fixture(),
+      omni_gen_video_cost_handler(http_request, Json(request.clone()), Some(Data::new(harness.server_state.clone()))),
+    ).await.unwrap();
+    // 8.3 seconds of input and 8.3 seconds of reserved output round once to 17.
+    assert_eq!(quote.cost_in_credits, Some(149));
+
+    request.estimate_only = Some(EstimateFields {
+      total_input_video_duration_millis: Some(2_000),
+      ..Default::default()
+    });
+    let before = harness.wallet_balance(&user).await;
+    let result = match surface {
+      Surface::OmniGen => harness.post_generate(&user, request).await,
+      Surface::OmniApi => harness.post_generate_via_api_key(&api_key, request).await,
+    }.unwrap();
+    assert!(result.success);
+    assert_eq!(harness.wallet_balance(&user).await, before - 149);
+
+    let traffic = stub_traffic().lock().unwrap();
+    let params = traffic.workflows.iter().map(|payload| &payload["0"]["json"]["apiParams"])
+      .find(|params| params["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    assert_eq!(params["model"], provider_model);
+    assert_eq!(params["reference_task_type"], task_type);
+    assert_eq!(params["duration"], "-1");
+    assert_eq!(params["aspectRatio"], "adaptive");
+    assert_eq!(params["output_format"], "mov");
+    assert_eq!(params["videoUrls"].as_array().unwrap().len(), 1);
   }
 }
 

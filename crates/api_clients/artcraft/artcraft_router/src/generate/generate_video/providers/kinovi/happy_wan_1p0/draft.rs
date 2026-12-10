@@ -1,3 +1,5 @@
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::HappyWanOperation;
+use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use kinovi_web_client::generate::video::generate_happy_wan_1p0::{GenerateHappyWan1p0Request, HappyWanInput};
 
 use crate::api::audio_list_ref::AudioListRef;
@@ -50,10 +52,14 @@ impl KinoviHappyWan1p0Draft {
       let audio_urls = resolve_and_upload_list(
         session, self.reference_audio.map(audio_list_ref_into_urls_or_tokens), map, paths,
       ).await?;
-      if image_urls.is_some() || video_urls.is_some() || audio_urls.is_some() {
-        HappyWanInput::References { image_urls, video_urls, audio_urls }
-      } else {
-        HappyWanInput::Text
+      match self.settings.operation {
+        Some(HappyWanOperation::Edit) => HappyWanInput::Edit {
+          video_urls: video_urls.unwrap_or_default(), image_urls, audio_urls,
+        },
+        Some(HappyWanOperation::Extend) => HappyWanInput::Extend(video_urls.unwrap_or_default()),
+        None if image_urls.is_some() || video_urls.is_some() || audio_urls.is_some() =>
+          HappyWanInput::References { image_urls, video_urls, audio_urls },
+        None => HappyWanInput::Text,
       }
     };
     let request = GenerateHappyWan1p0Request {
@@ -62,6 +68,10 @@ impl KinoviHappyWan1p0Draft {
       output_resolution: self.settings.provider_resolution,
       duration_seconds: self.settings.duration_seconds,
       generate_audio: self.settings.generate_audio,
+      output_format: self.settings.output_format.map(|format| match format {
+        CommonVideoOutputFormat::Mp4 => "mp4",
+        CommonVideoOutputFormat::Mov => "mov",
+      }),
       input,
     };
     Ok(KinoviHappyWan1p0Request { request, settings: self.settings })

@@ -248,6 +248,19 @@ it with `HAPPYWAN_ENABLED=true`. The website requests video catalog v4 for
 Omni Reference support. When disabling the model, let the worker finish
 pending orders.
 
+The Omni model ID is `happy_wan_1p0`. Discover capabilities with
+`GET /v1/omni_gen/models/video?catalog_version=4`. The generation endpoints
+accept images, videos and audio in the corresponding `reference_*_media_tokens`
+fields. API-key callers can also use `reference_image_urls`,
+`reference_video_urls` and `reference_audio_urls` on
+`POST /v1/omni_api/generate/video`.
+
+Use `happy_wan_operation: "edit"` or `"extend"` with a prompt and exactly one
+source video, supplied through the same reference video field. Edit also
+accepts reference images and audio. The source determines the framing and
+the reserved output duration. The 15% markup applies to the source plus
+reserved output seconds. Use `output_format: "mov"` for QuickTime output.
+
 Nano Banana 2.1 and 3 use the existing fal queue and webhook configuration.
 They are listed in the v3 catalog. Quotes use fal's token rates with the same
 15% and 5% markups, respectively. A text-only 1K/2K/4K request is estimated

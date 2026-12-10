@@ -338,6 +338,7 @@ pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGene
     duration_seconds: None,
     video_batch_count: None,
     generate_audio: None,
+    happy_wan_operation: None,
     estimate_only: None,
   }
 }
@@ -1061,6 +1062,7 @@ pub async fn assert_real_input_videos_charge(
 /// them afterwards).
 pub fn to_omni_api_request(request: OmniGenVideoCostAndGenerateRequest) -> OmniApiVideoGenerateRequest {
   OmniApiVideoGenerateRequest {
+    happy_wan_operation: request.happy_wan_operation,
     idempotency_token: request.idempotency_token,
     model: request.model,
     prompt: request.prompt,

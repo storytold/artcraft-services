@@ -57,6 +57,7 @@ pub async fn estimate_video_cost_handler(
     video_batch_count: request.video_batch_count,
     generate_audio: request.generate_audio,
     total_reference_video_input_seconds: None,
+    happy_wan_transform: None,
     request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::PayLessDowngrade,
     idempotency_token: None,
   };

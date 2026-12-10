@@ -1,3 +1,4 @@
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::HappyWanOperation;
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
   DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MAX_REFERENCE_AUDIO,
@@ -6,9 +7,21 @@ use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::generation::model_creator::ModelCreator;
 
 pub fn enable_happy_wan_references(model: &mut OmniGenVideoModelDetails) {
+  model.happy_wan_operations = Some(vec![HappyWanOperation::Edit, HappyWanOperation::Extend]);
+  if let Some(ratios) = &mut model.aspect_ratio_options {
+    ratios.extend([
+      CommonAspectRatio::Auto,
+      CommonAspectRatio::WideTwentyOneByNine,
+      CommonAspectRatio::WideFourByThree,
+      CommonAspectRatio::TallThreeByFour,
+    ]);
+  }
+  model.output_format_options = Some(vec![CommonVideoOutputFormat::Mp4, CommonVideoOutputFormat::Mov]);
+  model.output_format_default = Some(CommonVideoOutputFormat::Mp4);
   model.extra_info = Some("Generate up to 45 seconds from text, keyframes, or image, video and audio references.".to_owned());
   model.image_references_supported = Some(true);
   model.image_references_max = Some(MAX_REFERENCE_IMAGES);

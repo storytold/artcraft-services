@@ -24,13 +24,12 @@ use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
-  measured_reference_video_input_seconds, validate_reference_inputs,
+  measured_reference_video_duration_millis, measured_reference_video_input_seconds, validate_reference_inputs,
 };
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation::common_video_model::CommonVideoModel;
-use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
@@ -95,13 +94,8 @@ pub async fn run_authenticated_video_generation(
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
   let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
-  if is_happy_wan {
-    if !server_state.inference_providers.happy_wan_enabled {
-      return Err(CommonWebError::NotFound);
-    }
-    if matches!(request.maybe_output_format, Some(CommonVideoOutputFormat::Mov)) {
-      return Err(CommonWebError::BadInputWithSimpleMessage("HappyWan supports MP4 output".to_owned()));
-    }
+  if is_happy_wan && !server_state.inference_providers.happy_wan_enabled {
+    return Err(CommonWebError::NotFound);
   }
 
   let debug_log_event_token = DebugLogEventToken::generate();
@@ -221,10 +215,17 @@ server_state.maybe_media_cdn_override_url.as_deref(),
           )?,
         );
       } else if is_happy_wan {
-        router_builder.total_reference_video_input_seconds = Some(
-          measured_reference_video_input_seconds(&probed.durations_millis)
-            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
-        );
+        if let Some(transform) = &mut router_builder.happy_wan_transform {
+          transform.source_duration_millis = Some(
+            measured_reference_video_duration_millis(&probed.durations_millis)
+              .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+          );
+        } else {
+          router_builder.total_reference_video_input_seconds = Some(
+            measured_reference_video_input_seconds(&probed.durations_millis)
+              .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+          );
+        }
       } else {
         router_builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
       }
