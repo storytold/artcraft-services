@@ -286,6 +286,8 @@ export function CostBreakdownModal({ activeTabId }: CostBreakdownModalProps) {
   const MODELS_WITH_COST_DATA = new Set([
     "flux_1_dev",
     "flux_1_schnell",
+    "flux_3p1_image",
+    "flux_3p1_image_fast",
     "flux_pro_11", // Legacy id
     "flux_pro_1p1",
     "flux_pro_11_ultra", // Legacy id
@@ -309,6 +311,9 @@ export function CostBreakdownModal({ activeTabId }: CostBreakdownModalProps) {
     "kling_3p0_pro",
     "kling_4p0",
     "happy_wan_1p0",
+    "happy_wan_prime",
+    "seedance_2p5_flash",
+    "vidu_q4",
     "seedance_1p5_pro",
     "seedance_2p0",
     "marble_0p1_mini",

@@ -253,4 +253,29 @@ mod tests {
       assert_eq!(builder.build2().unwrap().estimate_cost().unwrap().cost_in_credits, Some(retail));
     }
   }
+
+  #[test]
+  fn happy_wan_prime_sends_ordered_keyframes_to_fal() {
+    use crate::api::image_ref::ImageRef;
+
+    let builder = GenerateVideoRequestBuilder {
+      provider: RouterProvider::Fal,
+      model: RouterVideoModel::HappyWanPrime,
+      prompt: Some("Animate from first to last frame".into()),
+      start_frame: Some(ImageRef::Url("https://example.com/first.png".into())),
+      end_frame: Some(ImageRef::Url("https://example.com/last.png".into())),
+      duration_seconds: Some(45),
+      generate_audio: Some(false),
+      ..Default::default()
+    };
+    let VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::CatalogVideo(request)) = builder.build2().unwrap() else {
+      panic!("expected a video submission");
+    };
+    let Submission::Fal { endpoint, payload } = request.submission else { panic!("expected fal"); };
+    assert_eq!(endpoint, "alibaba/happy-wan/prime/image-to-video");
+    assert_eq!(payload["duration"], 45);
+    assert_eq!(payload["start_image_url"], "https://example.com/first.png");
+    assert_eq!(payload["end_image_url"], "https://example.com/last.png");
+    assert_eq!(payload["audio"], false);
+  }
 }

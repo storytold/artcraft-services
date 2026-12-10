@@ -117,7 +117,7 @@ mod tests {
   use enums::common::generation::common_resolution::CommonResolution;
 
   #[test]
-  fn vidu_keyframe_and_seedance_keyframes_use_their_web_contracts() {
+  fn vidu_and_seedance_use_their_web_contracts() {
     let settings = Settings {
       model: CommonVideoModel::ViduQ4,
       resolution: CommonResolution::SevenTwentyP,
@@ -137,6 +137,11 @@ mod tests {
     assert_eq!(payload["imageUrls"], json!([first]));
     assert!(payload.get("aspectRatio").is_none());
     assert_eq!(payload["generateAudio"], false);
+    let refs = Settings { mode: InputMode::References, ..settings };
+    let (_, payload) = kinovi_payload(refs, Some("Animate the subject".into()), vec![first.clone()]);
+    assert_eq!(payload["model"], "q4/reference-to-video");
+    assert_eq!(payload["aspectRatio"], "16:9");
+
 
     let flash = Settings { model: CommonVideoModel::Seedance2p5Flash, ..settings };
     let (business_type, payload) = kinovi_payload(flash, None, vec![first.clone(), last.clone()]);
