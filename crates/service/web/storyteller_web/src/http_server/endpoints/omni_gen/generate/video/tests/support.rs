@@ -377,6 +377,8 @@ pub struct StubTraffic {
   pub workflows: Vec<Value>,
 }
 
+pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
+
 pub fn stub_traffic() -> &'static Mutex<StubTraffic> {
   static TRAFFIC: OnceLock<Mutex<StubTraffic>> = OnceLock::new();
   TRAFFIC.get_or_init(Default::default)
@@ -507,7 +509,7 @@ fn spawn_stub_server() -> String {
 
 fn stub_media_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
   let filename = path.split('?').next()?.rsplit('/').next()?;
-  if filename.starts_with("happywan_reference_audio_") && filename.ends_with(".wav") {
+  if filename.starts_with(HAPPY_WAN_REFERENCE_AUDIO_PREFIX) && filename.ends_with(".wav") {
     return Some(("audio/wav", fixture_audio_bytes()));
   }
   if let Some(bytes) = stub_traffic().lock().unwrap().uploads.get(filename).cloned() {

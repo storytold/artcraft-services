@@ -45,7 +45,9 @@ use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::Kinov
 use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook_with_status;
 use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
-use super::support::{base_generate_request, stub_traffic, uuid_v4_like, TestHarness};
+use super::support::{
+  base_generate_request, stub_traffic, uuid_v4_like, TestHarness, HAPPY_WAN_REFERENCE_AUDIO_PREFIX,
+};
 
 const STARTING_BALANCE: u64 = 20_000;
 
@@ -82,7 +84,7 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
     .file_size_bytes(96_078)
     .maybe_duration_millis(Some(3_000))
     .checksum_sha2(&"0".repeat(64))
-    .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(Some("happywan_reference_audio_"), Some(".wav")))
+    .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(Some(HAPPY_WAN_REFERENCE_AUDIO_PREFIX), Some(".wav")))
     .insert_pool(&harness.pool)
     .await.unwrap();
 
