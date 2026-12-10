@@ -1,6 +1,7 @@
 pub mod flux_1_dev;
 pub mod flux_1_schnell;
 pub mod flux_2_lora_angles;
+pub mod flux_3p1_image;
 pub mod flux_pro_1p1;
 pub mod flux_pro_1p1_ultra;
 pub mod gpt_image_1;

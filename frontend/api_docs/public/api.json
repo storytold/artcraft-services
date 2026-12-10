@@ -11516,7 +11516,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 when enabled.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
             "required": false,
             "schema": {
               "type": [
@@ -17745,6 +17745,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_pro_1p1",
           "flux_pro_1p1_ultra",
           "gpt_image_1",
@@ -17828,6 +17829,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_dev_juggernaut",
           "flux_pro_1",
           "flux_pro_1p1",
@@ -32826,7 +32828,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 when enabled.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
             "minimum": 0
           },
           "provider": {
