@@ -248,7 +248,7 @@ it with `HAPPYWAN_ENABLED=true`. The website requests video catalog v4 for
 Omni Reference support. When disabling the model, let the worker finish
 pending orders.
 
-The Omni model ID is `happy_wan_1p0`. Discover capabilities with
+The Omni model ID is `happy_wan_1p0`, with `happy_wan1p0` accepted as an alias. Discover capabilities with
 `GET /v1/omni_gen/models/video?catalog_version=4`. The generation endpoints
 accept images, videos and audio in the corresponding `reference_*_media_tokens`
 fields. API-key callers can also use `reference_image_urls`,

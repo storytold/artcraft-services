@@ -11620,7 +11620,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 2 adds Kling 4.0. Version 3 includes HappyWan when enabled.",
+            "description": "Version 4 includes HappyWan Omni Reference, edit and extend when enabled.",
             "required": false,
             "schema": {
               "type": [
@@ -18060,6 +18060,14 @@
           "preview_model_fast"
         ]
       },
+      "CommonVideoOutputFormat": {
+        "type": "string",
+        "description": "Output video containers for generation. Unset options retain the provider default.\nModels without output-format support ignore this option.\n\nNB: Keep the max serialized length to 16 characters.",
+        "enum": [
+          "mp4",
+          "mov"
+        ]
+      },
       "CommonWebError": {
         "type": "object",
         "required": [
@@ -23857,6 +23865,13 @@
           "square",
           "wide",
           "tall"
+        ]
+      },
+      "HappyWanOperation": {
+        "type": "string",
+        "enum": [
+          "edit",
+          "extend"
         ]
       },
       "Hunyuan3dV3GenerateType": {
@@ -31831,6 +31846,17 @@
             ],
             "description": "Whether to turn on/off audio.\nNot all models support audio, not all models have a choice.\nSome models will default this to true, others will default it to false,\nso it's best to be explicit."
           },
+          "happy_wan_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HappyWanOperation",
+                "description": "HappyWan edit or extend. Supply exactly one reference video as the source.\nEdit also accepts image and audio references. The source sets aspect ratio and duration."
+              }
+            ]
+          },
           "idempotency_token": {
             "type": [
               "string",
@@ -31855,6 +31881,17 @@
               "null"
             ],
             "description": "Some models support negative text prompts."
+          },
+          "output_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommonVideoOutputFormat",
+                "description": "Output container for HappyWan and Seedance 2.5 (including Ultra). Other models ignore it.\nUse \"mp4\" or \"mov\" (QuickTime). Omitted or null defaults to MP4."
+              }
+            ]
           },
           "prompt": {
             "type": [
@@ -33705,6 +33742,17 @@
             ],
             "description": "Whether to turn on/off audio.\nNot all models support audio, not all models have a choice.\nSome models will default this to true, others will default it to false,\nso it's best to be explicit."
           },
+          "happy_wan_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HappyWanOperation",
+                "description": "HappyWan edit or extend. Supply exactly one reference video as the source.\nEdit also accepts image and audio references. The source sets aspect ratio and duration."
+              }
+            ]
+          },
           "idempotency_token": {
             "type": [
               "string",
@@ -33729,6 +33777,17 @@
               "null"
             ],
             "description": "Some models support negative text prompts."
+          },
+          "output_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommonVideoOutputFormat",
+                "description": "Output container for HappyWan and Seedance 2.5 (including Ultra). Other models ignore it.\nUse \"mp4\" or \"mov\" (QuickTime). Omitted or null defaults to MP4."
+              }
+            ]
           },
           "prompt": {
             "type": [
@@ -34097,6 +34156,15 @@
               "null"
             ]
           },
+          "happy_wan_operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HappyWanOperation"
+            }
+          },
           "image_references_max": {
             "type": [
               "integer",
@@ -34271,7 +34339,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Version 2 exposes models supported by the updated Studio clients.",
+            "description": "Version 4 includes HappyWan Omni Reference, edit and extend when enabled.",
             "minimum": 0
           },
           "provider": {
