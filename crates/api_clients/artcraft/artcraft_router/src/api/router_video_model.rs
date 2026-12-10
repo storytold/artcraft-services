@@ -45,6 +45,8 @@ pub enum RouterVideoModel {
 
   #[serde(rename = "happy_wan_1p0")]
   HappyWan1p0,
+  #[serde(rename = "happy_wan_prime")]
+  HappyWanPrime,
 
   #[serde(rename = "minimax_h3")]
   MinimaxH3,
@@ -98,6 +100,8 @@ pub enum RouterVideoModel {
 
   #[serde(rename = "seedance_2p5_u")]
   Seedance2p5Ultra,
+  #[serde(rename = "seedance_2p5_flash")]
+  Seedance2p5Flash,
 
   #[serde(rename = "happy_horse_1p0")]
   HappyHorse1p0,
@@ -137,6 +141,8 @@ pub enum RouterVideoModel {
 
   #[serde(rename = "vidu_q3_turbo")]
   ViduQ3Turbo,
+  #[serde(rename = "vidu_q4")]
+  ViduQ4,
 
   #[serde(rename = "preview_model")]
   PreviewModel,
@@ -181,6 +187,7 @@ mod tests {
     // NB: This string must match `CommonVideoModel` — the two enums convert
     // via serde string round-trip in the omni handlers.
     assert_serde_round_trip(RouterVideoModel::Seedance2p5Ultra, "seedance_2p5_u");
+    assert_serde_round_trip(RouterVideoModel::Seedance2p5Flash, "seedance_2p5_flash");
   }
 
   #[test]
@@ -190,6 +197,7 @@ mod tests {
     assert_serde_round_trip(RouterVideoModel::Veo3p1Lite, "veo_3p1_lite");
     assert_serde_round_trip(RouterVideoModel::ViduQ3, "vidu_q3");
     assert_serde_round_trip(RouterVideoModel::ViduQ3Turbo, "vidu_q3_turbo");
+    assert_serde_round_trip(RouterVideoModel::ViduQ4, "vidu_q4");
   }
 
   #[test]

@@ -1,4 +1,5 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
+use artcraft_router::generate::generate_video::providers::catalog_video::build::FLASH_MAX_REFERENCE_IMAGES;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_bitrate::CommonBitrate;
 use enums::common::generation::common_resolution::CommonResolution;
@@ -177,5 +178,38 @@ mod tests {
         assert!(json.get("output_format_default").is_none());
       }
     }
+  }
+}
+
+pub fn seedance_2p5_flash_video_model() -> OmniGenVideoModelDetails {
+  OmniGenVideoModelDetails {
+    model: CommonVideoModel::Seedance2p5Flash,
+    model_creator: Some(ModelCreator::Bytedance),
+    full_name: Some("Seedance 2.5 Flash".to_owned()),
+    text_to_video_supported: Some(true),
+    text_prompt_supported: Some(true),
+    text_prompt_max_length: Some(30_000),
+    starting_keyframe_supported: Some(true),
+    ending_keyframe_supported: Some(true),
+    image_references_supported: Some(true),
+    image_references_max: Some(u16::from(FLASH_MAX_REFERENCE_IMAGES)),
+    show_generate_with_sound_toggle: Some(true),
+    aspect_ratio_options: Some(vec![
+      CommonAspectRatio::WideSixteenByNine,
+      CommonAspectRatio::TallNineBySixteen,
+      CommonAspectRatio::WideFourByThree,
+      CommonAspectRatio::TallThreeByFour,
+      CommonAspectRatio::WideTwentyOneByNine,
+      CommonAspectRatio::Square,
+    ]),
+    aspect_ratio_default: Some(CommonAspectRatio::WideSixteenByNine),
+    resolution_options: Some(vec![CommonResolution::FourEightyP, CommonResolution::SevenTwentyP]),
+    resolution_default: Some(CommonResolution::SevenTwentyP),
+    duration_seconds_min: Some(4),
+    duration_seconds_max: Some(30),
+    duration_seconds_default: Some(5),
+    batch_size_options: Some(vec![1]),
+    batch_size_default: Some(1),
+    ..Default::default()
   }
 }

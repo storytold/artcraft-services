@@ -39,3 +39,11 @@ pub fn happy_wan_video_model() -> OmniGenVideoModelDetails {
     ..Default::default()
   }
 }
+
+pub fn happy_wan_prime_video_model() -> OmniGenVideoModelDetails {
+  OmniGenVideoModelDetails {
+    model: CommonVideoModel::HappyWanPrime,
+    full_name: Some("HappyWan Prime".to_owned()),
+    ..happy_wan_video_model()
+  }
+}

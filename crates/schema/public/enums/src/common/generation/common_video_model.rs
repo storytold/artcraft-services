@@ -52,6 +52,8 @@ pub enum CommonVideoModel {
 
   #[serde(rename = "happy_wan_1p0")]
   HappyWan1p0,
+  #[serde(rename = "happy_wan_prime")]
+  HappyWanPrime,
 
   #[serde(rename = "happy_horse_1p0")]
   HappyHorse1p0,
@@ -120,6 +122,8 @@ pub enum CommonVideoModel {
 
   #[serde(rename = "seedance_2p5_u")]
   Seedance2p5Ultra,
+  #[serde(rename = "seedance_2p5_flash")]
+  Seedance2p5Flash,
 
   #[serde(rename = "sora_2")]
   Sora2,
@@ -150,6 +154,8 @@ pub enum CommonVideoModel {
 
   #[serde(rename = "vidu_q3_turbo")]
   ViduQ3Turbo,
+  #[serde(rename = "vidu_q4")]
+  ViduQ4,
 
   // NB: Temporary model rollout. Previously used for "Seedance 2.0 BytePlus".
   // This can be reused in the future.
@@ -180,6 +186,7 @@ impl CommonVideoModel {
       Self::Kling3p0Pro => CommonModelType::Kling3p0Pro,
       Self::Kling4p0 => CommonModelType::Kling4p0,
       Self::HappyWan1p0 => CommonModelType::HappyWan1p0,
+      Self::HappyWanPrime => CommonModelType::HappyWanPrime,
       Self::HappyHorse1p0 => CommonModelType::HappyHorse1p0,
       Self::Wan3p0 => CommonModelType::Wan3p0,
       Self::Wan3p0Prime => CommonModelType::Wan3p0Prime,
@@ -202,6 +209,7 @@ impl CommonVideoModel {
       Self::Seedance2p5Preview => CommonModelType::Seedance2p5Preview,
       Self::Seedance2p5 => CommonModelType::Seedance2p5,
       Self::Seedance2p5Ultra => CommonModelType::Seedance2p5Ultra,
+      Self::Seedance2p5Flash => CommonModelType::Seedance2p5Flash,
       Self::Sora2 => CommonModelType::Sora2,
       Self::Sora2Pro => CommonModelType::Sora2Pro,
       Self::Veo2 => CommonModelType::Veo2,
@@ -212,6 +220,7 @@ impl CommonVideoModel {
       Self::Veo3p1Lite => CommonModelType::Veo3p1Lite,
       Self::ViduQ3 => CommonModelType::ViduQ3,
       Self::ViduQ3Turbo => CommonModelType::ViduQ3Turbo,
+      Self::ViduQ4 => CommonModelType::ViduQ4,
       Self::PreviewModel => CommonModelType::PreviewModel,
       Self::PreviewModelFast => CommonModelType::PreviewModelFast,
     }
@@ -240,6 +249,7 @@ mod tests {
     assert_serialization(CommonVideoModel::Kling3p0Pro, "kling_3p0_pro");
     assert_serialization(CommonVideoModel::Kling4p0, "kling_4p0");
     assert_serialization(CommonVideoModel::HappyWan1p0, "happy_wan_1p0");
+    assert_serialization(CommonVideoModel::HappyWanPrime, "happy_wan_prime");
     assert_serialization(CommonVideoModel::HappyHorse1p0, "happy_horse_1p0");
     assert_serialization(CommonVideoModel::Wan3p0, "wan_3p0");
     assert_serialization(CommonVideoModel::Wan3p0Prime, "wan_3p0_prime");
@@ -262,6 +272,7 @@ mod tests {
     assert_serialization(CommonVideoModel::Seedance2p5Preview, "seedance_2p5_preview");
     assert_serialization(CommonVideoModel::Seedance2p5, "seedance_2p5");
     assert_serialization(CommonVideoModel::Seedance2p5Ultra, "seedance_2p5_u");
+    assert_serialization(CommonVideoModel::Seedance2p5Flash, "seedance_2p5_flash");
     assert_serialization(CommonVideoModel::Sora2, "sora_2");
     assert_serialization(CommonVideoModel::Sora2Pro, "sora_2_pro");
     assert_serialization(CommonVideoModel::Veo2, "veo_2");
@@ -272,6 +283,7 @@ mod tests {
     assert_serialization(CommonVideoModel::Veo3p1Lite, "veo_3p1_lite");
     assert_serialization(CommonVideoModel::ViduQ3, "vidu_q3");
     assert_serialization(CommonVideoModel::ViduQ3Turbo, "vidu_q3_turbo");
+    assert_serialization(CommonVideoModel::ViduQ4, "vidu_q4");
     assert_serialization(CommonVideoModel::PreviewModel, "preview_model");
     assert_serialization(CommonVideoModel::PreviewModelFast, "preview_model_fast");
   }
@@ -293,6 +305,7 @@ mod tests {
       ("kling_3p0_pro", CommonVideoModel::Kling3p0Pro),
       ("kling_4p0", CommonVideoModel::Kling4p0),
       ("happy_wan_1p0", CommonVideoModel::HappyWan1p0),
+      ("happy_wan_prime", CommonVideoModel::HappyWanPrime),
       ("happy_horse_1p0", CommonVideoModel::HappyHorse1p0),
       ("wan_3p0", CommonVideoModel::Wan3p0),
       ("wan_3p0_prime", CommonVideoModel::Wan3p0Prime),
@@ -315,6 +328,7 @@ mod tests {
       ("seedance_2p5_preview", CommonVideoModel::Seedance2p5Preview),
       ("seedance_2p5", CommonVideoModel::Seedance2p5),
       ("seedance_2p5_u", CommonVideoModel::Seedance2p5Ultra),
+      ("seedance_2p5_flash", CommonVideoModel::Seedance2p5Flash),
       ("sora_2", CommonVideoModel::Sora2),
       ("sora_2_pro", CommonVideoModel::Sora2Pro),
       ("veo_2", CommonVideoModel::Veo2),
@@ -325,6 +339,7 @@ mod tests {
       ("veo_3p1_lite", CommonVideoModel::Veo3p1Lite),
       ("vidu_q3", CommonVideoModel::ViduQ3),
       ("vidu_q3_turbo", CommonVideoModel::ViduQ3Turbo),
+      ("vidu_q4", CommonVideoModel::ViduQ4),
       ("preview_model", CommonVideoModel::PreviewModel),
       ("preview_model_fast", CommonVideoModel::PreviewModelFast),
     ];
@@ -353,6 +368,7 @@ mod tests {
       CommonVideoModel::Kling3p0Pro,
       CommonVideoModel::Kling4p0,
       CommonVideoModel::HappyWan1p0,
+      CommonVideoModel::HappyWanPrime,
       CommonVideoModel::HappyHorse1p0,
       CommonVideoModel::Wan3p0,
       CommonVideoModel::Wan3p0Prime,
@@ -375,6 +391,7 @@ mod tests {
       CommonVideoModel::Seedance2p5Preview,
       CommonVideoModel::Seedance2p5,
       CommonVideoModel::Seedance2p5Ultra,
+      CommonVideoModel::Seedance2p5Flash,
       CommonVideoModel::Sora2,
       CommonVideoModel::Sora2Pro,
       CommonVideoModel::Veo2,
@@ -385,6 +402,7 @@ mod tests {
       CommonVideoModel::Veo3p1Lite,
       CommonVideoModel::ViduQ3,
       CommonVideoModel::ViduQ3Turbo,
+      CommonVideoModel::ViduQ4,
       CommonVideoModel::PreviewModel,
       CommonVideoModel::PreviewModelFast,
     ];
@@ -412,6 +430,7 @@ mod tests {
       (CommonVideoModel::Kling3p0Pro, CommonModelType::Kling3p0Pro),
       (CommonVideoModel::Kling4p0, CommonModelType::Kling4p0),
       (CommonVideoModel::HappyWan1p0, CommonModelType::HappyWan1p0),
+      (CommonVideoModel::HappyWanPrime, CommonModelType::HappyWanPrime),
       (CommonVideoModel::HappyHorse1p0, CommonModelType::HappyHorse1p0),
       (CommonVideoModel::Wan3p0, CommonModelType::Wan3p0),
       (CommonVideoModel::Wan3p0Prime, CommonModelType::Wan3p0Prime),
@@ -434,6 +453,7 @@ mod tests {
       (CommonVideoModel::Seedance2p5Preview, CommonModelType::Seedance2p5Preview),
       (CommonVideoModel::Seedance2p5, CommonModelType::Seedance2p5),
       (CommonVideoModel::Seedance2p5Ultra, CommonModelType::Seedance2p5Ultra),
+      (CommonVideoModel::Seedance2p5Flash, CommonModelType::Seedance2p5Flash),
       (CommonVideoModel::Sora2, CommonModelType::Sora2),
       (CommonVideoModel::Sora2Pro, CommonModelType::Sora2Pro),
       (CommonVideoModel::Veo2, CommonModelType::Veo2),
@@ -444,6 +464,7 @@ mod tests {
       (CommonVideoModel::Veo3p1Lite, CommonModelType::Veo3p1Lite),
       (CommonVideoModel::ViduQ3, CommonModelType::ViduQ3),
       (CommonVideoModel::ViduQ3Turbo, CommonModelType::ViduQ3Turbo),
+      (CommonVideoModel::ViduQ4, CommonModelType::ViduQ4),
       (CommonVideoModel::PreviewModel, CommonModelType::PreviewModel),
       (CommonVideoModel::PreviewModelFast, CommonModelType::PreviewModelFast),
     ];

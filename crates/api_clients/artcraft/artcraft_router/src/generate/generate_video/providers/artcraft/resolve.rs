@@ -13,7 +13,7 @@ use crate::api::video_list_ref::VideoListRef;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::errors::client_error::ClientError;
 
-pub(super) fn resolve_image_ref(
+pub(in crate::generate::generate_video::providers) fn resolve_image_ref(
   image_ref: Option<ImageRef>,
 ) -> Result<Option<MediaFileToken>, ArtcraftRouterError> {
   match image_ref {
@@ -25,7 +25,7 @@ pub(super) fn resolve_image_ref(
   }
 }
 
-pub(super) fn resolve_image_list_ref(
+pub(in crate::generate::generate_video::providers) fn resolve_image_list_ref(
   image_list_ref: Option<ImageListRef>,
 ) -> Result<Option<Vec<MediaFileToken>>, ArtcraftRouterError> {
   match image_list_ref {

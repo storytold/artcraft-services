@@ -69,7 +69,9 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   let router_builder = router_builder.clone();
 
-  let is_happy_wan = matches!(router_builder.model, RouterVideoModel::HappyWan1p0);
+  let recoverable_charge = matches!(router_builder.model,
+    RouterVideoModel::HappyWan1p0 | RouterVideoModel::Seedance2p5Flash | RouterVideoModel::ViduQ4
+  );
   let provider = match router_builder.model {
     RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
@@ -84,6 +86,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     RouterVideoModel::Seedance2p0Mini => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0BytePlusMini => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0BytePlusUltraMini => RouterProvider::KinoviWeb,
+    RouterVideoModel::Seedance2p5Flash | RouterVideoModel::ViduQ4 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5Preview => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5Ultra => RouterProvider::KinoviWeb,
@@ -179,7 +182,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   info!("v2 estimated cost: {} credits (estimates: {:?})", cost, cost_estimates);
 
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
-  let billing = bill_wallet_for_registration(user_token, cost, is_happy_wan, &mut mysql_connection).await?;
+  let billing = bill_wallet_for_registration(user_token, cost, recoverable_charge, &mut mysql_connection).await?;
 
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
@@ -212,7 +215,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   // 5. On failure, refund wallet for Kinovi requests.
   if let Err(ref err) = result {
-    if is_happy_wan {
+    if recoverable_charge {
       if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
         refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
           job_token: billing.apriori_job_token.clone(),

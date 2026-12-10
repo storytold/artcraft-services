@@ -16,6 +16,8 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   // Flux (Black Forest Labs)
   flux_1_dev: "Flux 1 Dev",
   flux_1_schnell: "Flux 1 Schnell",
+  flux_3p1_image: "FLUX 3.1 Image",
+  flux_3p1_image_fast: "FLUX 3.1 Image Fast",
   flux_pro_1p1: "Flux Pro 1.1",
   flux_pro_1p1_ultra: "Flux Pro 1.1 Ultra",
   flux_pro_kontext_max: "Flux Pro Kontext Max",
@@ -65,6 +67,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   seedance_2p0_bpu_fast: "Seedance 2.0 Plus Ultra Fast",
   seedance_2p0_bpu_mini: "Seedance 2.0 Plus Ultra Mini",
   seedance_2p5: "Seedance 2.5",
+  seedance_2p5_flash: "Seedance 2.5 Flash",
   seedance_2p5_preview: "Seedance 2.5 Preview",
   seedance_1_0_lite: "Seedance 1.0 Lite",
   preview_model: "Preview Model",
@@ -83,6 +86,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   // Alibaba
   happy_horse_1p0: "Happy Horse 1.0",
   happy_wan_1p0: "HappyWan 1.0 (Wan 4.0)",
+  happy_wan_prime: "HappyWan Prime",
   qwen_edit_2511_angles: "Qwen Edit 2511 Angles",
 
   // MiniMax (Hailuo)
@@ -114,6 +118,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   // Vidu
   vidu_q3: "Vidu Q3",
   vidu_q3_turbo: "Vidu Q3 Turbo",
+  vidu_q4: "Vidu Q4",
 
   // Hunyuan (Tencent)
   hunyuan_3d: "Hunyuan 3D",

@@ -11516,7 +11516,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 when enabled.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 and FLUX 3.1 Image variants.",
             "required": false,
             "schema": {
               "type": [
@@ -11620,7 +11620,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 2 adds Kling 4.0. Version 3 includes HappyWan when enabled.",
+            "description": "Version 2 adds Kling 4.0. Version 3 includes HappyWan when enabled, HappyWan Prime, Vidu Q4, and Seedance 2.5 Flash.",
             "required": false,
             "schema": {
               "type": [
@@ -17745,6 +17745,8 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
+          "flux_3p1_image_fast",
           "flux_pro_1p1",
           "flux_pro_1p1_ultra",
           "gpt_image_1",
@@ -17828,6 +17830,8 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
+          "flux_3p1_image_fast",
           "flux_dev_juggernaut",
           "flux_pro_1",
           "flux_pro_1p1",
@@ -17885,6 +17889,7 @@
           "kling_3p0_pro",
           "kling_4p0",
           "happy_wan_1p0",
+          "happy_wan_prime",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -17906,6 +17911,7 @@
           "seedance_2p5_preview",
           "seedance_2p5",
           "seedance_2p5_u",
+          "seedance_2p5_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",
@@ -17916,6 +17922,7 @@
           "veo_3p1_lite",
           "vidu_q3",
           "vidu_q3_turbo",
+          "vidu_q4",
           "suno_music",
           "suno_remix",
           "suno_sounds",
@@ -18024,6 +18031,7 @@
           "kling_3p0_pro",
           "kling_4p0",
           "happy_wan_1p0",
+          "happy_wan_prime",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -18044,6 +18052,7 @@
           "seedance_2p5_preview",
           "seedance_2p5",
           "seedance_2p5_u",
+          "seedance_2p5_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",
@@ -18054,6 +18063,7 @@
           "veo_3p1_lite",
           "vidu_q3",
           "vidu_q3_turbo",
+          "vidu_q4",
           "preview_model",
           "preview_model_fast"
         ]
@@ -32826,7 +32836,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 when enabled.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 and FLUX 3.1 Image variants.",
             "minimum": 0
           },
           "provider": {

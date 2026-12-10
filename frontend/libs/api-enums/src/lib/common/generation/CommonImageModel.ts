@@ -5,6 +5,8 @@
 export enum CommonImageModel {
   Flux1Dev = "flux_1_dev",
   Flux1Schnell = "flux_1_schnell",
+  Flux3p1Image = "flux_3p1_image",
+  Flux3p1ImageFast = "flux_3p1_image_fast",
   FluxPro11 = "flux_pro_1p1",
   FluxPro11Ultra = "flux_pro_1p1_ultra",
   GptImage1 = "gpt_image_1",

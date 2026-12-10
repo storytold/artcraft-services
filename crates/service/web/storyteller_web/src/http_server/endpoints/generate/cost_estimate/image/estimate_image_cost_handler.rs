@@ -137,7 +137,8 @@ fn map_image_model(model: CommonImageModel) -> Result<RouterImageModel, HandlerE
     CommonImageModel::GptImage2 => RouterImageModel::GptImage2,
     CommonImageModel::GptImage2p5Flare => RouterImageModel::GptImage2p5Flare,
     CommonImageModel::GptImage2p5Sunburst => RouterImageModel::GptImage2p5Sunburst,
-    CommonImageModel::GptImage2p6Flare | CommonImageModel::GptImage2p6Sunburst | CommonImageModel::Seedream5p5 | CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3 => {
+    CommonImageModel::GptImage2p6Flare | CommonImageModel::GptImage2p6Sunburst | CommonImageModel::Seedream5p5 | CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3
+    | CommonImageModel::Flux3p1Image | CommonImageModel::Flux3p1ImageFast => {
       return Err(HandlerError::InvalidInput("Use /v1/omni_gen/cost/image for this model".to_string()));
     }
     CommonImageModel::NanoBanana => RouterImageModel::NanoBanana,

@@ -85,6 +85,8 @@ impl InferenceModelType {
       // Image models
       CommonModelType::Flux1Dev => Self::Flux1Dev,
       CommonModelType::Flux1Schnell => Self::Flux1Schnell,
+      CommonModelType::Flux3p1Image => Self::Flux3p1Image,
+      CommonModelType::Flux3p1ImageFast => Self::Flux3p1ImageFast,
       CommonModelType::FluxDevJuggernaut => Self::FluxDevJuggernaut,
       CommonModelType::FluxPro1 => Self::FluxPro1,
       CommonModelType::FluxPro11 => Self::FluxPro11,
@@ -144,6 +146,7 @@ impl InferenceModelType {
       CommonModelType::Kling3p0Pro => Self::Kling3p0Pro,
       CommonModelType::Kling4p0 => Self::Kling4p0,
       CommonModelType::HappyWan1p0 => Self::HappyWan1p0,
+      CommonModelType::HappyWanPrime => Self::HappyWanPrime,
       CommonModelType::HappyHorse1p0 => Self::HappyHorse1p0,
       CommonModelType::Wan3p0 => Self::Wan3p0,
       CommonModelType::Wan3p0Prime => Self::Wan3p0Prime,
@@ -167,6 +170,7 @@ impl InferenceModelType {
       CommonModelType::Seedance2p5Preview => Self::Seedance2p5Preview,
       CommonModelType::Seedance2p5 => Self::Seedance2p5,
       CommonModelType::Seedance2p5Ultra => Self::Seedance2p5Ultra,
+      CommonModelType::Seedance2p5Flash => Self::Seedance2p5Flash,
       CommonModelType::Sora2 => Self::Sora2,
       CommonModelType::Sora2Pro => Self::Sora2Pro,
       CommonModelType::Veo2 => Self::Veo2,
@@ -177,6 +181,7 @@ impl InferenceModelType {
       CommonModelType::Veo3p1Lite => Self::Veo3p1Lite,
       CommonModelType::ViduQ3 => Self::ViduQ3,
       CommonModelType::ViduQ3Turbo => Self::ViduQ3Turbo,
+      CommonModelType::ViduQ4 => Self::ViduQ4,
 
       // Audio models
       CommonModelType::SunoMusic => Self::SunoMusic,
@@ -244,6 +249,8 @@ mod tests {
       // Image models (mirror of CommonModelType)
       assert_serialization(InferenceModelType::Flux1Dev, "flux_1_dev");
       assert_serialization(InferenceModelType::Flux1Schnell, "flux_1_schnell");
+      assert_serialization(InferenceModelType::Flux3p1Image, "flux_3p1_image");
+      assert_serialization(InferenceModelType::Flux3p1ImageFast, "flux_3p1_image_fast");
       assert_serialization(InferenceModelType::FluxDevJuggernaut, "flux_dev_juggernaut");
       assert_serialization(InferenceModelType::FluxPro1, "flux_pro_1");
       assert_serialization(InferenceModelType::FluxPro11, "flux_pro_1p1");
@@ -323,6 +330,7 @@ mod tests {
       assert_serialization(InferenceModelType::Seedance2p5Preview, "seedance_2p5_preview");
       assert_serialization(InferenceModelType::Seedance2p5, "seedance_2p5");
       assert_serialization(InferenceModelType::Seedance2p5Ultra, "seedance_2p5_u");
+      assert_serialization(InferenceModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(InferenceModelType::Sora2, "sora_2");
       assert_serialization(InferenceModelType::Sora2Pro, "sora_2_pro");
       assert_serialization(InferenceModelType::Veo2, "veo_2");
@@ -333,6 +341,7 @@ mod tests {
       assert_serialization(InferenceModelType::Veo3p1Lite, "veo_3p1_lite");
       assert_serialization(InferenceModelType::ViduQ3, "vidu_q3");
       assert_serialization(InferenceModelType::ViduQ3Turbo, "vidu_q3_turbo");
+      assert_serialization(InferenceModelType::ViduQ4, "vidu_q4");
       // Audio models
       assert_serialization(InferenceModelType::SunoMusic, "suno_music");
       assert_serialization(InferenceModelType::SunoRemix, "suno_remix");
@@ -387,6 +396,8 @@ mod tests {
       // Image models (mirror of CommonModelType)
       assert_eq!(InferenceModelType::Flux1Dev.to_str(), "flux_1_dev");
       assert_eq!(InferenceModelType::Flux1Schnell.to_str(), "flux_1_schnell");
+      assert_eq!(InferenceModelType::Flux3p1Image.to_str(), "flux_3p1_image");
+      assert_eq!(InferenceModelType::Flux3p1ImageFast.to_str(), "flux_3p1_image_fast");
       assert_eq!(InferenceModelType::FluxDevJuggernaut.to_str(), "flux_dev_juggernaut");
       assert_eq!(InferenceModelType::FluxPro1.to_str(), "flux_pro_1");
       assert_eq!(InferenceModelType::FluxPro11.to_str(), "flux_pro_1p1");
@@ -466,6 +477,7 @@ mod tests {
       assert_eq!(InferenceModelType::Seedance2p5Preview.to_str(), "seedance_2p5_preview");
       assert_eq!(InferenceModelType::Seedance2p5.to_str(), "seedance_2p5");
       assert_eq!(InferenceModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
+      assert_eq!(InferenceModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(InferenceModelType::Sora2.to_str(), "sora_2");
       assert_eq!(InferenceModelType::Sora2Pro.to_str(), "sora_2_pro");
       assert_eq!(InferenceModelType::Veo2.to_str(), "veo_2");
@@ -476,6 +488,7 @@ mod tests {
       assert_eq!(InferenceModelType::Veo3p1Lite.to_str(), "veo_3p1_lite");
       assert_eq!(InferenceModelType::ViduQ3.to_str(), "vidu_q3");
       assert_eq!(InferenceModelType::ViduQ3Turbo.to_str(), "vidu_q3_turbo");
+      assert_eq!(InferenceModelType::ViduQ4.to_str(), "vidu_q4");
 
       // Audio models
       assert_eq!(InferenceModelType::SunoMusic.to_str(), "suno_music");
@@ -532,6 +545,8 @@ mod tests {
       // Image models (mirror of CommonModelType)
       assert_eq!(InferenceModelType::from_str("flux_1_dev").unwrap(), InferenceModelType::Flux1Dev);
       assert_eq!(InferenceModelType::from_str("flux_1_schnell").unwrap(), InferenceModelType::Flux1Schnell);
+      assert_eq!(InferenceModelType::from_str("flux_3p1_image").unwrap(), InferenceModelType::Flux3p1Image);
+      assert_eq!(InferenceModelType::from_str("flux_3p1_image_fast").unwrap(), InferenceModelType::Flux3p1ImageFast);
       assert_eq!(InferenceModelType::from_str("flux_dev_juggernaut").unwrap(), InferenceModelType::FluxDevJuggernaut);
       assert_eq!(InferenceModelType::from_str("flux_pro_1").unwrap(), InferenceModelType::FluxPro1);
       assert_eq!(InferenceModelType::from_str("flux_pro_1p1").unwrap(), InferenceModelType::FluxPro11);
@@ -611,6 +626,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("seedance_2p5_preview").unwrap(), InferenceModelType::Seedance2p5Preview);
       assert_eq!(InferenceModelType::from_str("seedance_2p5").unwrap(), InferenceModelType::Seedance2p5);
       assert_eq!(InferenceModelType::from_str("seedance_2p5_u").unwrap(), InferenceModelType::Seedance2p5Ultra);
+      assert_eq!(InferenceModelType::from_str("seedance_2p5_flash").unwrap(), InferenceModelType::Seedance2p5Flash);
       assert_eq!(InferenceModelType::from_str("sora_2").unwrap(), InferenceModelType::Sora2);
       assert_eq!(InferenceModelType::from_str("sora_2_pro").unwrap(), InferenceModelType::Sora2Pro);
       assert_eq!(InferenceModelType::from_str("veo_2").unwrap(), InferenceModelType::Veo2);
@@ -621,6 +637,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("veo_3p1_lite").unwrap(), InferenceModelType::Veo3p1Lite);
       assert_eq!(InferenceModelType::from_str("vidu_q3").unwrap(), InferenceModelType::ViduQ3);
       assert_eq!(InferenceModelType::from_str("vidu_q3_turbo").unwrap(), InferenceModelType::ViduQ3Turbo);
+      assert_eq!(InferenceModelType::from_str("vidu_q4").unwrap(), InferenceModelType::ViduQ4);
       // Audio models
       assert_eq!(InferenceModelType::from_str("suno_music").unwrap(), InferenceModelType::SunoMusic);
       assert_eq!(InferenceModelType::from_str("suno_remix").unwrap(), InferenceModelType::SunoRemix);

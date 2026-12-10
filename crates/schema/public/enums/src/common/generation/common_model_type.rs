@@ -58,6 +58,8 @@ impl CommonModelType {
       // Image models
       Self::Flux1Dev => CommonModelClass::Image,
       Self::Flux1Schnell => CommonModelClass::Image,
+      Self::Flux3p1Image => CommonModelClass::Image,
+      Self::Flux3p1ImageFast => CommonModelClass::Image,
       Self::FluxDevJuggernaut => CommonModelClass::Image,
       Self::FluxPro1 => CommonModelClass::Image,
       Self::FluxPro11 => CommonModelClass::Image,
@@ -117,6 +119,7 @@ impl CommonModelType {
       Self::Kling3p0Pro => CommonModelClass::Video,
       Self::Kling4p0 => CommonModelClass::Video,
       Self::HappyWan1p0 => CommonModelClass::Video,
+      Self::HappyWanPrime => CommonModelClass::Video,
       Self::HappyHorse1p0 => CommonModelClass::Video,
       Self::Wan3p0 => CommonModelClass::Video,
       Self::Wan3p0Prime => CommonModelClass::Video,
@@ -140,6 +143,7 @@ impl CommonModelType {
       Self::Seedance2p5Preview => CommonModelClass::Video,
       Self::Seedance2p5 => CommonModelClass::Video,
       Self::Seedance2p5Ultra => CommonModelClass::Video,
+      Self::Seedance2p5Flash => CommonModelClass::Video,
       Self::Sora2 => CommonModelClass::Video,
       Self::Sora2Pro => CommonModelClass::Video,
       Self::Veo2 => CommonModelClass::Video,
@@ -150,6 +154,7 @@ impl CommonModelType {
       Self::Veo3p1Lite => CommonModelClass::Video,
       Self::ViduQ3 => CommonModelClass::Video,
       Self::ViduQ3Turbo => CommonModelClass::Video,
+      Self::ViduQ4 => CommonModelClass::Video,
 
       // Audio models
       Self::SunoMusic => CommonModelClass::Audio,
@@ -201,6 +206,8 @@ mod tests {
       // Image models
       assert_serialization(CommonModelType::Flux1Dev, "flux_1_dev");
       assert_serialization(CommonModelType::Flux1Schnell, "flux_1_schnell");
+      assert_serialization(CommonModelType::Flux3p1Image, "flux_3p1_image");
+      assert_serialization(CommonModelType::Flux3p1ImageFast, "flux_3p1_image_fast");
       assert_serialization(CommonModelType::FluxDevJuggernaut, "flux_dev_juggernaut");
       assert_serialization(CommonModelType::FluxPro1, "flux_pro_1");
       assert_serialization(CommonModelType::FluxPro11, "flux_pro_1p1");
@@ -281,6 +288,7 @@ mod tests {
       assert_serialization(CommonModelType::Seedance2p5Preview, "seedance_2p5_preview");
       assert_serialization(CommonModelType::Seedance2p5, "seedance_2p5");
       assert_serialization(CommonModelType::Seedance2p5Ultra, "seedance_2p5_u");
+      assert_serialization(CommonModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(CommonModelType::Sora2, "sora_2");
       assert_serialization(CommonModelType::Sora2Pro, "sora_2_pro");
       assert_serialization(CommonModelType::Veo2, "veo_2");
@@ -291,6 +299,7 @@ mod tests {
       assert_serialization(CommonModelType::Veo3p1Lite, "veo_3p1_lite");
       assert_serialization(CommonModelType::ViduQ3, "vidu_q3");
       assert_serialization(CommonModelType::ViduQ3Turbo, "vidu_q3_turbo");
+      assert_serialization(CommonModelType::ViduQ4, "vidu_q4");
       // Audio models
       assert_serialization(CommonModelType::SunoMusic, "suno_music");
       assert_serialization(CommonModelType::SunoRemix, "suno_remix");
@@ -326,6 +335,8 @@ mod tests {
       // Image models
       assert_eq!(CommonModelType::Flux1Dev.to_str(), "flux_1_dev");
       assert_eq!(CommonModelType::Flux1Schnell.to_str(), "flux_1_schnell");
+      assert_eq!(CommonModelType::Flux3p1Image.to_str(), "flux_3p1_image");
+      assert_eq!(CommonModelType::Flux3p1ImageFast.to_str(), "flux_3p1_image_fast");
       assert_eq!(CommonModelType::FluxDevJuggernaut.to_str(), "flux_dev_juggernaut");
       assert_eq!(CommonModelType::FluxPro1.to_str(), "flux_pro_1");
       assert_eq!(CommonModelType::FluxPro11.to_str(), "flux_pro_1p1");
@@ -407,6 +418,7 @@ mod tests {
       assert_eq!(CommonModelType::Seedance2p5Preview.to_str(), "seedance_2p5_preview");
       assert_eq!(CommonModelType::Seedance2p5.to_str(), "seedance_2p5");
       assert_eq!(CommonModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
+      assert_eq!(CommonModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(CommonModelType::Sora2.to_str(), "sora_2");
       assert_eq!(CommonModelType::Sora2Pro.to_str(), "sora_2_pro");
       assert_eq!(CommonModelType::Veo2.to_str(), "veo_2");
@@ -417,6 +429,7 @@ mod tests {
       assert_eq!(CommonModelType::Veo3p1Lite.to_str(), "veo_3p1_lite");
       assert_eq!(CommonModelType::ViduQ3.to_str(), "vidu_q3");
       assert_eq!(CommonModelType::ViduQ3Turbo.to_str(), "vidu_q3_turbo");
+      assert_eq!(CommonModelType::ViduQ4.to_str(), "vidu_q4");
 
       // Audio models
       assert_eq!(CommonModelType::SunoMusic.to_str(), "suno_music");
@@ -455,6 +468,8 @@ mod tests {
       // Image models
       assert_eq!(CommonModelType::from_str("flux_1_dev").unwrap(), CommonModelType::Flux1Dev);
       assert_eq!(CommonModelType::from_str("flux_1_schnell").unwrap(), CommonModelType::Flux1Schnell);
+      assert_eq!(CommonModelType::from_str("flux_3p1_image").unwrap(), CommonModelType::Flux3p1Image);
+      assert_eq!(CommonModelType::from_str("flux_3p1_image_fast").unwrap(), CommonModelType::Flux3p1ImageFast);
       assert_eq!(CommonModelType::from_str("flux_dev_juggernaut").unwrap(), CommonModelType::FluxDevJuggernaut);
       assert_eq!(CommonModelType::from_str("flux_pro_1").unwrap(), CommonModelType::FluxPro1);
       assert_eq!(CommonModelType::from_str("flux_pro_1p1").unwrap(), CommonModelType::FluxPro11);
@@ -535,6 +550,7 @@ mod tests {
       assert_eq!(CommonModelType::from_str("seedance_2p5_preview").unwrap(), CommonModelType::Seedance2p5Preview);
       assert_eq!(CommonModelType::from_str("seedance_2p5").unwrap(), CommonModelType::Seedance2p5);
       assert_eq!(CommonModelType::from_str("seedance_2p5_u").unwrap(), CommonModelType::Seedance2p5Ultra);
+      assert_eq!(CommonModelType::from_str("seedance_2p5_flash").unwrap(), CommonModelType::Seedance2p5Flash);
       assert_eq!(CommonModelType::from_str("sora_2").unwrap(), CommonModelType::Sora2);
       assert_eq!(CommonModelType::from_str("sora_2_pro").unwrap(), CommonModelType::Sora2Pro);
       assert_eq!(CommonModelType::from_str("veo_2").unwrap(), CommonModelType::Veo2);
@@ -545,6 +561,7 @@ mod tests {
       assert_eq!(CommonModelType::from_str("veo_3p1_lite").unwrap(), CommonModelType::Veo3p1Lite);
       assert_eq!(CommonModelType::from_str("vidu_q3").unwrap(), CommonModelType::ViduQ3);
       assert_eq!(CommonModelType::from_str("vidu_q3_turbo").unwrap(), CommonModelType::ViduQ3Turbo);
+      assert_eq!(CommonModelType::from_str("vidu_q4").unwrap(), CommonModelType::ViduQ4);
       // Audio models
       assert_eq!(CommonModelType::from_str("suno_music").unwrap(), CommonModelType::SunoMusic);
       assert_eq!(CommonModelType::from_str("suno_remix").unwrap(), CommonModelType::SunoRemix);
@@ -579,10 +596,12 @@ mod tests {
     #[test]
     fn all_variants() {
       let mut variants = CommonModelType::all_variants();
-      assert_eq!(variants.len(), 117);
+      assert_eq!(variants.len(), 122);
       // Image models
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Dev));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Schnell));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Flux3p1Image));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Flux3p1ImageFast));
       assert_eq!(variants.pop_first(), Some(CommonModelType::FluxDevJuggernaut));
       assert_eq!(variants.pop_first(), Some(CommonModelType::FluxPro1));
       assert_eq!(variants.pop_first(), Some(CommonModelType::FluxPro11));
@@ -641,6 +660,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling3p0Pro));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling4p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWan1p0));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWanPrime));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyHorse1p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0Prime));
@@ -664,6 +684,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Preview));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Ultra));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Flash));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2Pro));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Veo2));
@@ -674,6 +695,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Veo3p1Lite));
       assert_eq!(variants.pop_first(), Some(CommonModelType::ViduQ3));
       assert_eq!(variants.pop_first(), Some(CommonModelType::ViduQ3Turbo));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::ViduQ4));
       // Audio models
       assert_eq!(variants.pop_first(), Some(CommonModelType::SunoMusic));
       assert_eq!(variants.pop_first(), Some(CommonModelType::SunoRemix));

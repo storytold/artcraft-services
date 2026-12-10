@@ -234,7 +234,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     Some(CommonVideoModel::Seedance2p0BytePlusUltra) => KinoviAccount::BytePlusUltra,
     Some(CommonVideoModel::Seedance2p0BytePlusUltraFast) => KinoviAccount::BytePlusUltra,
     Some(CommonVideoModel::Seedance2p0BytePlusUltraMini) => KinoviAccount::BytePlusUltra,
-    Some(CommonVideoModel::Seedance2p5Ultra) => KinoviAccount::BytePlusUltra,
+    Some(CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash | CommonVideoModel::ViduQ4) => KinoviAccount::BytePlusUltra,
     // BytePlus
     Some(CommonVideoModel::Seedance2p0BytePlus) => KinoviAccount::BytePlus,
     Some(CommonVideoModel::Seedance2p0BytePlusFast) => KinoviAccount::BytePlus,
@@ -359,7 +359,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   let (primary_job_token, all_job_tokens) = match &pipeline_result.response {
     GenerateVideoResponse::KinoviWeb(payload) => {
-      if request.model == Some(CommonVideoModel::HappyWan1p0) {
+      if matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::Seedance2p5Flash | CommonVideoModel::ViduQ4)) {
         if let Some(ledger_entry_token) = &pipeline_result.billing.maybe_wallet_ledger_entry_token {
           require_charge_for_job_registration(
             &pipeline_result.billing.apriori_job_token, ledger_entry_token, &mut transaction,

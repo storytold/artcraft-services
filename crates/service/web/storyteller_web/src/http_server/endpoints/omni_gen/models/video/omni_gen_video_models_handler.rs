@@ -125,7 +125,12 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
     remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
   }
   if version.unwrap_or(1) < 3 {
-    remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
+    remove_models(&mut response, &[
+      CommonVideoModel::HappyWan1p0,
+      CommonVideoModel::HappyWanPrime,
+      CommonVideoModel::Seedance2p5Flash,
+      CommonVideoModel::ViduQ4,
+    ]);
   }
   response
 }
@@ -175,12 +180,18 @@ mod tests {
   use super::*;
 
   #[test]
-  fn happy_wan_is_exposed_only_in_catalog_version_three_or_later() {
+  fn new_video_models_require_catalog_v3() {
     for (version, expected) in [(None, false), (Some(2), false), (Some(3), true), (Some(4), true)] {
       let catalog = video_models_for_catalog_version(version);
-      let is_happy_wan = |model| model == CommonVideoModel::HappyWan1p0;
-      assert_eq!(catalog.models.iter().any(|item| is_happy_wan(item.model)), expected);
-      assert_eq!(catalog.providers.iter().flat_map(|p| &p.models).any(|item| is_happy_wan(item.model)), expected);
+      for model in [
+        CommonVideoModel::HappyWan1p0,
+        CommonVideoModel::HappyWanPrime,
+        CommonVideoModel::Seedance2p5Flash,
+        CommonVideoModel::ViduQ4,
+      ] {
+        assert_eq!(catalog.models.iter().any(|item| item.model == model), expected);
+        assert_eq!(catalog.providers.iter().flat_map(|p| &p.models).any(|item| item.model == model), expected);
+      }
     }
   }
 

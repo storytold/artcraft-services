@@ -1,4 +1,5 @@
 use crate::generate::generate_video::providers::kling_4p0::build_kling_4p0;
+use crate::generate::generate_video::providers::catalog_video::build::build_catalog_video;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::build::build_kinovi_wan_3p0;
 use crate::generate::generate_video::providers::artcraft::wan_3p0::build::build_artcraft_wan_3p0;
 use crate::api::audio_list_ref::AudioListRef;
@@ -193,6 +194,8 @@ impl GenerateVideoRequestBuilder {
 
   pub fn build2(self) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
     match (self.provider, self.model) {
+      (RouterProvider::Artcraft | RouterProvider::KinoviWeb, RouterVideoModel::ViduQ4 | RouterVideoModel::Seedance2p5Flash)
+      | (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::HappyWanPrime) => build_catalog_video(self),
       (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::Kling4p0) => build_kling_4p0(self),
       // Artcraft
       (RouterProvider::Artcraft | RouterProvider::KinoviWeb, RouterVideoModel::HappyWan1p0) => build_happy_wan_1p0(self),

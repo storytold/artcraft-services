@@ -15,7 +15,11 @@ slug: models-supported
 - Flux Pro 1.1
 - Flux 1 Dev
 - Flux 1 Schnell
+- FLUX 3.1 Image
+- FLUX 3.1 Image Fast
 - Nano Banana
+- Nano Banana 2.1
+- Nano Banana 3
 - Nano Banana Pro
 - GPT Image 1 (GPT-4o)
 - GPT Image 1.5
@@ -37,8 +41,12 @@ slug: models-supported
 - Kling 2.5 Turbo Pro
 - Kling 2.6 Pro
 - Kling 4.0
+- HappyWan 1.0 (Wan 4.0)
+- HappyWan Prime
+- Vidu Q4
 - Seedance 1.0 Lite
 - Seedance 2.0
+- Seedance 2.5 Flash
 - Sora 2
 - Sora 2 Pro
 - Google Veo 2
