@@ -6,7 +6,10 @@ use actix_web::HttpRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_video_cost_response::OmniGenVideoCostResponse;
 use artcraft_router::api::router_provider::RouterProvider;
-use artcraft_router::generate::generate_video::providers::kling_4p0::measured_reference_video_input_seconds as measure_kling_references;
+use artcraft_router::generate::generate_video::providers::kling_4p0::{
+  measured_reference_video_input_seconds as measure_kling_references,
+  validate_reference_inputs as validate_kling_reference_inputs,
+};
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
   measured_reference_video_input_seconds, reference_video_input_seconds, validate_reference_inputs,
 };
@@ -56,8 +59,8 @@ pub async fn omni_gen_video_cost_handler(
 
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation
 
-  // Seedance 2.5, HappyWan and Kling 4.0 use reference-video input seconds to price the output
-  // duration, so the quote needs the combined input duration. Prefer the
+  // Seedance 2.5, HappyWan and Kling 4.0 use the combined reference-video
+  // duration to calculate the price. Prefer the
   // frontend-supplied `estimate_only` hint (cheap — the UI polls this
   // endpoint while composing); fall back to a best-effort server-side
   // download + ffprobe when it's absent. Either way this only shapes the
@@ -65,6 +68,8 @@ pub async fn omni_gen_video_cost_handler(
   // bills from its own measurement.
   if is_happy_wan {
     validate_reference_inputs(&builder).map_err(map_router_cost_error)?;
+  } else if is_kling {
+    validate_kling_reference_inputs(&builder).map_err(map_router_cost_error)?;
   }
   if is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
     let frontend_input_millis = request.estimate_only
