@@ -375,6 +375,7 @@ fn process_stub_kinovi_base_url() -> &'static String {
 pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
+  pub kling_reference_requests: Vec<Value>,
 }
 
 pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
@@ -462,6 +463,14 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("POST /kling/v4/reference-to-video") {
+            let payload: Value = serde_json::from_slice(request_body).expect("Kling request JSON");
+            let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
+            stub_traffic().lock().unwrap().kling_reference_requests.push(payload);
+            match id {
+              Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
+              None => fixture_rejection(),
+            }
           } else if request_line.starts_with("POST /google/nano-banana-") {
             let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
             match provider_job_id(&payload["prompt"]) {

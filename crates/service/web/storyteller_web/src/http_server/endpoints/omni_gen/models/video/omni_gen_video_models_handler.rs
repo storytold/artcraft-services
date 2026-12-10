@@ -1,5 +1,8 @@
 use std::sync::Arc;
 
+use artcraft_router::generate::generate_video::providers::kling_4p0::{
+  MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEOS, MAX_REFERENCE_VIDEO_SECONDS,
+};
 use crate::configs::omni_gen::video_models::enable_happy_wan_references;
 use crate::configs::omni_gen::video_models::video_models::OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
@@ -121,10 +124,17 @@ pub async fn can_use_quicktime(
 
 fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsResponse {
   let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
-  // Released v3 desktop clients use a HappyWan router that only accepts text and keyframes.
+  // Released v3 desktop routers only accept text and keyframes for HappyWan and Kling 4.0.
   if version.is_some_and(|version| version >= 4) {
     if let Some(happy_wan) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::HappyWan1p0) {
       enable_happy_wan_references(happy_wan);
+    }
+    if let Some(kling) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::Kling4p0) {
+      kling.image_references_supported = Some(true);
+      kling.image_references_max = Some(MAX_REFERENCE_IMAGES as u16);
+      kling.video_references_supported = Some(true);
+      kling.video_references_max = Some(MAX_REFERENCE_VIDEOS as u16);
+      kling.video_references_max_total_duration_seconds = Some(MAX_REFERENCE_VIDEO_SECONDS);
     }
   }
   if version.unwrap_or(1) < 2 {
@@ -212,6 +222,24 @@ mod tests {
     assert_eq!(happy_wan.audio_references_max, Some(10));
     assert_eq!(happy_wan.video_references_max_total_duration_seconds, Some(45));
     assert_eq!(happy_wan.audio_references_max_total_duration_seconds, Some(45));
+  }
+
+  #[test]
+  fn kling_4p0_advertises_image_and_video_references_to_current_clients() {
+    for version in [3, 4] {
+      let catalog = video_models_for_catalog_version(Some(version));
+      let kling = catalog.models.iter().find(|item| item.model == CommonVideoModel::Kling4p0).unwrap();
+      assert_eq!(kling.image_references_supported.unwrap_or(false), version == 4);
+      assert_eq!(kling.video_references_supported.unwrap_or(false), version == 4);
+      assert!(!kling.audio_references_supported.unwrap_or(false));
+      assert_eq!(kling.starting_keyframe_supported, Some(true));
+      assert_eq!(kling.ending_keyframe_supported, Some(true));
+      if version == 4 {
+        assert_eq!(kling.image_references_max, Some(10));
+        assert_eq!(kling.video_references_max, Some(5));
+        assert_eq!(kling.video_references_max_total_duration_seconds, Some(30));
+      }
+    }
   }
 
   #[test]

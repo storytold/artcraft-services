@@ -140,6 +140,80 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn kling_4p0_omni_reference_quotes_and_charges_measured_duration() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 12_500)
+    .await.unwrap();
+  let mut request = base_generate_request(CommonVideoModel::Kling4p0);
+  request.reference_video_media_tokens = Some(vec![video]);
+
+  let quote = FIXTURE_MEDIA_DOWNLOAD.scope(
+    harness.media_download_fixture(),
+    omni_gen_video_cost_handler(
+      harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+    ),
+  ).await.unwrap();
+  assert_eq!(quote.cost_in_credits, Some(280));
+
+  request.estimate_only = Some(EstimateFields {
+    total_input_video_duration_millis: Some(12_500),
+    ..Default::default()
+  });
+  let quote = omni_gen_video_cost_handler(
+    harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await.unwrap();
+  assert_eq!(quote.cost_in_credits, Some(280));
+
+  request.estimate_only.as_mut().unwrap().total_input_video_duration_millis = Some(3_000);
+  let api_key = harness.create_api_key(&user).await;
+  for (index, surface) in [Surface::OmniGen, Surface::OmniApi].iter().copied().enumerate() {
+    let prompt = format!("accept:{}", uuid_v4_like());
+    request.prompt = Some(prompt.clone());
+    request.idempotency_token = Some(uuid_v4_like());
+    let result = match surface {
+      Surface::OmniGen => harness.post_generate(&user, request.clone()).await,
+      Surface::OmniApi => harness.post_generate_via_api_key(&api_key, request.clone()).await,
+    }.unwrap();
+    assert!(result.success);
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 280 * (index as u64 + 1));
+
+    let traffic = stub_traffic().lock().unwrap();
+    let payload = traffic.kling_reference_requests.iter()
+      .find(|payload| payload["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    assert!(payload["video_urls"][0].as_str().unwrap().ends_with(".mp4"));
+    assert_eq!(payload["duration"], 5);
+    assert_eq!(payload["resolution"], "1080p");
+  }
+
+  let balance = harness.wallet_balance(&user).await;
+  request.prompt = Some("reject Kling reference fixture".to_owned());
+  request.idempotency_token = Some(uuid_v4_like());
+  assert!(harness.post_generate(&user, request).await.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, balance);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn kling_4p0_rejects_short_reference_videos_before_charging() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 2_500)
+    .await.unwrap();
+  let mut request = base_generate_request(CommonVideoModel::Kling4p0);
+  request.reference_video_media_tokens = Some(vec![video]);
+
+  let result = harness.post_generate(&user, request).await;
+  assert!(matches!(
+    result,
+    Err(CommonWebError::BadInputWithSimpleMessage(message))
+      if message.contains("each clip must be 3 to 30 seconds")
+  ));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn happy_wan_over_limit_reference_video_is_rejected_before_charging() {
   let mut harness = TestHarness::create().await;
   enable_happy_wan(&mut harness);

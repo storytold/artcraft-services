@@ -1271,6 +1271,14 @@ export default function CreateVideo() {
       toast.error("Models are still loading. Try again in a moment.");
       return;
     }
+    if (
+      selectedModel.model === "kling_4p0" &&
+      isReferenceMode &&
+      referenceVideos.some((video) => video.duration < 3)
+    ) {
+      toast.error("Kling 4.0 reference videos must be at least 3 seconds each.");
+      return;
+    }
     if (maxPromptLength !== undefined && prompt.length > maxPromptLength) {
       toast.error(
         `Prompt exceeds the ${maxPromptLength} character limit for this model`,
