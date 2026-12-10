@@ -29,10 +29,8 @@ struct HappyWanWebParams<'a> {
   output_resolution: &'static str,
   duration: String,
   audio: bool,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  mode: Option<&'static str>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  uploaded_urls: Option<&'a [String]>,
+  #[serde(rename = "imageUrls", skip_serializing_if = "Option::is_none")]
+  maybe_image_urls: Option<&'a [String]>,
 }
 
 impl GenerateHappyWan1p0Request {
@@ -47,8 +45,7 @@ impl GenerateHappyWan1p0Request {
       output_resolution: self.output_resolution,
       duration: format!("{}s", self.duration_seconds),
       audio: self.generate_audio,
-      mode: keyframe.then_some("keyframe"),
-      uploaded_urls: keyframe.then_some(self.uploaded_keyframes.as_slice()),
+      maybe_image_urls: keyframe.then_some(self.uploaded_keyframes.as_slice()),
     }
   }
 }
@@ -81,13 +78,14 @@ mod tests {
     };
     let text = serde_json::to_value(request.web_params()).unwrap();
     assert_eq!(text["model"], "happywan-text-to-video");
-    assert!(text.get("uploadedUrls").is_none());
+    assert!(text.get("imageUrls").is_none());
 
     request.uploaded_keyframes = vec!["https://example.com/start.png".into(), "https://example.com/end.png".into()];
     let keyframe = serde_json::to_value(request.web_params()).unwrap();
     assert_eq!(keyframe["model"], "happywan-image-to-video");
-    assert_eq!(keyframe["mode"], "keyframe");
-    assert_eq!(keyframe["uploadedUrls"], serde_json::json!(request.uploaded_keyframes));
+    assert!(keyframe.get("mode").is_none());
+    assert!(keyframe.get("uploadedUrls").is_none());
+    assert_eq!(keyframe["imageUrls"], serde_json::json!(request.uploaded_keyframes));
     assert_eq!(keyframe["duration"], "45s");
     assert_eq!(keyframe["audio"], false);
   }
