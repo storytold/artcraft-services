@@ -24,7 +24,7 @@ use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
-  measured_reference_video_duration_millis, reference_video_input_seconds, validate_reference_inputs,
+  set_measured_reference_video_durations, validate_reference_inputs,
 };
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
@@ -215,20 +215,8 @@ server_state.maybe_media_cdn_override_url.as_deref(),
           )?,
         );
       } else if is_happy_wan {
-        if let Some(transform) = &mut router_builder.happy_wan_transform {
-          transform.source_duration_millis = Some(
-            measured_reference_video_duration_millis(&probed.durations_millis)
-              .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
-          );
-        } else {
-          let millis = measured_reference_video_duration_millis(&probed.durations_millis)
-            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
-          router_builder.total_reference_video_input_seconds = Some(
-            reference_video_input_seconds(millis)
-              .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
-          );
-          router_builder.total_reference_video_input_millis = Some(millis);
-        }
+        set_measured_reference_video_durations(&mut router_builder, &probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
       } else {
         router_builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
       }

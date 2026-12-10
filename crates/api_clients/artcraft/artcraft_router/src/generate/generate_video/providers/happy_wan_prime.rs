@@ -50,8 +50,9 @@ impl HappyWanPrimeRequest {
       "audio": settings.generate_audio,
     });
     let endpoint = if let Some(operation) = settings.operation {
-      let source = videos.pop().ok_or_else(|| ArtcraftRouterError::InvalidInput("HappyWan Prime requires a source video".to_owned()))?;
+      let source = videos.first().ok_or_else(|| ArtcraftRouterError::InvalidInput("HappyWan Prime requires a source video".to_owned()))?;
       payload["video_url"] = json!(source);
+      videos.remove(0);
       match operation {
         HappyWanOperation::Edit => "alibaba/happy-wan/prime/edit-video",
         HappyWanOperation::Extend => {
@@ -112,7 +113,9 @@ mod tests {
   use super::*;
   use crate::api::router_provider::RouterProvider;
   use crate::api::router_video_model::RouterVideoModel;
-  use crate::generate::generate_video::providers::happy_wan_1p0::HappyWanTransform;
+  use crate::generate::generate_video::providers::happy_wan_1p0::{
+    set_measured_reference_video_durations, HappyWanTransform,
+  };
 
   fn base() -> GenerateVideoRequestBuilder {
     GenerateVideoRequestBuilder {
@@ -143,22 +146,27 @@ mod tests {
   }
 
   #[test]
-  fn edit_and_extend_use_one_source_video_and_the_correct_output_duration() {
+  fn edit_and_extend_keep_source_order_and_price_all_input_videos() {
     for (operation, endpoint, charged) in [
-      (HappyWanOperation::Edit, "alibaba/happy-wan/prime/edit-video", 258),
-      (HappyWanOperation::Extend, "alibaba/happy-wan/prime/extend-video", 178),
+      (HappyWanOperation::Edit, "alibaba/happy-wan/prime/edit-video", 306),
+      (HappyWanOperation::Extend, "alibaba/happy-wan/prime/extend-video", 226),
     ] {
-      let builder = GenerateVideoRequestBuilder {
-        reference_videos: Some(VideoListRef::Urls(vec!["https://example.com/source.mp4".into()])),
-        happy_wan_transform: Some(HappyWanTransform { operation, source_duration_millis: Some(10_000) }),
+      let mut builder = GenerateVideoRequestBuilder {
+        reference_videos: Some(VideoListRef::Urls(vec![
+          "https://example.com/source.mp4".into(),
+          "https://example.com/reference.mp4".into(),
+        ])),
+        happy_wan_transform: Some(HappyWanTransform { operation, source_duration_millis: None }),
         duration_seconds: (operation == HappyWanOperation::Extend).then_some(5),
         ..base()
       };
+      set_measured_reference_video_durations(&mut builder, &[Some(10_000), Some(5_000)]).unwrap();
       let settings = HappyWanSettings::from_builder(&builder).unwrap();
       assert_eq!(settings.retail_credits(), charged);
       let route = HappyWanPrimeRequest::new(builder, settings).unwrap();
       assert_eq!(route.endpoint, endpoint);
       assert_eq!(route.payload["video_url"], "https://example.com/source.mp4");
+      assert_eq!(route.payload["reference_video_urls"], json!(["https://example.com/reference.mp4"]));
       assert!(route.payload.get("aspect_ratio").is_none());
       assert_eq!(route.payload.get("duration"), (operation == HappyWanOperation::Extend).then(|| json!(5)).as_ref());
     }

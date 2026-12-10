@@ -242,7 +242,8 @@ provider submission still lacks a registered job after five minutes.
 
 HappyWan (Wan 4.0) uses the existing Kinovi BytePlus Ultra web session and
 order worker for text, keyframe, and Omni Reference generation. Reference
-mode accepts images, video, and audio. Pricing adds the total reference
+mode accepts up to 50 images, 10 videos, and 10 audio clips. The videos can
+total up to 45 seconds. Pricing adds the total reference
 video duration to the output duration at the existing 15% markup. Enable
 it with `HAPPYWAN_ENABLED=true`. The website requests video catalog v4 for
 Omni Reference support. When disabling the model, let the worker finish
@@ -259,12 +260,14 @@ Use `happy_wan_operation: "edit"` or `"extend"` with a prompt and exactly one
 source video, supplied through the same reference video field. Edit also
 accepts reference images and audio. The source determines the framing and
 the reserved output duration. The 15% markup applies to the source plus
-reserved output seconds. Use `output_format: "mov"` for QuickTime output.
+reserved output seconds. Set `output_format: "mov"` to request QuickTime.
 
 HappyWan Prime is available as `happy_wan_prime` through fal's existing queue.
-Its input-video and output-video rates differ. Prime returns MP4 and accepts a
-last frame on its own. Prime Extend takes an optional `duration_seconds` for
-the new segment.
+Prime returns MP4 and accepts a last frame on its own. For Prime Edit and
+Extend, the first video is the source and up to nine more can be supplied as
+references. The videos can total up to 45 seconds. The input rate applies to
+all of those videos. The output rate applies to the source length for Edit
+and to `duration_seconds` (default 5) for Extend, which returns the new segment.
 
 Use `reference_image_media_tokens` or `reference_image_urls` for sketches,
 storyboard grids, and stills rendered from 3D scenes. For a timed edit,

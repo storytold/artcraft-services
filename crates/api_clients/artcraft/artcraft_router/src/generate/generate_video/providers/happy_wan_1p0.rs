@@ -202,12 +202,17 @@ impl HappyWanSettings {
         .filter(|millis| (2_000..=45_000).contains(millis))
         .ok_or_else(|| invalid("HappyWan requires a measured source video of 2 to 45 seconds"))?;
       if is_prime {
+        let input_millis = match builder.total_reference_video_input_millis {
+          Some(total) if (millis..=45_000).contains(&total) => total,
+          None if video_count == 1 => millis,
+          _ => return Err(invalid("HappyWan Prime requires the measured duration of all input videos")),
+        };
         let output_millis = if transform.operation == HappyWanOperation::Edit {
           millis
         } else {
           u64::from(duration_seconds) * 1_000
         };
-        (output_millis * PRIME_OUTPUT_RATES[tier] + millis * PRIME_INPUT_RATES[tier]).div_ceil(1_000)
+        (output_millis * PRIME_OUTPUT_RATES[tier] + input_millis * PRIME_INPUT_RATES[tier]).div_ceil(1_000)
       } else {
         // Kinovi reserves one output second per source second for edit and extend.
         ((millis * 2 + 500) / 1_000) * SUPPLIER_RATES[tier]
@@ -284,18 +289,19 @@ pub fn validate_reference_inputs(builder: &GenerateVideoRequestBuilder) -> Resul
   }
   let has_prompt = builder.prompt.as_deref().is_some_and(|prompt| !prompt.trim().is_empty());
   if let Some(transform) = builder.happy_wan_transform {
-    if video_count != 1 {
-      return Err(invalid("HappyWan edit and extend require exactly one source video"));
+    let is_prime = matches!(builder.model, RouterVideoModel::HappyWanPrime);
+    if video_count == 0 || (!is_prime && video_count > 1) {
+      return Err(invalid("HappyWan edit and extend require one source video. Prime also accepts additional reference videos."));
     }
     if transform.operation == HappyWanOperation::Extend && image_count + audio_count > 0 {
-      return Err(invalid("HappyWan extend accepts only the source video"));
+      return Err(invalid("HappyWan extend accepts video inputs only"));
     }
-    let fixed_duration = matches!(builder.model, RouterVideoModel::HappyWanPrime)
-      && transform.operation == HappyWanOperation::Extend;
-    if (!fixed_duration && builder.duration_seconds.is_some())
-      || builder.aspect_ratio.is_some_and(|ratio| !matches!(ratio, RouterAspectRatio::Auto))
-    {
-      return Err(invalid("HappyWan edit and extend use the source video's duration and aspect ratio"));
+    let fixed_duration = is_prime && transform.operation == HappyWanOperation::Extend;
+    if !fixed_duration && builder.duration_seconds.is_some() {
+      return Err(invalid("HappyWan edit and standard extend use the source video's duration"));
+    }
+    if builder.aspect_ratio.is_some_and(|ratio| !matches!(ratio, RouterAspectRatio::Auto)) {
+      return Err(invalid("HappyWan edit and extend use the source video's aspect ratio"));
     }
     if matches!(builder.provider, RouterProvider::KinoviWeb) && !has_prompt {
       return Err(invalid("HappyWan edit and extend require a prompt"));
@@ -316,11 +322,20 @@ pub fn reference_video_input_seconds(total_millis: u64) -> Result<u16, ArtcraftR
   Ok(((total_millis + 500) / 1_000) as u16)
 }
 
-pub fn measured_reference_video_input_seconds(durations_millis: &[Option<u64>]) -> Result<u16, ArtcraftRouterError> {
-  reference_video_input_seconds(measured_reference_video_duration_millis(durations_millis)?)
+pub fn set_measured_reference_video_durations(
+  builder: &mut GenerateVideoRequestBuilder,
+  durations_millis: &[Option<u64>],
+) -> Result<(), ArtcraftRouterError> {
+  let total_millis = measured_reference_video_duration_millis(durations_millis)?;
+  builder.total_reference_video_input_seconds = Some(reference_video_input_seconds(total_millis)?);
+  builder.total_reference_video_input_millis = Some(total_millis);
+  if let Some(transform) = &mut builder.happy_wan_transform {
+    transform.source_duration_millis = durations_millis.first().copied().flatten();
+  }
+  Ok(())
 }
 
-pub fn measured_reference_video_duration_millis(durations_millis: &[Option<u64>]) -> Result<u64, ArtcraftRouterError> {
+fn measured_reference_video_duration_millis(durations_millis: &[Option<u64>]) -> Result<u64, ArtcraftRouterError> {
   let mut total_millis = 0u64;
   for duration in durations_millis {
     let millis = duration.ok_or_else(|| invalid("Could not measure a HappyWan reference video"))?;
@@ -473,11 +488,17 @@ mod tests {
 
   #[test]
   fn reference_video_duration_is_rounded_once_and_validated_before_rounding() {
-    assert_eq!(measured_reference_video_input_seconds(&[Some(2_200), Some(2_200)]).unwrap(), 4);
-    assert_eq!(measured_reference_video_input_seconds(&[Some(2_250), Some(2_250)]).unwrap(), 5);
-    assert_eq!(measured_reference_video_input_seconds(&[Some(45_000)]).unwrap(), 45);
+    let mut builder = GenerateVideoRequestBuilder::default();
+    for (durations, expected_seconds) in [
+      (vec![Some(2_200), Some(2_200)], 4),
+      (vec![Some(2_250), Some(2_250)], 5),
+      (vec![Some(45_000)], 45),
+    ] {
+      set_measured_reference_video_durations(&mut builder, &durations).unwrap();
+      assert_eq!(builder.total_reference_video_input_seconds, Some(expected_seconds));
+    }
     for durations in [vec![None], vec![Some(1_999)], vec![Some(43_001), Some(2_000)], vec![Some(u64::MAX)]] {
-      assert!(measured_reference_video_input_seconds(&durations).is_err());
+      assert!(set_measured_reference_video_durations(&mut builder, &durations).is_err());
     }
   }
 

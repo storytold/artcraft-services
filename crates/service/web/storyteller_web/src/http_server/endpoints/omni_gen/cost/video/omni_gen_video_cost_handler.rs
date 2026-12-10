@@ -8,7 +8,7 @@ use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_video_cost_response::OmniGenVideoCostResponse;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
-  measured_reference_video_duration_millis, reference_video_input_seconds, validate_reference_inputs,
+  reference_video_input_seconds, set_measured_reference_video_durations, validate_reference_inputs,
 };
 use enums::common::generation::common_video_model::CommonVideoModel;
 use log::warn;
@@ -63,12 +63,15 @@ pub async fn omni_gen_video_cost_handler(
   // download + ffprobe when it's absent. Either way this only shapes the
   // QUOTE: the generate endpoint always measures the inputs itself and
   // bills from its own measurement.
-  if is_happy_wan {
-    validate_reference_inputs(&builder).map_err(map_router_cost_error)?;
-  }
+  let video_count = if is_happy_wan {
+    validate_reference_inputs(&builder).map_err(map_router_cost_error)?
+  } else {
+    0
+  };
   if is_happy_wan || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
     let frontend_input_millis = request.estimate_only
-      .and_then(|estimate| estimate.total_input_video_duration_millis);
+      .and_then(|estimate| estimate.total_input_video_duration_millis)
+      .filter(|_| builder.happy_wan_transform.is_none() || video_count == 1);
 
     if let Some(millis) = frontend_input_millis {
       if let Some(transform) = &mut builder.happy_wan_transform {
@@ -86,18 +89,11 @@ pub async fn omni_gen_video_cost_handler(
       request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()),
     ) {
       if let Some(probed) = probe_reference_videos(&http_request, server_state, video_tokens, is_happy_wan).await? {
-        if let Some(transform) = &mut builder.happy_wan_transform {
-          transform.source_duration_millis = Some(
-            measured_reference_video_duration_millis(&probed.durations_millis).map_err(map_router_cost_error)?,
-          );
+        if is_happy_wan {
+          set_measured_reference_video_durations(&mut builder, &probed.durations_millis)
+            .map_err(map_router_cost_error)?;
         } else {
-          builder.total_reference_video_input_seconds = Some(if is_happy_wan {
-            let millis = measured_reference_video_duration_millis(&probed.durations_millis).map_err(map_router_cost_error)?;
-            builder.total_reference_video_input_millis = Some(millis);
-            reference_video_input_seconds(millis).map_err(map_router_cost_error)?
-          } else {
-            probed.total_input_seconds
-          });
+          builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
         }
       }
     }

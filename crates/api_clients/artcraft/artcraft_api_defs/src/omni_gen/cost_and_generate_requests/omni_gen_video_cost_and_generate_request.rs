@@ -28,8 +28,8 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// Which model to use.
   pub model: Option<CommonVideoModel>,
 
-  /// HappyWan edit or extend. Supply exactly one reference video as the source.
-  /// Edit also accepts image and audio references. The source sets aspect ratio and duration.
+  /// HappyWan edit or extend. The first video is the source. Prime accepts up to nine additional reference videos.
+  /// Edit also accepts image and audio references. Prime Extend accepts a duration for the new segment.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub happy_wan_operation: Option<HappyWanOperation>,
 

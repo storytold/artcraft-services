@@ -171,6 +171,43 @@ async fn happy_wan_prime_reference_uses_fal_and_quotes_the_measured_input_rate()
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn happy_wan_prime_edit_quotes_and_bills_source_and_reference_videos() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let source = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 10_000).await.unwrap();
+  let reference = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 5_000).await.unwrap();
+  let mut request = base_generate_request(CommonVideoModel::HappyWanPrime);
+  let prompt = format!("accept:{}", uuid_v4_like());
+  request.prompt = Some(prompt.clone());
+  request.happy_wan_operation = Some(HappyWanOperation::Edit);
+  request.reference_video_media_tokens = Some(vec![source, reference]);
+  request.estimate_only = Some(EstimateFields {
+    total_input_video_duration_millis: Some(15_000),
+    ..Default::default()
+  });
+  let quote = FIXTURE_MEDIA_DOWNLOAD.scope(
+    harness.media_download_fixture(),
+    omni_gen_video_cost_handler(
+      harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+    ),
+  ).await.unwrap();
+  assert_eq!(quote.cost_in_credits, Some(306));
+
+  let api_key = harness.create_api_key(&user).await;
+  harness.post_generate_via_api_key(&api_key, request).await.unwrap();
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 306);
+
+  let traffic = stub_traffic().lock().unwrap();
+  let payload = traffic.happy_wan_prime_requests.iter()
+    .find(|payload| payload["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+  assert!(payload["video_url"].as_str().unwrap().contains("dur10000ms"));
+  let references = payload["reference_video_urls"].as_array().unwrap();
+  assert_eq!(references.len(), 1);
+  assert!(references[0].as_str().unwrap().contains("dur5000ms"));
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn happy_wan_edit_and_extend_quote_and_charge_measured_source_duration() {
   let mut harness = TestHarness::create().await;
   enable_happy_wan(&mut harness);
