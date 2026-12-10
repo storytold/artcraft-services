@@ -11,12 +11,16 @@ use enums::common::generation::common_image_model::CommonImageModel;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::job_status_plus::JobStatusPlus;
+use fal_client::polling::poll_job_status::poll_job_status::{FalJobStatus, PollJobStatusResponse};
+use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
+use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
   list_due_generation_charges, GenerationChargeRecovery, ListDueGenerationChargesArgs,
 };
 use mysql_queries::queries::wallets::refund::refund_unregistered_generation_charge::refund_unregistered_generation_charge;
 use mysql_testing::fixtures::users::TestUser;
+use tokio::sync::Barrier;
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 
 use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
@@ -29,6 +33,8 @@ use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::sha
 use crate::http_server::endpoints::omni_gen::generate::image::omni_gen_image_generate_handler::omni_gen_image_generate_handler;
 use crate::http_server::endpoints::omni_gen::generate::image::pipeline_result::ImagePipelineResult;
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
+
+use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook_with_status;
 
 use super::support::{base_generate_request, uuid_v4_like, TestHarness};
 
@@ -156,7 +162,8 @@ async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
   assert!(rejected_debit.is_refunded);
   assert!(!has_recovery(&harness, rejected_debit.maybe_entity_ref.as_deref().unwrap()).await);
 
-  let prompt = format!("accept:{}", uuid_v4_like());
+  let external_id = uuid_v4_like();
+  let prompt = format!("accept:{external_id}");
   let registered_job = generate(&route, surface, &harness, &user, &api_key, &prompt).await.expect("register accepted job");
   let balance_after_success = harness.wallet_balance(&user).await;
   assert_eq!(balance_after_success, STARTING_BALANCE - cost);
@@ -193,6 +200,86 @@ async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
   assert!(require_charge_for_job_registration(&charge.job_token, &charge.ledger_entry_token, &mut transaction)
     .await.is_err());
   transaction.rollback().await.unwrap();
+
+  if let ProviderRoute::NanoBanana(model) = route {
+    exercise_fal_failure(&harness, &user, model, &external_id, &registered_job, cost).await;
+  }
+}
+
+async fn exercise_fal_failure(
+  harness: &TestHarness,
+  user: &TestUser,
+  model: CommonImageModel,
+  external_id: &str,
+  job_token: &InferenceJobToken,
+  cost: u64,
+) {
+  let job = get_inference_job_by_fal_id(external_id, &harness.pool).await.unwrap().unwrap();
+  let debit = job.maybe_wallet_ledger_entry_token.expect("Fal job references its wallet debit");
+  let app = match model {
+    CommonImageModel::NanoBanana2p1 => "nano-banana-2.1",
+    CommonImageModel::NanoBanana3 => "nano-banana-3",
+    _ => panic!("expected a Nano Banana model"),
+  };
+  let url = format!("https://queue.fal.run/google/{app}/requests/{external_id}/status");
+  let error = ErrorData {
+    message: Some(format!("Generation failed! {}", "é".repeat(300))),
+    error_type: None,
+  };
+
+  let status = |status, reported_failure, request_id: &str| PollJobStatusResponse {
+    status,
+    reported_failure,
+    request_id: Some(request_id.to_owned()),
+    response_url: None,
+    maybe_queue_position: None,
+    maybe_inference_time: None,
+    raw_body: String::new(),
+  };
+
+  let check_in_progress = handle_failed_fal_webhook_with_status(
+    &harness.server_state, external_id, &error, None, "{}",
+    async |_| Ok(status(FalJobStatus::InProgress, false, external_id)),
+  ).await;
+  assert!(check_in_progress.is_err());
+
+  let wrong_request_id = uuid_v4_like();
+  let check_wrong_request = handle_failed_fal_webhook_with_status(
+    &harness.server_state, external_id, &error, None, "{}",
+    async |_| Ok(status(FalJobStatus::Completed, true, &wrong_request_id)),
+  ).await;
+  assert!(check_wrong_request.is_err());
+
+  handle_failed_fal_webhook_with_status(
+    &harness.server_state, external_id, &error, None, "{}",
+    async |_| Ok(status(FalJobStatus::Completed, false, external_id)),
+  ).await.unwrap();
+  assert_eq!(harness.wallet_balance(user).await, STARTING_BALANCE - cost);
+  assert_eq!(get_inference_job_status_value(&harness.pool, job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+
+  let barrier = Barrier::new(2);
+  let provider_failed = async |status_url: &str| {
+    assert_eq!(status_url, url);
+    barrier.wait().await;
+    Ok(status(FalJobStatus::Completed, true, external_id))
+  };
+  let (first, duplicate) = tokio::join!(
+    handle_failed_fal_webhook_with_status(&harness.server_state, external_id, &error, None, "{}", provider_failed),
+    handle_failed_fal_webhook_with_status(&harness.server_state, external_id, &error, None, "{}", provider_failed),
+  );
+  assert!(first.is_ok());
+  assert!(duplicate.is_ok());
+  handle_failed_fal_webhook_with_status(
+    &harness.server_state, external_id, &error, None, "{}",
+    async |_| panic!("a settled job skips the fal status lookup"),
+  ).await.unwrap();
+  assert_eq!(harness.wallet_balance(user).await, STARTING_BALANCE);
+  assert_eq!(get_inference_job_status_value(&harness.pool, job_token).await.unwrap(), Some(JobStatusPlus::CompleteFailure));
+
+  let ledger = harness.ledger_entries(user).await;
+  let original = ledger.iter().find(|entry| entry.maybe_entity_ref.as_deref() == Some(job_token.as_str())).unwrap();
+  assert!(original.is_refunded);
+  assert_eq!(ledger.iter().filter(|entry| entry.maybe_entity_ref.as_deref() == Some(debit.as_str())).count(), 1);
 }
 
 fn enable_happy_wan(harness: &mut TestHarness) {
