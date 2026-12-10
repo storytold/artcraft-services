@@ -1274,7 +1274,7 @@ export default function CreateVideo() {
     if (
       selectedModel.model === "kling_4p0" &&
       isReferenceMode &&
-      referenceVideos.some((video) => video.duration < 3)
+      referenceVideos.some((video) => video.duration > 0 && video.duration < 3)
     ) {
       toast.error("Kling 4.0 reference videos must be at least 3 seconds each.");
       return;
