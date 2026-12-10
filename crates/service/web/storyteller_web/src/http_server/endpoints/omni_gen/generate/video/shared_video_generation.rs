@@ -10,7 +10,6 @@
 //! billing, provider dispatch, and job/prompt record writing.
 
 use artcraft_router::generate::generate_video::providers::wan_3p0_common::normalize_wan_3p0_builder;
-use super::resolve_happy_wan_characters::resolve_happy_wan_characters;
 use super::wan_3p0_reference_duration::validate_wan_3p0_reference_duration;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -25,7 +24,7 @@ use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
-  happy_wan_batch_count, measured_reference_video_duration_millis, reference_video_input_seconds, validate_reference_inputs,
+  measured_reference_video_duration_millis, reference_video_input_seconds, validate_reference_inputs,
 };
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
@@ -68,12 +67,10 @@ use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics:
   resolve_plan_tag_for_user_in_transaction,
 };
 use crate::http_server::validations::validate_idempotency_token_format::validate_idempotency_token_format;
-use uuid_utils::uuid::generate_random_uuid;
 use crate::state::server_state::ServerState;
 use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::lookup_media_files_as_cdn_url_list_and_map;
 
 /// Who is generating, as established by the calling handler's authentication.
-#[derive(Clone)]
 pub struct VideoGenerationAuth<'a> {
   pub user_token: &'a UserToken,
 
@@ -90,54 +87,6 @@ pub struct VideoGenerationAuth<'a> {
 /// connection (it authenticated on it); the pipeline manages its lifetime
 /// from here.
 pub async fn run_authenticated_video_generation(
-  http_request: &HttpRequest,
-  request: &OmniGenVideoCostAndGenerateRequest,
-  server_state: &web::Data<Arc<ServerState>>,
-  auth: VideoGenerationAuth<'_>,
-  mut mysql_connection: PoolConnection<MySql>,
-) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
-  if !matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime)) {
-    return run_video_generation_once(http_request, request, server_state, auth, mysql_connection).await;
-  }
-  let count = happy_wan_batch_count(request.video_batch_count)
-    .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
-  if count == 1 {
-    return run_video_generation_once(http_request, request, server_state, auth, mysql_connection).await;
-  }
-
-  register_video_idempotency(request.idempotency_token.as_deref().unwrap_or_default(), &mut mysql_connection).await?;
-  drop(mysql_connection);
-  let mut child = request.clone();
-  child.video_batch_count = Some(1);
-  let mut batch: Option<OmniGenVideoGenerateResponse> = None;
-
-  for _ in 0..count {
-    child.idempotency_token = Some(generate_random_uuid());
-    // Each provider submission has its own charge, recovery, and registered job.
-    let result = match server_state.mysql_pool.acquire().await {
-      Ok(connection) => run_video_generation_once(http_request, &child, server_state, auth.clone(), connection).await,
-      Err(err) => Err(err.into()),
-    };
-    match result {
-      Ok(response) => {
-        let response = response.into_inner();
-        if let Some(batch) = &mut batch {
-          batch.all_job_tokens.extend(response.all_job_tokens);
-        } else {
-          batch = Some(response);
-        }
-      }
-      Err(error) if batch.is_some() => {
-        warn!("HappyWan batch stopped after a partially successful submission: {error:?}");
-        break;
-      }
-      Err(error) => return Err(error),
-    }
-  }
-  batch.map(Json).ok_or_else(|| CommonWebError::server_error_with_message("No HappyWan jobs were submitted"))
-}
-
-async fn run_video_generation_once(
   http_request: &HttpRequest,
   request: &OmniGenVideoCostAndGenerateRequest,
   server_state: &web::Data<Arc<ServerState>>,
@@ -167,19 +116,21 @@ async fn run_video_generation_once(
     .unwrap_or("")
     .to_string();
 
-  register_video_idempotency(&idempotency_token, &mut mysql_connection).await?;
+  if let Err(reason) = validate_idempotency_token_format(&idempotency_token) {
+    return Err(CommonWebError::BadInputWithSimpleMessage(reason));
+  }
+
+  insert_idempotency_token(&idempotency_token, &mut *mysql_connection)
+    .await
+    .map_err(|err| {
+      error!("Error inserting idempotency token: {:?}", err);
+      CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
+    })?;
 
   let mut router_builder = hydrate_to_router_request(request)?;
-  let request_with_character_images = if is_happy_wan {
+  if is_happy_wan {
     validate_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
-    resolve_happy_wan_characters(request, user_token, &mut mysql_connection).await?
-  } else {
-    None
-  };
-  let request = request_with_character_images.as_ref().unwrap_or(request);
-  if request_with_character_images.is_some() {
-    router_builder = hydrate_to_router_request(request)?;
   }
 
   // ==================== RESOLVE MEDIA TOKENS ==================== //
@@ -567,16 +518,4 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     inference_job_token: primary_job_token,
     all_job_tokens,
   }))
-}
-
-async fn register_video_idempotency(
-  token: &str,
-  connection: &mut PoolConnection<MySql>,
-) -> Result<(), CommonWebError> {
-  validate_idempotency_token_format(token).map_err(CommonWebError::BadInputWithSimpleMessage)?;
-  insert_idempotency_token(token, &mut **connection).await.map_err(|err| {
-    error!("Error inserting idempotency token: {err:?}");
-    CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_owned())
-  })?;
-  Ok(())
 }

@@ -32018,7 +32018,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "How many videos to generate. HappyWan and HappyWan Prime accept one to four.",
+            "description": "How many videos to generate.",
             "minimum": 0
           }
         }
@@ -33877,7 +33877,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "How many videos to generate. HappyWan and HappyWan Prime accept one to four.",
+            "description": "How many videos to generate.",
             "minimum": 0
           }
         }
@@ -33953,7 +33953,7 @@
             "items": {
               "$ref": "#/components/schemas/InferenceJobToken"
             },
-            "description": "All job tokens created by this request (including the primary).\nFor single-job requests this will contain just one element matching\n`inference_job_token`. For batch requests (eg. KinoviWeb with\nmultiple order IDs) this will contain all of them. HappyWan batches stop on the first\nfailed submission. Compare this list's length to the requested count to detect a\npartial batch."
+            "description": "All job tokens created by this request (including the primary).\nFor single-job requests this will contain just one element matching\n`inference_job_token`. For batch requests (eg. KinoviWeb with\nmultiple order IDs) this will contain all of them."
           },
           "inference_job_token": {
             "$ref": "#/components/schemas/InferenceJobToken"
@@ -33969,15 +33969,6 @@
           "model"
         ],
         "properties": {
-          "api_video_batch_size_max": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32",
-            "description": "Maximum outputs accepted by the Omni HTTP endpoints when higher than the picker limit.",
-            "minimum": 0
-          },
           "aspect_ratio_default": {
             "oneOf": [
               {

@@ -143,46 +143,6 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
-async fn happy_wan_batch_quotes_each_video_and_returns_separately_charged_jobs() {
-  let mut harness = TestHarness::create().await;
-  enable_happy_wan(&mut harness);
-  let user = harness.create_funded_user(STARTING_BALANCE).await;
-  let mut request = base_generate_request(CommonVideoModel::HappyWan1p0);
-  request.prompt = Some(format!("accept:batch-happywan-{}", uuid_v4_like()));
-  request.video_batch_count = Some(3);
-
-  let quote = omni_gen_video_cost_handler(
-    harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
-  ).await.unwrap();
-  assert_eq!(quote.cost_in_credits, Some(132));
-
-  let api_key = harness.create_api_key(&user).await;
-  let result = harness.post_generate_via_api_key(&api_key, request.clone()).await.unwrap();
-  assert_eq!(result.all_job_tokens.len(), 3);
-  assert_eq!(result.inference_job_token, result.all_job_tokens[0]);
-  assert_ne!(result.all_job_tokens[0], result.all_job_tokens[1]);
-  assert_ne!(result.all_job_tokens[1], result.all_job_tokens[2]);
-  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 132);
-  assert!(harness.post_generate_via_api_key(&api_key, request).await.is_err());
-  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 132);
-}
-
-#[actix_web::test]
-#[cfg_attr(feature = "skip_database_tests", ignore)]
-async fn happy_wan_partial_batch_keeps_the_first_job_and_its_charge() {
-  let mut harness = TestHarness::create().await;
-  enable_happy_wan(&mut harness);
-  let user = harness.create_funded_user(44).await;
-  let mut request = base_generate_request(CommonVideoModel::HappyWan1p0);
-  request.prompt = Some(format!("accept:batch-happywan-{}", uuid_v4_like()));
-  request.video_batch_count = Some(2);
-  let result = harness.post_generate(&user, request).await.unwrap();
-  assert_eq!(result.all_job_tokens, vec![result.inference_job_token]);
-  assert_eq!(harness.wallet_balance(&user).await, 0);
-}
-
-#[actix_web::test]
-#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn happy_wan_prime_reference_uses_fal_and_quotes_the_measured_input_rate() {
   let harness = TestHarness::create().await;
   let user = harness.create_funded_user(STARTING_BALANCE).await;

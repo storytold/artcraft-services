@@ -72,10 +72,6 @@ pub struct OmniGenVideoModelDetails {
   #[serde(skip_serializing_if = "Option::is_none")]
   pub happy_wan_operations: Option<Vec<HappyWanOperation>>,
 
-  /// Maximum outputs accepted by the Omni HTTP endpoints when higher than the picker limit.
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub api_video_batch_size_max: Option<u16>,
-
   pub model: CommonVideoModel,
   
   #[serde(skip_serializing_if = "Option::is_none")]
@@ -218,7 +214,6 @@ impl Default for OmniGenVideoModelDetails {
     Self {
       model: DEFAULT_VIDEO_MODEL,
       happy_wan_operations: None,
-      api_video_batch_size_max: None,
       model_creator: None,
       full_name: None,
       extra_info: None,
