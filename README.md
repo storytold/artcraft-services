@@ -261,6 +261,22 @@ accepts reference images and audio. The source determines the framing and
 the reserved output duration. The 15% markup applies to the source plus
 reserved output seconds. Use `output_format: "mov"` for QuickTime output.
 
+HappyWan Prime is available as `happy_wan_prime` through fal's existing queue.
+Its input-video and output-video rates differ. Prime returns MP4 and accepts a
+last frame on its own. Prime Extend takes an optional `duration_seconds` for
+the new segment.
+
+Use `reference_image_media_tokens` or `reference_image_urls` for sketches,
+storyboard grids, and stills rendered from 3D scenes. Use up to five owned
+`reference_character_tokens` in reference or edit mode. Each character uses
+one of the 50 image slots. Mention them by name or as `@Character1`,
+`@Character2`, and so on. For a timed edit, describe the range in the prompt,
+for example “From 00:02 to 00:04, change the jacket to blue.”
+
+The Omni endpoints queue one to four videos using `video_batch_count`.
+Each output is billed as a separate job. If a submission fails partway,
+the response lists the jobs already accepted in `all_job_tokens`.
+
 Nano Banana 2.1 and 3 use the existing fal queue and webhook configuration.
 They are listed in the v3 catalog. Quotes use fal's token rates with the same
 15% and 5% markups, respectively. A text-only 1K/2K/4K request is estimated

@@ -30,7 +30,7 @@ pub fn hydrate_to_router_request(
     ))?;
 
   let model = convert_model(api_model)?;
-  if request.happy_wan_operation.is_some() && !matches!(model, RouterVideoModel::HappyWan1p0) {
+  if request.happy_wan_operation.is_some() && !matches!(model, RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime) {
     return Err(CommonWebError::BadInputWithSimpleMessage("happy_wan_operation requires HappyWan".to_owned()));
   }
 
@@ -52,7 +52,7 @@ pub fn hydrate_to_router_request(
   let output_format = match model {
     RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra =>
       Some(request.maybe_output_format.unwrap_or(CommonVideoOutputFormat::Mp4)),
-    RouterVideoModel::HappyWan1p0 => request.maybe_output_format,
+    RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime => request.maybe_output_format,
     _ => None,
   };
 
@@ -89,6 +89,7 @@ pub fn hydrate_to_router_request(
     // Set by the handler after probing reference video durations (only
     // models that bill input seconds use it).
     total_reference_video_input_seconds: None,
+    total_reference_video_input_millis: None,
     happy_wan_transform: request.happy_wan_operation.map(|operation| HappyWanTransform {
       operation,
       source_duration_millis: None,

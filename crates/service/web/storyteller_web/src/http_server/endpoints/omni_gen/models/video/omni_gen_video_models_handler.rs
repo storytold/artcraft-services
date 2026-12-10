@@ -127,6 +127,9 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
       enable_happy_wan_v4_capabilities(happy_wan);
     }
   }
+  if version.unwrap_or(1) < 4 {
+    remove_models(&mut response, &[CommonVideoModel::HappyWanPrime]);
+  }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
     remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
@@ -203,6 +206,7 @@ mod tests {
     assert!(!happy_wan.video_references_supported.unwrap_or_default());
     assert!(!happy_wan.audio_references_supported.unwrap_or_default());
     assert!(happy_wan.happy_wan_operations.is_none());
+    assert!(happy_wan.api_video_batch_size_max.is_none());
 
     let catalog = video_models_for_catalog_version(Some(4));
     let happy_wan = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
@@ -218,6 +222,15 @@ mod tests {
     assert_eq!(happy_wan.audio_references_max_total_duration_seconds, Some(45));
     assert_eq!(happy_wan.happy_wan_operations, Some(vec![HappyWanOperation::Edit, HappyWanOperation::Extend]));
     assert_eq!(happy_wan.output_format_options, Some(vec![CommonVideoOutputFormat::Mp4, CommonVideoOutputFormat::Mov]));
+    assert_eq!(happy_wan.api_video_batch_size_max, Some(4));
+    assert_eq!(happy_wan.character_references_max, Some(5));
+
+    let prime = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWanPrime).unwrap();
+    assert_eq!(prime.api_video_batch_size_max, Some(4));
+    assert_eq!(prime.image_references_max, Some(50));
+    assert_eq!(prime.video_references_max, Some(10));
+    assert_eq!(prime.audio_references_max, Some(10));
+    assert!(prime.output_format_options.is_none());
   }
 
   #[test]

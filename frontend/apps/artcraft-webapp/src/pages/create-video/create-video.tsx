@@ -608,7 +608,8 @@ export default function CreateVideo() {
   // intentionally holding back for now (see CHARACTERS_DISABLED_MODEL_IDS).
   const supportsCharacters =
     !!selectedModel?.character_references_supported &&
-    !CHARACTERS_DISABLED_MODEL_IDS.has(selectedModel?.model ?? "");
+    !CHARACTERS_DISABLED_MODEL_IDS.has(selectedModel?.model ?? "") &&
+    (isReferenceMode || !["happy_wan_1p0", "happy_wan_prime"].includes(selectedModel?.model ?? ""));
   const activeCharacters = supportsCharacters ? storedCharacters : [];
 
   // Popover items

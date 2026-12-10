@@ -12,6 +12,8 @@ pub struct OmniGenVideoGenerateResponse {
   /// All job tokens created by this request (including the primary).
   /// For single-job requests this will contain just one element matching
   /// `inference_job_token`. For batch requests (eg. KinoviWeb with
-  /// multiple order IDs) this will contain all of them.
+  /// multiple order IDs) this will contain all of them. HappyWan batches stop on the first
+  /// failed submission. Compare this list's length to the requested count to detect a
+  /// partial batch.
   pub all_job_tokens: Vec<InferenceJobToken>,
 }

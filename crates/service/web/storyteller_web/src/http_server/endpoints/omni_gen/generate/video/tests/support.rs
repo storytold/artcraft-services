@@ -376,6 +376,7 @@ fn process_stub_kinovi_base_url() -> &'static String {
 pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
+  pub happy_wan_prime_requests: Vec<Value>,
 }
 
 pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
@@ -463,6 +464,14 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("POST /alibaba/happy-wan/prime/") {
+            let payload: Value = serde_json::from_slice(request_body).expect("HappyWan Prime request JSON");
+            let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
+            stub_traffic().lock().unwrap().happy_wan_prime_requests.push(payload);
+            match id {
+              Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
+              None => fixture_rejection(),
+            }
           } else if request_line.starts_with("POST /google/nano-banana-") {
             let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
             match provider_job_id(&payload["prompt"]) {
@@ -484,7 +493,7 @@ fn spawn_stub_server() -> String {
               fixture_rejection()
             } else {
               let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
-              let order_id = fixture_job.filter(|_| happy_wan)
+              let order_id = fixture_job.filter(|id| happy_wan && !id.starts_with("batch-happywan-"))
                 .unwrap_or_else(|| format!("ord_test_{process_prefix:016x}_{order_number:04}"));
               let task_id = format!("task_test_{process_prefix:016x}_{order_number:04}");
               let json = serde_json::json!([{ "result": { "data": { "json": {

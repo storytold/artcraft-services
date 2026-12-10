@@ -69,7 +69,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   let router_builder = router_builder.clone();
 
-  let is_happy_wan = matches!(router_builder.model, RouterVideoModel::HappyWan1p0);
+  let is_happy_wan = matches!(router_builder.model, RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime);
   let provider = match router_builder.model {
     RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,

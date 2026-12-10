@@ -84,6 +84,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   // Alibaba
   happy_horse_1p0: "Happy Horse 1.0",
   happy_wan_1p0: "HappyWan 1.0 (Wan 4.0)",
+  happy_wan_prime: "HappyWan Prime",
   qwen_edit_2511_angles: "Qwen Edit 2511 Angles",
 
   // MiniMax (Hailuo)

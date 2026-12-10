@@ -8,7 +8,7 @@ use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_video_cost_response::OmniGenVideoCostResponse;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
-  measured_reference_video_duration_millis, measured_reference_video_input_seconds, reference_video_input_seconds, validate_reference_inputs,
+  measured_reference_video_duration_millis, reference_video_input_seconds, validate_reference_inputs,
 };
 use enums::common::generation::common_video_model::CommonVideoModel;
 use log::warn;
@@ -41,8 +41,8 @@ pub async fn omni_gen_video_cost_handler(
   request: Json<OmniGenVideoCostAndGenerateRequest>,
   maybe_server_state: Option<web::Data<Arc<ServerState>>>,
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
-  let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
-  if is_happy_wan
+  let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
+  if request.model == Some(CommonVideoModel::HappyWan1p0)
     && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
   {
     return Err(CommonWebError::NotFound);
@@ -75,6 +75,7 @@ pub async fn omni_gen_video_cost_handler(
         transform.source_duration_millis = Some(u64::from(millis));
       } else {
         builder.total_reference_video_input_seconds = Some(if is_happy_wan {
+          builder.total_reference_video_input_millis = Some(u64::from(millis));
           reference_video_input_seconds(u64::from(millis)).map_err(map_router_cost_error)?
         } else {
           millis_to_whole_seconds(millis)
@@ -91,7 +92,9 @@ pub async fn omni_gen_video_cost_handler(
           );
         } else {
           builder.total_reference_video_input_seconds = Some(if is_happy_wan {
-            measured_reference_video_input_seconds(&probed.durations_millis).map_err(map_router_cost_error)?
+            let millis = measured_reference_video_duration_millis(&probed.durations_millis).map_err(map_router_cost_error)?;
+            builder.total_reference_video_input_millis = Some(millis);
+            reference_video_input_seconds(millis).map_err(map_router_cost_error)?
           } else {
             probed.total_input_seconds
           });

@@ -7,6 +7,7 @@ use log::info;
 use artcraft_api_defs::omni_api::generate_requests::omni_api_video_generate_request::OmniApiVideoGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
+use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 
@@ -50,7 +51,7 @@ pub async fn omni_api_video_generate_handler(
   info!("request: {:?}", request);
 
   if request.happy_wan_operation.is_some()
-    && request.model != Some(enums::common::generation::common_video_model::CommonVideoModel::HappyWan1p0)
+    && !matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime))
   {
     return Err(CommonWebError::BadInputWithSimpleMessage("happy_wan_operation requires HappyWan".to_owned()));
   }

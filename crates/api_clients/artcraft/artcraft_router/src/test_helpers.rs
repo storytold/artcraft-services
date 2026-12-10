@@ -357,6 +357,7 @@ pub fn base_video_request() -> GenerateVideoRequestBuilder {
     video_batch_count: None,
     generate_audio: None,
     total_reference_video_input_seconds: None,
+    total_reference_video_input_millis: None,
     happy_wan_transform: None,
     request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::ErrorOut,
     idempotency_token: None,

@@ -10,6 +10,8 @@ use crate::api::image_list_ref::ImageListRef;
 use crate::api::router_aspect_ratio::RouterAspectRatio;
 use crate::api::router_resolution::RouterResolution;
 use crate::api::router_video_output_format::RouterVideoOutputFormat;
+use crate::api::router_video_model::RouterVideoModel;
+use super::happy_wan_prime::HappyWanPrimeRequest;
 use crate::api::router_provider::RouterProvider;
 use crate::api::video_list_ref::VideoListRef;
 use crate::client::router_artcraft_client::RouterArtcraftClient;
@@ -30,14 +32,19 @@ pub const MIN_DURATION_SECONDS: u16 = 2;
 pub const MAX_DURATION_SECONDS: u16 = 45;
 pub const DEFAULT_DURATION_SECONDS: u16 = 5;
 pub const MAX_REFERENCE_IMAGES: u16 = 50;
+pub const MAX_REFERENCE_CHARACTERS: u16 = 5;
 pub const MAX_REFERENCE_VIDEOS: u16 = 10;
 pub const MAX_REFERENCE_AUDIO: u16 = 10;
 pub const MAX_REFERENCE_DURATION_SECONDS: u16 = 45;
 pub const MAX_PROMPT_CHARS: usize = 25_000;
+pub const MAX_HAPPY_WAN_BATCH: u16 = 4;
 
 // Kinovi standard per-second rates in hundredths of a US cent.
 const SUPPLIER_RATES: [u64; 3] = [380, 760, 1520];
 const RETAIL_MARKUP_PERCENT: u64 = 115;
+// Public list rates. Temporary provider discounts do not change the retail quote.
+const PRIME_OUTPUT_RATES: [u64; 3] = [680, 1400, 2800];
+const PRIME_INPUT_RATES: [u64; 3] = [408, 840, 1680];
 
 #[derive(Clone, Debug)]
 pub struct HappyWan1p0Request {
@@ -66,6 +73,17 @@ pub struct HappyWanSettings {
 
 pub fn build_happy_wan_1p0(builder: GenerateVideoRequestBuilder) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
   let settings = HappyWanSettings::from_builder(&builder)?;
+  if !matches!(builder.provider, RouterProvider::Artcraft)
+    && matches!(&builder.reference_character_tokens, Some(CharacterListRef::CharacterTokens(tokens)) if !tokens.is_empty())
+  {
+    return Err(invalid("HappyWan character references must be resolved to images"));
+  }
+  let is_prime = matches!(builder.model, RouterVideoModel::HappyWanPrime);
+  if matches!(builder.provider, RouterProvider::Fal) {
+    return Ok(VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::FalHappyWanPrime(
+      HappyWanPrimeRequest::new(builder, settings)?,
+    )));
+  }
   if matches!(builder.provider, RouterProvider::KinoviWeb) {
     let prompt = builder.prompt.unwrap_or_default();
     return Ok(VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviHappyWan1p0(
@@ -82,21 +100,22 @@ pub fn build_happy_wan_1p0(builder: GenerateVideoRequestBuilder) -> Result<Video
   }
   let idempotency_token = builder.get_or_generate_idempotency_token();
   let request = OmniGenVideoCostAndGenerateRequest {
-    model: Some(CommonVideoModel::HappyWan1p0),
+    model: Some(if is_prime { CommonVideoModel::HappyWanPrime } else { CommonVideoModel::HappyWan1p0 }),
     idempotency_token: Some(idempotency_token),
     prompt: builder.prompt,
     start_frame_image_media_token: resolve_image_ref(builder.start_frame)?,
     end_frame_image_media_token: resolve_image_ref(builder.end_frame)?,
     aspect_ratio: Some(settings.aspect_ratio),
     resolution: Some(settings.resolution),
-    duration_seconds: settings.operation.is_none().then_some(settings.duration_seconds),
+    duration_seconds: (settings.operation.is_none() || is_prime && settings.operation == Some(HappyWanOperation::Extend))
+      .then_some(settings.duration_seconds),
     generate_audio: Some(settings.generate_audio),
-    video_batch_count: Some(1),
+    video_batch_count: Some(builder.video_batch_count.unwrap_or(1)),
     negative_prompt: None,
     reference_image_media_tokens: resolve_image_list_ref(builder.reference_images)?,
     reference_video_media_tokens: resolve_video_list_ref(builder.reference_videos)?,
     reference_audio_media_tokens: resolve_audio_list_ref(builder.reference_audio)?,
-    reference_character_tokens: None,
+    reference_character_tokens: builder.reference_character_tokens.map(|CharacterListRef::CharacterTokens(tokens)| tokens),
     bitrate: None,
     maybe_output_format: settings.output_format,
     quality: None,
@@ -110,7 +129,7 @@ pub fn build_happy_wan_1p0(builder: GenerateVideoRequestBuilder) -> Result<Video
 
 impl HappyWan1p0Request {
   pub fn estimate_cost(&self) -> VideoGenerationCostEstimate {
-    let credits = self.settings.retail_credits();
+    let credits = self.settings.retail_credits() * u64::from(self.request.video_batch_count.unwrap_or(1));
     VideoGenerationCostEstimate {
       cost_in_credits: Some(credits),
       cost_in_usd_cents: Some(credits),
@@ -118,7 +137,7 @@ impl HappyWan1p0Request {
       is_unlimited: false,
       is_rate_limited: false,
       has_watermark: false,
-      failures_are_refunded: Some(true),
+      failures_are_refunded: matches!(self.request.model, Some(CommonVideoModel::HappyWan1p0)).then_some(true),
     }
   }
 
@@ -129,14 +148,21 @@ impl HappyWan1p0Request {
 
 impl HappyWanSettings {
   pub fn from_builder(builder: &GenerateVideoRequestBuilder) -> Result<Self, ArtcraftRouterError> {
-    if builder.video_batch_count.unwrap_or(1) != 1 {
-      return Err(invalid("HappyWan supports one video per request"));
+    let count = happy_wan_batch_count(builder.video_batch_count)?;
+    if count != 1 && !matches!(builder.provider, RouterProvider::Artcraft) {
+      return Err(invalid("Submit HappyWan batches through the ArtCraft Omni endpoints"));
     }
-    if builder.end_frame.is_some() && builder.start_frame.is_none() {
+    if !matches!(builder.model, RouterVideoModel::HappyWanPrime)
+      && builder.end_frame.is_some() && builder.start_frame.is_none()
+    {
       return Err(invalid("An ending frame requires a starting frame"));
     }
     let video_count = validate_reference_inputs(builder)?;
     let source_transform = builder.happy_wan_transform;
+    let is_prime = matches!(builder.model, RouterVideoModel::HappyWanPrime);
+    if is_prime && matches!(builder.maybe_output_format, Some(RouterVideoOutputFormat::Mov)) {
+      return Err(invalid("HappyWan Prime supports MP4 output"));
+    }
     let input_seconds = match builder.total_reference_video_input_seconds {
       Some(seconds) if seconds <= MAX_REFERENCE_DURATION_SECONDS => seconds,
       Some(_) => return Err(invalid("HappyWan reference videos must total at most 45 seconds")),
@@ -152,10 +178,10 @@ impl HappyWanSettings {
     if !(MIN_DURATION_SECONDS..=MAX_DURATION_SECONDS).contains(&duration_seconds) {
       return Err(invalid("HappyWan duration must be 2 to 45 seconds"));
     }
-    let (resolution, provider_resolution, rate) = match builder.resolution {
-      Some(RouterResolution::FourEightyP) => (CommonResolution::FourEightyP, "480p", SUPPLIER_RATES[0]),
-      Some(RouterResolution::SevenTwentyP) | None => (CommonResolution::SevenTwentyP, "720p", SUPPLIER_RATES[1]),
-      Some(RouterResolution::TenEightyP) => (CommonResolution::TenEightyP, "1080p", SUPPLIER_RATES[2]),
+    let (resolution, provider_resolution, tier) = match builder.resolution {
+      Some(RouterResolution::FourEightyP) => (CommonResolution::FourEightyP, "480p", 0),
+      Some(RouterResolution::SevenTwentyP) | None => (CommonResolution::SevenTwentyP, "720p", 1),
+      Some(RouterResolution::TenEightyP) => (CommonResolution::TenEightyP, "1080p", 2),
       _ => return Err(invalid("HappyWan supports 480p, 720p and 1080p")),
     };
     let aspect_ratio = if source_transform.is_some() {
@@ -179,14 +205,27 @@ impl HappyWanSettings {
       RouterVideoOutputFormat::Mp4 => CommonVideoOutputFormat::Mp4,
       RouterVideoOutputFormat::Mov => CommonVideoOutputFormat::Mov,
     });
-    let billable_seconds = if let Some(transform) = source_transform {
+    let supplier_hundredths = if let Some(transform) = source_transform {
       let millis = transform.source_duration_millis
         .filter(|millis| (2_000..=45_000).contains(millis))
         .ok_or_else(|| invalid("HappyWan requires a measured source video of 2 to 45 seconds"))?;
-      // Kinovi reserves one output second per source second for edit and extend.
-      (millis * 2 + 500) / 1_000
+      if is_prime {
+        let output_millis = if transform.operation == HappyWanOperation::Edit {
+          millis
+        } else {
+          u64::from(duration_seconds) * 1_000
+        };
+        (output_millis * PRIME_OUTPUT_RATES[tier] + millis * PRIME_INPUT_RATES[tier]).div_ceil(1_000)
+      } else {
+        // Kinovi reserves one output second per source second for edit and extend.
+        ((millis * 2 + 500) / 1_000) * SUPPLIER_RATES[tier]
+      }
+    } else if is_prime {
+      let millis = builder.total_reference_video_input_millis.unwrap_or(u64::from(input_seconds) * 1_000);
+      u64::from(duration_seconds) * PRIME_OUTPUT_RATES[tier] +
+        (millis * PRIME_INPUT_RATES[tier]).div_ceil(1_000)
     } else {
-      u64::from(duration_seconds + input_seconds)
+      u64::from(duration_seconds + input_seconds) * SUPPLIER_RATES[tier]
     };
     Ok(Self {
       duration_seconds,
@@ -197,7 +236,7 @@ impl HappyWanSettings {
       resolution,
       output_format,
       operation: source_transform.map(|transform| transform.operation),
-      supplier_hundredths: rate * billable_seconds,
+      supplier_hundredths,
     })
   }
 
@@ -239,6 +278,14 @@ pub fn validate_reference_inputs(builder: &GenerateVideoRequestBuilder) -> Resul
     None => 0,
   };
 
+  let character_count = match &builder.reference_character_tokens {
+    Some(CharacterListRef::CharacterTokens(tokens)) => tokens.len(),
+    None => 0,
+  };
+  if character_count > usize::from(MAX_REFERENCE_CHARACTERS) {
+    return Err(invalid("HappyWan accepts up to five saved character references"));
+  }
+  let image_count = image_count + character_count;
   if image_count > usize::from(MAX_REFERENCE_IMAGES)
     || video_count > usize::from(MAX_REFERENCE_VIDEOS)
     || audio_count > usize::from(MAX_REFERENCE_AUDIO)
@@ -248,9 +295,6 @@ pub fn validate_reference_inputs(builder: &GenerateVideoRequestBuilder) -> Resul
   if image_count + video_count + audio_count > 0 && (builder.start_frame.is_some() || builder.end_frame.is_some()) {
     return Err(invalid("HappyWan accepts keyframes or references in a request"));
   }
-  if matches!(&builder.reference_character_tokens, Some(CharacterListRef::CharacterTokens(tokens)) if !tokens.is_empty()) {
-    return Err(invalid("HappyWan does not support character references"));
-  }
   let has_prompt = builder.prompt.as_deref().is_some_and(|prompt| !prompt.trim().is_empty());
   if let Some(transform) = builder.happy_wan_transform {
     if video_count != 1 {
@@ -259,7 +303,9 @@ pub fn validate_reference_inputs(builder: &GenerateVideoRequestBuilder) -> Resul
     if transform.operation == HappyWanOperation::Extend && image_count + audio_count > 0 {
       return Err(invalid("HappyWan extend accepts only the source video"));
     }
-    if builder.duration_seconds.is_some()
+    let fixed_duration = matches!(builder.model, RouterVideoModel::HappyWanPrime)
+      && transform.operation == HappyWanOperation::Extend;
+    if (!fixed_duration && builder.duration_seconds.is_some())
       || builder.aspect_ratio.is_some_and(|ratio| !matches!(ratio, RouterAspectRatio::Auto))
     {
       return Err(invalid("HappyWan edit and extend use the source video's duration and aspect ratio"));
@@ -297,6 +343,15 @@ pub fn measured_reference_video_duration_millis(durations_millis: &[Option<u64>]
     total_millis = total_millis.saturating_add(millis);
   }
   Ok(total_millis)
+}
+
+pub fn happy_wan_batch_count(count: Option<u16>) -> Result<u16, ArtcraftRouterError> {
+  let count = count.unwrap_or(1);
+  if (1..=MAX_HAPPY_WAN_BATCH).contains(&count) {
+    Ok(count)
+  } else {
+    Err(invalid("HappyWan supports one to four videos per request"))
+  }
 }
 
 fn invalid(message: &str) -> ArtcraftRouterError {
@@ -384,7 +439,7 @@ mod tests {
   fn rejects_unquotable_durations_batches_and_input_shapes() {
     for builder in [
       GenerateVideoRequestBuilder { duration_seconds: Some(46), ..Default::default() },
-      GenerateVideoRequestBuilder { video_batch_count: Some(2), ..Default::default() },
+      GenerateVideoRequestBuilder { video_batch_count: Some(5), ..Default::default() },
       GenerateVideoRequestBuilder { resolution: Some(RouterResolution::FourK), ..Default::default() },
       GenerateVideoRequestBuilder { aspect_ratio: Some(RouterAspectRatio::TallTwoByThree), ..Default::default() },
       GenerateVideoRequestBuilder { prompt: Some("é".repeat(MAX_PROMPT_CHARS + 1)), ..Default::default() },

@@ -6,3 +6,4 @@ pub mod kinovi;
 pub mod wan_3p0_common;
 pub mod kling_4p0;
 pub mod happy_wan_1p0;
+pub mod happy_wan_prime;

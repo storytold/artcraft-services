@@ -46,6 +46,9 @@ pub enum RouterVideoModel {
   #[serde(rename = "happy_wan_1p0")]
   HappyWan1p0,
 
+  #[serde(rename = "happy_wan_prime")]
+  HappyWanPrime,
+
   #[serde(rename = "minimax_h3")]
   MinimaxH3,
 

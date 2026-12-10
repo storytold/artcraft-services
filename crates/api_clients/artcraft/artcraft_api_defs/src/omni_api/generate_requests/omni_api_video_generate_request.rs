@@ -97,7 +97,7 @@ pub struct OmniApiVideoGenerateRequest {
   /// How many seconds to generate.
   pub duration_seconds: Option<u16>,
 
-  /// How many videos to generate.
+  /// How many videos to generate. HappyWan and HappyWan Prime accept one to four.
   pub video_batch_count: Option<u16>,
 
   /// Whether to turn on/off audio.

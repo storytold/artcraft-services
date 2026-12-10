@@ -117,7 +117,7 @@ impl CommonModelType {
       Self::Kling3p0Standard => CommonModelClass::Video,
       Self::Kling3p0Pro => CommonModelClass::Video,
       Self::Kling4p0 => CommonModelClass::Video,
-      Self::HappyWan1p0 => CommonModelClass::Video,
+      Self::HappyWan1p0 | Self::HappyWanPrime => CommonModelClass::Video,
       Self::HappyHorse1p0 => CommonModelClass::Video,
       Self::Wan3p0 => CommonModelClass::Video,
       Self::Wan3p0Prime => CommonModelClass::Video,
@@ -646,6 +646,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling3p0Pro));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling4p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWan1p0));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWanPrime));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyHorse1p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0Prime));
