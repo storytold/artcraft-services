@@ -7,7 +7,7 @@ use actix_web::web::Json;
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::by_table::generic_inference_jobs::frontend_failure_category::FrontendFailureCategory;
-use enums::common::generation::common_model_type::CommonModelType;
+use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
 use enums::common::job_status_plus::JobStatusPlus;
 use fal_client::error::fal_error_plus::FalErrorPlus;
 use fal_client::polling::poll_job_status::poll_job_status::{
@@ -77,8 +77,8 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
   };
 
   let maybe_refund = match (job.maybe_model_type, job.maybe_wallet_ledger_entry_token.as_ref()) {
-    (Some(CommonModelType::NanoBanana2p1), Some(ledger_token)) => Some(("nano-banana-2.1", ledger_token)),
-    (Some(CommonModelType::NanoBanana3), Some(ledger_token)) => Some(("nano-banana-3", ledger_token)),
+    (Some(InferenceModelType::NanoBanana2p1), Some(ledger_token)) => Some(("nano-banana-2.1", ledger_token)),
+    (Some(InferenceModelType::NanoBanana3), Some(ledger_token)) => Some(("nano-banana-3", ledger_token)),
     _ => None,
   };
 

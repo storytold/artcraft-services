@@ -5,7 +5,7 @@ use sqlx::pool::PoolConnection;
 use sqlx::{MySql, MySqlPool};
 
 use enums::by_table::generic_inference_jobs::inference_job_external_third_party::InferenceJobExternalThirdParty;
-use enums::common::generation::common_model_type::CommonModelType;
+use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
 use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::platform_type::PlatformType;
 use errors::AnyhowResult;
@@ -27,7 +27,7 @@ pub struct FalJobDetails {
 
   pub external_third_party: InferenceJobExternalThirdParty,
   pub external_third_party_id: String,
-  pub maybe_model_type: Option<CommonModelType>,
+  pub maybe_model_type: Option<InferenceModelType>,
   pub maybe_wallet_ledger_entry_token: Option<WalletLedgerEntryToken>,
 
   pub maybe_creator_user_token: Option<UserToken>,
@@ -54,7 +54,7 @@ struct RawJobRecord {
 
   // NB: Nullable, but required to be filled for this query
   external_third_party_id: Option<String>,
-  maybe_model_type: Option<String>,
+  maybe_model_type: Option<InferenceModelType>,
   maybe_wallet_ledger_entry_token: Option<WalletLedgerEntryToken>,
 
   maybe_creator_user_token: Option<UserToken>,
@@ -96,7 +96,7 @@ SELECT
     
     jobs.maybe_external_third_party as `external_third_party: enums::by_table::generic_inference_jobs::inference_job_external_third_party::InferenceJobExternalThirdParty`,
     jobs.maybe_external_third_party_id as `external_third_party_id`,
-    jobs.maybe_model_type,
+    jobs.maybe_model_type as `maybe_model_type: enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType`,
     jobs.maybe_wallet_ledger_entry_token as `maybe_wallet_ledger_entry_token: tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken`,
 
     jobs.maybe_creator_user_token as `maybe_creator_user_token: tokens::tokens::users::UserToken`,
@@ -144,7 +144,7 @@ fn raw_record_to_public_result(record: RawJobRecord) -> AnyhowResult<FalJobDetai
     status: record.status,
     external_third_party: record.external_third_party.ok_or_else(|| anyhow!("missing external_third_party"))?,
     external_third_party_id: record.external_third_party_id.ok_or_else(|| anyhow!("missing external_third_party_id"))?,
-    maybe_model_type: record.maybe_model_type.as_deref().and_then(|model| CommonModelType::from_str(model).ok()),
+    maybe_model_type: record.maybe_model_type,
     maybe_wallet_ledger_entry_token: record.maybe_wallet_ledger_entry_token,
     maybe_creator_user_token: record.maybe_creator_user_token,
     maybe_creator_anonymous_visitor_token: record.maybe_creator_anonymous_visitor_token,
