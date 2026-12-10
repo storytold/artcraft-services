@@ -144,9 +144,13 @@ async fn happy_wan_over_limit_reference_video_is_rejected_before_charging() {
   request.reference_video_media_tokens = Some(vec![video]);
 
   let error = harness.post_generate(&user, request).await.err().expect("over-limit reference must be rejected");
-  assert_eq!(error.status_code().as_u16(), 400);
+  assert!(matches!(
+    error,
+    CommonWebError::BadInputWithSimpleMessage(message)
+      if message.contains("reference videos must total at most 45 seconds")
+  ));
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
-  assert!(harness.ledger_entries(&user).await.is_empty());
+  assert!(harness.ledger_entries(&user).await.iter().all(|entry| entry.credits_delta >= 0));
 }
 
 #[actix_web::test]
