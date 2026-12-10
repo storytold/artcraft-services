@@ -1,4 +1,6 @@
 use std::convert::TryFrom;
+use std::future::Future;
+use std::time::Duration;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -10,6 +12,7 @@ use artcraft_router::generate::generate_video::generate_video_request_builder::G
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
 use artcraft_router::generate::generate_video::video_generation_draft_context::VideoGenerationDraftContext;
 use artcraft_router::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
+use tokio::time::{timeout_at, Instant};
 use tokens::tokens::characters::CharacterToken;
 use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::users::UserToken;
@@ -30,8 +33,12 @@ use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::Kinov
 use crate::http_server::endpoints::omni_gen::shared_utils::map_kinovi_web_router_error::map_router_error_to_web_error;
 use crate::state::server_state::ServerState;
 
+// The charge recovery worker can refund unregistered jobs after five minutes.
+const RECOVERABLE_FAL_SUBMISSION_TIMEOUT: Duration = Duration::from_secs(90);
+
 pub struct RunPipelineV2Args<'a> {
   pub router_builder: &'a GenerateVideoRequestBuilder,
+  pub recover_submission_charge: bool,
   pub server_state: &'a ServerState,
   pub user_token: &'a UserToken,
   pub media_file_to_url_map: &'a Option<HashMap<MediaFileToken, String>>,
@@ -57,6 +64,7 @@ pub struct RunPipelineV2Args<'a> {
 pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResult, CommonWebError> {
   let RunPipelineV2Args {
     router_builder,
+    recover_submission_charge,
     server_state,
     user_token,
     media_file_to_url_map,
@@ -69,7 +77,6 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   let router_builder = router_builder.clone();
 
-  let is_happy_wan = matches!(router_builder.model, RouterVideoModel::HappyWan1p0);
   let provider = match router_builder.model {
     RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
@@ -178,8 +185,12 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   info!("v2 estimated cost: {} credits (estimates: {:?})", cost, cost_estimates);
 
+  // Leave time for job registration after fal acknowledges the submission.
+  let fal_submission_deadline = (recover_submission_charge && matches!(provider, RouterProvider::Fal))
+    .then(|| Instant::now() + RECOVERABLE_FAL_SUBMISSION_TIMEOUT);
+
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
-  let billing = bill_wallet_for_registration(user_token, cost, is_happy_wan, &mut mysql_connection).await?;
+  let billing = bill_wallet_for_registration(user_token, cost, recover_submission_charge, &mut mysql_connection).await?;
 
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
@@ -201,18 +212,22 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // 4. Upload media (if draft) and generate video.
   //    The entire block is wrapped so Kinovi failures trigger a refund.
   //    NB: No pooled DB connection is held across this call.
-  let result = upload_and_generate(
+  let submission = upload_and_generate(
     execution,
     server_state,
     media_file_to_url_map.as_ref(),
     kinovi_character_id_map.as_ref(),
     kinovi_account,
     predownloaded_media_paths,
-  ).await;
+  );
+  let result = match fal_submission_deadline {
+    Some(deadline) => await_fal_submission(deadline, submission).await,
+    None => submission.await,
+  };
 
-  // 5. On failure, refund wallet for Kinovi requests.
+  // 5. Refund a failed submission when recovery is enabled or for other Kinovi requests.
   if let Err(ref err) = result {
-    if is_happy_wan {
+    if recover_submission_charge {
       if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
         refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
           job_token: billing.apriori_job_token.clone(),
@@ -284,4 +299,27 @@ async fn upload_and_generate(
         warn!("v2 video generation failed: {:?}", err);
         map_router_error_to_web_error(err)
       })
+}
+
+async fn await_fal_submission(
+  deadline: Instant,
+  submission: impl Future<Output = Result<GenerateVideoResponse, CommonWebError>>,
+) -> Result<GenerateVideoResponse, CommonWebError> {
+  timeout_at(deadline, submission).await.map_err(|_| {
+    warn!("Fal submission reached the deadline for a recoverable charge");
+    CommonWebError::server_error_with_message("Fal submission timed out")
+  })?
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use std::future::pending;
+
+  #[actix_web::test]
+  async fn stalled_fal_submission_returns_an_error_for_charge_recovery() {
+    let result = await_fal_submission(Instant::now(), pending()).await;
+    let Err(error) = result else { panic!("expected the fal submission to time out") };
+    assert!(error.to_string().contains("Fal submission timed out"));
+  }
 }
