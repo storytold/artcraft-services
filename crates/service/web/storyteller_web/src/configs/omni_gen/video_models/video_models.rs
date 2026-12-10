@@ -1,3 +1,4 @@
+use super::by_type::happy_wan_video_model::enable_happy_wan_references;
 use super::by_type::wan_video_models::wan_video_models;
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::{OmniGenVideoModelDetails, OmniGenVideoModelProviderDetails, OmniGenVideoModelsResponse, OmniGenVideoProviderModelDetails};
 use enums::common::generation::common_video_model::CommonVideoModel;
@@ -9,7 +10,7 @@ use super::by_type::grok_video_models::grok_video_models;
 use super::by_type::happy_horse_video_models::happy_horse_video_models;
 use super::by_type::kling_video_models::{kling_disabled_video_models, kling_video_models};
 use super::by_type::minimax_video_models::minimax_video_models;
-use super::by_type::happy_wan_video_model::happy_wan_reference_video_model;
+use super::by_type::happy_wan_video_model::happy_wan_video_model;
 use super::by_type::seedance_1x_video_models::{seedance_1p0_video_models, seedance_1p5_video_models};
 use super::by_type::seedance_2p0_video_models::seedance_2p0_video_models;
 use super::by_type::seedance_2p5_video_models::seedance_2p5_video_models;
@@ -18,7 +19,10 @@ use super::by_type::veo_video_models::veo_video_models;
 use super::by_type::vidu_video_models::vidu_video_models;
 
 pub const OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS: Lazy<OmniGenVideoModelsResponse> = Lazy::new(|| {
-  let models = build_omni_gen_video_models();
+  let mut models = build_omni_gen_video_models();
+  if let Some(happy_wan) = models.iter_mut().find(|model| model.model == CommonVideoModel::HappyWan1p0) {
+    enable_happy_wan_references(happy_wan);
+  }
   let providers= build_omni_gen_video_model_providers();
   OmniGenVideoModelsResponse {
     success: true,
@@ -33,7 +37,7 @@ fn build_omni_gen_video_models() -> Vec<OmniGenVideoModelDetails> {
   models.extend(flux_video_models());
   models.extend(grok_video_models());
   models.extend(happy_horse_video_models());
-  models.push(happy_wan_reference_video_model());
+  models.push(happy_wan_video_model());
   models.extend(kling_video_models());
   models.extend(kling_disabled_video_models());
   models.extend(minimax_video_models());
@@ -174,7 +178,10 @@ mod tests {
 
   #[test]
   fn kinovi_batch_options_are_one_through_four() {
-    let models = build_omni_gen_video_models();
+    let mut models = build_omni_gen_video_models();
+  if let Some(happy_wan) = models.iter_mut().find(|model| model.model == CommonVideoModel::HappyWan1p0) {
+    enable_happy_wan_references(happy_wan);
+  }
     for model in [
       CommonVideoModel::Seedance2p5,
       CommonVideoModel::Seedance2p0,

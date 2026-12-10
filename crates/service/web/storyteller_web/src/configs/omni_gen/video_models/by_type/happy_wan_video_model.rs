@@ -8,19 +8,16 @@ use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::model_creator::ModelCreator;
 
-pub fn happy_wan_reference_video_model() -> OmniGenVideoModelDetails {
-  OmniGenVideoModelDetails {
-    extra_info: Some("Generate up to 45 seconds from text, keyframes, or image, video and audio references.".to_owned()),
-    image_references_supported: Some(true),
-    image_references_max: Some(MAX_REFERENCE_IMAGES),
-    video_references_supported: Some(true),
-    video_references_max: Some(MAX_REFERENCE_VIDEOS),
-    video_references_max_total_duration_seconds: Some(MAX_REFERENCE_DURATION_SECONDS),
-    audio_references_supported: Some(true),
-    audio_references_max: Some(MAX_REFERENCE_AUDIO),
-    audio_references_max_total_duration_seconds: Some(MAX_REFERENCE_DURATION_SECONDS),
-    ..happy_wan_video_model()
-  }
+pub fn enable_happy_wan_references(model: &mut OmniGenVideoModelDetails) {
+  model.extra_info = Some("Generate up to 45 seconds from text, keyframes, or image, video and audio references.".to_owned());
+  model.image_references_supported = Some(true);
+  model.image_references_max = Some(MAX_REFERENCE_IMAGES);
+  model.video_references_supported = Some(true);
+  model.video_references_max = Some(MAX_REFERENCE_VIDEOS);
+  model.video_references_max_total_duration_seconds = Some(MAX_REFERENCE_DURATION_SECONDS);
+  model.audio_references_supported = Some(true);
+  model.audio_references_max = Some(MAX_REFERENCE_AUDIO);
+  model.audio_references_max_total_duration_seconds = Some(MAX_REFERENCE_DURATION_SECONDS);
 }
 
 pub fn happy_wan_video_model() -> OmniGenVideoModelDetails {
