@@ -192,13 +192,17 @@ mod tests {
   }
 
   #[test]
-  fn happy_wan_advertises_all_reference_media_in_the_picker() {
+  fn happy_wan_advertises_reference_media_and_operations_in_catalog_v4() {
+    use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::HappyWanOperation;
+    use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
+
     let legacy = video_models_for_catalog_version(Some(3));
     let happy_wan = legacy.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
     assert!(happy_wan.starting_keyframe_supported.unwrap_or_default());
     assert!(!happy_wan.image_references_supported.unwrap_or_default());
     assert!(!happy_wan.video_references_supported.unwrap_or_default());
     assert!(!happy_wan.audio_references_supported.unwrap_or_default());
+    assert!(happy_wan.happy_wan_operations.is_none());
 
     let catalog = video_models_for_catalog_version(Some(4));
     let happy_wan = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
@@ -212,6 +216,8 @@ mod tests {
     assert_eq!(happy_wan.audio_references_max, Some(10));
     assert_eq!(happy_wan.video_references_max_total_duration_seconds, Some(45));
     assert_eq!(happy_wan.audio_references_max_total_duration_seconds, Some(45));
+    assert_eq!(happy_wan.happy_wan_operations, Some(vec![HappyWanOperation::Edit, HappyWanOperation::Extend]));
+    assert_eq!(happy_wan.output_format_options, Some(vec![CommonVideoOutputFormat::Mp4, CommonVideoOutputFormat::Mov]));
   }
 
   #[test]
