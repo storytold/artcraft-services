@@ -6,7 +6,9 @@ use crate::api::image_ref::ImageRef;
 use crate::api::router_provider::RouterProvider;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
-use crate::generate::generate_video::providers::kinovi::resolve::{image_list_ref_into_urls_or_tokens, resolve_and_upload_list, resolve_and_upload_single};
+use crate::generate::generate_video::providers::kinovi::resolve::{
+  image_list_ref_into_urls_or_tokens, resolve_and_upload_list, resolve_and_upload_single,
+};
 use crate::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 use crate::generate::generate_video::video_generation_draft_context::VideoGenerationDraftContext;
 
@@ -26,19 +28,34 @@ impl CatalogVideoDraft {
   pub(crate) fn new(builder: GenerateVideoRequestBuilder, settings: Settings) -> Result<Self, ArtcraftRouterError> {
     let prompt = builder.prompt.filter(|prompt| !prompt.trim().is_empty());
     match (settings.model, settings.mode) {
-      (CommonVideoModel::ViduQ4, InputMode::Text) => return Err(invalid("Vidu Q4 requires a first frame or reference images")),
-      (CommonVideoModel::ViduQ4, InputMode::References) if prompt.is_none() => return Err(invalid("Vidu Q4 reference-to-video requires a prompt")),
-      (CommonVideoModel::Seedance2p5Flash, InputMode::Text) if prompt.is_none() => return Err(invalid("Seedance 2.5 Flash requires a prompt or images")),
+      (CommonVideoModel::ViduQ4, InputMode::Text) => {
+        return Err(invalid("Vidu Q4 requires a first frame or reference images"));
+      },
+      (CommonVideoModel::ViduQ4, InputMode::References) if prompt.is_none() => {
+        return Err(invalid("Vidu Q4 reference-to-video requires a prompt"));
+      },
+      (CommonVideoModel::Seedance2p5Flash, InputMode::Text) if prompt.is_none() => {
+        return Err(invalid("Seedance 2.5 Flash requires a prompt or images"));
+      },
       _ => {},
     }
-    Ok(Self { settings, prompt, start_frame: builder.start_frame, end_frame: builder.end_frame, reference_images: builder.reference_images })
+    Ok(Self {
+      settings,
+      prompt,
+      start_frame: builder.start_frame,
+      end_frame: builder.end_frame,
+      reference_images: builder.reference_images,
+    })
   }
 
   pub fn estimate_cost(&self) -> VideoGenerationCostEstimate {
     estimate_cost(self.settings, RouterProvider::KinoviWeb)
   }
 
-  pub async fn to_request(self, context: &VideoGenerationDraftContext<'_>) -> Result<CatalogVideoRequest, ArtcraftRouterError> {
+  pub async fn to_request(
+    self,
+    context: &VideoGenerationDraftContext<'_>,
+  ) -> Result<CatalogVideoRequest, ArtcraftRouterError> {
     let client = context.get_kinovi_web_client_ref()?;
     let map = context.media_file_to_artcraft_url_map;
     let paths = context.predownloaded_media_paths;
@@ -101,7 +118,17 @@ mod tests {
 
   #[test]
   fn vidu_keyframe_and_seedance_keyframes_use_their_web_contracts() {
-    let settings = Settings { model: CommonVideoModel::ViduQ4, resolution: CommonResolution::SevenTwentyP, resolution_wire: "720p", aspect_ratio: CommonAspectRatio::WideSixteenByNine, aspect_ratio_wire: "16:9", duration: 5, audio: false, mode: InputMode::Keyframes, supplier_hundredths: 0 };
+    let settings = Settings {
+      model: CommonVideoModel::ViduQ4,
+      resolution: CommonResolution::SevenTwentyP,
+      resolution_wire: "720p",
+      aspect_ratio: CommonAspectRatio::WideSixteenByNine,
+      aspect_ratio_wire: "16:9",
+      duration: 5,
+      audio: false,
+      mode: InputMode::Keyframes,
+      supplier_hundredths: 0,
+    };
     let first = "https://example.com/first.png".to_string();
     let last = "https://example.com/last.png".to_string();
     let (business_type, payload) = kinovi_payload(settings, None, vec![first.clone()]);

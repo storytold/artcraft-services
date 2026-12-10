@@ -20,6 +20,8 @@ pub fn vidu_video_models() -> Vec<OmniGenVideoModelDetails> {
     starting_keyframe_supported: Some(true),
     image_references_supported: Some(true),
     image_references_max: Some(u16::from(VIDU_Q4_MAX_REFERENCE_IMAGES)),
+    video_references_max: Some(0),
+    audio_references_max: Some(0),
     show_generate_with_sound_toggle: Some(true),
     aspect_ratio_options: Some(vec![
       CommonAspectRatio::WideSixteenByNine,

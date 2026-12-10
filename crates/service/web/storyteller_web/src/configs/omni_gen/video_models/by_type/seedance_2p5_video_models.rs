@@ -193,6 +193,8 @@ pub fn seedance_2p5_flash_video_model() -> OmniGenVideoModelDetails {
     ending_keyframe_supported: Some(true),
     image_references_supported: Some(true),
     image_references_max: Some(u16::from(FLASH_MAX_REFERENCE_IMAGES)),
+    video_references_max: Some(0),
+    audio_references_max: Some(0),
     show_generate_with_sound_toggle: Some(true),
     aspect_ratio_options: Some(vec![
       CommonAspectRatio::WideSixteenByNine,

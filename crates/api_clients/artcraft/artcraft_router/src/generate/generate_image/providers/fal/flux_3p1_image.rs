@@ -31,13 +31,19 @@ pub struct Flux3p1ImageRequest {
 #[derive(Clone, Debug)]
 enum Request {
   Artcraft(OmniGenImageCostAndGenerateRequest),
-  Fal { endpoint: String, payload: Value },
+  Fal { endpoint: &'static str, payload: Value },
 }
 
-pub fn build_flux_3p1_image(builder: GenerateImageRequestBuilder) -> Result<ImageGenerationDraftOrRequest, ArtcraftRouterError> {
-  let (family, rates) = match builder.model {
-    RouterImageModel::Flux3p1Image => ("blackforestlabs/flux-3.1", [300, 600, 2800]),
-    RouterImageModel::Flux3p1ImageFast => ("blackforestlabs/flux-3.1/fast", [150, 400, 1100]),
+pub fn build_flux_3p1_image(
+  builder: GenerateImageRequestBuilder,
+) -> Result<ImageGenerationDraftOrRequest, ArtcraftRouterError> {
+  let (text_endpoint, edit_endpoint, rates) = match builder.model {
+    RouterImageModel::Flux3p1Image => {
+      ("blackforestlabs/flux-3.1/text-to-image", "blackforestlabs/flux-3.1/edit-image", [300, 600, 2800])
+    },
+    RouterImageModel::Flux3p1ImageFast => {
+      ("blackforestlabs/flux-3.1/fast/text-to-image", "blackforestlabs/flux-3.1/fast/edit-image", [150, 400, 1100])
+    },
     model => return Err(ArtcraftRouterError::UnsupportedModel(format!("{model:?}"))),
   };
   let (resolution, rate) = match builder.resolution {
@@ -60,32 +66,40 @@ pub fn build_flux_3p1_image(builder: GenerateImageRequestBuilder) -> Result<Imag
   let ratio = aspect_ratio(builder.aspect_ratio)?;
   let (request, cost_cents) = match builder.provider {
     RouterProvider::Artcraft => {
-      let omni = build_artcraft_omni_image_request(builder.clone(), builder.model)?;
+      let model = builder.model;
+      let omni = build_artcraft_omni_image_request(builder, model)?;
       (Request::Artcraft(omni), (rate * RETAIL_PERCENT).div_ceil(10_000))
     },
     RouterProvider::Fal => {
-      let prompt = builder.prompt.as_deref().filter(|prompt| !prompt.trim().is_empty()).ok_or_else(|| invalid("FLUX 3.1 requires a prompt"))?;
+      let prompt = builder
+        .prompt
+        .as_deref()
+        .filter(|prompt| !prompt.trim().is_empty())
+        .ok_or_else(|| invalid("FLUX 3.1 requires a prompt"))?;
       let mut payload = json!({
         "prompt": prompt,
         "resolution": resolution,
         "aspect_ratio": ratio,
         "output_format": "png",
       });
-      let route = match builder.image_inputs {
+      let endpoint = match builder.image_inputs {
         Some(ImageListRef::Urls(urls)) if !urls.is_empty() => {
           payload["image_urls"] = json!(urls);
-          "edit-image"
+          edit_endpoint
         },
         Some(ImageListRef::MediaFileTokens(tokens)) if !tokens.is_empty() => {
           return Err(ClientError::FalOnlySupportsUrls.into());
         },
-        _ => "text-to-image",
+        _ => text_endpoint,
       };
-      (Request::Fal { endpoint: format!("{family}/{route}"), payload }, rate.div_ceil(100))
+      (Request::Fal { endpoint, payload }, rate.div_ceil(100))
     },
     provider => return Err(ArtcraftRouterError::UnsupportedModel(format!("{:?} on {provider:?}", builder.model))),
   };
-  Ok(ImageGenerationDraftOrRequest::Request(ImageGenerationRequest::Flux3p1Image(Flux3p1ImageRequest { cost_cents, request })))
+  Ok(ImageGenerationDraftOrRequest::Request(ImageGenerationRequest::Flux3p1Image(Flux3p1ImageRequest {
+    cost_cents,
+    request,
+  })))
 }
 
 impl Flux3p1ImageRequest {
@@ -97,7 +111,15 @@ impl Flux3p1ImageRequest {
   }
 
   pub fn estimate_cost(&self) -> ImageGenerationCostEstimate {
-    ImageGenerationCostEstimate { cost_in_credits: Some(self.cost_cents), cost_in_usd_cents: Some(self.cost_cents), is_free: false, is_unlimited: false, is_rate_limited: false, has_watermark: false, failures_are_refunded: None }
+    ImageGenerationCostEstimate {
+      cost_in_credits: Some(self.cost_cents),
+      cost_in_usd_cents: Some(self.cost_cents),
+      is_free: false,
+      is_unlimited: false,
+      is_rate_limited: false,
+      has_watermark: false,
+      failures_are_refunded: None,
+    }
   }
 
   pub async fn send(&self, client: &RouterClient) -> Result<GenerateImageResponse, ArtcraftRouterError> {
@@ -105,7 +127,13 @@ impl Flux3p1ImageRequest {
       Request::Artcraft(request) => send_artcraft_omni_image_request(request, client.get_artcraft_client_ref()?).await,
       Request::Fal { endpoint, payload } => {
         let response = client.get_fal_client_ref()?.submit(endpoint, payload).await?;
-        Ok(GenerateImageResponse::Fal(FalImageResponsePayload { request_id: response.request_id, gateway_request_id: response.gateway_request_id, maybe_status_url: response.status_url, maybe_response_url: response.response_url, maybe_outbound_request: Some(Arc::new(payload.clone())) }))
+        Ok(GenerateImageResponse::Fal(FalImageResponsePayload {
+          request_id: response.request_id,
+          gateway_request_id: response.gateway_request_id,
+          maybe_status_url: response.status_url,
+          maybe_response_url: response.response_url,
+          maybe_outbound_request: Some(Arc::new(payload.clone())),
+        }))
       },
     }
   }
@@ -141,12 +169,28 @@ mod tests {
   #[test]
   fn generation_and_edit_use_the_same_rate_at_each_resolution() {
     use RouterResolution::*;
-    for (model, family, prices) in [(RouterImageModel::Flux3p1Image, "blackforestlabs/flux-3.1", [4, 7, 33]), (RouterImageModel::Flux3p1ImageFast, "blackforestlabs/flux-3.1/fast", [2, 5, 13])] {
+    for (model, family, prices) in [
+      (RouterImageModel::Flux3p1Image, "blackforestlabs/flux-3.1", [4, 7, 33]),
+      (RouterImageModel::Flux3p1ImageFast, "blackforestlabs/flux-3.1/fast", [2, 5, 13]),
+    ] {
       for (resolution, credits) in [OneK, TwoK, FourK].into_iter().zip(prices) {
-        let builder = GenerateImageRequestBuilder { model, provider: RouterProvider::Artcraft, resolution: Some(resolution), image_batch_count: Some(1), image_inputs: None, ..base_nano_banana_2_image_request() };
+        let builder = GenerateImageRequestBuilder {
+          model,
+          provider: RouterProvider::Artcraft,
+          resolution: Some(resolution),
+          image_batch_count: Some(1),
+          image_inputs: None,
+          ..base_nano_banana_2_image_request()
+        };
         assert_eq!(builder.clone().build2().unwrap().estimate_cost().unwrap().cost_in_credits, Some(credits));
-        let edits = GenerateImageRequestBuilder { provider: RouterProvider::Fal, image_inputs: Some(ImageListRef::Urls(vec!["https://example.com/input.png".into()])), ..builder };
-        let ImageGenerationDraftOrRequest::Request(ImageGenerationRequest::Flux3p1Image(state)) = edits.build2().unwrap() else {
+        let edits = GenerateImageRequestBuilder {
+          provider: RouterProvider::Fal,
+          image_inputs: Some(ImageListRef::Urls(vec!["https://example.com/input.png".into()])),
+          ..builder
+        };
+        let ImageGenerationDraftOrRequest::Request(ImageGenerationRequest::Flux3p1Image(state)) =
+          edits.build2().unwrap()
+        else {
           panic!("expected a FLUX request");
         };
         let Request::Fal { endpoint, payload } = state.request else {

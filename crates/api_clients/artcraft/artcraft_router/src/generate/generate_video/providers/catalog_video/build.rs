@@ -47,20 +47,45 @@ pub(crate) enum InputMode {
   References,
 }
 
-pub fn build_catalog_video(builder: GenerateVideoRequestBuilder) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
+pub fn build_catalog_video(
+  builder: GenerateVideoRequestBuilder,
+) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
   let settings = Settings::from_builder(&builder)?;
   let provider = builder.provider;
   let submission = match provider {
     RouterProvider::Artcraft => {
       let idempotency_token = builder.get_or_generate_idempotency_token();
-      Submission::Artcraft(OmniGenVideoCostAndGenerateRequest { idempotency_token: Some(idempotency_token), model: Some(settings.model), prompt: builder.prompt, negative_prompt: None, start_frame_image_media_token: resolve_image_ref(builder.start_frame)?, end_frame_image_media_token: resolve_image_ref(builder.end_frame)?, reference_image_media_tokens: resolve_image_list_ref(builder.reference_images)?, reference_video_media_tokens: None, reference_audio_media_tokens: None, reference_character_tokens: None, resolution: Some(settings.resolution), aspect_ratio: Some(settings.aspect_ratio), bitrate: None, maybe_output_format: None, quality: None, duration_seconds: Some(settings.duration), video_batch_count: Some(1), generate_audio: Some(settings.audio), estimate_only: None })
+      Submission::Artcraft(OmniGenVideoCostAndGenerateRequest {
+        idempotency_token: Some(idempotency_token),
+        model: Some(settings.model),
+        prompt: builder.prompt,
+        negative_prompt: None,
+        start_frame_image_media_token: resolve_image_ref(builder.start_frame)?,
+        end_frame_image_media_token: resolve_image_ref(builder.end_frame)?,
+        reference_image_media_tokens: resolve_image_list_ref(builder.reference_images)?,
+        reference_video_media_tokens: None,
+        reference_audio_media_tokens: None,
+        reference_character_tokens: None,
+        resolution: Some(settings.resolution),
+        aspect_ratio: Some(settings.aspect_ratio),
+        bitrate: None,
+        maybe_output_format: None,
+        quality: None,
+        duration_seconds: Some(settings.duration),
+        video_batch_count: Some(1),
+        generate_audio: Some(settings.audio),
+        estimate_only: None,
+      })
     },
     RouterProvider::KinoviWeb if settings.model != CommonVideoModel::HappyWanPrime => {
       let draft = CatalogVideoDraft::new(builder, settings)?;
       return Ok(VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::CatalogVideo(draft)));
     },
     RouterProvider::Fal if settings.model == CommonVideoModel::HappyWanPrime => {
-      let prompt = builder.prompt.filter(|prompt| !prompt.trim().is_empty()).ok_or_else(|| invalid("HappyWan Prime requires a prompt"))?;
+      let prompt = builder
+        .prompt
+        .filter(|prompt| !prompt.trim().is_empty())
+        .ok_or_else(|| invalid("HappyWan Prime requires a prompt"))?;
       let mut payload = json!({
         "prompt": prompt,
         "duration": settings.duration,
@@ -81,7 +106,10 @@ pub fn build_catalog_video(builder: GenerateVideoRequestBuilder) -> Result<Video
     },
     _ => return Err(ArtcraftRouterError::UnsupportedModel(format!("{:?} on {provider:?}", builder.model))),
   };
-  Ok(VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::CatalogVideo(CatalogVideoRequest { settings, submission })))
+  Ok(VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::CatalogVideo(CatalogVideoRequest {
+    settings,
+    submission,
+  })))
 }
 
 impl Settings {
@@ -125,15 +153,32 @@ impl Settings {
     };
     let (resolution, resolution_wire, rate) = resolution_and_rate(model, builder.resolution)?;
     let (aspect_ratio, aspect_ratio_wire) = aspect_ratio(model, builder.aspect_ratio)?;
-    Ok(Self { model, resolution, resolution_wire, aspect_ratio, aspect_ratio_wire, duration, audio: builder.generate_audio.unwrap_or(true), mode, supplier_hundredths: rate * u64::from(duration) })
+    Ok(Self {
+      model,
+      resolution,
+      resolution_wire,
+      aspect_ratio,
+      aspect_ratio_wire,
+      duration,
+      audio: builder.generate_audio.unwrap_or(true),
+      mode,
+      supplier_hundredths: rate * u64::from(duration),
+    })
   }
 
   pub(crate) fn cost_cents(self, provider: RouterProvider) -> u64 {
-    if matches!(provider, RouterProvider::Artcraft) { (self.supplier_hundredths * RETAIL_PERCENT).div_ceil(10_000) } else { self.supplier_hundredths.div_ceil(100) }
+    if matches!(provider, RouterProvider::Artcraft) {
+      (self.supplier_hundredths * RETAIL_PERCENT).div_ceil(10_000)
+    } else {
+      self.supplier_hundredths.div_ceil(100)
+    }
   }
 }
 
-fn resolution_and_rate(model: CommonVideoModel, resolution: Option<RouterResolution>) -> Result<(CommonResolution, &'static str, u64), ArtcraftRouterError> {
+fn resolution_and_rate(
+  model: CommonVideoModel,
+  resolution: Option<RouterResolution>,
+) -> Result<(CommonResolution, &'static str, u64), ArtcraftRouterError> {
   use CommonVideoModel as M;
   use RouterResolution as R;
   use CommonResolution as C;
@@ -151,7 +196,10 @@ fn resolution_and_rate(model: CommonVideoModel, resolution: Option<RouterResolut
   }
 }
 
-fn aspect_ratio(model: CommonVideoModel, ratio: Option<RouterAspectRatio>) -> Result<(CommonAspectRatio, &'static str), ArtcraftRouterError> {
+fn aspect_ratio(
+  model: CommonVideoModel,
+  ratio: Option<RouterAspectRatio>,
+) -> Result<(CommonAspectRatio, &'static str), ArtcraftRouterError> {
   use CommonAspectRatio as C;
   use RouterAspectRatio::*;
   match ratio {
@@ -194,7 +242,11 @@ mod tests {
 
   #[test]
   fn price_uses_the_same_resolution_and_duration_for_supplier_and_retail() {
-    for (model, provider, supplier, retail) in [(RouterVideoModel::ViduQ4, RouterProvider::KinoviWeb, 45, 52), (RouterVideoModel::Seedance2p5Flash, RouterProvider::KinoviWeb, 91, 104), (RouterVideoModel::HappyWanPrime, RouterProvider::Fal, 70, 81)] {
+    for (model, provider, supplier, retail) in [
+      (RouterVideoModel::ViduQ4, RouterProvider::KinoviWeb, 45, 52),
+      (RouterVideoModel::Seedance2p5Flash, RouterProvider::KinoviWeb, 91, 104),
+      (RouterVideoModel::HappyWanPrime, RouterProvider::Fal, 70, 81),
+    ] {
       let builder = GenerateVideoRequestBuilder { model, provider: RouterProvider::Artcraft, ..Default::default() };
       let settings = Settings::from_builder(&builder).unwrap();
       assert_eq!(settings.cost_cents(provider), supplier);

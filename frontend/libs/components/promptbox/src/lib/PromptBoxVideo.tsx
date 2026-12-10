@@ -1341,8 +1341,9 @@ export const PromptBoxVideo = ({
                 
                 className="h-3 w-3 shrink-0" />
               <span>
-                This model can&apos;t generate from text alone - add a starting
-                frame to animate your prompt.
+                {selectedModel.supportsReferenceMode
+                  ? "Add a starting frame or reference images to generate a video."
+                  : "Add a starting frame to animate your prompt."}
               </span>
             </div>
           )}
