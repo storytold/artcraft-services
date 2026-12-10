@@ -119,6 +119,7 @@ async fn probe_input_seconds(
     // Scoped so the pool slot is released before the (slow) download+probe.
     let mut mysql_connection = match server_state.mysql_pool.acquire().await {
       Ok(connection) => connection,
+      Err(err) if is_happy_wan => return Err(err.into()),
       Err(err) => {
         warn!("Cost quote: failed to acquire connection for reference video probe: {:?}", err);
         return Ok(None);
@@ -143,6 +144,7 @@ async fn probe_input_seconds(
       &scope_for_session(maybe_user_session.as_ref()),
     ).await {
       Ok(sources) => sources,
+      Err(err) if is_happy_wan => return Err(err),
       Err(err) => {
         warn!("Cost quote: failed to fetch reference video sources: {:?}", err);
         return Ok(None);

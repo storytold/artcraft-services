@@ -106,7 +106,7 @@ export const MediaReferenceRow = ({
     const currentTotal = baseVideos.reduce((sum, v) => sum + v.duration, 0);
     if (currentTotal + duration > maxVideoRefDuration) {
       toast.error(
-        `Video too long — max ${maxVideoRefDuration}s total (${maxVideoRefDuration - currentTotal}s remaining)`,
+        `Video too long — max ${maxVideoRefDuration}s total (${Number((maxVideoRefDuration - currentTotal).toFixed(2))}s remaining)`,
       );
       return;
     }
@@ -249,7 +249,7 @@ export const MediaReferenceRow = ({
                 </span>
               </div>
               <span className="text-[13px] text-white/60">
-                {totalVideoDuration}/{maxVideoRefDuration}s
+                {Number(totalVideoDuration.toFixed(2))}/{maxVideoRefDuration}s
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -343,7 +343,7 @@ const VideoRefTile = ({
       className="h-full w-full object-cover"
     />
     <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center bg-black/70 py-0.5 text-[10px] font-bold text-white">
-      {video.duration}s
+      {Number(video.duration.toFixed(2))}s
     </div>
     <button
       onClick={(e) => {

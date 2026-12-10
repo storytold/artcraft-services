@@ -231,7 +231,7 @@ async function buildVideoRefsToAdd(
     }
     if (total + duration > maxTotalDuration) {
       toast.error(
-        `Video too long — max ${maxTotalDuration}s total (${maxTotalDuration - total}s remaining)`,
+        `Video too long — max ${maxTotalDuration}s total (${Number((maxTotalDuration - total).toFixed(2))}s remaining)`,
       );
       continue;
     }

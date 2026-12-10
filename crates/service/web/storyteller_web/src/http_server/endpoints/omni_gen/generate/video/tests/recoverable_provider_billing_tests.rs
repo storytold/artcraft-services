@@ -69,8 +69,12 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
   let mut harness = TestHarness::create().await;
   enable_happy_wan(&mut harness);
   let user = harness.create_funded_user(STARTING_BALANCE).await;
-  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 5_000)
-    .await.unwrap();
+  let mut videos = Vec::new();
+  for _ in 0..2 {
+    let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 2_400)
+      .await.unwrap();
+    videos.push(video);
+  }
   let audio = MediaFileInsertBuilder::new()
     .creator_user(&user.user_token)
     .creator_ip_address("127.0.0.1")
@@ -89,7 +93,7 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
     .await.unwrap();
 
   let mut request = base_generate_request(CommonVideoModel::HappyWan1p0);
-  request.reference_video_media_tokens = Some(vec![video]);
+  request.reference_video_media_tokens = Some(videos);
   request.reference_audio_media_tokens = Some(vec![audio]);
   let measured_quote = FIXTURE_MEDIA_DOWNLOAD.scope(
     harness.media_download_fixture(),
@@ -100,7 +104,7 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
   assert_eq!(measured_quote.cost_in_credits, Some(88));
 
   request.estimate_only = Some(EstimateFields {
-    total_input_video_duration_millis: Some(5_000),
+    total_input_video_duration_millis: Some(4_800),
     ..Default::default()
   });
   let hinted_quote = omni_gen_video_cost_handler(
@@ -126,7 +130,9 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
     let params = traffic.workflows.iter().map(|payload| &payload["0"]["json"]["apiParams"])
       .find(|params| params["prompt"].as_str() == Some(prompt.as_str())).unwrap();
     assert_eq!(params["model"], "happywan-ref-to-video");
-    assert!(params["videoUrls"][0].as_str().unwrap().ends_with(".mp4"));
+    let video_urls = params["videoUrls"].as_array().unwrap();
+    assert_eq!(video_urls.len(), 2);
+    assert!(video_urls.iter().all(|url| url.as_str().unwrap().ends_with(".mp4")));
     assert!(params["audioUrls"][0].as_str().unwrap().ends_with(".wav"));
     assert!(params.get("mode").is_none());
   }
