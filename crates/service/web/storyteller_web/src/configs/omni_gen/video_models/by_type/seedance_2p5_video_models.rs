@@ -12,6 +12,7 @@ pub fn seedance_2p5_video_models() -> Vec<OmniGenVideoModelDetails> {
 
   models.push(OmniGenVideoModelDetails {
     model: CommonVideoModel::Seedance2p5,
+    seedance_draft_supported: Some(true),
     model_creator: Some(ModelCreator::Bytedance),
     full_name: Some("Seedance 2.5".to_string()),
     extra_info: Some("Seedance 2.5. Supports videos up to 30 seconds, start/end keyframes (adaptive aspect ratio), and image/video/audio references, with 480p/720p/1080p output. Video references bill their input seconds on top of the output duration.".to_string()),

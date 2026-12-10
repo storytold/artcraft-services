@@ -83,6 +83,7 @@ fn do_build_kinovi_seedance_2p5(mut builder: GenerateVideoRequestBuilder) -> Res
   };
 
   Ok(KinoviSeedance2p5DraftState {
+    generate_draft: false,
     batch_count,
     aspect_ratio,
     resolution,

@@ -44,6 +44,7 @@ mod tests {
 
   fn base_request() -> OmniGenVideoCostAndGenerateRequest {
     OmniGenVideoCostAndGenerateRequest {
+      seedance_draft: None,
       idempotency_token: Some("a1b2c3d4-e5f6-7890-abcd-ef1234567890".to_string()),
       model: None,
       prompt: Some("test".to_string()),

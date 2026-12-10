@@ -1,3 +1,4 @@
+use crate::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::SeedanceDraftOperation;
 use serde_derive::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -87,6 +88,9 @@ pub struct OmniApiVideoGenerateRequest {
 
   /// The quality to use.
   pub quality: Option<CommonQuality>,
+
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seedance_draft: Option<SeedanceDraftOperation>,
 
   /// How many seconds to generate.
   pub duration_seconds: Option<u16>,

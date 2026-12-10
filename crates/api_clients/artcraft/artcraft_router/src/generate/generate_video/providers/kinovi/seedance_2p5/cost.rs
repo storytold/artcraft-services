@@ -57,7 +57,7 @@ impl KinoviSeedance2p5CostState {
     }
   }
 
-  pub fn estimate_cost(&self) -> VideoGenerationCostEstimate {
+  pub fn supplier_cost(&self) -> kinovi_web_client::pricing::cost::kinovi_fractional_generation_cost::KinoviFractionalGenerationCost {
     // Delegate to the kinovi_web_client calculator via a pricing-only
     // request. Only the modality's video references, the resolution, the
     // duration, batch count, and the input seconds affect the price.
@@ -102,7 +102,11 @@ impl KinoviSeedance2p5CostState {
 
     // Enterprise tier: what generations actually cost us (our discounted
     // per-model credit rate at our bulk credit purchase rate).
-    let costs = pricing_request.calculate_enterprise_costs();
+    pricing_request.calculate_enterprise_costs()
+  }
+
+  pub fn estimate_cost(&self) -> VideoGenerationCostEstimate {
+    let costs = self.supplier_cost();
     // 2.5 bills whole credits at 480p/720p, so the rounding below is exact
     // there; 1080p bills fractional credits (136.23/sec) and rounds to the
     // nearest credit. The USD cents (the authoritative charge) are rounded

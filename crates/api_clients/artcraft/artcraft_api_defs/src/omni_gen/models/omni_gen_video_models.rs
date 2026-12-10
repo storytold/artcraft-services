@@ -85,6 +85,9 @@ pub struct OmniGenVideoModelDetails {
   #[serde(skip_serializing_if = "Option::is_none")]
   pub extra_info_short: Option<String>,
 
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seedance_draft_supported: Option<bool>,
+
   /// Whether a pure text-to-video modality is supported
   #[serde(skip_serializing_if = "Option::is_none")]
   pub text_to_video_supported: Option<bool>,
@@ -214,6 +217,7 @@ impl Default for OmniGenVideoModelDetails {
       full_name: None,
       extra_info: None,
       extra_info_short: None,
+      seedance_draft_supported: None,
       text_to_video_supported: None,
       text_prompt_supported: None,
       text_prompt_max_length: None,

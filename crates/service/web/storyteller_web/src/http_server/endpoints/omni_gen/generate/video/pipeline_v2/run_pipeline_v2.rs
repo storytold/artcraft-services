@@ -8,6 +8,9 @@ use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
+use artcraft_router::generate::generate_video::providers::kinovi::seedance_2p5::finish_draft::FinishSeedanceDraft;
+use artcraft_router::generate::generate_video::video_generation_draft::VideoGenerationDraftRequest;
+use artcraft_router::generate::generate_video::video_generation_request::VideoGenerationRequest;
 use artcraft_router::generate::generate_video::video_generation_draft_context::VideoGenerationDraftContext;
 use artcraft_router::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
 use tokens::tokens::characters::CharacterToken;
@@ -32,6 +35,8 @@ use crate::state::server_state::ServerState;
 
 pub struct RunPipelineV2Args<'a> {
   pub router_builder: &'a GenerateVideoRequestBuilder,
+  pub is_seedance_preview: bool,
+  pub finish_seedance_draft: Option<FinishSeedanceDraft>,
   pub server_state: &'a ServerState,
   pub user_token: &'a UserToken,
   pub media_file_to_url_map: &'a Option<HashMap<MediaFileToken, String>>,
@@ -57,6 +62,8 @@ pub struct RunPipelineV2Args<'a> {
 pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResult, CommonWebError> {
   let RunPipelineV2Args {
     router_builder,
+    is_seedance_preview,
+    finish_seedance_draft,
     server_state,
     user_token,
     media_file_to_url_map,
@@ -69,7 +76,8 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   let router_builder = router_builder.clone();
 
-  let is_happy_wan = matches!(router_builder.model, RouterVideoModel::HappyWan1p0);
+  let is_recoverable = matches!(router_builder.model, RouterVideoModel::HappyWan1p0)
+    || is_seedance_preview || finish_seedance_draft.is_some();
   let provider = match router_builder.model {
     RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
@@ -129,15 +137,28 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     resolve_media_tokens_to_urls(&mut exec_builder, media_file_to_url_map.as_ref());
   }
 
-  let execution = exec_builder.build2().map_err(|err| {
-    warn!("Failed to build2 for v2 pipeline: {}", err);
-    map_router_error_to_web_error(err)
-  })?;
+  let finish_cost = finish_seedance_draft.as_ref().map(FinishSeedanceDraft::retail_cost);
+  let execution = if let Some(finish) = finish_seedance_draft {
+    VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::KinoviSeedanceDraftFinish(finish))
+  } else {
+    let mut execution = exec_builder.build2().map_err(|err| {
+      warn!("Failed to build2 for v2 pipeline: {}", err);
+      map_router_error_to_web_error(err)
+    })?;
+    if is_seedance_preview {
+      let VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviSeedance2p5(draft)) = &mut execution
+      else { return Err(CommonWebError::server_error_with_message("Seedance draft route is unavailable")); };
+      draft.generate_draft = true;
+    }
+    execution
+  };
 
   // 2. Calculate cost.
   //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
   //    For GmiCloud, use the execution request's cost directly (no Artcraft equivalent).
-  let system_cost_estimate = {
+  let system_cost_estimate = if let Some(cost) = finish_cost {
+    cost
+  } else {
     let mut cost_builder = router_builder.clone();
     cost_builder.provider = RouterProvider::Artcraft;
 
@@ -179,7 +200,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   info!("v2 estimated cost: {} credits (estimates: {:?})", cost, cost_estimates);
 
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
-  let billing = bill_wallet_for_registration(user_token, cost, is_happy_wan, &mut mysql_connection).await?;
+  let billing = bill_wallet_for_registration(user_token, cost, is_recoverable, &mut mysql_connection).await?;
 
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
@@ -212,7 +233,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   // 5. On failure, refund wallet for Kinovi requests.
   if let Err(ref err) = result {
-    if is_happy_wan {
+    if is_recoverable {
       if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
         refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
           job_token: billing.apriori_job_token.clone(),

@@ -19,6 +19,7 @@ use crate::generate::generate_video::video_generation_draft_context::VideoGenera
 #[derive(Debug, Clone)]
 pub struct KinoviSeedance2p5DraftState {
   pub prompt: String,
+  pub generate_draft: bool,
 
   /// Aspect ratio for the reference (text/reference-to-video) modality.
   /// Keyframe mode is always "Adaptive" and ignores this.
@@ -122,6 +123,6 @@ impl KinoviSeedance2p5DraftState {
       maybe_generate_audio: self.maybe_generate_audio,
     };
 
-    Ok(KinoviSeedance2p5RequestState { request })
+    Ok(KinoviSeedance2p5RequestState { request, generate_draft: self.generate_draft })
   }
 }

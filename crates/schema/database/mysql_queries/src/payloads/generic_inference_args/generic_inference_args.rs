@@ -30,6 +30,13 @@ pub struct GenericInferenceArgs {
   pub args: Option<PolymorphicInferenceArgs>,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SeedanceDraftArgs {
+  pub task_id: String,
+  pub duration_seconds: u8,
+  pub reference_video_seconds: Option<u16>,
+}
+
 /// Same as `InferenceCategory`, but serialized in fewer characters
 /// Do not change the values.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd, Deserialize, Serialize)]
@@ -105,6 +112,8 @@ pub enum FundamentalFrequencyMethodForJob {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum PolymorphicInferenceArgs {
+  SeedanceDraft(SeedanceDraftArgs),
+
   /// Lipsync Animation (Short name to save  space when serializing)
   /// This is SadTalker, not Wav2Lip.
   La (LipsyncArgs),

@@ -358,6 +358,24 @@ pub async fn workflow_run_task(args: WorkflowRunTaskArgs<'_>) -> Result<Workflow
   send_run_task_request(args.session, args.host_override, &request_body).await
 }
 
+pub(crate) async fn workflow_run_seedance_draft(
+  args: WorkflowRunTaskArgs<'_>,
+) -> Result<WorkflowRunTaskResponse, KinoviWebError> {
+  let body = build_seedance_draft_request(args.request);
+  send_run_task_request(args.session, args.host_override, &body).await
+}
+
+fn build_seedance_draft_request(request: WorkflowRunTaskRequest) -> BatchRequest {
+  let mut body = build_batch_request(request);
+  let params = &mut body.zero.json.api_params;
+  params.draft = Some(true);
+  params.output_resolution = Some("480p");
+  if params.mode == Some("reference") {
+    params.omni_reference_task_type = Some("reference");
+  }
+  body
+}
+
 /// Run a `workflow.runTask` call whose `apiParams` shape differs from the
 /// standard video request — e.g. the Suno audio models, which carry their own
 /// parameter sets. The caller provides the tRPC `businessType` and a
@@ -596,6 +614,8 @@ fn build_batch_request(req: WorkflowRunTaskRequest) -> BatchRequest {
       json: BatchRequestJson {
         business_type: req.model_type.business_type(),
         api_params: ApiParams {
+          draft: None,
+          omni_reference_task_type: None,
           prompt: req.prompt,
           resolution,
           aspect_ratio,
@@ -666,6 +686,8 @@ mod tests {
 
     fn base_api_params(bitrate_mode: Option<&'static str>) -> ApiParams {
       ApiParams {
+        draft: None,
+        omni_reference_task_type: None,
         prompt: "a corgi".to_string(),
         resolution: Some("16:9".to_string()),
         aspect_ratio: None,
@@ -719,6 +741,8 @@ mod tests {
 
     fn base_api_params(output_resolution: Option<&'static str>) -> ApiParams {
       ApiParams {
+        draft: None,
+        omni_reference_task_type: None,
         prompt: "a corgi".to_string(),
         resolution: Some("16:9".to_string()),
         aspect_ratio: None,

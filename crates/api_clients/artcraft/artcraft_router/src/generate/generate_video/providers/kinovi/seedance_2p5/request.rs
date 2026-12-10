@@ -1,5 +1,5 @@
 use kinovi_web_client::generate::video::generate_seedance_2p5::{
-  generate_seedance_2p5, GenerateSeedance2p5Args, GenerateSeedance2p5Request,
+  generate_seedance_2p5, generate_seedance_2p5_draft, GenerateSeedance2p5Args, GenerateSeedance2p5Request,
 };
 
 use crate::client::router_kinovi_web_client::RouterKinoviWebClient;
@@ -11,6 +11,7 @@ use crate::generate::generate_video::generate_video_response::{GenerateVideoResp
 pub struct KinoviSeedance2p5RequestState {
   /// Final materialized request; ready to fire.
   pub request: GenerateSeedance2p5Request,
+  pub generate_draft: bool,
 }
 
 impl KinoviSeedance2p5RequestState {
@@ -23,9 +24,11 @@ impl KinoviSeedance2p5RequestState {
       request: self.request.clone(),
     };
 
-    let response = generate_seedance_2p5(args)
-      .await
-      .map_err(|err| ArtcraftRouterError::Provider(ProviderError::KinoviWeb(err)))?;
+    let response = if self.generate_draft {
+      generate_seedance_2p5_draft(args).await
+    } else {
+      generate_seedance_2p5(args).await
+    }.map_err(|err| ArtcraftRouterError::Provider(ProviderError::KinoviWeb(err)))?;
 
     Ok(GenerateVideoResponse::KinoviWeb(KinoviWebVideoResponsePayload {
       order_id: response.order_id,

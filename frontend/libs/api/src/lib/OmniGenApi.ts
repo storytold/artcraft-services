@@ -47,7 +47,12 @@ export interface OmniGenEstimateFields {
   total_input_audio_duration_millis?: number | null;
 }
 
+export type SeedanceDraftOperation =
+  | { operation: "preview" }
+  | { operation: "finish"; media_token: string };
+
 export interface OmniGenVideoRequest {
+  seedance_draft?: SeedanceDraftOperation;
   model: string;
   prompt?: string | null;
   idempotency_token?: string | null;
@@ -207,6 +212,7 @@ export interface OmniGenImageModelsResponse {
 // ── Video model info (from GET /v1/omni_gen/models/video) ────────────────
 
 export interface OmniGenVideoModelInfo {
+  seedance_draft_supported?: boolean;
   model: string;
   // ModelCreator enum as a snake_case string, e.g. "bytedance", "open_ai".
   model_creator?: string | null;

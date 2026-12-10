@@ -1,7 +1,7 @@
 import { Modal } from "@storyteller/ui-modal";
 import { LoadingSpinner } from "@storyteller/ui-loading-spinner";
 import { toast } from "../toast/toast";
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { MediaFilesApi, PromptsApi, type UserInfo } from "@storyteller/api";
 import { is3DMediaClass } from "@storyteller/ui-generation-list";
@@ -56,6 +56,7 @@ interface LightboxProps {
   onNavigatePrev?: () => void;
   onNavigateNext?: () => void;
   onDeleted?: (id: string) => void;
+  renderVideoActions?: (mediaToken: string, model: string) => ReactNode;
   /** When false, suppress batch carousel (batch siblings shown as separate gallery cards instead). Default true. */
   showBatchCarousel?: boolean;
 }
@@ -72,6 +73,7 @@ export function Lightbox({
   onNavigatePrev,
   onNavigateNext,
   onDeleted,
+  renderVideoActions,
   showBatchCarousel = true,
 }: LightboxProps) {
   const navigate = useNavigate();
@@ -540,6 +542,11 @@ export function Lightbox({
 
           <LightboxDetails
             promptData={promptData}
+            extraActions={
+              isVideo && selectedMediaToken && !promptData.loading && promptData.modelType
+                ? renderVideoActions?.(selectedMediaToken, promptData.modelType)
+                : undefined
+            }
             mediaToken={selectedMediaToken}
             mediaUrl={selectedImageUrl}
             mediaWidth={mediaWidth}

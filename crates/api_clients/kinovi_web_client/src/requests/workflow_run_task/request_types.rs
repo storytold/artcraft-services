@@ -21,6 +21,10 @@ pub (super) struct BatchRequestJson {
 
 #[derive(Serialize, Debug)]
 pub (super) struct ApiParams {
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub draft: Option<bool>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub omni_reference_task_type: Option<&'static str>,
   pub prompt: String,
   /// Aspect ratio as pixel dimensions (e.g. "1280x720"). Most Kinovi
   /// models carry the aspect ratio here. None for models that use the

@@ -1043,3 +1043,94 @@ mod premium {
     }
   }
 }
+
+#[tokio::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn previews_and_finishes_owned_draft_with_matching_quotes_and_debits() {
+  use actix_web::web::{Data, Json};
+  use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::SeedanceDraftOperation;
+  use enums::by_table::generic_inference_jobs::inference_result_type::InferenceResultType;
+  use mysql_queries::queries::generic_inference::web::get_seedance_draft::get_seedance_draft;
+  use mysql_queries::queries::generic_inference::web::mark_generic_inference_job_successfully_done_by_token::mark_generic_inference_job_successfully_done_by_token;
+  use mysql_testing::fixtures::media_files::create_test_video_media_file;
+
+  use crate::http_server::common_responses::common_web_error::CommonWebError;
+  use crate::http_server::endpoints::omni_gen::cost::video::omni_gen_video_cost_handler::omni_gen_video_cost_handler;
+  use crate::http_server::endpoints::omni_gen::generate::video::tests::support::{base_generate_request, stub_traffic};
+
+  let harness = TestHarness::create().await;
+  let owner = harness.create_funded_user(2_000).await;
+  let other_user = harness.create_funded_user(1_000).await;
+  let prompt = format!("Seedance draft for {}", owner.user_token.as_str());
+  let mut preview = base_generate_request(CommonVideoModel::Seedance2p5);
+  preview.prompt = Some(prompt.clone());
+  preview.duration_seconds = Some(5);
+  preview.seedance_draft = Some(SeedanceDraftOperation::Preview);
+
+  let quote = omni_gen_video_cost_handler(
+    harness.authed_request(&owner), Json(preview.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await.expect("preview quote");
+  assert_eq!(quote.cost_in_credits, Some(59));
+
+  let job = harness.post_generate(&owner, preview).await.expect("preview generation");
+  assert_eq!(harness.wallet_balance(&owner).await, 2_000 - 59);
+  {
+    let traffic = stub_traffic().lock().unwrap();
+    let wire = traffic.workflows.iter().find(|request| request["0"]["json"]["apiParams"]["prompt"] == prompt)
+      .expect("preview provider call");
+    assert_eq!(wire["0"]["json"]["apiParams"]["draft"], true);
+    assert_eq!(wire["0"]["json"]["apiParams"]["outputResolution"], "480p");
+  }
+
+  let media = create_test_video_media_file(&harness.pool, &owner.user_token, Some(5_000))
+    .await.expect("draft result media");
+  sqlx::query("UPDATE media_files SET maybe_source_job_token = ? WHERE token = ?")
+    .bind(job.inference_job_token.as_str())
+    .bind(media.as_str())
+    .execute(&harness.pool).await.expect("attach draft result to job");
+
+  let mut connection = harness.pool.acquire().await.unwrap();
+  assert!(get_seedance_draft(&media, &owner.user_token, &mut connection).await.unwrap().is_none());
+  mark_generic_inference_job_successfully_done_by_token(
+    &harness.pool, &job.inference_job_token, Some(InferenceResultType::MediaFile), Some(media.as_str()), None, None,
+  ).await.expect("finish preview job");
+  let draft = get_seedance_draft(&media, &owner.user_token, &mut connection)
+    .await.unwrap().expect("owned draft");
+  assert!(draft.task_id.starts_with("task_test_"));
+  assert_eq!(draft.duration_seconds, 5);
+  drop(connection);
+
+  let finish_request = |resolution| {
+    let mut request = base_generate_request(CommonVideoModel::Seedance2p5);
+    request.prompt = None;
+    request.resolution = Some(resolution);
+    request.seedance_draft = Some(SeedanceDraftOperation::Finish { media_token: media.clone() });
+    request
+  };
+
+  let result = harness.post_generate(&other_user, finish_request(CommonResolution::TenEightyP)).await;
+  assert!(matches!(result, Err(CommonWebError::NotFound)));
+  assert_eq!(harness.wallet_balance(&other_user).await, 1_000);
+
+  let api_key = harness.create_api_key(&owner).await;
+  for (resolution, provider_resolution, credits) in [
+    (CommonResolution::TenEightyP, "1080p", 309),
+    (CommonResolution::FourK, "4k", 539),
+  ] {
+    let request = finish_request(resolution);
+    let quote = omni_gen_video_cost_handler(
+      harness.authed_request(&owner), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+    ).await.expect("final render quote");
+    assert_eq!(quote.cost_in_credits, Some(credits));
+    let balance = harness.wallet_balance(&owner).await;
+    harness.post_generate_via_api_key(&api_key, request).await.expect("final render generation");
+    assert_eq!(harness.wallet_balance(&owner).await, balance - credits);
+    let traffic = stub_traffic().lock().unwrap();
+    let params = traffic.workflows.iter()
+      .map(|request| &request["0"]["json"]["apiParams"])
+      .find(|params| params["draftTaskId"] == draft.task_id && params["outputResolution"] == provider_resolution)
+      .expect("final render provider call");
+    assert_eq!(params["duration"], 5);
+    assert!(params.get("prompt").is_none());
+  }
+}

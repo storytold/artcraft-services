@@ -12,3 +12,5 @@ pub mod insert_db_job;
 #[cfg(test)]
 pub(crate) mod tests;
 mod wan_3p0_reference_duration;
+
+pub(crate) mod seedance_draft;
