@@ -244,8 +244,9 @@ HappyWan (Wan 4.0) uses the existing Kinovi BytePlus Ultra web session and
 order worker for text, keyframe, and Omni Reference generation. Reference
 mode accepts images, video, and audio. Pricing adds the total reference
 video duration to the output duration at the existing 15% markup. Enable
-it in the v3 catalog with `HAPPYWAN_ENABLED=true`. When disabling it, let
-the worker finish pending orders.
+it with `HAPPYWAN_ENABLED=true`. The website requests video catalog v4 for
+Omni Reference support. When disabling the model, let the worker finish
+pending orders.
 
 Nano Banana 2.1 and 3 use the existing fal queue and webhook configuration.
 They are listed in the v3 catalog. Quotes use fal's token rates with the same
