@@ -89,13 +89,6 @@ pub async fn omni_gen_image_generate_handler(
   // AVT tokens are web-session only; API-key and MCP sessions never carry one.
   let maybe_avt_token = session.maybe_avt_token.clone();
 
-  // ==================== MODEL ACCESS CHECK ==================== //
-
-  if matches!(request.model, Some(CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3))
-    && server_state.inference_providers.maybe_replicate.is_none() {
-    return Err(CommonWebError::NotFound);
-  }
-
   let user_feature_flags =
       UserSessionFeatureFlags::new(session.maybe_feature_flags.as_deref());
 

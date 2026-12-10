@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use errors::{anyhow, AnyhowResult};
 use reqwest::{redirect::Policy, Client, Url};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 const API_ORIGIN: &str = "https://api.replicate.com";
 
@@ -12,20 +12,6 @@ pub struct ReplicateClient {
   http: Client,
   api_token: String,
   origin: Cow<'static, str>,
-}
-
-pub enum NanoBananaModel {
-  V2p1,
-  V3,
-}
-
-#[derive(Serialize)]
-pub struct NanoBananaInput<'a> {
-  pub prompt: &'a str,
-  pub resolution: &'static str,
-  pub aspect_ratio: &'static str,
-  #[serde(skip_serializing_if = "Vec::is_empty")]
-  pub image_input: Vec<&'a str>,
 }
 
 #[derive(Deserialize)]
@@ -58,25 +44,6 @@ impl ReplicateClient {
     Ok(client)
   }
 
-  pub async fn create_nano_banana(&self, model: NanoBananaModel, input: &NanoBananaInput<'_>) -> AnyhowResult<String> {
-    let (endpoint, thinking_level) = match model {
-      NanoBananaModel::V2p1 => ("nano-banana-2.1", None),
-      NanoBananaModel::V3 => ("nano-banana-3", Some("minimal")),
-    };
-    let endpoint = format!("{}/v1/models/google/{endpoint}/predictions", self.origin);
-    let body = ProviderRequest {
-      input: ProviderInput { request: input, output_format: "png", thinking_level },
-    };
-    let prediction: Prediction = self.http.post(endpoint)
-      .bearer_auth(&self.api_token)
-      .json(&body)
-      .send().await?.error_for_status()?.json().await?;
-    if !valid_prediction_id(&prediction.id) {
-      return Err(anyhow!("Replicate returned an invalid prediction ID"));
-    }
-    Ok(prediction.id)
-  }
-
   pub async fn poll_prediction(&self, prediction_id: &str) -> AnyhowResult<PredictionResult> {
     if !valid_prediction_id(prediction_id) {
       return Err(anyhow!("Invalid Replicate prediction ID"));
@@ -86,20 +53,6 @@ impl ReplicateClient {
       .send().await?.error_for_status()?.json().await?;
     prediction.result_for(prediction_id)
   }
-}
-
-#[derive(Serialize)]
-struct ProviderInput<'a> {
-  #[serde(flatten)]
-  request: &'a NanoBananaInput<'a>,
-  output_format: &'static str,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  thinking_level: Option<&'static str>,
-}
-
-#[derive(Serialize)]
-struct ProviderRequest<'a> {
-  input: ProviderInput<'a>,
 }
 
 impl Prediction {

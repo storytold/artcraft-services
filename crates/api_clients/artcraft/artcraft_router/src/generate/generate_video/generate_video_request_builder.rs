@@ -195,7 +195,7 @@ impl GenerateVideoRequestBuilder {
     match (self.provider, self.model) {
       (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::Kling4p0) => build_kling_4p0(self),
       // Artcraft
-      (RouterProvider::Artcraft, RouterVideoModel::HappyWan1p0) => build_happy_wan_1p0(self),
+      (RouterProvider::Artcraft | RouterProvider::KinoviWeb, RouterVideoModel::HappyWan1p0) => build_happy_wan_1p0(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo) => build_artcraft_grok_imagine_video(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo1p5) => build_artcraft_grok_imagine_video_1p5(self),
       (RouterProvider::Artcraft, RouterVideoModel::Flux3) => build_artcraft_flux_3(self),

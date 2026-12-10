@@ -37,7 +37,7 @@ pub async fn omni_gen_video_cost_handler(
   maybe_server_state: Option<web::Data<Arc<ServerState>>>,
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
   if matches!(request.model, Some(CommonVideoModel::HappyWan1p0))
-    && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.maybe_happy_wan.is_some())
+    && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
   {
     return Err(CommonWebError::NotFound);
   }

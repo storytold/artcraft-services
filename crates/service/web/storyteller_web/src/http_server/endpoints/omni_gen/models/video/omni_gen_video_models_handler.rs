@@ -38,7 +38,7 @@ pub async fn omni_gen_video_models_handler(
 ) -> Result<Json<OmniGenVideoModelsResponse>, CommonWebError> {
   let mut response = video_models_for_catalog_version(query.catalog_version);
 
-  if server_state.inference_providers.maybe_happy_wan.is_none() {
+  if !server_state.inference_providers.happy_wan_enabled {
     remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
   }
 

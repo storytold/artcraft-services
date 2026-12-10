@@ -1,10 +1,7 @@
-use std::sync::Arc;
-
 use actix_web::web::Json;
 use actix_web::{web, HttpRequest};
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_image_cost_and_generate_request::OmniGenImageCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_image_cost_response::OmniGenImageCostResponse;
-use enums::common::generation::common_image_model::CommonImageModel;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::generate::generate_image::generate_image_request_builder::GenerateImageRequestBuilder;
 use artcraft_router::generate::generate_image::image_generation_cost_estimate::ImageGenerationCostEstimate;
@@ -12,7 +9,6 @@ use artcraft_router::generate::generate_image::image_generation_cost_estimate::I
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::omni_gen::shared_utils::map_router_cost_error::map_router_cost_error;
 use crate::http_server::endpoints::omni_gen::generate::image::hydrate_to_router_request::hydrate_to_router_request;
-use crate::state::server_state::ServerState;
 
 /// Estimate the cost of an image generation.
 #[utoipa::path(
@@ -29,12 +25,7 @@ use crate::state::server_state::ServerState;
 pub async fn omni_gen_image_cost_handler(
   _http_request: HttpRequest,
   request: Json<OmniGenImageCostAndGenerateRequest>,
-  server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<OmniGenImageCostResponse>, CommonWebError> {
-  if matches!(request.model, Some(CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3))
-    && server_state.inference_providers.maybe_replicate.is_none() {
-    return Err(CommonWebError::NotFound);
-  }
   let mut builder = hydrate_to_router_request(&request)?;
 
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation

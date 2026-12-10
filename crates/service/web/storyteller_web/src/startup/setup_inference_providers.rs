@@ -1,8 +1,6 @@
 use beeble_client::creds::beeble_api_key::BeebleApiKey;
 use errors::AnyhowResult;
 use fal_client::creds::fal_api_key::FalApiKey;
-use kinovi_web_client::happy_wan_api::HappyWanApiClient;
-use replicate_client::ReplicateClient;
 
 /// All third-party inference provider credentials and configuration grouped together.
 pub struct InferenceProviders {
@@ -11,8 +9,7 @@ pub struct InferenceProviders {
   pub grok_api: GrokApiData,
   pub beeble: BeebleData,
   pub kinovi_web: KinoviWebData,
-  pub maybe_happy_wan: Option<HappyWanApiClient>,
-  pub maybe_replicate: Option<ReplicateClient>,
+  pub happy_wan_enabled: bool,
   pub openai: OpenAiData,
   pub worldlabs: WorldLabsData,
 }
@@ -22,6 +19,8 @@ pub struct InferenceProviders {
 pub struct FalData {
   pub api_key: FalApiKey,
   pub webhook_url: String,
+  #[cfg(test)]
+  pub queue_base_url: Option<String>,
 }
 
 /// GmiCloud integration
@@ -70,6 +69,8 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
     fal: FalData {
       api_key: FalApiKey::new(easyenv::get_env_string_required("FAL_API_KEY")?),
       webhook_url: easyenv::get_env_string_required("FAL_WEBHOOK_URL")?,
+      #[cfg(test)]
+      queue_base_url: None,
     },
     gmicloud: GmiCloudData {
       api_key: gmicloud_client::creds::gmicloud_api_key::GmiCloudApiKey::new(
@@ -90,16 +91,7 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
       cookies_byteplus: easyenv::get_env_string_required("SEEDANCE2PRO_WHITELIST_COOKIES")?,
       cookies_byteplus_ultra: easyenv::get_env_string_required("SEEDANCE2PRO_BYTEPLUS_ULTRA_COOKIES")?,
     },
-    maybe_happy_wan: if easyenv::get_env_bool_or_default("HAPPYWAN_ENABLED", false) {
-      Some(HappyWanApiClient::new(easyenv::get_env_string_required("KINOVI_API_KEY")?)?)
-    } else {
-      None
-    },
-    maybe_replicate: if easyenv::get_env_bool_or_default("REPLICATE_IMAGE_MODELS_ENABLED", false) {
-      Some(ReplicateClient::new(easyenv::get_env_string_required("REPLICATE_API_TOKEN")?)?)
-    } else {
-      None
-    },
+    happy_wan_enabled: easyenv::get_env_bool_or_default("HAPPYWAN_ENABLED", false),
     openai: OpenAiData {
       api_key: easyenv::get_env_string_required("OPENAI_API_KEY")?,
     },

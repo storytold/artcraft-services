@@ -83,13 +83,6 @@ pub async fn omni_api_image_generate_handler(
 
   let user_token = &api_session.user_token;
 
-  // ==================== MODEL ACCESS CHECK ==================== //
-
-  if matches!(request.model, Some(CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3))
-    && server_state.inference_providers.maybe_replicate.is_none() {
-    return Err(CommonWebError::NotFound);
-  }
-
   // API-key users have no per-user feature flags today.
   let user_feature_flags = UserSessionFeatureFlags::new(None);
 

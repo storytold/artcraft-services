@@ -1,5 +1,5 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_image_models::{OmniGenImageModelDetails, OmniGenImageModelProviderDetails, OmniGenImageModelsResponse, OmniGenImageProviderModelDetails};
-use artcraft_router::generate::generate_image::providers::artcraft::replicate_nano_banana::MAX_REFERENCE_IMAGES;
+use artcraft_router::generate::generate_image::providers::fal::nano_banana_2p1_and_3::MAX_REFERENCE_IMAGES;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_image_model::CommonImageModel;
 use enums::common::generation::common_resolution::CommonResolution;
