@@ -30,7 +30,7 @@ pub fn hydrate_to_router_request(
     ))?;
 
   let model = convert_model(api_model)?;
-  if request.happy_wan_operation.is_some() && model != RouterVideoModel::HappyWan1p0 {
+  if request.happy_wan_operation.is_some() && !matches!(model, RouterVideoModel::HappyWan1p0) {
     return Err(CommonWebError::BadInputWithSimpleMessage("happy_wan_operation requires HappyWan".to_owned()));
   }
 

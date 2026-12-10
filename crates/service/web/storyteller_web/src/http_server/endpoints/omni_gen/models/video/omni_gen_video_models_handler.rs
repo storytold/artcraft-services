@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::configs::omni_gen::video_models::enable_happy_wan_references;
+use crate::configs::omni_gen::video_models::enable_happy_wan_v4_capabilities;
 use crate::configs::omni_gen::video_models::video_models::OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
@@ -124,7 +124,7 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
   // Released v3 desktop clients use a HappyWan router that only accepts text and keyframes.
   if version.is_some_and(|version| version >= 4) {
     if let Some(happy_wan) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::HappyWan1p0) {
-      enable_happy_wan_references(happy_wan);
+      enable_happy_wan_v4_capabilities(happy_wan);
     }
   }
   if version.unwrap_or(1) < 2 {

@@ -260,14 +260,14 @@ pub fn validate_reference_inputs(builder: &GenerateVideoRequestBuilder) -> Resul
       return Err(invalid("HappyWan extend accepts only the source video"));
     }
     if builder.duration_seconds.is_some()
-      || builder.aspect_ratio.is_some_and(|ratio| ratio != RouterAspectRatio::Auto)
+      || builder.aspect_ratio.is_some_and(|ratio| !matches!(ratio, RouterAspectRatio::Auto))
     {
       return Err(invalid("HappyWan edit and extend use the source video's duration and aspect ratio"));
     }
-    if builder.provider == RouterProvider::KinoviWeb && !has_prompt {
+    if matches!(builder.provider, RouterProvider::KinoviWeb) && !has_prompt {
       return Err(invalid("HappyWan edit and extend require a prompt"));
     }
-  } else if builder.provider == RouterProvider::KinoviWeb
+  } else if matches!(builder.provider, RouterProvider::KinoviWeb)
     && !has_prompt && builder.start_frame.is_none() && image_count + video_count + audio_count == 0
   {
     return Err(invalid("HappyWan text-to-video requires a prompt"));

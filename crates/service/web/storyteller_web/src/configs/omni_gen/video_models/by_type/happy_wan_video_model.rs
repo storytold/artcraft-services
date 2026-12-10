@@ -10,7 +10,7 @@ use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::generation::model_creator::ModelCreator;
 
-pub fn enable_happy_wan_references(model: &mut OmniGenVideoModelDetails) {
+pub fn enable_happy_wan_v4_capabilities(model: &mut OmniGenVideoModelDetails) {
   model.happy_wan_operations = Some(vec![HappyWanOperation::Edit, HappyWanOperation::Extend]);
   if let Some(ratios) = &mut model.aspect_ratio_options {
     ratios.extend([
