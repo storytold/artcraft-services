@@ -181,7 +181,12 @@ async fn kling_4p0_omni_reference_quotes_and_charges_measured_duration() {
     let traffic = stub_traffic().lock().unwrap();
     let payload = traffic.kling_reference_requests.iter()
       .find(|payload| payload["prompt"].as_str() == Some(prompt.as_str())).unwrap();
-    assert!(payload["video_urls"][0].as_str().unwrap().ends_with(".mp4"));
+    let urls = payload["video_urls"].as_array().unwrap();
+    assert_eq!(urls.len(), 1);
+    let reference_url = urls[0].as_str().unwrap();
+    let fixture_origin = harness.server_state.maybe_media_cdn_override_url.as_deref().unwrap();
+    let fixture_path = reference_url.strip_prefix(fixture_origin).unwrap();
+    assert!(fixture_path.contains("dur12500ms"), "{fixture_path}");
     assert_eq!(payload["duration"], 5);
     assert_eq!(payload["resolution"], "1080p");
   }
