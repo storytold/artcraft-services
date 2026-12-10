@@ -1,4 +1,3 @@
-use super::by_type::happy_wan_video_model::enable_happy_wan_references;
 use super::by_type::wan_video_models::wan_video_models;
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::{OmniGenVideoModelDetails, OmniGenVideoModelProviderDetails, OmniGenVideoModelsResponse, OmniGenVideoProviderModelDetails};
 use enums::common::generation::common_video_model::CommonVideoModel;
@@ -19,10 +18,7 @@ use super::by_type::veo_video_models::veo_video_models;
 use super::by_type::vidu_video_models::vidu_video_models;
 
 pub const OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS: Lazy<OmniGenVideoModelsResponse> = Lazy::new(|| {
-  let mut models = build_omni_gen_video_models();
-  if let Some(happy_wan) = models.iter_mut().find(|model| model.model == CommonVideoModel::HappyWan1p0) {
-    enable_happy_wan_references(happy_wan);
-  }
+  let models = build_omni_gen_video_models();
   let providers= build_omni_gen_video_model_providers();
   OmniGenVideoModelsResponse {
     success: true,

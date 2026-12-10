@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::configs::omni_gen::video_models::by_type::happy_wan_video_model::enable_happy_wan_references;
 use crate::configs::omni_gen::video_models::video_models::OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
@@ -120,6 +121,12 @@ pub async fn can_use_quicktime(
 
 fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsResponse {
   let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
+  // Released v3 desktop clients use a HappyWan router that only accepts text and keyframes.
+  if version.is_some_and(|version| version >= 4) {
+    if let Some(happy_wan) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::HappyWan1p0) {
+      enable_happy_wan_references(happy_wan);
+    }
+  }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
     remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
@@ -186,7 +193,14 @@ mod tests {
 
   #[test]
   fn happy_wan_advertises_all_reference_media_in_the_picker() {
-    let catalog = video_models_for_catalog_version(Some(3));
+    let legacy = video_models_for_catalog_version(Some(3));
+    let happy_wan = legacy.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
+    assert!(happy_wan.starting_keyframe_supported.unwrap_or_default());
+    assert!(!happy_wan.image_references_supported.unwrap_or_default());
+    assert!(!happy_wan.video_references_supported.unwrap_or_default());
+    assert!(!happy_wan.audio_references_supported.unwrap_or_default());
+
+    let catalog = video_models_for_catalog_version(Some(4));
     let happy_wan = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
     assert_eq!(happy_wan.starting_keyframe_supported, Some(true));
     assert_eq!(happy_wan.ending_keyframe_supported, Some(true));
