@@ -576,17 +576,14 @@ export default function CreateVideo() {
 
   const lightbox = useLightboxNav(flatItems);
 
-  // Cost estimate. The input durations are estimate-only hints: models like
-  // Seedance 2.5 bill reference-video input seconds, and sending the
-  // durations lets the quote match what generation will bill (generation
-  // itself measures the real files server-side).
+  // The cost API takes whole-millisecond hints. Generation measures the files server-side.
   const totalInputVideoDurationMillis =
     isReferenceMode && referenceVideos.length > 0
-      ? referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000
+      ? Math.round(referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000)
       : undefined;
   const totalInputAudioDurationMillis =
     isReferenceMode && referenceAudios.length > 0
-      ? referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000
+      ? Math.round(referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000)
       : undefined;
 
   const estimatedCredits = useVideoCostEstimate({
