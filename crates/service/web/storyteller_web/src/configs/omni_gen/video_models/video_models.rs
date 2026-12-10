@@ -178,10 +178,7 @@ mod tests {
 
   #[test]
   fn kinovi_batch_options_are_one_through_four() {
-    let mut models = build_omni_gen_video_models();
-  if let Some(happy_wan) = models.iter_mut().find(|model| model.model == CommonVideoModel::HappyWan1p0) {
-    enable_happy_wan_references(happy_wan);
-  }
+    let models = build_omni_gen_video_models();
     for model in [
       CommonVideoModel::Seedance2p5,
       CommonVideoModel::Seedance2p0,

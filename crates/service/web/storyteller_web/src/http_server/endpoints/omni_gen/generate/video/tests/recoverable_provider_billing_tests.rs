@@ -109,7 +109,7 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
   // Generation measures the file even if the caller submits a lower quote hint.
   request.estimate_only.as_mut().unwrap().total_input_video_duration_millis = Some(1_000);
   let api_key = harness.create_api_key(&user).await;
-  for (index, surface) in [Surface::OmniGen, Surface::OmniApi].into_iter().enumerate() {
+  for (index, surface) in [Surface::OmniGen, Surface::OmniApi].iter().copied().enumerate() {
     let prompt = format!("accept:{}", uuid_v4_like());
     request.prompt = Some(prompt.clone());
     request.idempotency_token = Some(uuid_v4_like());
@@ -141,7 +141,7 @@ async fn happy_wan_over_limit_reference_video_is_rejected_before_charging() {
   let mut request = base_generate_request(CommonVideoModel::HappyWan1p0);
   request.reference_video_media_tokens = Some(vec![video]);
 
-  let error = harness.post_generate(&user, request).await.unwrap_err();
+  let error = harness.post_generate(&user, request).await.err().expect("over-limit reference must be rejected");
   assert_eq!(error.status_code().as_u16(), 400);
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
   assert!(harness.ledger_entries(&user).await.is_empty());

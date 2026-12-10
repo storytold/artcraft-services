@@ -467,7 +467,7 @@ fn spawn_stub_server() -> String {
               None => fixture_rejection(),
             }
           } else if request_line.contains("uploads.signedUploadUrl") {
-            let extension = ["mov", "wav"].into_iter().find(|extension| head.contains(extension)).unwrap_or("mp4");
+            let extension = ["mov", "wav"].iter().copied().find(|extension| head.contains(*extension)).unwrap_or("mp4");
             let upload_url = format!("{base_url}/upload-target/materials/test/fixture.{extension}");
             let json = format!(r#"[{{"result":{{"data":{{"json":"{upload_url}"}}}}}}]"#);
             ("200 OK", "application/json", json.into_bytes())
