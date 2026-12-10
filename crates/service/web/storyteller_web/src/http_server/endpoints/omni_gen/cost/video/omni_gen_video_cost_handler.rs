@@ -6,6 +6,9 @@ use actix_web::HttpRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_video_cost_response::OmniGenVideoCostResponse;
 use artcraft_router::api::router_provider::RouterProvider;
+use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
+  measured_reference_video_input_seconds, reference_video_input_seconds, validate_reference_inputs,
+};
 use enums::common::generation::common_video_model::CommonVideoModel;
 use log::warn;
 use tokens::tokens::media_files::MediaFileToken;
@@ -36,7 +39,8 @@ pub async fn omni_gen_video_cost_handler(
   request: Json<OmniGenVideoCostAndGenerateRequest>,
   maybe_server_state: Option<web::Data<Arc<ServerState>>>,
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
-  if matches!(request.model, Some(CommonVideoModel::HappyWan1p0))
+  let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
+  if is_happy_wan
     && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
   {
     return Err(CommonWebError::NotFound);
@@ -50,26 +54,32 @@ pub async fn omni_gen_video_cost_handler(
 
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation
 
-  // Seedance 2.5 bills reference-video input seconds on top of the output
+  // Seedance 2.5 and HappyWan bill reference-video input seconds on top of the output
   // duration, so the quote needs the combined input duration. Prefer the
   // frontend-supplied `estimate_only` hint (cheap — the UI polls this
   // endpoint while composing); fall back to a best-effort server-side
   // download + ffprobe when it's absent. Either way this only shapes the
   // QUOTE: the generate endpoint always measures the inputs itself and
   // bills from its own measurement.
-  if matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
-    let frontend_input_seconds = request.estimate_only
-      .and_then(|estimate| estimate.total_input_video_duration_millis)
-      .map(millis_to_whole_seconds);
+  if is_happy_wan {
+    validate_reference_inputs(&builder).map_err(map_router_cost_error)?;
+  }
+  if is_happy_wan || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
+    let frontend_input_millis = request.estimate_only
+      .and_then(|estimate| estimate.total_input_video_duration_millis);
 
-    if let Some(input_seconds) = frontend_input_seconds {
-      builder.total_reference_video_input_seconds = Some(input_seconds);
+    if let Some(millis) = frontend_input_millis {
+      builder.total_reference_video_input_seconds = Some(if is_happy_wan {
+        reference_video_input_seconds(u64::from(millis)).map_err(map_router_cost_error)?
+      } else {
+        millis_to_whole_seconds(millis)
+      });
     } else if let (Some(server_state), Some(video_tokens)) = (
       maybe_server_state.as_ref(),
       request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()),
     ) {
       builder.total_reference_video_input_seconds =
-        probe_input_seconds_best_effort(&http_request, server_state, video_tokens).await;
+        probe_input_seconds(&http_request, server_state, video_tokens, is_happy_wan).await?;
     }
   }
 
@@ -96,21 +106,23 @@ fn millis_to_whole_seconds(millis: u32) -> u16 {
   u16::try_from(u64::from(millis).div_ceil(1_000)).unwrap_or(u16::MAX)
 }
 
-/// Probe the combined reference-video runtime for the quote, failing open.
+/// Probe the combined reference-video runtime for the quote.
 /// The downloaded files are dropped after probing — only the generate
 /// endpoint keeps them for the provider upload.
-async fn probe_input_seconds_best_effort(
+async fn probe_input_seconds(
   http_request: &HttpRequest,
   server_state: &ServerState,
   video_tokens: &[MediaFileToken],
-) -> Option<u16> {
+  is_happy_wan: bool,
+) -> Result<Option<u16>, CommonWebError> {
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
     let mut mysql_connection = match server_state.mysql_pool.acquire().await {
       Ok(connection) => connection,
+      Err(err) if is_happy_wan => return Err(err.into()),
       Err(err) => {
         warn!("Cost quote: failed to acquire connection for reference video probe: {:?}", err);
-        return None;
+        return Ok(None);
       }
     };
 
@@ -132,15 +144,21 @@ async fn probe_input_seconds_best_effort(
       &scope_for_session(maybe_user_session.as_ref()),
     ).await {
       Ok(sources) => sources,
+      Err(err) if is_happy_wan => return Err(err),
       Err(err) => {
         warn!("Cost quote: failed to fetch reference video sources: {:?}", err);
-        return None;
+        return Ok(None);
       }
     }
   };
 
-  // Infallible: unmeasurable files bill at the 30-second worst case.
-  Some(download_and_probe_reference_videos(&video_sources).await.total_input_seconds)
+  let probed = download_and_probe_reference_videos(&video_sources).await;
+  if is_happy_wan {
+    return measured_reference_video_input_seconds(&probed.durations_millis)
+      .map(Some)
+      .map_err(map_router_cost_error);
+  }
+  Ok(Some(probed.total_input_seconds))
 }
 
 #[cfg(test)]

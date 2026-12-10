@@ -13,6 +13,7 @@ use enums::common::generation::common_bitrate::CommonBitrate;
 const DEFAULT_VIDEO_MODEL : CommonVideoModel = CommonVideoModel::Seedance2p0;
 
 /// Query string parameters for the video models endpoint.
+/// Catalog version 4 advertises Omni Reference for HappyWan when enabled.
 #[derive(Deserialize, IntoParams, ToSchema)]
 pub struct OmniGenVideoModelsQuery {
   /// Which provider's models to list. Defaults to "artcraft" if absent.
