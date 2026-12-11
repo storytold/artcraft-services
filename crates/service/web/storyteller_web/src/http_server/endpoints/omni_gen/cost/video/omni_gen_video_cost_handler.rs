@@ -45,6 +45,11 @@ pub async fn omni_gen_video_cost_handler(
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
   let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
+  if request.model == Some(CommonVideoModel::Magi2)
+    && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.maybe_kinovi_api.is_some())
+  {
+    return Err(CommonWebError::NotFound);
+  }
   if is_happy_wan
     && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
   {

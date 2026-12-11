@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use enums::by_table::generic_inference_jobs::inference_job_external_third_party::InferenceJobExternalThirdParty;
 use enums::by_table::generic_inference_jobs::inference_job_type::InferenceJobType;
-use kinovi_web_client::happy_wan_api::HappyWanApiClient;
+use kinovi_web_client::kinovi_api::KinoviApiClient;
 use log::warn;
 use mysql_queries::queries::generic_inference::api_providers::kinovi_web::list_pending_kinovi_web_video_jobs::list_pending_kinovi_web_video_jobs;
 use rand::seq::SliceRandom;
@@ -15,7 +15,7 @@ const HEARTBEAT_NAME: &str = "kinovi_api_polling";
 const MAX_TASKS_PER_TICK: usize = 8;
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
 
-pub async fn poll_kinovi_api(deps: JobDependencies, client: HappyWanApiClient) {
+pub async fn poll_kinovi_api(deps: JobDependencies, client: KinoviApiClient) {
   while !deps.application_shutdown.get() {
     deps.heartbeats.beat(HEARTBEAT_NAME);
     if let Err(err) = poll_pending_tasks(&deps, &client).await {
@@ -29,7 +29,7 @@ pub async fn poll_kinovi_api(deps: JobDependencies, client: HappyWanApiClient) {
   }
 }
 
-async fn poll_pending_tasks(deps: &JobDependencies, client: &HappyWanApiClient) -> anyhow::Result<()> {
+async fn poll_pending_tasks(deps: &JobDependencies, client: &KinoviApiClient) -> anyhow::Result<()> {
   let mut jobs = with_deadline(
     "Kinovi API pending jobs query",
     DATABASE_DEADLINE,

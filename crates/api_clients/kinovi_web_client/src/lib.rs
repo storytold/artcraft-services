@@ -6,7 +6,7 @@ pub mod billing;
 pub mod creds;
 pub mod error;
 pub mod generate;
-pub mod happy_wan_api;
+pub mod kinovi_api;
 pub mod pricing;
 pub mod requests;
 pub mod utils;

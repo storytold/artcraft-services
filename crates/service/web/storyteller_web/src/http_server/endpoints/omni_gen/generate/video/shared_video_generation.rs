@@ -64,6 +64,9 @@ use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::ins
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_gmicloud_job::{insert_gmicloud_job, InsertGmiCloudJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_grok_api_job::{insert_grok_api_job, InsertGrokApiJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_kinovi_web_jobs::{insert_kinovi_web_jobs, InsertKinoviWebJobsArgs};
+use mysql_queries::queries::generic_inference::api_providers::insert_polled_generation_job::{
+  insert_polled_generation_job, InsertPolledGenerationJobArgs, PolledGenerationProvider,
+};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::video::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
@@ -99,6 +102,10 @@ pub async fn run_authenticated_video_generation(
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
   let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
+  let is_magi_2 = request.model == Some(CommonVideoModel::Magi2);
+  if is_magi_2 && server_state.inference_providers.maybe_kinovi_api.is_none() {
+    return Err(CommonWebError::NotFound);
+  }
   if is_happy_wan {
     if !server_state.inference_providers.happy_wan_enabled {
       return Err(CommonWebError::NotFound);
@@ -146,7 +153,7 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = is_happy_wan || has_kling_references;
+  let recover_submission_charge = is_magi_2 || is_happy_wan || has_kling_references;
   if is_happy_wan {
     validate_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -393,6 +400,25 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     }
   }
   let (primary_job_token, all_job_tokens) = match &pipeline_result.response {
+    GenerateVideoResponse::KinoviApi { task_id } => {
+      let token = insert_polled_generation_job(InsertPolledGenerationJobArgs {
+        apriori_job_token: &pipeline_result.billing.apriori_job_token,
+        uuid_idempotency_token: &idempotency_token,
+        provider: PolledGenerationProvider::KinoviApi,
+        external_job_id: task_id,
+        maybe_model_type: maybe_prompt_model_type,
+        maybe_prompt_token: prompt_token.as_ref(),
+        maybe_wallet_ledger_entry_token: pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref(),
+        creator_user_token: user_token,
+        maybe_avt_token: maybe_avt_token.as_ref(),
+        creator_ip_address: &ip_address,
+        maybe_platform_type,
+        maybe_cost_estimates: Some(pipeline_result.cost_estimates),
+        maybe_debug_log_event_token: Some(&debug_log_event_token),
+        mysql_executor: &mut *transaction,
+      }).await.map_err(CommonWebError::from_error)?;
+      (token.clone(), vec![token])
+    }
     GenerateVideoResponse::KinoviWeb(payload) => {
       info!("Inserting kinovi_web job(s) with token: {:?}", pipeline_result.billing.apriori_job_token);
 

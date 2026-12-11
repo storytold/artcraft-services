@@ -253,6 +253,17 @@ They are listed in the v3 catalog. Quotes use fal's token rates with the same
 15% and 5% markups, respectively. A text-only 1K/2K/4K request is estimated
 at 5/7/16 credits for 2.1 and 5/7/15 credits for 3.
 
+## MAGI-2
+
+Set the same `KINOVI_API_KEY` on `storyteller-web` and `seedance2-pro-job` before
+enabling MAGI-2 in Create Video. The API advertises the model in video catalog v4
+when its key is configured. The worker uses that key to poll and settle the jobs.
+Keep the worker key active until pending jobs finish when disabling new submissions.
+
+MAGI-2 uses Kinovi's text, Start/End, and Omni Reference endpoints at a supplier
+price of $0.08 per second of output. ArtCraft applies its 15% markup to the
+total before rounding up to whole credits. Reference media does not affect the quote.
+
 ## Automated Craft Release Version Updates
 
 The `.github/workflows/update-craft-release-versions.yml` workflow automatically updates the release versions of the Craft Launcher and Crafting Apps.

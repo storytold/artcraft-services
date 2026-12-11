@@ -336,12 +336,6 @@ export default function CreateVideo() {
   // chosen value untouched; we resolve an *effective* value against the current
   // model here (keep when supported, else fall back to the model default for
   // display + generation). See lib/resolve-model-setting.
-  const selectedSize =
-    resolveModelOption(
-      ui.selectedSize,
-      selectedModel?.aspect_ratio_options,
-      selectedModel?.aspect_ratio_default,
-    ) ?? ui.selectedSize;
   const setSelectedSize = useCallback(
     (v: string) => setUi({ selectedSize: v }),
     [setUi],
@@ -495,7 +489,6 @@ export default function CreateVideo() {
   const pollingCleanupsRef = useRef<Map<string, () => void>>(new Map());
 
   // Derived model capabilities
-  const hasSizeOptions = (selectedModel?.aspect_ratio_options?.length ?? 0) > 0;
   const hasResolutionOptions =
     (selectedModel?.resolution_options?.length ?? 0) > 0;
   const hasBitrateOptions = (selectedModel?.bitrate_options?.length ?? 0) > 0;
@@ -520,6 +513,22 @@ export default function CreateVideo() {
   const hasEndFrame = !!(
     selectedModel?.ending_keyframe_supported && !isReferenceMode
   );
+  const magi2Keyframes =
+    selectedModel?.model === "magi_2" && !isReferenceMode && referenceImages.length > 0;
+  const aspectRatioOptions = useMemo(() => {
+    const options = selectedModel?.aspect_ratio_options ?? [];
+    return magi2Keyframes && endFrameImage
+      ? options.filter((ratio) => ratio !== "wide_twenty_one_by_nine")
+      : options;
+  }, [selectedModel?.aspect_ratio_options, magi2Keyframes, endFrameImage]);
+  const selectedSize =
+    resolveModelOption(
+      ui.selectedSize,
+      aspectRatioOptions,
+      selectedModel?.aspect_ratio_default,
+    ) ?? ui.selectedSize;
+  const hasSizeOptions =
+    aspectRatioOptions.length > 0 && (!magi2Keyframes || !!endFrameImage);
   const needsImage =
     !!selectedModel?.starting_keyframe_required && referenceImages.length === 0;
 
@@ -691,11 +700,8 @@ export default function CreateVideo() {
   );
   const sizeItems = useMemo(
     () =>
-      buildSizePopoverItems(
-        selectedModel?.aspect_ratio_options ?? [],
-        selectedSize,
-      ),
-    [selectedModel?.aspect_ratio_options, selectedSize],
+      buildSizePopoverItems(aspectRatioOptions, selectedSize),
+    [aspectRatioOptions, selectedSize],
   );
   const durationRange = useMemo((): { min: number; max: number } | null => {
     if (!selectedModel) return null;
@@ -775,7 +781,7 @@ export default function CreateVideo() {
       supportsRefMode
         ? [
             {
-              label: "Keyframe",
+              label: selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
               description: "First/Last frame",
               selected: inputMode === "keyframe",
             },
@@ -786,7 +792,7 @@ export default function CreateVideo() {
             },
           ]
         : null,
-    [supportsRefMode, inputMode],
+    [supportsRefMode, inputMode, selectedModel?.model],
   );
 
   const hasContent =
@@ -1277,6 +1283,16 @@ export default function CreateVideo() {
       referenceVideos.some((video) => video.duration > 0 && video.duration < 3)
     ) {
       toast.error("Kling 4.0 reference videos must be at least 3 seconds each.");
+      return;
+    }
+    if (
+      selectedModel.model === "magi_2" &&
+      isReferenceMode &&
+      [...referenceVideos, ...referenceAudios].some(
+        (clip) => clip.duration > 0 && clip.duration < 2,
+      )
+    ) {
+      toast.error("MAGI-2 reference video and audio clips must be at least 2 seconds each.");
       return;
     }
     if (maxPromptLength !== undefined && prompt.length > maxPromptLength) {

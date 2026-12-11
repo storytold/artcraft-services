@@ -376,6 +376,7 @@ pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
   pub kling_reference_requests: Vec<Value>,
+  pub magi_2_requests: Vec<Value>,
 }
 
 pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
@@ -463,6 +464,14 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("POST /api/v1/jobs/createTask ") {
+            let payload: Value = serde_json::from_slice(request_body).expect("Kinovi API request JSON");
+            let id = provider_job_id(&payload["inputs"]["prompt"]).map(str::to_owned);
+            stub_traffic().lock().unwrap().magi_2_requests.push(payload);
+            match id {
+              Some(id) => ("200 OK", "application/json", serde_json::json!({"taskId": id}).to_string().into_bytes()),
+              None => fixture_rejection(),
+            }
           } else if request_line.starts_with("POST /kling/v4/reference-to-video") {
             let payload: Value = serde_json::from_slice(request_body).expect("Kling request JSON");
             let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
@@ -735,6 +744,7 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     auto_gc_bucket_client: dummies.auto_gc_bucket_client.clone(),
     seedance_video_bucket: None,
     inference_providers: InferenceProviders {
+      maybe_kinovi_api: None,
       happy_wan_enabled: false,
       fal: FalData {
         api_key: fal_client::creds::fal_api_key::FalApiKey::new("test".to_string()),

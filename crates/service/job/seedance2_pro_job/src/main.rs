@@ -24,7 +24,7 @@ use shared_env_var_config::logging::DEFAULT_RUST_LOG;
 use errors::AnyhowResult;
 use jobs_common::job_stats::JobStats;
 use kinovi_web_client::creds::kinovi_web_session::KinoviWebSession;
-use kinovi_web_client::happy_wan_api::HappyWanApiClient;
+use kinovi_web_client::kinovi_api::KinoviApiClient;
 use replicate_client::ReplicateClient;
 use server_environment::ServerEnvironment;
 use shared_env_var_config::mysql::env_get_mysql_connection_string_or_default;
@@ -143,9 +143,9 @@ async fn main() -> AnyhowResult<()> {
     .filter(|key| !key.trim().is_empty())
     .map(ReplicateClient::new)
     .transpose()?;
-  let happy_wan_client = easyenv::get_env_string_optional("KINOVI_API_KEY")
+  let kinovi_api_client = easyenv::get_env_string_optional("KINOVI_API_KEY")
     .filter(|key| !key.trim().is_empty())
-    .map(HappyWanApiClient::new)
+    .map(KinoviApiClient::new)
     .transpose()?;
 
   let kinovi_version = get_kinovi_version()?;
@@ -281,7 +281,7 @@ async fn main() -> AnyhowResult<()> {
     credits_checking_main_loop(credits_deps).await;
   });
 
-  let mut happy_wan_handle = happy_wan_client.map(|client| {
+  let mut kinovi_api_handle = kinovi_api_client.map(|client| {
     tokio::spawn(poll_kinovi_api(job_dependencies.clone(), client))
   });
 
@@ -320,7 +320,7 @@ async fn main() -> AnyhowResult<()> {
       }
     } => ("character polling", result),
     result = async {
-      match happy_wan_handle.as_mut() {
+      match kinovi_api_handle.as_mut() {
         Some(handle) => handle.await,
         None => std::future::pending().await,
       }
@@ -355,7 +355,7 @@ async fn main() -> AnyhowResult<()> {
       let _ = handle.await;
     }
     if first_exited != "Kinovi API polling" {
-      if let Some(handle) = happy_wan_handle {
+      if let Some(handle) = kinovi_api_handle {
         let _ = handle.await;
       }
     }

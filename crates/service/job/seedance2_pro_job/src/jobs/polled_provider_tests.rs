@@ -9,7 +9,7 @@ use concurrency::relaxed_atomic_bool::RelaxedAtomicBool;
 use enums::common::job_status_plus::JobStatusPlus;
 use jobs_common::job_stats::JobStats;
 use kinovi_web_client::creds::kinovi_web_session::KinoviWebSession;
-use kinovi_web_client::happy_wan_api::HappyWanApiClient;
+use kinovi_web_client::kinovi_api::KinoviApiClient;
 use kinovi_web_client::requests::poll_orders::poll_orders::TaskStatus;
 use mysql_queries::queries::generic_inference::api_providers::insert_polled_generation_job::{
   insert_polled_generation_job, InsertPolledGenerationJobArgs, PolledGenerationProvider,
@@ -69,7 +69,7 @@ async fn provider_pollers_stage_only_terminal_jobs_and_refund_failed_generations
   }
 
   tokio::join!(
-    poll_kinovi_api(deps.clone(), HappyWanApiClient::for_local_test(port).unwrap()),
+    poll_kinovi_api(deps.clone(), KinoviApiClient::for_local_test(port).unwrap()),
     poll_replicate(deps.clone(), ReplicateClient::for_local_test(port).unwrap()),
     async {
       tokio::time::timeout(Duration::from_secs(10), async {
