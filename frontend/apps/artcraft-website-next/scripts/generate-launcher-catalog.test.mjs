@@ -57,7 +57,8 @@ test("parseSha256Sums parses standard and binary-mode entries and rejects unsafe
   ]);
 });
 
-test("configured publication dates are matched by exact repository and tag", async () => {
+// collectConfiguredReleases imports TypeScript, which Node 20 cannot load.
+test("configured publication dates are matched by exact repository and tag", { skip: !process.features.typescript && "needs TypeScript imports" }, async () => {
   const targets = await collectConfiguredReleases({});
   const stable = targets.find(target => target.id === "photocraft" && target.channel === "stable");
   assert.ok(stable);
