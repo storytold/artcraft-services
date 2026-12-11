@@ -3,7 +3,7 @@ use crate::generate::generate_video::video_generation_cost_estimate::VideoGenera
 const SUPPLIER_CENTS_PER_SECOND: u64 = 8;
 const RETAIL_MARKUP_PERCENT: u64 = 115;
 
-pub fn magi_2_supplier_cost_cents(duration_seconds: u16) -> u64 {
+fn magi_2_supplier_cost_cents(duration_seconds: u16) -> u64 {
   SUPPLIER_CENTS_PER_SECOND * u64::from(duration_seconds)
 }
 
@@ -17,6 +17,14 @@ pub(super) fn estimate_magi_2_cost(duration_seconds: u16) -> VideoGenerationCost
     is_rate_limited: false,
     has_watermark: false,
     failures_are_refunded: Some(true),
+  }
+}
+
+pub(in crate::generate::generate_video::providers) fn estimate_magi_2_supplier_cost(duration_seconds: u16) -> VideoGenerationCostEstimate {
+  VideoGenerationCostEstimate {
+    cost_in_credits: None,
+    cost_in_usd_cents: Some(magi_2_supplier_cost_cents(duration_seconds)),
+    ..estimate_magi_2_cost(duration_seconds)
   }
 }
 

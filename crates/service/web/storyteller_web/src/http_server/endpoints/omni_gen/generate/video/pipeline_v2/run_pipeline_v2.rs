@@ -6,12 +6,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use log::{error, info, warn};
-use enums::by_table::debug_logs::debug_log_type::DebugLogType;
-use kinovi_web_client::kinovi_api::{KinoviApiClient, Magi2Request};
-use artcraft_router::generate::generate_video::providers::artcraft::magi_2::{
-  build::build_magi_2_inputs, cost::magi_2_supplier_cost_cents,
-};
-use crate::http_server::endpoints::omni_gen::generate::video::helpers::prepare_magi_2::prepare_magi_2;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
@@ -63,11 +57,6 @@ pub struct RunPipelineV2Args<'a> {
   pub mysql_connection: sqlx::pool::PoolConnection<sqlx::MySql>,
 }
 
-enum VideoExecution<'a> {
-  Routed(VideoGenerationDraftOrRequest),
-  Magi2 { client: &'a KinoviApiClient, request: Magi2Request<'a> },
-}
-
 // NB: This pipeline does an external generation call (`upload_and_generate`) that can take many
 // seconds. It deliberately does NOT hold a pooled DB connection across that call — it acquires
 // short-lived connections only for the billing and (on failure) refund writes. Holding a pooled
@@ -89,8 +78,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   let router_builder = router_builder.clone();
 
   let provider = match router_builder.model {
-    RouterVideoModel::Magi2 => RouterProvider::Artcraft,
-    RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
+    RouterVideoModel::Magi2 | RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0Fast => RouterProvider::KinoviWeb,
@@ -148,19 +136,10 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     resolve_media_tokens_to_urls(&mut exec_builder, media_file_to_url_map.as_ref());
   }
 
-  let magi_2_inputs;
-  let execution = if matches!(router_builder.model, RouterVideoModel::Magi2) {
-    let client = server_state.inference_providers.maybe_kinovi_api.as_ref().ok_or(CommonWebError::NotFound)?;
-    magi_2_inputs = build_magi_2_inputs(exec_builder).map_err(map_router_error_to_web_error)?;
-    let request = prepare_magi_2(&magi_2_inputs, media_file_to_url_map.as_ref())?;
-    VideoExecution::Magi2 { client, request }
-  } else {
-    let request = exec_builder.build2().map_err(|err| {
-      warn!("Failed to build2 for v2 pipeline: {}", err);
-      map_router_error_to_web_error(err)
-    })?;
-    VideoExecution::Routed(request)
-  };
+  let execution = exec_builder.build2().map_err(|err| {
+    warn!("Failed to build2 for v2 pipeline: {}", err);
+    map_router_error_to_web_error(err)
+  })?;
 
   // 2. Calculate cost.
   //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
@@ -187,15 +166,12 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // router defers to the underlying provider crates (kinovi_web_client,
   // gmicloud_client, grok_api_client, the fal pricing modules, etc.) per
   // request variant. Bookkeeping only — failures must not block generation.
-  let (provider_credits, provider_cents) = match &execution {
-    VideoExecution::Magi2 { request, .. } => (None, Some(magi_2_supplier_cost_cents(request.duration))),
-    VideoExecution::Routed(request) => match request.estimate_cost() {
-      Ok(estimate) => (estimate.cost_in_credits, estimate.cost_in_usd_cents),
-      Err(err) => {
-        warn!("Failed to estimate provider cost for v2 video: {}", err);
-        (None, None)
-      }
-    },
+  let (provider_credits, provider_cents) = match execution.estimate_cost() {
+    Ok(estimate) => (estimate.cost_in_credits, estimate.cost_in_usd_cents),
+    Err(err) => {
+      warn!("Failed to estimate provider cost for v2 video: {}", err);
+      (None, None)
+    }
   };
 
   let cost_estimates = JobCostEstimates {
@@ -219,13 +195,13 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
   // upload/enqueue fails.
-  let debug_log = match &execution {
-    VideoExecution::Magi2 { request, .. } => Some((DebugLogType::KinoviRequest, format!("{request:#?}"))),
-    VideoExecution::Routed(request) => provider_request_debug_log_type(provider)
-      .map(|kind| (kind, format!("{request:#?}"))),
-  };
-  if let Some((kind, message)) = debug_log {
-    insert_provider_request_debug_log(debug_log_context, kind, &message, &mut *mysql_connection).await;
+  if let Some(debug_log_type) = provider_request_debug_log_type(provider) {
+    insert_provider_request_debug_log(
+      debug_log_context,
+      debug_log_type,
+      &format!("{:#?}", execution),
+      &mut *mysql_connection,
+    ).await;
   }
 
   // NB: Done with pre-request DB writes. Release the pooled connection before
@@ -236,21 +212,14 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // 4. Upload media (if draft) and generate video.
   //    The entire block is wrapped so Kinovi failures trigger a refund.
   //    NB: No pooled DB connection is held across this call.
-  let submission = async {
-    match execution {
-      VideoExecution::Magi2 { client, request } => client.create_magi_2_task(request).await
-        .map(|task_id| GenerateVideoResponse::KinoviApi { task_id })
-        .map_err(CommonWebError::from_anyhow_error),
-      VideoExecution::Routed(request) => upload_and_generate(
-        request,
-        server_state,
-        media_file_to_url_map.as_ref(),
-        kinovi_character_id_map.as_ref(),
-        kinovi_account,
-        predownloaded_media_paths,
-      ).await,
-    }
-  };
+  let submission = upload_and_generate(
+    execution,
+    server_state,
+    media_file_to_url_map.as_ref(),
+    kinovi_character_id_map.as_ref(),
+    kinovi_account,
+    predownloaded_media_paths,
+  );
   let result = match fal_submission_deadline {
     Some(deadline) => await_fal_submission(deadline, submission).await,
     None => submission.await,

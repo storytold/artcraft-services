@@ -376,10 +376,10 @@ pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
   pub kling_reference_requests: Vec<Value>,
-  pub magi_2_requests: Vec<Value>,
 }
 
 pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
+pub(super) const MAGI_2_REFERENCE_IMAGE_PREFIX: &str = "magi_img_";
 
 pub fn stub_traffic() -> &'static Mutex<StubTraffic> {
   static TRAFFIC: OnceLock<Mutex<StubTraffic>> = OnceLock::new();
@@ -464,14 +464,6 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
-          } else if request_line.starts_with("POST /api/v1/jobs/createTask ") {
-            let payload: Value = serde_json::from_slice(request_body).expect("Kinovi API request JSON");
-            let id = provider_job_id(&payload["inputs"]["prompt"]).map(str::to_owned);
-            stub_traffic().lock().unwrap().magi_2_requests.push(payload);
-            match id {
-              Some(id) => ("200 OK", "application/json", serde_json::json!({"taskId": id}).to_string().into_bytes()),
-              None => fixture_rejection(),
-            }
           } else if request_line.starts_with("POST /kling/v4/reference-to-video") {
             let payload: Value = serde_json::from_slice(request_body).expect("Kling request JSON");
             let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
@@ -487,17 +479,18 @@ fn spawn_stub_server() -> String {
               None => fixture_rejection(),
             }
           } else if request_line.contains("uploads.signedUploadUrl") {
-            let extension = ["mov", "wav"].iter().copied().find(|extension| head.contains(*extension)).unwrap_or("mp4");
+            let extension = ["mov", "wav", "png"].iter().copied().find(|extension| head.contains(*extension)).unwrap_or("mp4");
             let upload_url = format!("{base_url}/upload-target/materials/test/fixture.{extension}");
             let json = format!(r#"[{{"result":{{"data":{{"json":"{upload_url}"}}}}}}]"#);
             ("200 OK", "application/json", json.into_bytes())
           } else {
             let payload: Value = serde_json::from_slice(request_body).unwrap_or_default();
             let request = &payload["0"]["json"];
-            let happy_wan = request["businessType"] == "happywan-video-generation";
+            let requires_fixture_id = matches!(request["businessType"].as_str(),
+              Some("happywan-video-generation" | "magi-2-generation"));
             let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
             stub_traffic().lock().unwrap().workflows.push(payload);
-            if happy_wan && fixture_job.is_none() {
+            if requires_fixture_id && fixture_job.is_none() {
               fixture_rejection()
             } else {
               let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
@@ -527,6 +520,10 @@ fn spawn_stub_server() -> String {
 
 fn stub_media_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
   let filename = path.split('?').next()?.rsplit('/').next()?;
+  if filename.starts_with(MAGI_2_REFERENCE_IMAGE_PREFIX) && filename.ends_with(".png") {
+    // A small fixture body to exercise the CDN-to-Kinovi upload.
+    return Some(("image/png", b"image fixture".to_vec()));
+  }
   if filename.starts_with(HAPPY_WAN_REFERENCE_AUDIO_PREFIX) && filename.ends_with(".wav") {
     return Some(("audio/wav", fixture_audio_bytes()));
   }
@@ -744,7 +741,6 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     auto_gc_bucket_client: dummies.auto_gc_bucket_client.clone(),
     seedance_video_bucket: None,
     inference_providers: InferenceProviders {
-      maybe_kinovi_api: None,
       happy_wan_enabled: false,
       fal: FalData {
         api_key: fal_client::creds::fal_api_key::FalApiKey::new("test".to_string()),

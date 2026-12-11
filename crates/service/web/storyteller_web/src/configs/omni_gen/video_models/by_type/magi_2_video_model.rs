@@ -1,5 +1,5 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
-use artcraft_router::generate::generate_video::providers::artcraft::magi_2::build::{
+use artcraft_router::generate::generate_video::providers::magi_2::{
   DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MAX_REFERENCE_AUDIO,
   MAX_REFERENCE_DURATION_SECONDS, MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEOS, MIN_DURATION_SECONDS,
 };

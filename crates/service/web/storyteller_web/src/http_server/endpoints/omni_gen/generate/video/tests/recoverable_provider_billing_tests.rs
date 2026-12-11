@@ -19,7 +19,6 @@ use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::visibility::Visibility;
 use fal_client::polling::poll_job_status::poll_job_status::{FalJobStatus, PollJobStatusResponse};
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
-use kinovi_web_client::kinovi_api::KinoviApiClient;
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
@@ -48,6 +47,7 @@ use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 use super::support::{
   base_generate_request, stub_traffic, uuid_v4_like, TestHarness, HAPPY_WAN_REFERENCE_AUDIO_PREFIX,
+  MAGI_2_REFERENCE_IMAGE_PREFIX,
 };
 
 const STARTING_BALANCE: u64 = 20_000;
@@ -142,16 +142,13 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() {
-  let mut harness = TestHarness::create().await;
-  let port = harness.stub_kinovi_base_url.rsplit(':').next().unwrap().parse().unwrap();
-  Arc::get_mut(&mut harness.server_state).unwrap().inference_providers.maybe_kinovi_api =
-    Some(KinoviApiClient::for_local_test(port).unwrap());
+  let harness = TestHarness::create().await;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
 
   let mut refs = Vec::new();
-  for (class, file_type, mime, extension) in [
-    (MediaFileClass::Image, MediaFileType::Png, "image/png", ".png"),
-    (MediaFileClass::Audio, MediaFileType::Audio, "audio/wav", ".wav"),
+  for (class, file_type, mime, extension, prefix) in [
+    (MediaFileClass::Image, MediaFileType::Png, "image/png", ".png", MAGI_2_REFERENCE_IMAGE_PREFIX),
+    (MediaFileClass::Audio, MediaFileType::Audio, "audio/wav", ".wav", HAPPY_WAN_REFERENCE_AUDIO_PREFIX),
   ] {
     refs.push(MediaFileInsertBuilder::new()
       .creator_user(&user.user_token)
@@ -165,7 +162,7 @@ async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() 
       .mime_type(mime)
       .file_size_bytes(9_600)
       .checksum_sha2(&"0".repeat(64))
-      .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(None, Some(extension)))
+      .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(Some(prefix), Some(extension)))
       .insert_pool(&harness.pool)
       .await.unwrap());
   }
@@ -188,14 +185,19 @@ async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() 
   assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::Pending));
   {
     let traffic = stub_traffic().lock().unwrap();
-    let payload = traffic.magi_2_requests.iter()
-      .find(|payload| payload["inputs"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
-    assert_eq!(payload["model"], "magi-2/reference-to-video");
-    assert_eq!(payload["inputs"]["duration"], 5);
-    for (key, marker) in [("imageUrls", ".png"), ("videoUrls", "dur3000ms"), ("audioUrls", ".wav")] {
-      let urls = payload["inputs"][key].as_array().unwrap();
+    let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
+      .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    assert_eq!(task["businessType"], "magi-2-generation");
+    let params = &task["apiParams"];
+    assert_eq!(params["model"], "magi-2/reference-to-video");
+    assert_eq!(params["duration"], 5);
+    assert_eq!(params["generateAudio"], true);
+    let fixture_origin = &harness.stub_kinovi_base_url;
+    for (key, extension) in [("imageUrls", ".png"), ("videoUrls", ".mp4"), ("audioUrls", ".wav")] {
+      let urls = params[key].as_array().unwrap();
       assert_eq!(urls.len(), 1);
-      assert!(urls[0].as_str().unwrap().contains(marker));
+      let url = urls[0].as_str().unwrap();
+      assert!(url.starts_with(fixture_origin) && url.ends_with(extension), "{url}");
     }
   }
 

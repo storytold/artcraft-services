@@ -7,7 +7,8 @@ use crate::generate::generate_video::{
   video_generation_cost_estimate::VideoGenerationCostEstimate,
 };
 use super::super::request_common::send_artcraft_omni_video_request;
-use super::{build::DEFAULT_DURATION_SECONDS, cost::estimate_magi_2_cost};
+use crate::generate::generate_video::providers::magi_2::DEFAULT_DURATION_SECONDS;
+use super::cost::estimate_magi_2_cost;
 
 #[derive(Clone, Debug)]
 pub struct ArtcraftMagi2Request {

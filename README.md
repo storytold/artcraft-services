@@ -255,14 +255,10 @@ at 5/7/16 credits for 2.1 and 5/7/15 credits for 3.
 
 ## MAGI-2
 
-Set the same `KINOVI_API_KEY` on `storyteller-web` and `seedance2-pro-job` before
-enabling MAGI-2 in Create Video. The API advertises the model in video catalog v4
-when its key is configured. The worker uses that key to poll and settle the jobs.
-Keep the worker key active until pending jobs finish when disabling new submissions.
-
-MAGI-2 uses Kinovi's text, Start/End, and Omni Reference endpoints at a supplier
-price of $0.08 per second of output. ArtCraft applies its 15% markup to the
-total before rounding up to whole credits. Reference media does not affect the quote.
+MAGI-2 uses the existing Kinovi BytePlus Ultra web session and order worker.
+Create Video lists the model in video catalog v4 with text-to-video, Start/End,
+and Omni Reference. The quote uses Kinovi's published $0.08 per second of
+output with ArtCraft's 15% markup, rounded up to whole credits.
 
 ## Automated Craft Release Version Updates
 

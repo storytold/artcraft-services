@@ -59,7 +59,6 @@ pub enum GenerateVideoResponse {
   GmiCloud(GmiCloudVideoResponsePayload),
   Grok(GrokVideoResponsePayload),
   KinoviWeb(KinoviWebVideoResponsePayload),
-  KinoviApi { task_id: String },
   Fal(FalVideoResponsePayload),
 }
 

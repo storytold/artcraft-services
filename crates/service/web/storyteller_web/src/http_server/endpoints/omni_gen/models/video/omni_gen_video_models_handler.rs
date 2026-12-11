@@ -46,10 +46,6 @@ pub async fn omni_gen_video_models_handler(
     remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
   }
 
-  if server_state.inference_providers.maybe_kinovi_api.is_none() {
-    remove_models(&mut response, &[CommonVideoModel::Magi2]);
-  }
-
   if !can_see_minimax(&http_request, &server_state).await? {
     remove_models(&mut response, &MINIMAX_GATED_MODELS);
   }

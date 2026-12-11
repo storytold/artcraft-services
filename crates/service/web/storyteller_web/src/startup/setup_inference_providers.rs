@@ -1,7 +1,6 @@
 use beeble_client::creds::beeble_api_key::BeebleApiKey;
 use errors::AnyhowResult;
 use fal_client::creds::fal_api_key::FalApiKey;
-use kinovi_web_client::kinovi_api::KinoviApiClient;
 
 /// All third-party inference provider credentials and configuration grouped together.
 pub struct InferenceProviders {
@@ -10,7 +9,6 @@ pub struct InferenceProviders {
   pub grok_api: GrokApiData,
   pub beeble: BeebleData,
   pub kinovi_web: KinoviWebData,
-  pub maybe_kinovi_api: Option<KinoviApiClient>,
   pub happy_wan_enabled: bool,
   pub openai: OpenAiData,
   pub worldlabs: WorldLabsData,
@@ -94,10 +92,6 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
       cookies_byteplus_ultra: easyenv::get_env_string_required("SEEDANCE2PRO_BYTEPLUS_ULTRA_COOKIES")?,
     },
     happy_wan_enabled: easyenv::get_env_bool_or_default("HAPPYWAN_ENABLED", false),
-    maybe_kinovi_api: easyenv::get_env_string_optional("KINOVI_API_KEY")
-      .filter(|key| !key.trim().is_empty())
-      .map(KinoviApiClient::new)
-      .transpose()?,
     openai: OpenAiData {
       api_key: easyenv::get_env_string_required("OPENAI_API_KEY")?,
     },
