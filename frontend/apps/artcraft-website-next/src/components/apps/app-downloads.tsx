@@ -64,7 +64,7 @@ export function AppPlatformDownloads({
         const files = downloads.filter((download) => download.group === platform);
         const detectedDownload = detected?.platform === platform && pickDownload(files, detected);
         const isDetected = !!detectedDownload;
-        const main = detectedDownload || pickDownload(files, { platform });
+        const main = detectedDownload || pickDownload(files, { platform }) || files.find((file) => platform === "macOS" && file.recommended && file.fileName.endsWith(".dmg"));
         if (!main) return null;
         const primaryDownloads =
           platform === "macOS" ? orderedMacosPrimaryDownloads(files, main) : [main];
@@ -434,7 +434,7 @@ export function LauncherDownloadButton({
           )}
         </span>
         {reserveAltMacRow && (
-          <span aria-hidden={!altMac} className="min-h-5 text-sm">
+          <span aria-hidden={!altMac} className="min-h-10 text-sm sm:min-h-5">
             {altMac && (altMac.arch === "x86_64" || altMac.arch === "aarch64") ? (
               <a href={altMac.href} className="text-muted underline hover:text-ink">
                 {altMac.arch === "x86_64"
@@ -524,7 +524,7 @@ async function detectDesktop(): Promise<DetectedDesktop | null> {
   return null;
 }
 
-async function detectMacosArchitecture(): Promise<MacosArchitecture> {
+async function detectMacosArchitecture(): Promise<MacosArchitecture | undefined> {
   return resolveMacosArchitecture(await architectureClientHints(["architecture"]));
 }
 

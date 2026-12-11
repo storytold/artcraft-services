@@ -23,8 +23,8 @@ export function useDetectedPlatform(): DetectedPlatform | null {
   const [state, setState] = useState<DetectedPlatform | null>(null);
   useEffect(() => {
     const ua = navigator.userAgent;
-    const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
     const mac = /Macintosh|Mac OS X/i.test(ua);
+    const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (mac && navigator.maxTouchPoints > 1);
     setState(
       mac
         ? {
@@ -44,8 +44,10 @@ export function useDetectedPlatform(): DetectedPlatform | null {
     );
   }, []);
   const desktop = useDetectedDesktop();
-  if (state?.platform === "macos" && desktop?.arch === "x86_64") {
-    return { ...state, downloadUrl: DOWNLOAD_LINKS.MACOS_INTEL };
+  if (state?.platform === "macos" && DOWNLOAD_LINKS.MACOS !== DOWNLOAD_LINKS.MACOS_INTEL) {
+    if (desktop?.arch === "x86_64") return { ...state, short: "Mac (Intel)", downloadUrl: DOWNLOAD_LINKS.MACOS_INTEL };
+    if (desktop?.arch === "aarch64") return { ...state, short: "Mac (Apple silicon)" };
+    return { ...state, downloadUrl: "/download#platforms" };
   }
   return state;
 }

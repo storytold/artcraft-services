@@ -18,16 +18,17 @@ export type ArchitectureClientHints = {
  *
  * Safari and Firefox do not expose `navigator.userAgentData` and freeze the
  * User-Agent string to `Intel Mac OS X` even on Apple Silicon Macs, so any
- * missing, unknown, or rejected hint defaults to Apple Silicon (`aarch64`).
+ * missing, unknown, or rejected hint leaves the CPU unknown.
  */
 export function resolveMacosArchitecture(
   hints?: ArchitectureClientHints,
-): MacosArchitecture {
+): MacosArchitecture | undefined {
   const arch = hints?.architecture?.trim().toLowerCase() ?? "";
   if (arch === "x86" || arch === "x86_64" || arch === "x86-64" || arch === "x64") {
     return "x86_64";
   }
-  return "aarch64";
+  if (arch === "arm" || arch === "arm64" || arch === "aarch64") return "aarch64";
+  return undefined;
 }
 
 export function macosArchLabel(arch: MacosArchitecture): string {
@@ -42,6 +43,11 @@ export function pickDownload(
   const candidates = downloads.filter(
     (download) => download.group === platform && download.recommended,
   );
+  if (platform === "macOS") {
+    const images = candidates.filter((download) => download.fileName.endsWith(".dmg"));
+    return images.find((download) => arch && download.arch === arch)
+      ?? images.find((download) => download.arch === "universal" || !download.arch);
+  }
   const matching = candidates.find((download) => arch && download.arch === arch);
   return platform === "FreeBSD" && arch ? matching : matching ?? candidates[0];
 }

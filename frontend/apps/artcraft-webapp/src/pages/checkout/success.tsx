@@ -13,7 +13,7 @@ import { DynamicIcon, DiscordIcon } from "@storyteller/icons";
 import { Button } from "@storyteller/ui-button";
 import { Link, useSearchParams } from "react-router-dom";
 import { isMobile, isMacOs } from "react-device-detect";
-import { DOWNLOAD_LINKS } from "../../config/github_download_links";
+import { DOWNLOAD_LINKS, MAC_DOWNLOAD_URL, MACOS_SPLIT } from "../../config/github_download_links";
 import { SOCIAL_LINKS } from "../../config/links";
 import Seo from "../../components/seo";
 import { UsersApi } from "@storyteller/api";
@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 
 const CheckoutSuccess = () => {
   const [searchParams] = useSearchParams();
-  const downloadUrl = isMacOs ? DOWNLOAD_LINKS.MACOS : DOWNLOAD_LINKS.WINDOWS;
+  const downloadUrl = isMacOs ? MAC_DOWNLOAD_URL : DOWNLOAD_LINKS.WINDOWS;
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
 
   useEffect(() => {
@@ -208,8 +208,13 @@ const CheckoutSuccess = () => {
                   className="hover:text-white transition-colors flex items-center gap-2"
                 >
                   <span className="w-1.5 h-1.5 bg-current"></span>
-                  Mac
+                  {MACOS_SPLIT ? "Mac (Apple silicon)" : "Mac"}
                 </a>
+                {MACOS_SPLIT && (
+                  <a href={DOWNLOAD_LINKS.MACOS_INTEL} className="hover:text-white transition-colors">
+                    Mac (Intel)
+                  </a>
+                )}
               </div>
             )}
 

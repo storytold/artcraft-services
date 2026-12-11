@@ -161,15 +161,16 @@ test.describe("macOS architecture detection and download selection", () => {
     },
   ];
 
-  test("resolves client hints and defaults Safari/Firefox/unknown to Apple Silicon", () => {
+  test("resolves client hints and leaves an unavailable or unrecognized CPU unknown", () => {
     expect(resolveMacosArchitecture({ architecture: "arm" })).toBe("aarch64");
     expect(resolveMacosArchitecture({ architecture: "arm64" })).toBe("aarch64");
     expect(resolveMacosArchitecture({ architecture: "x86" })).toBe("x86_64");
     expect(resolveMacosArchitecture({ architecture: "X86_64" })).toBe("x86_64");
     expect(resolveMacosArchitecture({ architecture: " x64 " })).toBe("x86_64");
-    expect(resolveMacosArchitecture(undefined)).toBe("aarch64");
-    expect(resolveMacosArchitecture({})).toBe("aarch64");
-    expect(resolveMacosArchitecture({ architecture: "" })).toBe("aarch64");
+    expect(resolveMacosArchitecture(undefined)).toBeUndefined();
+    expect(resolveMacosArchitecture({})).toBeUndefined();
+    expect(resolveMacosArchitecture({ architecture: "other" })).toBeUndefined();
+    expect(resolveMacosArchitecture({ architecture: "" })).toBeUndefined();
   });
 
   test("selects native macOS build and surfaces the alternate architecture", () => {
@@ -184,9 +185,7 @@ test.describe("macOS architecture detection and download selection", () => {
       .toBe("photocraft-0.25.0-macos-aarch64.dmg");
 
     const neutralMain = pickDownload(splitMacosDownloads, { platform: "macOS" });
-    expect(neutralMain?.fileName).toBe("photocraft-0.25.0-macos-aarch64.dmg");
-    expect(alternateMacosDownload(splitMacosDownloads, neutralMain)?.fileName)
-      .toBe("photocraft-0.25.0-macos-x86_64.dmg");
+    expect(neutralMain).toBeUndefined();
 
     // Card button order stays fixed (Apple Silicon first, Intel second) regardless of detected CPU.
     expect(orderedMacosPrimaryDownloads(splitMacosDownloads, armMain!).map((d) => d.arch))

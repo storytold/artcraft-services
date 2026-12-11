@@ -12,13 +12,13 @@ import { DynamicIcon } from "@storyteller/icons";
 import { Button } from "@storyteller/ui-button";
 import { Link } from "react-router-dom";
 import { isMobile, isMacOs } from "react-device-detect";
-import { DOWNLOAD_LINKS, MACOS_SPLIT } from "../../config/github_download_links";
+import { DOWNLOAD_LINKS, MACOS_SPLIT, MAC_DOWNLOAD_URL } from "../../config/github_download_links";
 import Seo from "../../components/seo";
 import { PricingTable } from "@storyteller/ui-pricing-table";
 
 const Welcome = () => {
   const splitMac = MACOS_SPLIT;
-  const downloadUrl = isMacOs && splitMac ? "https://getartcraft.com/download" : isMacOs ? DOWNLOAD_LINKS.MACOS : DOWNLOAD_LINKS.WINDOWS;
+  const downloadUrl = isMacOs ? MAC_DOWNLOAD_URL : DOWNLOAD_LINKS.WINDOWS;
 
   return (
     <div className="relative min-h-full bg-ui-background text-white">

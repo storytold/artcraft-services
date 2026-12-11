@@ -146,11 +146,11 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
         aside={aside}
       >
         <div data-reveal className="mt-8 flex flex-wrap items-center gap-3">
-          <PrimaryDownloadButton
-            system={detectedSystem}
-            isMobile={isMobile}
-            onClick={onDownloadClick}
-          />
+          {detectedSystem.id === "macos" && detected?.downloadUrl === "/download#platforms" && !isMobile && DOWNLOADS_ENABLED ? (
+            <Button href="#platforms" size="lg">Choose a Mac download</Button>
+          ) : (
+            <PrimaryDownloadButton system={detectedSystem} isMobile={isMobile} onClick={onDownloadClick} />
+          )}
           <Button href={webappUrl("/")} variant="secondary" size="lg">
             Use on web
           </Button>

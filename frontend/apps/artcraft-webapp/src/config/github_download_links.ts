@@ -16,3 +16,5 @@ export const DOWNLOAD_LINKS = {
   MACOS_INTEL: `https://github.com/storytold/artcraft/releases/download/artcraft-v${MAC_VERSION}/ArtCraft_${MAC_VERSION}_${MACOS_SPLIT ? "x64" : "universal"}.dmg`,
   LINUX: `https://github.com/storytold/artcraft/releases/download/artcraft-v${LINUX_VERSION}/artcraft-${LINUX_VERSION}-linux-x86_64.flatpak`,
 } as const;
+
+export const MAC_DOWNLOAD_URL = MACOS_SPLIT ? "https://getartcraft.com/download#platforms" : DOWNLOAD_LINKS.MACOS;
