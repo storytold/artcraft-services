@@ -56,8 +56,9 @@ export function AppPlatformDownloads({
     <div className="grid gap-px bg-line md:grid-cols-2 xl:grid-cols-4">
       {CRAFT_DESKTOP_PLATFORMS.map((platform, i) => {
         const files = downloads.filter((download) => download.group === platform);
-        const isDetected = detected?.platform === platform;
-        const main = pickDownload(files, isDetected ? detected : { platform });
+        const detectedDownload = detected?.platform === platform && pickDownload(files, detected);
+        const isDetected = !!detectedDownload;
+        const main = detectedDownload || pickDownload(files, { platform });
         if (!main) return null;
         const others = files.filter((download) => download !== main);
 
@@ -92,6 +93,9 @@ export function AppPlatformDownloads({
                 <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
                 Standalone for {platform}
               </Button>
+              {platform === "FreeBSD" && (
+                <Link href="/freebsd" className="hud-label mt-4 text-muted hover:text-ink">FreeBSD package repository →</Link>
+              )}
               {others.length > 0 && (
                 <>
                   <p className="hud-label mt-8 text-faint">
@@ -385,10 +389,10 @@ export function LauncherDownloadButton({
           {shown ? (
             <>
               For {shown.group} · {shown.label}
-              {shown.group === "Linux" && (
+              {(shown.group === "Linux" || shown.group === "FreeBSD") && (
                 <>
                   {" · "}
-                  <Link href="/linux" className="underline hover:text-ink">
+                  <Link href={shown.group === "FreeBSD" ? "/freebsd" : "/linux"} className="underline hover:text-ink">
                     Repository Setup
                   </Link>
                 </>
@@ -461,43 +465,51 @@ function pickDownload(
   const candidates = downloads.filter(
     (download) => download.group === platform && download.recommended,
   );
-  return candidates.find((download) => arch && download.arch === arch) ?? candidates[0];
+  const matching = candidates.find((download) => arch && download.arch === arch);
+  return platform === "FreeBSD" && arch ? matching : matching ?? candidates[0];
 }
 
 async function detectDesktop(): Promise<DetectedDesktop | null> {
   const ua = navigator.userAgent;
   if (/Android|iPhone|iPad|iPod|Mobile|CrOS/i.test(ua)) return null;
-  if (/FreeBSD|GhostBSD/i.test(ua)) return { platform: "FreeBSD", arch: "x86_64" };
+  const browser = navigator as Navigator & {
+    oscpu?: string;
+    userAgentData?: { platform?: string };
+  };
+  const system = [ua, browser.platform, browser.oscpu, browser.userAgentData?.platform].join(" ");
+  if (/FreeBSD|GhostBSD/i.test(system)) {
+    return { platform: "FreeBSD", arch: await detectArchitecture(system) };
+  }
   if (/Windows/i.test(ua)) return { platform: "Windows" };
   if (/Macintosh|Mac OS X/i.test(ua)) {
     // iPadOS Safari reports itself as a Mac; touch support gives it away.
     return navigator.maxTouchPoints > 1 ? null : { platform: "macOS" };
   }
   if (/Linux/i.test(ua)) {
-    return { platform: "Linux", arch: await detectLinuxArchitecture(ua) };
+    return { platform: "Linux", arch: await detectArchitecture(ua) };
   }
   return null;
 }
 
-type LinuxArchitecture = "x86_64" | "aarch64" | "riscv64";
+type DesktopArchitecture = "x86_64" | "aarch64" | "riscv64";
 
-async function detectLinuxArchitecture(ua: string): Promise<LinuxArchitecture> {
+async function detectArchitecture(ua: string): Promise<DesktopArchitecture> {
   // Explicit non-x86 UAs remain useful even when hints are blocked.
   const explicit = nonX86Architecture(ua);
   if (explicit) return explicit;
-  const hints = await linuxClientHints();
+  const hints = await architectureHints();
   const hinted = hints?.architecture ?? "";
   const architecture = hints?.bitness === "64" ? `${hinted}64` : hinted;
   return nonX86Architecture(architecture) ?? "x86_64";
 }
 
-function nonX86Architecture(value: string): LinuxArchitecture | undefined {
+function nonX86Architecture(value: string): DesktopArchitecture | undefined {
   if (/riscv64/i.test(value)) return "riscv64";
   if (/aarch64|arm64|armv8/i.test(value)) return "aarch64";
   return undefined;
 }
 
-async function linuxClientHints(): Promise<{ architecture?: string; bitness?: string } | undefined> {
+async function architectureHints(): Promise<{ architecture?: string; bitness?: string } | undefined> {
   const clientHints = (navigator as Navigator & {
     userAgentData?: {
       getHighEntropyValues: (hints: string[]) => Promise<{ architecture?: string; bitness?: string }>;

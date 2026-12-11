@@ -9,6 +9,7 @@ use super::by_type::grok_video_models::grok_video_models;
 use super::by_type::happy_horse_video_models::happy_horse_video_models;
 use super::by_type::kling_video_models::{kling_disabled_video_models, kling_video_models};
 use super::by_type::minimax_video_models::minimax_video_models;
+use super::by_type::happy_wan_video_model::happy_wan_video_model;
 use super::by_type::seedance_1x_video_models::{seedance_1p0_video_models, seedance_1p5_video_models};
 use super::by_type::seedance_2p0_video_models::seedance_2p0_video_models;
 use super::by_type::seedance_2p5_video_models::seedance_2p5_video_models;
@@ -32,6 +33,7 @@ fn build_omni_gen_video_models() -> Vec<OmniGenVideoModelDetails> {
   models.extend(flux_video_models());
   models.extend(grok_video_models());
   models.extend(happy_horse_video_models());
+  models.push(happy_wan_video_model());
   models.extend(kling_video_models());
   models.extend(kling_disabled_video_models());
   models.extend(minimax_video_models());
@@ -53,6 +55,7 @@ fn build_omni_gen_video_model_providers() -> Vec<OmniGenVideoModelProviderDetail
   providers.push(OmniGenVideoModelProviderDetails {
     provider: GenerationProvider::Artcraft,
     models: vec![
+      OmniGenVideoProviderModelDetails { model: CommonVideoModel::HappyWan1p0, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::Wan3p0, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::Wan3p0Prime, overrides: None },
       OmniGenVideoProviderModelDetails {

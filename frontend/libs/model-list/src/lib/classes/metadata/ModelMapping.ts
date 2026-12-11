@@ -49,6 +49,7 @@ export const getModelDisplayName = (
     // Flux — Black Forest Labs
     flux_1_dev: "Flux 1 Dev",
     flux_1_schnell: "Flux 1 Schnell",
+    flux_3p1_image: "FLUX 3.1 Image",
     flux_pro_1p1: "Flux Pro 1.1",
     flux_pro_1p1_ultra: "Flux Pro 1.1 Ultra",
     flux_pro_kontext_max: "Flux Pro Kontext Max",
@@ -108,6 +109,7 @@ export const getModelDisplayName = (
 
     // Happy Horse (Alibaba wanvideo)
     happy_horse_1p0: "Happy Horse 1.0",
+    happy_wan_1p0: "HappyWan 1.0 (Wan 4.0)",
 
     // MiniMax (Hailuo)
     minimax_h3: "MiniMax H3",
@@ -140,6 +142,8 @@ export const getModelDisplayName = (
     gemini_25_flash: "Nano Banana",
     nano_banana: "Nano Banana",
     nano_banana_2: "Nano Banana 2",
+    nano_banana_2p1: "Nano Banana 2.1",
+    nano_banana_3: "Nano Banana 3",
     nano_banana_pro: "Nano Banana Pro",
 
     // Recraft

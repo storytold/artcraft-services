@@ -85,12 +85,12 @@ where
 {
   let maybe_public_failure_reason = args.maybe_public_failure_reason.map(|reason| {
     let mut reason = reason.trim().to_string();
-    reason.truncate(512);
+    reason.truncate(reason.floor_char_boundary(512));
     reason
   });
 
   let mut internal_debugging_failure_reason = args.internal_debugging_failure_reason.trim().to_string();
-  internal_debugging_failure_reason.truncate(512);
+  internal_debugging_failure_reason.truncate(internal_debugging_failure_reason.floor_char_boundary(512));
 
   const FAILURE_STATUS: &str = JobStatusPlus::CompleteFailure.to_str();
 

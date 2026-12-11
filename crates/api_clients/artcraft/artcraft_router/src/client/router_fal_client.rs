@@ -21,21 +21,27 @@ pub(crate) struct FalSubmission {
 pub struct RouterFalClient {
   pub(crate) api_key: FalApiKey,
   pub(crate) webhook_url: Option<String>,
+  queue_base_url: Option<String>,
 }
 
 impl RouterFalClient {
   /// Build a client for webhook dispatch.
   pub fn new_with_webhook(api_key: FalApiKey, webhook_url: String) -> Self {
-    Self { api_key, webhook_url: Some(webhook_url) }
+    Self { api_key, webhook_url: Some(webhook_url), queue_base_url: None }
   }
 
   /// Build a client for queue/polling dispatch (no webhook URL).
   pub fn new_polling_only(api_key: FalApiKey) -> Self {
-    Self { api_key, webhook_url: None }
+    Self { api_key, webhook_url: None, queue_base_url: None }
   }
 
   pub fn new_polling_only_from_raw_key(api_key: &str) -> Self {
     Self::new_polling_only(FalApiKey::from_str(api_key))
+  }
+
+  pub fn with_queue_base_url(mut self, base_url: String) -> Self {
+    self.queue_base_url = Some(base_url);
+    self
   }
 
   pub(crate) async fn submit(
@@ -43,8 +49,11 @@ impl RouterFalClient {
     endpoint: &'static str,
     payload: &Value,
   ) -> Result<FalSubmission, FalErrorPlus> {
-    let request = FalRequest::<_, Value>::new(endpoint, payload)
+    let mut request = FalRequest::<_, Value>::new(endpoint, payload)
       .with_api_key(self.api_key.0.clone());
+    if let Some(base_url) = &self.queue_base_url {
+      request = request.with_queue_base_url(base_url);
+    }
     if let Some(webhook_url) = &self.webhook_url {
       let response = request.queue_webhook(webhook_url.as_str()).await?;
       Ok(FalSubmission {
