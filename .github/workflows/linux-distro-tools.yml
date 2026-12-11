@@ -213,7 +213,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Test OCI signature verification
         if: matrix.distro == 'flatpak'
-        run: node --test scripts/verify-flatpak-signatures.test.mjs
+        run: node --test scripts/verify-flatpak-signatures.test.mjs scripts/flatpak-oci-ready.test.mjs
       - name: Verify repository via ${{ matrix.name }}
         run: ./scripts/test-distro-repos.sh ${{ matrix.distro }} "${{ needs.wait-for-deploy.outputs.deploy-url }}" ${{ matrix.arch }}
 
