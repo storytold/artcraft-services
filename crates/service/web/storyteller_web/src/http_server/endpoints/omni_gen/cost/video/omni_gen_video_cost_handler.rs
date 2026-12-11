@@ -1,6 +1,7 @@
 use std::convert::TryFrom;
 use std::sync::Arc;
 
+use actix_web::http::header;
 use actix_web::web::{self, Json};
 use actix_web::HttpRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
@@ -11,7 +12,7 @@ use artcraft_router::generate::generate_video::providers::kling_4p0::{
   validate_reference_inputs as validate_kling_reference_inputs,
 };
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
-  measured_reference_video_input_seconds, reference_video_input_seconds, validate_reference_inputs,
+  reference_video_input_seconds, set_measured_reference_video_durations, validate_reference_inputs,
 };
 use enums::common::generation::common_video_model::CommonVideoModel;
 use log::warn;
@@ -19,12 +20,13 @@ use tokens::tokens::media_files::MediaFileToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
-  download_and_probe_reference_videos, fetch_reference_video_sources,
+  download_and_probe_reference_videos, fetch_reference_video_sources, ProbedReferenceVideos,
 };
 use crate::http_server::endpoints::omni_gen::shared_utils::map_router_cost_error::map_router_cost_error;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::hydrate_router_request::hydrate_to_router_request;
 use crate::state::server_state::ServerState;
-use crate::util::lookup::media_read_policy::scope_for_session;
+use crate::http_server::user_lookup::api_or_web_session::require_any_session_or_key::require_any_session_or_key;
+use crate::util::lookup::media_read_policy::{scope_for_session, scope_for_user_token};
 
 /// Estimate the cost of a video generation.
 #[utoipa::path(
@@ -43,9 +45,9 @@ pub async fn omni_gen_video_cost_handler(
   request: Json<OmniGenVideoCostAndGenerateRequest>,
   maybe_server_state: Option<web::Data<Arc<ServerState>>>,
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
-  let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
+  let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
-  if is_happy_wan
+  if request.model == Some(CommonVideoModel::HappyWan1p0)
     && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
   {
     return Err(CommonWebError::NotFound);
@@ -66,27 +68,48 @@ pub async fn omni_gen_video_cost_handler(
   // download + ffprobe when it's absent. Either way this only shapes the
   // QUOTE: the generate endpoint always measures the inputs itself and
   // bills from its own measurement.
-  if is_happy_wan {
-    validate_reference_inputs(&builder).map_err(map_router_cost_error)?;
-  } else if is_kling {
-    validate_kling_reference_inputs(&builder).map_err(map_router_cost_error)?;
-  }
+  let video_count = if is_happy_wan {
+    validate_reference_inputs(&builder).map_err(map_router_cost_error)?
+  } else {
+    if is_kling {
+      validate_kling_reference_inputs(&builder).map_err(map_router_cost_error)?;
+    }
+    0
+  };
   if is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
     let frontend_input_millis = request.estimate_only
-      .and_then(|estimate| estimate.total_input_video_duration_millis);
+      .and_then(|estimate| estimate.total_input_video_duration_millis)
+      .filter(|_| builder.happy_wan_transform.is_none() || video_count == 1);
 
     if let Some(millis) = frontend_input_millis {
-      builder.total_reference_video_input_seconds = Some(if is_happy_wan {
-        reference_video_input_seconds(u64::from(millis)).map_err(map_router_cost_error)?
+      if let Some(transform) = &mut builder.happy_wan_transform {
+        transform.source_duration_millis = Some(u64::from(millis));
       } else {
-        millis_to_whole_seconds(millis)
-      });
+        builder.total_reference_video_input_seconds = Some(if is_happy_wan {
+          builder.total_reference_video_input_millis = Some(u64::from(millis));
+          reference_video_input_seconds(u64::from(millis)).map_err(map_router_cost_error)?
+        } else {
+          millis_to_whole_seconds(millis)
+        });
+      }
     } else if let (Some(server_state), Some(video_tokens)) = (
       maybe_server_state.as_ref(),
       request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()),
     ) {
-      builder.total_reference_video_input_seconds =
-        probe_input_seconds(&http_request, server_state, video_tokens, request.model).await?;
+      if let Some(probed) = probe_reference_videos(
+        &http_request, server_state, video_tokens, request.model,
+      ).await? {
+        if is_happy_wan {
+          set_measured_reference_video_durations(&mut builder, &probed.durations_millis)
+            .map_err(map_router_cost_error)?;
+        } else if is_kling {
+          builder.total_reference_video_input_seconds = Some(
+            measure_kling_references(&probed.durations_millis).map_err(map_router_cost_error)?,
+          );
+        } else {
+          builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
+        }
+      }
     }
   }
 
@@ -116,13 +139,14 @@ fn millis_to_whole_seconds(millis: u32) -> u16 {
 /// Probe the combined reference-video runtime for the quote.
 /// The downloaded files are dropped after probing — only the generate
 /// endpoint keeps them for the provider upload.
-async fn probe_input_seconds(
+async fn probe_reference_videos(
   http_request: &HttpRequest,
   server_state: &ServerState,
   video_tokens: &[MediaFileToken],
   model: Option<CommonVideoModel>,
-) -> Result<Option<u16>, CommonWebError> {
-  let requires_measurement = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::Kling4p0));
+) -> Result<Option<ProbedReferenceVideos>, CommonWebError> {
+  let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
+  let requires_measurement = is_happy_wan || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
     let mut mysql_connection = match server_state.mysql_pool.acquire().await {
@@ -143,13 +167,25 @@ async fn probe_input_seconds(
       .ok()
       .flatten();
 
+    let api_session = if is_happy_wan && http_request.headers().contains_key(header::AUTHORIZATION) {
+      Some(require_any_session_or_key(
+        http_request, &server_state.session_checker, &server_state.avt_cookie_manager, &mut *mysql_connection,
+      ).await?)
+    } else {
+      None
+    };
+    let media_scope = match api_session.as_ref() {
+      Some(session) => scope_for_user_token(&session.user_token, false),
+      None => scope_for_session(maybe_user_session.as_ref()),
+    };
+
     match fetch_reference_video_sources(
       video_tokens,
       http_request,
       server_state.server_environment,
       server_state.maybe_media_cdn_override_url.as_deref(),
       &mut mysql_connection,
-      &scope_for_session(maybe_user_session.as_ref()),
+      &media_scope,
     ).await {
       Ok(sources) => sources,
       Err(err) if requires_measurement => return Err(err),
@@ -160,12 +196,7 @@ async fn probe_input_seconds(
     }
   };
 
-  let probed = download_and_probe_reference_videos(&video_sources).await;
-  match model {
-    Some(CommonVideoModel::HappyWan1p0) => measured_reference_video_input_seconds(&probed.durations_millis),
-    Some(CommonVideoModel::Kling4p0) => measure_kling_references(&probed.durations_millis),
-    _ => Ok(probed.total_input_seconds),
-  }.map(Some).map_err(map_router_cost_error)
+  Ok(Some(download_and_probe_reference_videos(&video_sources).await))
 }
 
 #[cfg(test)]
@@ -318,6 +349,7 @@ mod tests {
       duration_seconds: None,
       video_batch_count: None,
       generate_audio: None,
+      happy_wan_operation: None,
       estimate_only: None,
     }
   }

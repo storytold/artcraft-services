@@ -15,6 +15,7 @@ const MODEL_ID_PREFIX_FAMILIES: Array<[string, string]> = [
   ["happy_horse", "Happy Horse"],
   // Wan (Alibaba wanvideo) — grouped under its own name, not "Alibaba".
   ["wan", "Wan"],
+  ["happy_wan", "Wan"],
   ["vidu", "Vidu"],
   // ── Image ── (flux also covers the Flux 3 video model)
   ["flux", "Flux"],

@@ -125,6 +125,7 @@ pub async fn run(state: &ArtcraftState, args: GenerateVideoArgs) -> anyhow::Resu
     duration_seconds: Some(duration),
     video_batch_count: None,
     generate_audio: None,
+    happy_wan_operation: None,
     estimate_only: None,
   };
 

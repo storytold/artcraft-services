@@ -1,3 +1,4 @@
+use crate::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::HappyWanOperation;
 use serde_derive::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -24,6 +25,11 @@ pub struct OmniApiVideoGenerateRequest {
   /// REQUIRED (even if marked optional)
   /// Which model to use.
   pub model: Option<CommonVideoModel>,
+
+  /// HappyWan edit or extend. The first video is the source. Prime accepts up to nine additional reference videos.
+  /// Edit also accepts image and audio references. Prime Extend accepts a duration for the new segment.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub happy_wan_operation: Option<HappyWanOperation>,
 
   /// The text prompt for the video generation.
   pub prompt: Option<String>,
@@ -80,8 +86,8 @@ pub struct OmniApiVideoGenerateRequest {
   /// Not all models support this; models that don't simply ignore it.
   pub bitrate: Option<CommonBitrate>,
 
-  /// Output container for Seedance 2.5 (including Ultra). Other models ignore it.
-  /// Use "mp4" or "mov" (QuickTime). Omitted or null defaults to MP4.
+  /// HappyWan Standard and Seedance 2.5 (including Ultra) accept "mp4" or "mov" (QuickTime).
+  /// HappyWan Prime accepts "mp4". These models default to MP4. Other models ignore this field.
   #[serde(rename = "output_format", skip_serializing_if = "Option::is_none")]
   pub maybe_output_format: Option<CommonVideoOutputFormat>,
 

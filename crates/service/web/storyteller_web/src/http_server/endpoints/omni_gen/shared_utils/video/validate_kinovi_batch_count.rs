@@ -33,6 +33,13 @@ pub(crate) fn validate_kinovi_batch_count(
       "video_batch_count must be 1 for Wan 3.0 models".to_string(),
     ));
   }
+  if matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime))
+    && video_batch_count.unwrap_or(1) != 1
+  {
+    return Err(CommonWebError::BadInputWithSimpleMessage(
+      "video_batch_count must be 1 for HappyWan models".to_string(),
+    ));
+  }
   Ok(())
 }
 
@@ -62,7 +69,12 @@ mod tests {
     CommonVideoModel::HappyHorse1p0,
   ];
 
-  const WAN_MODELS: [CommonVideoModel; 2] = [CommonVideoModel::Wan3p0, CommonVideoModel::Wan3p0Prime];
+  const SINGLE_OUTPUT_MODELS: [CommonVideoModel; 4] = [
+    CommonVideoModel::Wan3p0,
+    CommonVideoModel::Wan3p0Prime,
+    CommonVideoModel::HappyWan1p0,
+    CommonVideoModel::HappyWanPrime,
+  ];
 
   #[test]
   fn both_endpoints_accept_batches_one_through_four_and_default() {
@@ -88,8 +100,8 @@ mod tests {
   }
 
   #[test]
-  fn wan_accepts_only_a_single_output() {
-    for model in WAN_MODELS {
+  fn single_output_models_reject_batches() {
+    for model in SINGLE_OUTPUT_MODELS {
       for batch in [None, Some(1)] {
         for result in validate_both(model, batch) {
           assert!(result.is_ok(), "{:?}, batch {:?}: {:?}", model, batch, result);

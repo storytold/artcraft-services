@@ -96,6 +96,7 @@ macro_rules! define_generation_model_type {
         Kling4p0 = "kling_4p0",
 
         HappyWan1p0 = "happy_wan_1p0",
+        HappyWanPrime = "happy_wan_prime",
         Magi2 = "magi_2",
         HappyHorse1p0 = "happy_horse_1p0",
 

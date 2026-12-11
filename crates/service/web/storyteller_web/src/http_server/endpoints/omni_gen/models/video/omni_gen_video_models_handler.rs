@@ -3,7 +3,7 @@ use std::sync::Arc;
 use artcraft_router::generate::generate_video::providers::kling_4p0::{
   MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEOS, MAX_REFERENCE_VIDEO_SECONDS,
 };
-use crate::configs::omni_gen::video_models::enable_happy_wan_references;
+use crate::configs::omni_gen::video_models::enable_happy_wan_v4_capabilities;
 use crate::configs::omni_gen::video_models::video_models::OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
@@ -127,7 +127,7 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
   // Released v3 desktop routers only accept text and keyframes for HappyWan and Kling 4.0.
   if version.is_some_and(|version| version >= 4) {
     if let Some(happy_wan) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::HappyWan1p0) {
-      enable_happy_wan_references(happy_wan);
+      enable_happy_wan_v4_capabilities(happy_wan);
     }
     if let Some(kling) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::Kling4p0) {
       kling.image_references_supported = Some(true);
@@ -137,8 +137,7 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
       kling.video_references_max_total_duration_seconds = Some(MAX_REFERENCE_VIDEO_SECONDS);
     }
   } else {
-    // MAGI-2 is advertised from catalog v4, which exposes its Omni capabilities.
-    remove_models(&mut response, &[CommonVideoModel::Magi2]);
+    remove_models(&mut response, &[CommonVideoModel::Magi2, CommonVideoModel::HappyWanPrime]);
   }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
@@ -228,13 +227,19 @@ mod tests {
   }
 
   #[test]
-  fn happy_wan_advertises_all_reference_media_in_the_picker() {
+  fn happy_wan_advertises_reference_media_and_operations_in_catalog_v4() {
+    use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::HappyWanOperation;
+    use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
+
     let legacy = video_models_for_catalog_version(Some(3));
+    assert!(!legacy.models.iter().any(|item| item.model == CommonVideoModel::HappyWanPrime));
+    assert!(!legacy.providers.iter().flat_map(|p| &p.models).any(|item| item.model == CommonVideoModel::HappyWanPrime));
     let happy_wan = legacy.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
     assert!(happy_wan.starting_keyframe_supported.unwrap_or_default());
     assert!(!happy_wan.image_references_supported.unwrap_or_default());
     assert!(!happy_wan.video_references_supported.unwrap_or_default());
     assert!(!happy_wan.audio_references_supported.unwrap_or_default());
+    assert!(happy_wan.happy_wan_operations.is_none());
 
     let catalog = video_models_for_catalog_version(Some(4));
     let happy_wan = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
@@ -248,6 +253,18 @@ mod tests {
     assert_eq!(happy_wan.audio_references_max, Some(10));
     assert_eq!(happy_wan.video_references_max_total_duration_seconds, Some(45));
     assert_eq!(happy_wan.audio_references_max_total_duration_seconds, Some(45));
+    assert_eq!(happy_wan.happy_wan_operations, Some(vec![HappyWanOperation::Edit, HappyWanOperation::Extend]));
+    assert_eq!(happy_wan.output_format_options, Some(vec![CommonVideoOutputFormat::Mp4, CommonVideoOutputFormat::Mov]));
+    assert_eq!(happy_wan.batch_size_options, Some(vec![1]));
+    assert!(!happy_wan.character_references_supported.unwrap_or_default());
+
+    let prime = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWanPrime).unwrap();
+    assert_eq!(prime.batch_size_options, Some(vec![1]));
+    assert!(!prime.character_references_supported.unwrap_or_default());
+    assert_eq!(prime.image_references_max, Some(50));
+    assert_eq!(prime.video_references_max, Some(10));
+    assert_eq!(prime.audio_references_max, Some(10));
+    assert!(prime.output_format_options.is_none());
   }
 
   #[test]

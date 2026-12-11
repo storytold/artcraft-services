@@ -338,6 +338,7 @@ pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGene
     duration_seconds: None,
     video_batch_count: None,
     generate_audio: None,
+    happy_wan_operation: None,
     estimate_only: None,
   }
 }
@@ -375,6 +376,7 @@ fn process_stub_kinovi_base_url() -> &'static String {
 pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
+  pub happy_wan_prime_requests: Vec<Value>,
   pub kling_reference_requests: Vec<Value>,
 }
 
@@ -464,10 +466,17 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
-          } else if request_line.starts_with("POST /kling/v4/reference-to-video") {
-            let payload: Value = serde_json::from_slice(request_body).expect("Kling request JSON");
+          } else if request_line.starts_with("POST /alibaba/happy-wan/prime/")
+            || request_line.starts_with("POST /kling/v4/reference-to-video")
+          {
+            let payload: Value = serde_json::from_slice(request_body).expect("Reference video request JSON");
             let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
-            stub_traffic().lock().unwrap().kling_reference_requests.push(payload);
+            let mut traffic = stub_traffic().lock().unwrap();
+            if request_line.starts_with("POST /alibaba/happy-wan/prime/") {
+              traffic.happy_wan_prime_requests.push(payload);
+            } else {
+              traffic.kling_reference_requests.push(payload);
+            }
             match id {
               Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
               None => fixture_rejection(),
@@ -1076,6 +1085,7 @@ pub async fn assert_real_input_videos_charge(
 /// them afterwards).
 pub fn to_omni_api_request(request: OmniGenVideoCostAndGenerateRequest) -> OmniApiVideoGenerateRequest {
   OmniApiVideoGenerateRequest {
+    happy_wan_operation: request.happy_wan_operation,
     idempotency_token: request.idempotency_token,
     model: request.model,
     prompt: request.prompt,

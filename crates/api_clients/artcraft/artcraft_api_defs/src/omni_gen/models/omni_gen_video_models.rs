@@ -1,3 +1,4 @@
+use crate::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::HappyWanOperation;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_quality::CommonQuality;
 use enums::common::generation::common_resolution::CommonResolution;
@@ -18,7 +19,7 @@ const DEFAULT_VIDEO_MODEL : CommonVideoModel = CommonVideoModel::Seedance2p0;
 pub struct OmniGenVideoModelsQuery {
   /// Which provider's models to list. Defaults to "artcraft" if absent.
   pub provider: Option<OmniGenVideoModelsProvider>,
-  /// Version 2 adds Kling 4.0. Version 3 includes HappyWan when enabled.
+  /// Version 4 includes HappyWan Omni Reference, edit and extend when enabled.
   pub catalog_version: Option<u16>,
 }
 
@@ -68,6 +69,8 @@ pub struct OmniGenVideoProviderModelDetails {
 
 #[derive(Serialize, ToSchema, Clone)]
 pub struct OmniGenVideoModelDetails {
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub happy_wan_operations: Option<Vec<HappyWanOperation>>,
 
   pub model: CommonVideoModel,
   
@@ -210,6 +213,7 @@ impl Default for OmniGenVideoModelDetails {
   fn default() -> Self {
     Self {
       model: DEFAULT_VIDEO_MODEL,
+      happy_wan_operations: None,
       model_creator: None,
       full_name: None,
       extra_info: None,

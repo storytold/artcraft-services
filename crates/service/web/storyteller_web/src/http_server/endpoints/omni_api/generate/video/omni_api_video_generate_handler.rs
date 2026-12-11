@@ -7,6 +7,7 @@ use log::info;
 use artcraft_api_defs::omni_api::generate_requests::omni_api_video_generate_request::OmniApiVideoGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
+use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 
@@ -48,6 +49,12 @@ pub async fn omni_api_video_generate_handler(
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
 
   info!("request: {:?}", request);
+
+  if request.happy_wan_operation.is_some()
+    && !matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime))
+  {
+    return Err(CommonWebError::BadInputWithSimpleMessage("happy_wan_operation requires HappyWan".to_owned()));
+  }
 
   // Validate URL/media-token preconditions before any billable or DB-mutating work.
   check_request(&request)?;
@@ -134,6 +141,7 @@ fn to_omni_gen_request(request: OmniApiVideoGenerateRequest) -> OmniGenVideoCost
     video_batch_count: request.video_batch_count,
     generate_audio: request.generate_audio,
     // Cost-estimation hints are an omni_gen-only field; generation ignores it.
+    happy_wan_operation: request.happy_wan_operation,
     estimate_only: None,
   }
 }
@@ -148,6 +156,19 @@ mod tests {
   use crate::http_server::endpoints::omni_gen::shared_utils::video::validate_video_request::validate_video_request as validate_omni_gen;
 
   use super::*;
+
+  #[test]
+  fn reported_happy_wan_alias_resolves_to_the_canonical_model() {
+    let api_request: OmniApiVideoGenerateRequest = serde_json::from_value(json!({
+      "model": "happy_wan1p0",
+      "happy_wan_operation": "extend",
+      "aspect_ratio": "auto",
+    })).unwrap();
+    let shared = to_omni_gen_request(api_request);
+    assert_eq!(serde_json::to_value(&shared).unwrap()["model"], "happy_wan_1p0");
+    let builder = hydrate_to_router_request(&shared).unwrap();
+    assert!(builder.happy_wan_transform.is_some());
+  }
 
   #[test]
   fn happy_wan_quotes_use_the_same_prices_as_omni_api_requests() {
