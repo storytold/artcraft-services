@@ -55,6 +55,8 @@ pub enum CommonVideoModel {
 
   #[serde(rename = "happy_wan_prime")]
   HappyWanPrime,
+  #[serde(rename = "magi_2")]
+  Magi2,
 
   #[serde(rename = "happy_horse_1p0")]
   HappyHorse1p0,
@@ -184,6 +186,7 @@ impl CommonVideoModel {
       Self::Kling4p0 => CommonModelType::Kling4p0,
       Self::HappyWan1p0 => CommonModelType::HappyWan1p0,
       Self::HappyWanPrime => CommonModelType::HappyWanPrime,
+      Self::Magi2 => CommonModelType::Magi2,
       Self::HappyHorse1p0 => CommonModelType::HappyHorse1p0,
       Self::Wan3p0 => CommonModelType::Wan3p0,
       Self::Wan3p0Prime => CommonModelType::Wan3p0Prime,
@@ -245,6 +248,7 @@ mod tests {
     assert_serialization(CommonVideoModel::Kling4p0, "kling_4p0");
     assert_serialization(CommonVideoModel::HappyWan1p0, "happy_wan_1p0");
     assert_serialization(CommonVideoModel::HappyWanPrime, "happy_wan_prime");
+    assert_serialization(CommonVideoModel::Magi2, "magi_2");
     assert_serialization(CommonVideoModel::HappyHorse1p0, "happy_horse_1p0");
     assert_serialization(CommonVideoModel::Wan3p0, "wan_3p0");
     assert_serialization(CommonVideoModel::Wan3p0Prime, "wan_3p0_prime");
@@ -299,6 +303,7 @@ mod tests {
       ("kling_4p0", CommonVideoModel::Kling4p0),
       ("happy_wan_1p0", CommonVideoModel::HappyWan1p0),
       ("happy_wan_prime", CommonVideoModel::HappyWanPrime),
+      ("magi_2", CommonVideoModel::Magi2),
       ("happy_horse_1p0", CommonVideoModel::HappyHorse1p0),
       ("wan_3p0", CommonVideoModel::Wan3p0),
       ("wan_3p0_prime", CommonVideoModel::Wan3p0Prime),
@@ -360,6 +365,7 @@ mod tests {
       CommonVideoModel::Kling4p0,
       CommonVideoModel::HappyWan1p0,
       CommonVideoModel::HappyWanPrime,
+      CommonVideoModel::Magi2,
       CommonVideoModel::HappyHorse1p0,
       CommonVideoModel::Wan3p0,
       CommonVideoModel::Wan3p0Prime,
@@ -420,6 +426,7 @@ mod tests {
       (CommonVideoModel::Kling4p0, CommonModelType::Kling4p0),
       (CommonVideoModel::HappyWan1p0, CommonModelType::HappyWan1p0),
       (CommonVideoModel::HappyWanPrime, CommonModelType::HappyWanPrime),
+      (CommonVideoModel::Magi2, CommonModelType::Magi2),
       (CommonVideoModel::HappyHorse1p0, CommonModelType::HappyHorse1p0),
       (CommonVideoModel::Wan3p0, CommonModelType::Wan3p0),
       (CommonVideoModel::Wan3p0Prime, CommonModelType::Wan3p0Prime),

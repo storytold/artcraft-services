@@ -146,6 +146,7 @@ impl InferenceModelType {
       CommonModelType::Kling4p0 => Self::Kling4p0,
       CommonModelType::HappyWan1p0 => Self::HappyWan1p0,
       CommonModelType::HappyWanPrime => Self::HappyWanPrime,
+      CommonModelType::Magi2 => Self::Magi2,
       CommonModelType::HappyHorse1p0 => Self::HappyHorse1p0,
       CommonModelType::Wan3p0 => Self::Wan3p0,
       CommonModelType::Wan3p0Prime => Self::Wan3p0Prime,

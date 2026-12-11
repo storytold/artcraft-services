@@ -44,3 +44,27 @@ describe("enqueueVideoGeneration output format", () => {
     }));
   });
 });
+
+describe("MAGI-2 Omni Reference", () => {
+  it("sends all three reference types together without keyframes", async () => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_magi",
+    });
+    await enqueueVideoGeneration({
+      model: "magi_2",
+      prompt: "Use the character from Image 1 with motion from Video 1 and Audio 1.",
+      referenceImageMediaTokens: ["image_1", "image_2"],
+      referenceVideoMediaTokens: ["video_1"],
+      referenceAudioMediaTokens: ["audio_1"],
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model: "magi_2",
+      start_frame_image_media_token: null,
+      end_frame_image_media_token: null,
+      reference_image_media_tokens: ["image_1", "image_2"],
+      reference_video_media_tokens: ["video_1"],
+      reference_audio_media_tokens: ["audio_1"],
+    }));
+  });
+});

@@ -136,9 +136,8 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
       kling.video_references_max = Some(MAX_REFERENCE_VIDEOS as u16);
       kling.video_references_max_total_duration_seconds = Some(MAX_REFERENCE_VIDEO_SECONDS);
     }
-  }
-  if version.unwrap_or(1) < 4 {
-    remove_models(&mut response, &[CommonVideoModel::HappyWanPrime]);
+  } else {
+    remove_models(&mut response, &[CommonVideoModel::Magi2, CommonVideoModel::HappyWanPrime]);
   }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
@@ -202,6 +201,29 @@ mod tests {
       assert_eq!(catalog.models.iter().any(|item| is_happy_wan(item.model)), expected);
       assert_eq!(catalog.providers.iter().flat_map(|p| &p.models).any(|item| is_happy_wan(item.model)), expected);
     }
+  }
+
+  #[test]
+  fn magi_2_advertises_keyframes_and_all_omni_media_in_the_web_catalog() {
+    let is_magi_2 = |model| model == CommonVideoModel::Magi2;
+    for version in [None, Some(1), Some(2), Some(3)] {
+      let legacy = video_models_for_catalog_version(version);
+      assert!(!legacy.models.iter().any(|item| is_magi_2(item.model)));
+      assert!(!legacy.providers.iter().flat_map(|p| &p.models).any(|item| is_magi_2(item.model)));
+    }
+
+    let current = video_models_for_catalog_version(Some(4));
+    let model = current.models.iter().find(|item| is_magi_2(item.model)).unwrap();
+    assert_eq!(model.text_to_video_supported, Some(true));
+    assert_eq!(model.starting_keyframe_supported, Some(true));
+    assert_eq!(model.ending_keyframe_supported, Some(true));
+    assert_eq!(model.image_references_supported, Some(true));
+    assert_eq!(model.image_references_max, Some(10));
+    assert_eq!(model.video_references_supported, Some(true));
+    assert_eq!(model.video_references_max, Some(5));
+    assert_eq!(model.audio_references_supported, Some(true));
+    assert_eq!(model.audio_references_max, Some(5));
+    assert!(current.providers.iter().flat_map(|p| &p.models).any(|item| is_magi_2(item.model)));
   }
 
   #[test]

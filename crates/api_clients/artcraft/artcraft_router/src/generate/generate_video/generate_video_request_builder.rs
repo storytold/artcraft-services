@@ -1,4 +1,6 @@
 use crate::generate::generate_video::providers::kling_4p0::build_kling_4p0;
+use crate::generate::generate_video::providers::artcraft::magi_2::build::build_artcraft_magi_2;
+use crate::generate::generate_video::providers::kinovi::magi_2::build::build_kinovi_magi_2;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::build::build_kinovi_wan_3p0;
 use crate::generate::generate_video::providers::artcraft::wan_3p0::build::build_artcraft_wan_3p0;
 use crate::api::audio_list_ref::AudioListRef;
@@ -202,6 +204,8 @@ impl GenerateVideoRequestBuilder {
       // Artcraft
       (RouterProvider::Artcraft | RouterProvider::KinoviWeb, RouterVideoModel::HappyWan1p0)
       | (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::HappyWanPrime) => build_happy_wan_1p0(self),
+      (RouterProvider::Artcraft, RouterVideoModel::Magi2) => build_artcraft_magi_2(self),
+      (RouterProvider::KinoviWeb, RouterVideoModel::Magi2) => build_kinovi_magi_2(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo) => build_artcraft_grok_imagine_video(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo1p5) => build_artcraft_grok_imagine_video_1p5(self),
       (RouterProvider::Artcraft, RouterVideoModel::Flux3) => build_artcraft_flux_3(self),
