@@ -11,6 +11,8 @@ export enum CommonVideoModel {
   Kling2p6Pro = "kling_2p6_pro",
   Kling3p0Standard = "kling_3p0_standard",
   Kling3p0Pro = "kling_3p0_pro",
+  Kling4p0 = "kling_4p0",
+  HappyWan1p0 = "happy_wan_1p0",
   Seedance10Lite = "seedance_1p0_lite",
   Seedance1p5Pro = "seedance_1p5_pro",
   Seedance2p0 = "seedance_2p0",

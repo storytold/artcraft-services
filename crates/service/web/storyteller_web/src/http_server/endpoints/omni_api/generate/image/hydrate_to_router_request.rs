@@ -112,6 +112,35 @@ mod tests {
   }
 
   #[test]
+  fn new_image_models_have_matching_omni_gen_quotes_and_omni_api_prices() {
+    use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_image_cost_and_generate_request::OmniGenImageCostAndGenerateRequest;
+    use crate::http_server::endpoints::omni_gen::generate::image::hydrate_to_router_request::hydrate_to_router_request as hydrate_omni_gen;
+    use serde_json::json;
+
+    for (model, resolution, expected_credits) in [
+      ("gpt_image_2p6_flare", None, 7),
+      ("gpt_image_2p6_sunburst", None, 7),
+      ("seedream_5p5", Some("one_k"), 4),
+      ("seedream_5p5", Some("two_k"), 7),
+      ("seedream_5p5", Some("four_k"), 14),
+      ("nano_banana_2p1", Some("one_k"), 5),
+      ("nano_banana_2p1", Some("four_k"), 16),
+      ("nano_banana_3", Some("one_k"), 5),
+      ("nano_banana_3", Some("four_k"), 15),
+    ] {
+      let quote_body = json!({ "model": model, "aspect_ratio": "square", "resolution": resolution });
+      let quote_request: OmniGenImageCostAndGenerateRequest = serde_json::from_value(quote_body.clone()).unwrap();
+      let mut generate_body = quote_body;
+      generate_body["prompt"] = json!("A cat in space");
+      let api_request: OmniApiImageGenerateRequest = serde_json::from_value(generate_body).unwrap();
+      for builder in [hydrate_omni_gen(&quote_request).unwrap(), hydrate_to_router_request(&api_request).unwrap()] {
+        let cost = builder.build2().unwrap().estimate_cost().unwrap();
+        assert_eq!(cost.cost_in_credits, Some(expected_credits), "{model} at {resolution:?}");
+      }
+    }
+  }
+
+  #[test]
   fn gpt_image_2p5_request_hydrates_to_artcraft_router_builder() {
     let request = OmniApiImageGenerateRequest {
       image_urls: None,

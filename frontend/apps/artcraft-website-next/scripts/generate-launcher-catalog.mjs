@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { applyRecordedSizes, readRecordedAssetSizes } from "./release-asset-sizes.mjs";
 import { hasPortablePayload, validReconciliationTime } from "./select-developer-nightly.mjs";
 
 // Matches craft-launcher's MAX_CATALOG_BYTES (1 MiB) so deployed catalogs never exceed the
@@ -266,7 +267,10 @@ async function mapWithConcurrency(items, limit, fn) {
 /**
  * Collects all configured release targets from `crafting-app-releases.ts`.
  */
-export async function collectConfiguredReleases(publicationDates = JSON.parse(readFileSync(new URL("../src/lib/craft-release-publication-dates.json", import.meta.url), "utf8"))) {
+export async function collectConfiguredReleases(
+  publicationDates = JSON.parse(readFileSync(new URL("../src/lib/craft-release-publication-dates.json", import.meta.url), "utf8")),
+  assetSizes = readRecordedAssetSizes(),
+) {
   const {
     CRAFT_APP_RELEASES,
     CRAFT_COMMUNITY_RELEASES,
@@ -348,6 +352,13 @@ export async function collectConfiguredReleases(publicationDates = JSON.parse(re
     addNightly(slug, repo);
   }
 
+  // Official apps tracked for launcher nightlies before getting a stable release or website page.
+  const knownOfficial = new Set(["artcraft-launcher", "artcraft", ...Object.keys(CRAFT_APP_RELEASES)]);
+  for (const slug of new Set([...Object.keys(CRAFT_DEVELOPER_RELEASES), ...Object.keys(CRAFT_NIGHTLY_RELEASES)])) {
+    if (knownOfficial.has(slug)) continue;
+    addNightly(slug, `storytold/${slug}`);
+  }
+
   for (const [appId, entry] of Object.entries(CRAFT_COMMUNITY_RELEASES)) {
     for (const channel of ["stable", "prerelease", "nightly"]) {
       const ch = entry[channel];
@@ -364,10 +375,14 @@ export async function collectConfiguredReleases(publicationDates = JSON.parse(re
     }
   }
 
-  return targets.map(target => ({
-    ...target,
-    publishedAt: target.publishedAt ?? publicationDates[`${target.repo}@${target.tag}`],
-  }));
+  return targets.map(target => {
+    const key = `${target.repo}@${target.tag}`;
+    return {
+      ...target,
+      publishedAt: target.publishedAt ?? publicationDates[key],
+      ...(Object.hasOwn(assetSizes, key) ? { recordedSizes: assetSizes[key] } : {}),
+    };
+  });
 }
 
 /**
@@ -392,8 +407,11 @@ export async function generateLauncherCatalog({
       const fetched = await fetchReleaseAssets(target.repo, target.tag, fetchImpl);
       if (fetched) {
         // Immutable developer releases use the exact GitHub-published sizes and optionally
-        // cross-check API digests. Older catalog entries remain discovery hints.
-        assets = target.publishedAssets ? matchPublishedAssets(fetched, target.publishedAssets) : fetched;
+        // cross-check API digests. Every other release takes the sizes the release updater
+        // recorded, as a display hint only: a missing or stale record never fails the build.
+        assets = target.publishedAssets
+          ? matchPublishedAssets(fetched, target.publishedAssets)
+          : applyRecordedSizes(fetched, target.recordedSizes);
         if (target.publishedAssets) {
           const names = new Set(assets.map(asset => asset.name));
           if (!names.has("NIGHTLY.json") || !hasPortablePayload(names, target.id, target.version)) {

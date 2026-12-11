@@ -30,8 +30,35 @@ jobs:
           egress-policy: audit
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The default is the commit that started the run. A run that waited in the concurrency
+          # group for hours then branched from a main that had moved, and its pull request
+          # conflicted with the version update that had merged in the meantime.
+          ref: ${{ github.event.repository.default_branch || 'main' }}
+
+      # The job runs the workflow file from the commit that queued it, even after the checkout
+      # above takes the current default branch. If that file changed in the meantime (for
+      # example a rollback pin in pinnedVersions), applying the stale script to the current
+      # catalog would overwrite the pin. Skip and let a later run use the current file.
+      - name: Stop if this run's workflow is not the one on the default branch
+        id: workflow
+        env:
+          QUEUED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          file=.github/workflows/update-craft-release-versions.yml
+          git fetch --depth=1 origin "$QUEUED_SHA"
+          if git diff --quiet "$QUEUED_SHA" HEAD -- "$file"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This run was queued with a different $file than the commit just checked out."
+            echo "A later run that uses the current file will apply it (for example a rollback pin)."
+            git diff --stat "$QUEUED_SHA" HEAD -- "$file"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check latest releases and update versions
+        if: steps.workflow.outputs.current == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -89,6 +116,8 @@ jobs:
             const datesFile = "frontend/apps/artcraft-website-next/src/lib/craft-release-publication-dates.json";
             const previousDates = JSON.parse(fs.readFileSync(datesFile, "utf8"));
             const publicationDates = {};
+            const freebsdAssets = {};
+            const freebsdAssetsFile = "frontend/apps/artcraft-website-next/src/lib/craft-freebsd-assets.json";
             function recordPublication(repo, tag, publishedAt) {
               if (typeof publishedAt === "string" && Number.isFinite(Date.parse(publishedAt))) {
                 publicationDates[`${repo}@${tag}`] = publishedAt;
@@ -250,6 +279,16 @@ jobs:
               }
 
               validateReleaseAssets(repo, fileSlug, selected);
+              if (repo !== studio.repo) {
+                const prefix = `${fileSlug}-${selected.text}-freebsd-`;
+                const files = selected.assets.map(asset => asset.name).filter(name =>
+                  name.startsWith(prefix) && /^(x86_64|aarch64)\.(pkg|tar\.gz)$/.test(name.slice(prefix.length))
+                ).sort();
+                if (!files.some(name => name.startsWith(`${prefix}x86_64.`))) {
+                  throw new Error(`Release ${owner}/${repo}@${selected.tag} is missing its FreeBSD x86_64 build.`);
+                }
+                freebsdAssets[`${fileSlug}@${selected.tag}`] = files;
+              }
               recordPublication(`${owner}/${repo}`, selected.tag, selected.publishedAt);
 
               core.info(`${repo}: ${selected.text} (${selected.tag})`);
@@ -407,10 +446,12 @@ jobs:
               return null;
             }
 
+            const launcherOnlyNightlyApps = ["stencilcraft", "loopcraft"];
             const nightlyTargets = [
               { key: studio.repo, repo: studio.repo, fileSlug: studio.fileSlug },
               { key: launcher.fileSlug, repo: launcher.repo, fileSlug: launcher.fileSlug },
               ...apps.map(app => ({ key: app, repo: app, fileSlug: app })),
+              ...launcherOnlyNightlyApps.map(app => ({ key: app, repo: app, fileSlug: app })),
             ];
             const nightlyEntries = {};
             const developerEntries = {};
@@ -633,10 +674,12 @@ jobs:
             }
             fs.writeFileSync(file, content);
 
+            fs.writeFileSync(freebsdAssetsFile, JSON.stringify(Object.fromEntries(Object.entries(freebsdAssets).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             fs.writeFileSync(datesFile, JSON.stringify(Object.fromEntries(Object.entries(publicationDates).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             core.info("Release versions updated successfully.");
 
       - name: Create or update pull request
+        if: steps.workflow.outputs.current == 'true'
         id: create-pr
         uses: step-security/create-pull-request@50c103da2b9ca12cd5bc013fc6931051a5aa872b # v8.1.1
         with:
@@ -659,7 +702,7 @@ jobs:
             - Validate all required release assets before updating the catalog.
             - Preserve catalog entries explicitly set to null.
             - Support pinned versions for intentional rollbacks.
-            - Keep the existing release asset configuration unchanged.
+            - Record published FreeBSD packages and tarballs for each selected release.
 
             Generated by the `Update Craft Release Versions` workflow.
           labels: |
@@ -696,6 +739,7 @@ jobs:
       # the deploy workflow. Rebuild after successful reconciliation whether or
       # not the catalog changed (release assets may change without a version bump).
       - name: Trigger Cloudflare deploy after catalog reconciliation
+        if: steps.workflow.outputs.current == 'true'
         env:
           DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
