@@ -43,6 +43,7 @@ fn build_magi_2_inputs(builder: GenerateVideoRequestBuilder) -> Result<OmniGenVi
     reference_character_tokens: None,
     bitrate: None,
     quality: None,
+    happy_wan_operation: None,
     estimate_only: None,
   })
 }
