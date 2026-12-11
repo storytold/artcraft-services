@@ -28,6 +28,11 @@ pub fn build_router_client(
         server_state.inference_providers.fal.api_key.clone(),
         server_state.inference_providers.fal.webhook_url.clone(),
       );
+      #[cfg(test)]
+      let fal_client = match &server_state.inference_providers.fal.queue_base_url {
+        Some(url) => fal_client.with_queue_base_url(url.clone()),
+        None => fal_client,
+      };
       Ok(RouterClient::Fal(fal_client))
     }
     RouterProvider::GmiCloud => {

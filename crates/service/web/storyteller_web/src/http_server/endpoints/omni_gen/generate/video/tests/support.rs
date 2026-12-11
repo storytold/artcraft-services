@@ -377,6 +377,7 @@ pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
   pub happy_wan_prime_requests: Vec<Value>,
+  pub kling_reference_requests: Vec<Value>,
 }
 
 pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
@@ -464,10 +465,17 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
-          } else if request_line.starts_with("POST /alibaba/happy-wan/prime/") {
-            let payload: Value = serde_json::from_slice(request_body).expect("HappyWan Prime request JSON");
+          } else if request_line.starts_with("POST /alibaba/happy-wan/prime/")
+            || request_line.starts_with("POST /kling/v4/reference-to-video")
+          {
+            let payload: Value = serde_json::from_slice(request_body).expect("Reference video request JSON");
             let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
-            stub_traffic().lock().unwrap().happy_wan_prime_requests.push(payload);
+            let mut traffic = stub_traffic().lock().unwrap();
+            if request_line.starts_with("POST /alibaba/happy-wan/prime/") {
+              traffic.happy_wan_prime_requests.push(payload);
+            } else {
+              traffic.kling_reference_requests.push(payload);
+            }
             match id {
               Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
               None => fixture_rejection(),

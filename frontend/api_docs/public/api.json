@@ -31891,7 +31891,7 @@
               },
               {
                 "$ref": "#/components/schemas/CommonVideoOutputFormat",
-                "description": "Output container for HappyWan and Seedance 2.5 (including Ultra). Other models ignore it.\nUse \"mp4\" or \"mov\" (QuickTime). Omitted or null defaults to MP4."
+                "description": "HappyWan Standard and Seedance 2.5 (including Ultra) accept \"mp4\" or \"mov\" (QuickTime).\nHappyWan Prime accepts \"mp4\". These models default to MP4. Other models ignore this field."
               }
             ]
           },
@@ -33787,7 +33787,7 @@
               },
               {
                 "$ref": "#/components/schemas/CommonVideoOutputFormat",
-                "description": "Output container for HappyWan and Seedance 2.5 (including Ultra). Other models ignore it.\nUse \"mp4\" or \"mov\" (QuickTime). Omitted or null defaults to MP4."
+                "description": "HappyWan Standard and Seedance 2.5 (including Ultra) accept \"mp4\" or \"mov\" (QuickTime).\nHappyWan Prime accepts \"mp4\". These models default to MP4. Other models ignore this field."
               }
             ]
           },

@@ -7,6 +7,10 @@ use actix_web::HttpRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_video_cost_response::OmniGenVideoCostResponse;
 use artcraft_router::api::router_provider::RouterProvider;
+use artcraft_router::generate::generate_video::providers::kling_4p0::{
+  measured_reference_video_input_seconds as measure_kling_references,
+  validate_reference_inputs as validate_kling_reference_inputs,
+};
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
   reference_video_input_seconds, set_measured_reference_video_durations, validate_reference_inputs,
 };
@@ -42,6 +46,7 @@ pub async fn omni_gen_video_cost_handler(
   maybe_server_state: Option<web::Data<Arc<ServerState>>>,
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
+  let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
   if request.model == Some(CommonVideoModel::HappyWan1p0)
     && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
   {
@@ -56,8 +61,8 @@ pub async fn omni_gen_video_cost_handler(
 
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation
 
-  // Seedance 2.5 and HappyWan bill reference-video input seconds on top of the output
-  // duration, so the quote needs the combined input duration. Prefer the
+  // Seedance 2.5, HappyWan and Kling 4.0 use the combined reference-video
+  // duration to calculate the price. Prefer the
   // frontend-supplied `estimate_only` hint (cheap — the UI polls this
   // endpoint while composing); fall back to a best-effort server-side
   // download + ffprobe when it's absent. Either way this only shapes the
@@ -66,9 +71,12 @@ pub async fn omni_gen_video_cost_handler(
   let video_count = if is_happy_wan {
     validate_reference_inputs(&builder).map_err(map_router_cost_error)?
   } else {
+    if is_kling {
+      validate_kling_reference_inputs(&builder).map_err(map_router_cost_error)?;
+    }
     0
   };
-  if is_happy_wan || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
+  if is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
     let frontend_input_millis = request.estimate_only
       .and_then(|estimate| estimate.total_input_video_duration_millis)
       .filter(|_| builder.happy_wan_transform.is_none() || video_count == 1);
@@ -88,10 +96,16 @@ pub async fn omni_gen_video_cost_handler(
       maybe_server_state.as_ref(),
       request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()),
     ) {
-      if let Some(probed) = probe_reference_videos(&http_request, server_state, video_tokens, is_happy_wan).await? {
+      if let Some(probed) = probe_reference_videos(
+        &http_request, server_state, video_tokens, request.model,
+      ).await? {
         if is_happy_wan {
           set_measured_reference_video_durations(&mut builder, &probed.durations_millis)
             .map_err(map_router_cost_error)?;
+        } else if is_kling {
+          builder.total_reference_video_input_seconds = Some(
+            measure_kling_references(&probed.durations_millis).map_err(map_router_cost_error)?,
+          );
         } else {
           builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
         }
@@ -129,13 +143,15 @@ async fn probe_reference_videos(
   http_request: &HttpRequest,
   server_state: &ServerState,
   video_tokens: &[MediaFileToken],
-  is_happy_wan: bool,
+  model: Option<CommonVideoModel>,
 ) -> Result<Option<ProbedReferenceVideos>, CommonWebError> {
+  let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
+  let requires_measurement = is_happy_wan || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
     let mut mysql_connection = match server_state.mysql_pool.acquire().await {
       Ok(connection) => connection,
-      Err(err) if is_happy_wan => return Err(err.into()),
+      Err(err) if requires_measurement => return Err(err.into()),
       Err(err) => {
         warn!("Cost quote: failed to acquire connection for reference video probe: {:?}", err);
         return Ok(None);
@@ -172,7 +188,7 @@ async fn probe_reference_videos(
       &media_scope,
     ).await {
       Ok(sources) => sources,
-      Err(err) if is_happy_wan => return Err(err),
+      Err(err) if requires_measurement => return Err(err),
       Err(err) => {
         warn!("Cost quote: failed to fetch reference video sources: {:?}", err);
         return Ok(None);

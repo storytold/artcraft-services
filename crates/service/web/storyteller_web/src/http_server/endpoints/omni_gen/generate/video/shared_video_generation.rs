@@ -9,6 +9,10 @@
 //! idempotency, media/character resolution, reference-video probing,
 //! billing, provider dispatch, and job/prompt record writing.
 
+use artcraft_router::generate::generate_video::providers::kling_4p0::{
+  measured_reference_video_input_seconds as measure_kling_references,
+  validate_reference_inputs as validate_kling_reference_inputs,
+};
 use artcraft_router::generate::generate_video::providers::wan_3p0_common::normalize_wan_3p0_builder;
 use super::wan_3p0_reference_duration::validate_wan_3p0_reference_duration;
 use std::collections::HashMap;
@@ -128,6 +132,15 @@ pub async fn run_authenticated_video_generation(
     })?;
 
   let mut router_builder = hydrate_to_router_request(request)?;
+  let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
+  let has_kling_references = if is_kling {
+    let (images, videos) = validate_kling_reference_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+    images > 0 || videos > 0
+  } else {
+    false
+  };
+  let recover_submission_charge = is_happy_wan || has_kling_references;
   if is_happy_wan {
     validate_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -192,7 +205,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
 
-  if is_wan || is_happy_wan || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
+  if is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -217,6 +230,11 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       } else if is_happy_wan {
         set_measured_reference_video_durations(&mut router_builder, &probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if is_kling {
+        router_builder.total_reference_video_input_seconds = Some(
+          measure_kling_references(&probed.durations_millis)
+            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+        );
       } else {
         router_builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
       }
@@ -299,6 +317,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   let pipeline_result = run_pipeline_v2(RunPipelineV2Args {
     router_builder: &router_builder,
+    recover_submission_charge,
     server_state: &server_state,
     user_token,
     media_file_to_url_map: &media_file_to_url_map,
@@ -358,7 +377,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   // -- Inference job --
 
-  if is_happy_wan {
+  if recover_submission_charge {
     if let Some(ledger_entry_token) = &pipeline_result.billing.maybe_wallet_ledger_entry_token {
       require_charge_for_job_registration(
         &pipeline_result.billing.apriori_job_token, ledger_entry_token, &mut transaction,

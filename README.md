@@ -256,11 +256,12 @@ fields. API-key callers can also use `reference_image_urls`,
 `reference_video_urls` and `reference_audio_urls` on
 `POST /v1/omni_api/generate/video`.
 
-Use `happy_wan_operation: "edit"` or `"extend"` with a prompt and exactly one
-source video, supplied through the same reference video field. Edit also
-accepts reference images and audio. The source determines the framing and
-the reserved output duration. The 15% markup applies to the source plus
-reserved output seconds. Set `output_format: "mov"` to request QuickTime.
+Omni Gen and Omni API accept `happy_wan_operation: "edit"` or `"extend"`
+with a prompt and a source video in the reference video field. Edit can also
+take reference images and audio. Standard takes one source video and uses it
+to determine framing and reserve output seconds. The 15% markup applies to
+the source plus reserved output seconds. Standard accepts
+`output_format: "mov"` to request QuickTime.
 
 HappyWan Prime is available as `happy_wan_prime` through fal's existing queue.
 Prime returns MP4 and accepts a last frame on its own. For Prime Edit and

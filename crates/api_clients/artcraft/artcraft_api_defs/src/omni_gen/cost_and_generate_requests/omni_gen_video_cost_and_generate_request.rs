@@ -68,8 +68,8 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// Not all models support this; models that don't simply ignore it.
   pub bitrate: Option<CommonBitrate>,
 
-  /// Output container for HappyWan and Seedance 2.5 (including Ultra). Other models ignore it.
-  /// Use "mp4" or "mov" (QuickTime). Omitted or null defaults to MP4.
+  /// HappyWan Standard and Seedance 2.5 (including Ultra) accept "mp4" or "mov" (QuickTime).
+  /// HappyWan Prime accepts "mp4". These models default to MP4. Other models ignore this field.
   #[serde(rename = "output_format", skip_serializing_if = "Option::is_none")]
   pub maybe_output_format: Option<CommonVideoOutputFormat>,
 
