@@ -253,6 +253,13 @@ They are listed in the v3 catalog. Quotes use fal's token rates with the same
 15% and 5% markups, respectively. A text-only 1K/2K/4K request is estimated
 at 5/7/16 credits for 2.1 and 5/7/15 credits for 3.
 
+## MAGI-2
+
+MAGI-2 uses the existing Kinovi BytePlus Ultra web session and order worker.
+Create Video lists the model in video catalog v4 with text-to-video, Start/End,
+and Omni Reference. The quote uses Kinovi's published $0.08 per second of
+output with ArtCraft's 15% markup, rounded up to whole credits.
+
 ## Automated Craft Release Version Updates
 
 The `.github/workflows/update-craft-release-versions.yml` workflow automatically updates the release versions of the Craft Launcher and Crafting Apps.

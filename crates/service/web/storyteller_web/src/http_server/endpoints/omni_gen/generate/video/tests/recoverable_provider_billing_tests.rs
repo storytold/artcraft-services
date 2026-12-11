@@ -47,6 +47,7 @@ use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 use super::support::{
   base_generate_request, stub_traffic, uuid_v4_like, TestHarness, HAPPY_WAN_REFERENCE_AUDIO_PREFIX,
+  MAGI_2_REFERENCE_IMAGE_PREFIX,
 };
 
 const STARTING_BALANCE: u64 = 20_000;
@@ -136,6 +137,74 @@ async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
     assert!(params["audioUrls"][0].as_str().unwrap().ends_with(".wav"));
     assert!(params.get("mode").is_none());
   }
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+
+  let mut refs = Vec::new();
+  for (class, file_type, mime, extension, prefix) in [
+    (MediaFileClass::Image, MediaFileType::Png, "image/png", ".png", MAGI_2_REFERENCE_IMAGE_PREFIX),
+    (MediaFileClass::Video, MediaFileType::Video, "video/mp4", ".mp4", "dur3000ms"),
+    (MediaFileClass::Audio, MediaFileType::Audio, "audio/wav", ".wav", HAPPY_WAN_REFERENCE_AUDIO_PREFIX),
+  ] {
+    refs.push(MediaFileInsertBuilder::new()
+      .creator_user(&user.user_token)
+      .creator_ip_address("127.0.0.1")
+      .creator_set_visibility(Visibility::Private)
+      .media_file_class(class)
+      .media_file_type(file_type)
+      .is_user_upload(true)
+      .is_intermediate_system_file(false)
+      .media_file_origin_category(MediaFileOriginCategory::Upload)
+      .mime_type(mime)
+      .file_size_bytes(9_600)
+      .checksum_sha2(&"0".repeat(64))
+      .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(Some(prefix), Some(extension)))
+      .insert_pool(&harness.pool)
+      .await.unwrap());
+  }
+  let mut request = base_generate_request(CommonVideoModel::Magi2);
+  request.reference_image_media_tokens = Some(vec![refs[0].clone()]);
+  request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
+  request.reference_audio_media_tokens = Some(vec![refs[2].clone()]);
+
+  let quote = omni_gen_video_cost_handler(
+    harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await.unwrap();
+  assert_eq!(quote.cost_in_credits, Some(46));
+
+  let prompt = format!("accept:{}", uuid_v4_like());
+  request.prompt = Some(prompt.clone());
+  let accepted = harness.post_generate(&user, request.clone()).await.unwrap();
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+  let job = accepted.inference_job_token;
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::Pending));
+  {
+    let traffic = stub_traffic().lock().unwrap();
+    let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
+      .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    assert_eq!(task["businessType"], "magi-2-generation");
+    let params = &task["apiParams"];
+    assert_eq!(params["model"], "magi-2/reference-to-video");
+    assert_eq!(params["duration"], 5);
+    assert_eq!(params["generateAudio"], true);
+    let fixture_origin = &harness.stub_kinovi_base_url;
+    for (key, extension) in [("imageUrls", ".png"), ("videoUrls", ".mp4"), ("audioUrls", ".wav")] {
+      let urls = params[key].as_array().unwrap();
+      assert_eq!(urls.len(), 1);
+      let url = urls[0].as_str().unwrap();
+      assert!(url.starts_with(fixture_origin) && url.ends_with(extension), "{url}");
+    }
+  }
+
+  request.prompt = Some("reject MAGI-2 reference fixture".to_owned());
+  request.idempotency_token = Some(uuid_v4_like());
+  assert!(harness.post_generate(&user, request).await.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
 }
 
 #[actix_web::test]

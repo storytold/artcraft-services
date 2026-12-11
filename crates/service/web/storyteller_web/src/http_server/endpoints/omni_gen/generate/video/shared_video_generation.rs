@@ -146,7 +146,7 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = is_happy_wan || has_kling_references;
+  let recover_submission_charge = is_happy_wan || has_kling_references || request.model == Some(CommonVideoModel::Magi2);
   if is_happy_wan {
     validate_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -255,8 +255,8 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // ==================== PIPELINE DISPATCH ==================== //
 
   let kinovi_account = match request.model {
-    // Wan uses shared2@ (the BytePlus Ultra account) without separate Ultra model variants.
-    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0) => KinoviAccount::BytePlusUltra,
+    // Studio-hosted Wan, HappyWan, and MAGI-2 use the BytePlus Ultra account.
+    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0 | CommonVideoModel::Magi2) => KinoviAccount::BytePlusUltra,
     // BytePlus Ultra
     Some(CommonVideoModel::Seedance2p0BytePlusUltra) => KinoviAccount::BytePlusUltra,
     Some(CommonVideoModel::Seedance2p0BytePlusUltraFast) => KinoviAccount::BytePlusUltra,

@@ -65,7 +65,7 @@ pub fn hydrate_to_router_request(
     resolution,
     aspect_ratio,
     bitrate,
-    maybe_output_format: if matches!(model, RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra) {
+    maybe_output_format: if matches!(model, RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Magi2) {
       Some(match request.maybe_output_format.unwrap_or(CommonVideoOutputFormat::Mp4) {
         CommonVideoOutputFormat::Mp4 => RouterVideoOutputFormat::Mp4,
         CommonVideoOutputFormat::Mov => RouterVideoOutputFormat::Mov,
