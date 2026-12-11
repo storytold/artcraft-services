@@ -166,7 +166,9 @@ async fn happy_wan_prime_reference_uses_fal_and_quotes_the_measured_input_rate()
   let params = traffic.happy_wan_prime_requests.iter()
     .find(|params| params["prompt"].as_str() == Some(prompt.as_str())).unwrap();
   assert_eq!(params["resolution"], "720p");
-  assert!(params["reference_video_urls"][0].as_str().unwrap().ends_with(".mp4"));
+  let references = params["reference_video_urls"].as_array().unwrap();
+  assert_eq!(references.len(), 1);
+  assert!(references[0].as_str().unwrap().contains("dur5250ms"));
 }
 
 #[actix_web::test]
