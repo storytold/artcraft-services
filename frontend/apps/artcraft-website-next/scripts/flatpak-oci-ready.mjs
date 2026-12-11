@@ -10,14 +10,21 @@ export const FLATPAK_OCI_ARCHES = ["x86_64", "aarch64"];
  * "present", "missing" (the registry answered 404) or "unknown" (anything else: the updater then
  * keeps its old behaviour rather than holding a version back on a registry outage).
  */
-export async function flatpakOciTagState(image, tag, { fetchImpl = fetch, registry = "https://ghcr.io" } = {}) {
+export async function flatpakOciTagState(image, tag, {
+  fetchImpl = fetch,
+  registry = "https://ghcr.io",
+  timeoutMs = 15 * 1000,
+} = {}) {
   try {
-    const tokenResponse = await fetchImpl(registry + "/token?scope=repository:" + image + ":pull");
+    // One budget for both requests, so a slow registry cannot stretch the updater's wait.
+    const signal = AbortSignal.timeout(timeoutMs);
+    const tokenResponse = await fetchImpl(registry + "/token?scope=repository:" + image + ":pull", { signal });
     if (!tokenResponse.ok) return "unknown";
     const { token } = await tokenResponse.json();
     if (!token) return "unknown";
     const response = await fetchImpl(registry + "/v2/" + image + "/manifests/" + encodeURIComponent(tag), {
       method: "HEAD",
+      signal,
       headers: {
         Authorization: "Bearer " + token,
         Accept: "application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json",
@@ -41,13 +48,15 @@ export async function flatpakOciImagesPushed(image, version, options = {}) {
 
 /**
  * The newest of versions (sorted oldest first) whose Flatpak OCI images are pushed. A release
- * published within freshMs gets up to waitMs for its publish job to push them; an older one
+ * published within freshMs gets until waitMs after the first check (wall clock, not summed
+ * sleeps) for its publish job to push them; an older one
  * whose images never arrived is passed over for the next newest. When none has images it
  * returns the newest, as before, so a package that never had images is not held back.
  */
 export async function newestWithFlatpakImages(versions, {
   pushed,
-  now = Date.now(),
+  clock = Date.now,
+  now = clock(),
   freshMs = 30 * 60 * 1000,
   waitMs = 10 * 60 * 1000,
   pollMs = 30 * 1000,
@@ -59,8 +68,9 @@ export async function newestWithFlatpakImages(versions, {
   if (await pushed(newest.text)) return newest;
   const published = Date.parse(newest.publishedAt ?? "");
   if (Number.isFinite(published) && now - published < freshMs) {
-    for (let waited = 0; waited < waitMs; waited += pollMs) {
-      await sleep(pollMs);
+    const deadline = now + waitMs;
+    while (clock() < deadline) {
+      await sleep(Math.min(pollMs, Math.max(0, deadline - clock())));
       if (await pushed(newest.text)) return newest;
     }
   }
