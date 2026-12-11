@@ -20,7 +20,7 @@ import {
 import type { CraftDownload } from "@/lib/crafting-apps";
 import {
   alternateMacosDownload,
-  hasSplitMacosDownloads,
+  splitMacosPair,
   macosArchLabel,
   orderedMacosPrimaryDownloads,
   pickDownload,
@@ -285,7 +285,7 @@ export function LauncherDownloadButton({
   const hasLinuxMenu = isLinux && linuxOptions.length > 0 && !!activeDownload;
   const shown = hasLinuxMenu ? activeDownload : mine;
   const altMac = alternateMacosDownload(recommended, shown ?? undefined);
-  const reserveAltMacRow = hasSplitMacosDownloads(recommended);
+  const macInstallers = splitMacosPair(recommended);
   const isPrimary = variant === "primary";
 
   const button = hasLinuxMenu ? (
@@ -382,6 +382,13 @@ export function LauncherDownloadButton({
         </div>
       )}
     </div>
+  ) : detected?.platform === "macOS" && !mine && macInstallers ? (
+    macInstallers.map((installer) => (
+      <Button key={installer.href} href={installer.href} size={size} variant={variant} className={fullWidth ? "w-full" : undefined}>
+        <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
+        Download Launcher ({installer.arch === "aarch64" ? "Apple Silicon" : "Intel"})
+      </Button>
+    ))
   ) : (
     <Button
       href={mine ? mine.href : fallbackHref}
@@ -433,7 +440,7 @@ export function LauncherDownloadButton({
             " "
           )}
         </span>
-        {reserveAltMacRow && (
+        {macInstallers && (
           <span aria-hidden={!altMac} className="min-h-10 text-sm sm:min-h-5">
             {altMac && (altMac.arch === "x86_64" || altMac.arch === "aarch64") ? (
               <a href={altMac.href} className="text-muted underline hover:text-ink">

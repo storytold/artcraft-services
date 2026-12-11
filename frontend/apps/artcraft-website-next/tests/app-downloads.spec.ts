@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { freebsdReleaseAssets, type CraftDownload } from "../src/lib/crafting-apps";
+import { craftReleaseDownloads, freebsdReleaseAssets, getCraftApp, type CraftDownload } from "../src/lib/crafting-apps";
+import { craftLauncherDownloads } from "../src/lib/craft-launcher";
+import { CRAFT_APP_RELEASES } from "../src/lib/crafting-app-releases";
 import {
   alternateMacosDownload,
   hasSplitMacosDownloads,
@@ -256,15 +258,31 @@ for (const hintState of ["arm", "x86", "missing", "rejected"] as const) {
       }, hintState);
 
       await page.goto("/apps/photocraft");
-      const launcher = page.getByRole("link", { name: "Download Launcher" }).first();
-      await expect(launcher).toHaveAttribute(
-        "href",
-        /artcraft-launcher-.*-macos-(aarch64|x86_64|universal)\.dmg$/,
-      );
+      const cpu = hintState === "arm" ? "aarch64" : hintState === "x86" ? "x86_64" : undefined;
+      const hero = page.locator("#photocraft");
+      const splitLauncher = hasSplitMacosDownloads(craftLauncherDownloads());
+      if (splitLauncher && !cpu) {
+        await expect(hero.getByRole("link", { name: "Download Launcher (Apple Silicon)", exact: true }))
+          .toHaveAttribute("href", /artcraft-launcher-.*-macos-aarch64\.dmg$/);
+        await expect(hero.getByRole("link", { name: "Download Launcher (Intel)", exact: true }))
+          .toHaveAttribute("href", /artcraft-launcher-.*-macos-x86_64\.dmg$/);
+      } else {
+        const arch = splitLauncher ? cpu : "universal";
+        await expect(hero.getByRole("link", { name: "Download Launcher", exact: true }))
+          .toHaveAttribute("href", new RegExp(`artcraft-launcher-.*-macos-${arch}\\.dmg$`));
+      }
       const card = page.locator("article").filter({ has: page.getByRole("heading", { name: "macOS", exact: true }) });
-      await expect(card.getByText("Your system")).toBeVisible();
-      await expect(card.getByRole("link", { name: "Standalone for macOS" }))
-        .toHaveAttribute("href", /photocraft-.*-macos-(aarch64|x86_64|universal)\.dmg$/);
+      const splitApp = hasSplitMacosDownloads(craftReleaseDownloads(getCraftApp("photocraft")!, CRAFT_APP_RELEASES.photocraft!));
+      if (splitApp) {
+        await expect(card.getByRole("link", { name: "Standalone for macOS (Apple Silicon)", exact: true }))
+          .toHaveAttribute("href", /photocraft-.*-macos-aarch64\.dmg$/);
+        await expect(card.getByRole("link", { name: "Standalone for macOS (Intel)", exact: true }))
+          .toHaveAttribute("href", /photocraft-.*-macos-x86_64\.dmg$/);
+      } else {
+        await expect(card.getByRole("link", { name: "Standalone for macOS", exact: true }))
+          .toHaveAttribute("href", /photocraft-.*-macos-universal\.dmg$/);
+      }
+      await expect(card.getByText("Your system")).toHaveCount(cpu || !splitApp ? 1 : 0);
 
       if (hintState !== "missing") {
         const requestedHints = await page.evaluate(
@@ -289,7 +307,7 @@ test.describe("downloads for iPadOS masquerading as macOS", () => {
 
     await page.goto("/apps/photocraft");
     const macCard = page.locator("article").filter({ has: page.getByRole("heading", { name: "macOS", exact: true }) });
-    await expect(macCard.getByRole("link", { name: "Standalone for macOS" })).toBeVisible();
+    await expect(macCard.getByRole("link", { name: /^Standalone for macOS/ }).first()).toBeVisible();
     await expect(page.getByText("Your system")).toHaveCount(0);
   });
 });

@@ -96,9 +96,9 @@ export function hasSplitMacosDownloads(downloads: readonly CraftDownload[]): boo
   return splitMacosPair(downloads, ".dmg") !== undefined;
 }
 
-function splitMacosPair(
+export function splitMacosPair(
   downloads: readonly CraftDownload[],
-  ext: string,
+  ext = ".dmg",
 ): [CraftDownload, CraftDownload] | undefined {
   const arm = downloads.find(
     (download) =>
