@@ -1,6 +1,6 @@
 import { ARTCRAFT_STUDIO_RELEASE, artcraftStudioDownloads } from "./artcraft-studio";
 import { createHash } from "node:crypto";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import {
   CRAFTING_APPS,
@@ -46,6 +46,12 @@ export type LinuxPackageAssetMeta = {
   depends?: string[];
   provides?: string[];
   optdepends?: string[];
+  /** Arch only: `pkgname` exactly as the package's .PKGINFO declares it. */
+  pkgname?: string;
+  /** Arch only: `pkgver` (including pkgrel) exactly as the package's .PKGINFO declares it. */
+  pkgver?: string;
+  /** Debian only: the package's own `control` file, exactly as the .deb ships it. */
+  debControl?: string;
 };
 
 export type LinuxRepoApp = {
@@ -62,6 +68,11 @@ export type LinuxRepoApp = {
     depends: string;
     recommends?: string;
     installedSize: number;
+    /**
+     * The package's own control file. apt reinstalls a package whose index entry disagrees with
+     * it, so the Packages stanza copies it; the fields above are only used when it was unreadable.
+     */
+    control?: string;
   }[];
   rpmAssets: {
     arch: RpmPackageArch;
@@ -84,6 +95,9 @@ export type LinuxRepoApp = {
     provides: string[];
     /** `optdepend` lines exactly as the package's .PKGINFO declares them. */
     optdepends: string[];
+    /** `pkgname` and `pkgver` from .PKGINFO; pacman rejects a db entry that disagrees with them. */
+    pkgname?: string;
+    pkgver?: string;
     /** The release publishes a .sig for this package, so pacman can verify it. */
     signed: boolean;
   }[];
@@ -392,6 +406,8 @@ type ArchPkgInfo = {
   depends: string[];
   provides: string[];
   optdepends: string[];
+  pkgname?: string;
+  pkgver?: string;
   /** True when .PKGINFO could not be read and these values are only estimates. */
   estimated?: boolean;
 };
@@ -471,6 +487,8 @@ type ArchPkgInfoFields = {
   depends: string[];
   provides: string[];
   optdepends: string[];
+  pkgname?: string;
+  pkgver?: string;
 };
 
 function parsePkgInfoText(text: string): ArchPkgInfoFields | null {
@@ -485,6 +503,8 @@ function parsePkgInfoText(text: string): ArchPkgInfoFields | null {
     depends: values("depend"),
     provides: values("provides"),
     optdepends: values("optdepend"),
+    pkgname: values("pkgname")[0],
+    pkgver: values("pkgver")[0],
   };
 }
 
@@ -639,6 +659,8 @@ async function fetchArchPackageInfo(downloadUrl: string, filename: string): Prom
       depends: extracted.depends,
       provides: extracted.provides,
       optdepends: extracted.optdepends,
+      pkgname: extracted.pkgname,
+      pkgver: extracted.pkgver,
     };
   }
 
@@ -657,6 +679,157 @@ async function fetchArchPackageInfo(downloadUrl: string, filename: string): Prom
     optdepends: [],
     estimated: true,
   };
+}
+
+/** A .deb's control member sits right after its 4-byte `debian-binary`, so this covers it. */
+const DEB_CONTROL_PROBE_BYTES = 128 * 1024;
+/** Bounds the second Range request for an unusually large control member. */
+const DEB_CONTROL_MAX_BYTES = 4 * 1024 * 1024;
+
+export type DebControlRead =
+  | { control: string }
+  /** The control member ends past the bytes given; read the first `needBytes` and try again. */
+  | { needBytes: number }
+  | null;
+
+/**
+ * Reads the `control` file from the start of a .deb (an `ar` archive whose second member is
+ * `control.tar`, `control.tar.gz` or `control.tar.zst`). Returns null when there is none to read.
+ */
+export async function readDebControl(deb: Uint8Array): Promise<DebControlRead> {
+  const bytes = Buffer.from(deb.buffer, deb.byteOffset, deb.byteLength);
+  if (bytes.toString("latin1", 0, 8) !== "!<arch>\n") {
+    return null;
+  }
+  let offset = 8;
+  // debian-binary, then control.tar.*: anything later means the control member is missing.
+  for (let member = 0; member < 2; member += 1) {
+    if (offset + 60 > bytes.length) {
+      return { needBytes: offset + 60 };
+    }
+    const name = bytes.toString("latin1", offset, offset + 16).trim().replace(/\/$/, "");
+    const size = parseHeaderSize(bytes.toString("latin1", offset + 48, offset + 58), 10);
+    if (size === null) {
+      return null;
+    }
+    const start = offset + 60;
+    const end = start + size;
+    if (name.startsWith("control.tar")) {
+      if (end > bytes.length) {
+        return { needBytes: end };
+      }
+      const tar = await decompressDebMember(name, bytes.subarray(start, end));
+      const control = tar && readTarFile(tar, "control");
+      return control ? { control } : null;
+    }
+    offset = end + (size % 2);
+  }
+  return null;
+}
+
+/**
+ * Fetches a .deb's size and control file with a Range request, without downloading the package.
+ * A build reads every package at once and GitHub sheds some of that burst, so each read is retried
+ * like the HEAD probe: an unread control file means an index entry apt keeps reinstalling.
+ */
+async function fetchDebControl(downloadUrl: string): Promise<{ size: number; control: string | null }> {
+  const attempts = 3;
+  let last = { size: 0, control: null as string | null };
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    last = await fetchDebControlOnce(downloadUrl);
+    if (last.control) {
+      return last;
+    }
+    if (attempt < attempts) {
+      await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+    }
+  }
+  return last;
+}
+
+async function fetchDebControlOnce(downloadUrl: string): Promise<{ size: number; control: string | null }> {
+  try {
+    let read = await fetchDebPrefix(downloadUrl, DEB_CONTROL_PROBE_BYTES);
+    let result = await readDebControl(read.bytes);
+    // Each retry reads at least one more member header or the whole control member.
+    for (let retry = 0; retry < 3 && result && "needBytes" in result; retry += 1) {
+      if (result.needBytes <= read.bytes.length || result.needBytes > DEB_CONTROL_MAX_BYTES) break;
+      read = await fetchDebPrefix(downloadUrl, result.needBytes);
+      result = await readDebControl(read.bytes);
+    }
+    return { size: read.size, control: result && "control" in result ? result.control : null };
+  } catch {
+    return { size: 0, control: null };
+  }
+}
+
+async function fetchDebPrefix(downloadUrl: string, length: number): Promise<{ size: number; bytes: Uint8Array }> {
+  const res = await fetch(downloadUrl, {
+    headers: { Range: `bytes=0-${length - 1}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) {
+    throw new Error(`Unable to read ${downloadUrl}: ${res.status}`);
+  }
+  const sizeMatch = res.headers.get("content-range")?.match(/\/(\d+)$/);
+  const size = sizeMatch ? Number.parseInt(sizeMatch[1], 10) : 0;
+  return { size, bytes: new Uint8Array(await res.arrayBuffer()) };
+}
+
+async function decompressDebMember(name: string, data: Buffer): Promise<Buffer | null> {
+  try {
+    if (name === "control.tar") return data;
+    if (name === "control.tar.gz") return gunzipSync(data);
+    if (name === "control.tar.zst") {
+      const { decompress } = await import("fzstd");
+      return Buffer.from(decompress(data));
+    }
+  } catch {
+    // A corrupt member reads as no control file.
+  }
+  return null;
+}
+
+/** Text up to the first NUL, as tar and ar header fields are terminated. */
+function headerField(text: string): string {
+  const nul = text.indexOf("\0");
+  return nul === -1 ? text : text.slice(0, nul);
+}
+
+/**
+ * Parses an archive header's size field (octal for tar, decimal for ar). Anything but digits, or a
+ * size past a safe integer, is null: a negative size would never move the reader past its entry.
+ */
+function parseHeaderSize(field: string, radix: 8 | 10): number | null {
+  const text = headerField(field).trim();
+  if (!(radix === 8 ? /^[0-7]+$/ : /^\d+$/).test(text)) {
+    return null;
+  }
+  const size = Number.parseInt(text, radix);
+  return Number.isSafeInteger(size) ? size : null;
+}
+
+/** Returns the text of a regular file in a complete tar archive, matching `name` or `./name`. */
+function readTarFile(tar: Buffer, name: string): string | null {
+  let offset = 0;
+  while (offset + 512 <= tar.length) {
+    const header = tar.subarray(offset, offset + 512);
+    const entryName = headerField(header.toString("utf-8", 0, 100));
+    if (!entryName) {
+      return null;
+    }
+    const size = parseHeaderSize(header.toString("latin1", 124, 136), 8);
+    if (size === null) {
+      return null;
+    }
+    const type = header.toString("latin1", 156, 157);
+    const start = offset + 512;
+    if (entryName.replace(/^\.\//, "") === name && (type === "0" || type === "\0") && start + size <= tar.length) {
+      return tar.toString("utf-8", start, start + size);
+    }
+    offset = start + Math.ceil(size / 512) * 512;
+  }
+  return null;
 }
 
 /**
@@ -678,7 +851,8 @@ async function fetchValidatedSha256(
 
 /**
  * Reads metadata (size, SHA-256 digest, installed size) for a package asset straight from
- * GitHub: its SHA256SUMS.txt entry, plus a Range probe into the package for .PKGINFO.
+ * GitHub: its SHA256SUMS.txt entry, plus a Range probe into the package for .PKGINFO or the
+ * .deb's control file.
  */
 type ComputedPackageMetadata = LinuxPackageAssetMeta & { estimated?: boolean };
 
@@ -701,21 +875,34 @@ async function computePackageMetadata(
     return { sha256, ...archInfo };
   }
 
+  if (filename.endsWith(".deb")) {
+    const deb = await fetchDebControl(downloadUrl);
+    const size = deb.size || await fetchHeadPackageSize(downloadUrl, filename);
+    if (deb.control) {
+      const installedSize = Number.parseInt(deb.control.match(/^Installed-Size:\s*(\d+)\s*$/m)?.[1] ?? "0", 10);
+      return { size, sha256, installedSize, debControl: deb.control };
+    }
+    // Last resort: apt treats the installed package as a different build and reinstalls it on
+    // every upgrade until the index matches the package's control file.
+    console.warn(`Unable to read the control file of ${filename}; apt will keep reinstalling it`);
+    return { size, sha256, installedSize: Math.round(size * 1.95 / 1024), estimated: true };
+  }
+
   const size = await fetchHeadPackageSize(downloadUrl, filename);
-  const divisor = filename.endsWith(".deb") ? 1024 : 1;
-  const installedSize = Math.round(size * 1.95 / divisor);
+  const installedSize = Math.round(size * 1.95);
 
   return { size, sha256, installedSize };
 }
 
 /**
- * Estimated Arch metadata must never reach the shared cache: pacman rejects a package whose
- * database entry disagrees with it, and the estimate would outlive the GitHub outage that caused
- * it. Throwing keeps unstable_cache from storing the value while still letting the caller serve it.
+ * Estimated Arch or Debian metadata must never reach the shared cache: pacman rejects a package
+ * whose database entry disagrees with it, apt reinstalls one, and the estimate would outlive the
+ * GitHub outage that caused it. Throwing keeps unstable_cache from storing the value while still
+ * letting the caller serve it.
  */
-class EstimatedArchMetadataError extends Error {
+class EstimatedPackageMetadataError extends Error {
   constructor(readonly metadata: ComputedPackageMetadata) {
-    super("Not caching estimated Arch package metadata");
+    super("Not caching estimated package metadata");
   }
 }
 
@@ -729,11 +916,12 @@ const durablePackageMetadata = unstable_cache(
   async (filename: string, repo: string, version: string, sha256: string, tagOverride?: string) => {
     const metadata = await computePackageMetadata(filename, repo, version, sha256, tagOverride);
     if (metadata.estimated) {
-      throw new EstimatedArchMetadataError(metadata);
+      throw new EstimatedPackageMetadataError(metadata);
     }
     return metadata;
   },
-  ["linux-package-metadata"],
+  // v3: .deb entries carry the package's control file; v2 entries hold estimates without it.
+  ["linux-package-metadata-v3"],
   { revalidate: 60 * 60 * 24 },
 );
 
@@ -756,7 +944,7 @@ export async function getLinuxPackageMetadata(
       try {
         return await durablePackageMetadata(filename, repo, version, sha256, tagOverride);
       } catch (error) {
-        if (error instanceof EstimatedArchMetadataError) {
+        if (error instanceof EstimatedPackageMetadataError) {
           // Serve the estimate now, but leave it to the per-process cache rather than persisting it.
           return error.metadata;
         }
@@ -830,6 +1018,7 @@ async function buildDebAssets(
         depends,
         recommends: defaultRecommends,
         installedSize: meta.installedSize,
+        control: meta.debControl,
       };
     })
   );
@@ -931,6 +1120,8 @@ async function buildArchAssets(
         depends: meta.depends ?? DEFAULT_PACMAN_DEPENDS,
         provides: meta.provides ?? [],
         optdepends: meta.optdepends ?? [],
+        pkgname: meta.pkgname,
+        pkgver: meta.pkgver,
         // pacman verifies the detached `.pkg.tar.zst.sig` beside each package.
         signed: sums.has(`${filename}.sig`),
       };
@@ -1107,6 +1298,11 @@ export async function handleAptPackagesRoute(
   });
 }
 
+/** Index fields that describe the file in the pool; the repository writes these, not the package. */
+const APT_POOL_FIELDS = new Set(["filename", "size", "md5sum", "sha1", "sha256", "sha512"]);
+
+type AptDebAsset = LinuxRepoApp["debAssets"][number];
+
 export async function generateAptPackages(arch: string): Promise<string> {
   const lines: string[] = [];
   const apps = await getLinuxRepoApps({ deb: true });
@@ -1114,29 +1310,75 @@ export async function generateAptPackages(arch: string): Promise<string> {
   for (const app of apps) {
     const asset = app.debAssets.find((a) => a.arch === arch);
     if (!asset) continue;
-
-    const packageLines = [
-      `Package: ${app.name}`,
-      `Version: ${app.version}-1`,
-      `Section: ${app.section}`,
-      "Priority: optional",
-      `Architecture: ${asset.arch}`,
-      `Maintainer: ${app.name} maintainers <hello@storyteller.ai>`,
-      `Installed-Size: ${asset.installedSize}`,
-      `Depends: ${asset.depends}`,
-      ...(asset.recommends ? [`Recommends: ${asset.recommends}`] : []),
-      `Homepage: https://getartcraft.com/apps/${app.slug}`,
-      `Filename: pool/main/${app.slug}/${asset.filename}`,
-      `Size: ${asset.size}`,
-      `SHA256: ${asset.sha256}`,
-      `Description: ${app.description}`,
-      "",
-    ];
-
-    lines.push(...packageLines);
+    lines.push(...aptStanzaLines(app, asset), "");
   }
 
   return lines.join("\n");
+}
+
+/**
+ * The name and version apt sees for a package: its control file's, which is what dpkg records when
+ * it installs the file.
+ */
+export function aptPackageIdentity(app: LinuxRepoApp, asset: AptDebAsset): { name: string; version: string } {
+  const fields = asset.control ? parseDebControlFields(asset.control) : [];
+  const field = (key: string) => fields.find(([name]) => name.toLowerCase() === key)?.[1].trim();
+  return {
+    name: field("package") || app.name,
+    version: field("version") || `${app.version}-1`,
+  };
+}
+
+/**
+ * apt keeps offering an installed package as an upgrade when the index entry's Installed-Size,
+ * Depends, Pre-Depends, Conflicts, Breaks or Replaces differ from the package's, so the stanza is
+ * the package's own control file plus where to find it in the pool, as dpkg-scanpackages writes it.
+ */
+function aptStanzaLines(app: LinuxRepoApp, asset: AptDebAsset): string[] {
+  const poolLines = [
+    `Filename: pool/main/${app.slug}/${asset.filename}`,
+    `Size: ${asset.size}`,
+    `SHA256: ${asset.sha256}`,
+  ];
+  if (asset.control) {
+    const controlLines = parseDebControlFields(asset.control)
+      .filter(([name]) => !APT_POOL_FIELDS.has(name.toLowerCase()))
+      .map(([name, value]) => `${name}:${value}`);
+    return [...controlLines, ...poolLines];
+  }
+  return [
+    `Package: ${app.name}`,
+    `Version: ${app.version}-1`,
+    `Section: ${app.section}`,
+    "Priority: optional",
+    `Architecture: ${asset.arch}`,
+    `Maintainer: ${app.name} maintainers <hello@storyteller.ai>`,
+    `Installed-Size: ${asset.installedSize}`,
+    `Depends: ${asset.depends}`,
+    ...(asset.recommends ? [`Recommends: ${asset.recommends}`] : []),
+    `Homepage: https://getartcraft.com/apps/${app.slug}`,
+    ...poolLines,
+    `Description: ${app.description}`,
+  ];
+}
+
+/**
+ * Splits a control paragraph into its fields, keeping each value (with its continuation lines)
+ * exactly as written. Blank lines would end the stanza in the index, so they are dropped.
+ */
+function parseDebControlFields(control: string): Array<[string, string]> {
+  const fields: Array<[string, string]> = [];
+  for (const line of control.replace(/\r/g, "").split("\n")) {
+    if (!line.trim()) continue;
+    const last = fields[fields.length - 1];
+    if (/^[ \t]/.test(line)) {
+      if (last) last[1] += `\n${line}`;
+      continue;
+    }
+    const colon = line.indexOf(":");
+    if (colon > 0) fields.push([line.slice(0, colon), line.slice(colon + 1)]);
+  }
+  return fields;
 }
 
 export async function generateAptRelease(date: Date = APT_REPO_DATE): Promise<string> {
@@ -1365,12 +1607,12 @@ export function createTarHeader(
 }
 
 export function buildTar(
-  entries: Array<{ name: string; type: "file" | "dir"; content?: string; mtime?: number }>,
+  entries: Array<{ name: string; type: "file" | "dir"; content?: string | Buffer; mtime?: number }>,
 ): Buffer {
   const blocks: Buffer[] = [];
   for (const entry of entries) {
     const isDir = entry.type === "dir";
-    const contentBuf = isDir || !entry.content ? Buffer.alloc(0) : Buffer.from(entry.content, "utf-8");
+    const contentBuf = isDir || !entry.content ? Buffer.alloc(0) : Buffer.from(entry.content);
     const header = createTarHeader(entry.name, contentBuf.length, isDir ? "5" : "0", entry.mtime ?? PACMAN_REPO_TIMESTAMP);
     blocks.push(header);
     if (!isDir && contentBuf.length > 0) {
@@ -1389,10 +1631,20 @@ export function buildTar(
  * Returns the Pacman package name for a catalogued Linux app (`ai.artcraft.app` for ArtCraft Studio,
  * and `ai.storyteller.<name>` for the Craft Launcher and Crafting Apps).
  */
-function pacmanPkgName(app: LinuxRepoApp): string {
+function pacmanPkgName(app: LinuxRepoApp, asset?: LinuxRepoApp["archAssets"][number]): string {
+  if (asset?.pkgname) return asset.pkgname;
   if (app.name === "artcraft") return "ai.artcraft.app";
   if (app.name === "artcraft-nightly") return "ai.artcraft.app-nightly";
   return `ai.storyteller.${app.name}`;
+}
+
+/**
+ * Returns the Pacman `pkgver-pkgrel` for a package. pacman splits db entries on their last two
+ * dashes, so a fallback built from a nightly version (`0.19.1-nightly.…`) drops the dash the way
+ * craft-common-actions' Arch builder does.
+ */
+function pacmanPkgVersion(app: LinuxRepoApp, asset: LinuxRepoApp["archAssets"][number]): string {
+  return asset.pkgver ?? `${app.version.replaceAll("-", "")}-1`;
 }
 
 export function generatePacmanDesc(
@@ -1400,10 +1652,11 @@ export function generatePacmanDesc(
   asset: LinuxRepoApp["archAssets"][number],
   timestamp: number = PACMAN_REPO_TIMESTAMP,
 ): string {
-  const pkgname = pacmanPkgName(app);
+  const pkgname = pacmanPkgName(app, asset);
+  const pkgver = pacmanPkgVersion(app, asset);
   // pacman compares these against the package's own .PKGINFO, so mirror what the package declares
   // and fall back to the shared builder's lists only when .PKGINFO could not be read.
-  const provides = asset.provides.length > 0 ? asset.provides : [`${app.name}=${app.version}-1`];
+  const provides = asset.provides.length > 0 ? asset.provides : [`${app.name}=${pkgver}`];
   const optdepends = asset.optdepends.length > 0 ? asset.optdepends : DEFAULT_PACMAN_OPTDEPENDS;
   const optdependsSection = optdepends.length > 0 ? `%OPTDEPENDS%\n${optdepends.join("\n")}\n` : "";
 
@@ -1417,7 +1670,7 @@ ${pkgname}
 ${pkgname}
 
 %VERSION%
-${app.version}-1
+${pkgver}
 
 %DESC%
 ${app.description}
@@ -1460,18 +1713,34 @@ ${asset.depends.join("\n")}
 ${optdependsSection}`.trimEnd() + "\n";
 }
 
+/**
+ * Returns the db entry name `<pkgname>-<pkgver>-<pkgrel>`. pacman splits it on the last two dashes
+ * and, when that disagrees with %NAME%/%VERSION%, reports the repository as inconsistent while still
+ * exiting 0, so refuse to build such a database.
+ */
+export function assertPacmanEntry(name: string, version: string): string {
+  if (!PACMAN_PKGNAME.test(name) || !PACMAN_VERSION.test(version)) {
+    throw new Error(`Invalid pacman package "${name}" "${version}": pkgver must not contain a dash`);
+  }
+  return `${name}-${version}`;
+}
+
+const PACMAN_PKGNAME = /^[a-z0-9@_+][a-z0-9@._+-]*$/;
+/** Optional epoch, a pkgver without dashes, then a numeric pkgrel. */
+const PACMAN_VERSION = /^(?:\d+:)?[A-Za-z0-9._+~]+-\d+(?:\.\d+)?$/;
+
 export async function generatePacmanDb(
   arch: string,
   timestamp: number = PACMAN_REPO_TIMESTAMP,
 ): Promise<Buffer> {
-  const entries: Array<{ name: string; type: "file" | "dir"; content?: string; mtime?: number }> = [];
+  const entries: Array<{ name: string; type: "file" | "dir"; content?: string | Buffer; mtime?: number }> = [];
   const apps = await getLinuxRepoApps({ arch: true });
 
   for (const app of apps) {
     const asset = app.archAssets.find((a) => a.arch === arch);
     if (!asset) continue;
 
-    const dirName = `${pacmanPkgName(app)}-${app.version}-1`;
+    const dirName = assertPacmanEntry(pacmanPkgName(app, asset), pacmanPkgVersion(app, asset));
     entries.push(
       {
         name: `${dirName}/`,

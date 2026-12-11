@@ -7,6 +7,7 @@ import {
   generateRpmPrimaryXml,
   generateRpmRepomdXml,
   generateRpmRepoConfig,
+  assertPacmanEntry,
   generatePacmanDb,
   generatePacmanDesc,
   generatePacmanRepoConfig,
@@ -14,6 +15,7 @@ import {
   getRpmPrimaryGz,
   getRpmRepomdXml,
   getLinuxRepoApps,
+  getNightlyRepoEntries,
   resetLinuxRepoCachesForTests,
   resolvePackageDownloadUrl,
   withholdUnsignedPackages,
@@ -27,9 +29,11 @@ import {
   getRequestBaseUrl,
   buildTar,
   createPkgInfoScanner,
+  readDebControl,
 } from "../src/lib/linux-repos";
 import * as openpgp from "openpgp";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { getSigningPublicKey, isRepoSigningConfigured, normalizeArmoredKey, signCleartext, signDetachedArmored, signDetachedBinary } from "../src/lib/repo-signing";
 import { CRAFTING_APPS, craftAppRelease, craftReleaseDownloads } from "../src/lib/crafting-apps";
 import { CRAFT_LAUNCHER_RELEASE, CRAFT_NIGHTLY_RELEASES } from "../src/lib/crafting-app-releases";
@@ -54,6 +58,21 @@ function catalogRelease(slug: string) {
   };
   const count = (suffix: string) => downloads.filter((d) => d.fileName.endsWith(suffix)).length;
   return { version: release.version, download, count };
+}
+
+// An `ar` member as a .deb holds it: a 60-byte header, the data, and a pad byte to an even offset.
+function arMember(name: string, data: Buffer) {
+  const header = `${name.padEnd(16)}${"0".padEnd(12)}${"0".padEnd(6)}${"0".padEnd(6)}${"100644".padEnd(8)}${String(data.length).padEnd(10)}\`\n`;
+  return Buffer.concat([Buffer.from(header, "latin1"), data, Buffer.alloc(data.length % 2, "\n")]);
+}
+
+function debWithControl(controlMember: Buffer, controlName = "control.tar.gz") {
+  return Buffer.concat([
+    Buffer.from("!<arch>\n", "latin1"),
+    arMember("debian-binary", Buffer.from("2.0\n")),
+    arMember(controlName, controlMember),
+    arMember("data.tar.gz", Buffer.alloc(4096)),
+  ]);
 }
 
 const pdfcraft = catalogRelease("pdfcraft");
@@ -343,8 +362,13 @@ test.describe("Linux Package Repositories (APT, RPM & Pacman)", () => {
 
   test("provides metadata and catalog for /linux setup page", async () => {
     const apps = await getLinuxRepoApps();
-    // ArtCraft Studio, the launcher, every Craft app that publishes Linux packages, plus any configured nightlies.
-    expect(apps).toHaveLength(19 + Object.keys(CRAFT_NIGHTLY_RELEASES).length);
+    const expectedNames = [
+      "artcraft",
+      ...(CRAFT_LAUNCHER_RELEASE ? ["artcraft-launcher"] : []),
+      ...CRAFTING_APPS.filter((app) => craftAppRelease(app)).map((app) => app.slug),
+      ...getNightlyRepoEntries().map((entry) => entry.packageName),
+    ];
+    expect(apps.map((app) => app.name).sort()).toEqual(expectedNames.sort());
     const anicraftApp = apps.find((app) => app.slug === "anicraft");
     expect(anicraftApp?.version).toBe(catalogRelease("anicraft").version);
     expect(anicraftApp?.debAssets).toHaveLength(3);
@@ -414,7 +438,116 @@ optdepend = cups: printing support
       depends: ["glibc", "gcc-libs", "vulkan-icd-loader"],
       provides: ["designcraft=0.17.0-1"],
       optdepends: ["alsa-lib: sound support", "cups: printing support"],
+      pkgname: "ai.storyteller.designcraft",
+      pkgver: "0.17.0-1",
     });
+  });
+
+  test("copies each package's own control fields into the APT index", async () => {
+    // apt reinstalls an installed package on every upgrade when the index's Installed-Size or
+    // Depends differ from the .deb's control file (storytold/artcraft-services#347).
+    const fieldsApt = ["Package", "Version", "Architecture", "Installed-Size", "Depends", "Pre-Depends", "Recommends", "Conflicts", "Breaks", "Replaces"];
+    const amd64Packages = await generateAptPackages("amd64");
+    const filename = `pdfcraft-${pdf}-linux-x86_64.deb`;
+    const stanza = amd64Packages.split("\n\n").find((s) => s.includes(`/${filename}\n`));
+    expect(stanza).toBeDefined();
+
+    const res = await fetch(pdfcraft.download(filename), { headers: { Range: "bytes=0-131071" } });
+    const control = await readDebControl(new Uint8Array(await res.arrayBuffer()));
+    expect(control && "control" in control).toBeTruthy();
+    const controlText = (control as { control: string }).control;
+
+    const field = (text: string, name: string) => text.match(new RegExp(`^${name}:(.*)$`, "m"))?.[1].trim();
+    expect(field(controlText, "Installed-Size")).toBeDefined();
+    for (const name of fieldsApt) {
+      expect(field(stanza!, name), name).toBe(field(controlText, name));
+    }
+  });
+
+  test("reads a .deb control file whatever its tar path, and asks for more bytes when cut off", async () => {
+    const control = "Package: demo\nVersion: 1.0-1\nInstalled-Size: 42\nDescription: Demo\n Second line.\n";
+    const controlTar = gzipSync(buildTar([
+      { name: "./", type: "dir" },
+      { name: "./md5sums", type: "file", content: "x".repeat(2000) },
+      { name: "./control", type: "file", content: control },
+    ]));
+    const deb = debWithControl(controlTar);
+
+    expect(await readDebControl(deb)).toEqual({ control });
+    // A prefix that ends inside the control member asks for more until it has all of it.
+    let have = 100;
+    let read = await readDebControl(deb.subarray(0, have));
+    while (read && "needBytes" in read) {
+      expect(read.needBytes).toBeGreaterThan(have);
+      have = read.needBytes;
+      read = await readDebControl(deb.subarray(0, have));
+    }
+    expect(read).toEqual({ control });
+  });
+
+  test("refuses a .deb whose archive headers give a size that is not a nonnegative integer", async () => {
+    const control = "Package: demo\nVersion: 1.0-1\n";
+    const controlTar = buildTar([
+      { name: "./md5sums", type: "file", content: "x".repeat(2000) },
+      { name: "./control", type: "file", content: control },
+    ]);
+    expect(await readDebControl(debWithControl(controlTar, "control.tar"))).toEqual({ control });
+
+    // A negative tar size once left the reader on the same entry forever, so this would hang.
+    for (const size of ["-1000", "-0001000", "12x", "99999999999"]) {
+      const tar = Buffer.from(controlTar);
+      tar.write(size.padEnd(11, "\0") + "\0", 124, 12, "latin1");
+      const read = await readDebControl(debWithControl(tar, "control.tar"));
+      // The largest octal size is past the archive end and simply skips it; none of these is control.
+      expect(read, size).toBeNull();
+    }
+  });
+
+  test("refuses pacman entries that pacman would split differently", () => {
+    expect(assertPacmanEntry("ai.storyteller.gridcraft.nightly", "0.19.1nightly.20261129.1.g01c94182f5dd-1"))
+      .toBe("ai.storyteller.gridcraft.nightly-0.19.1nightly.20261129.1.g01c94182f5dd-1");
+    expect(assertPacmanEntry("ai.artcraft.app", "1:0.41.1-1")).toBe("ai.artcraft.app-1:0.41.1-1");
+    // The entry that made pacman report "name mismatch" and "version mismatch" for every nightly.
+    expect(() => assertPacmanEntry("ai.storyteller.gridcraft-nightly", "0.19.1-nightly.20261129-1")).toThrow();
+    expect(() => assertPacmanEntry("ai.storyteller.gridcraft", "0.20.0")).toThrow();
+    expect(() => assertPacmanEntry("-bad", "0.20.0-1")).toThrow();
+  });
+
+  test("names nightly pacman entries after the package's .PKGINFO, never with a dashed version", () => {
+    // pacman splits `<name>-<pkgver>-<pkgrel>` on the last two dashes; a dashed nightly version made
+    // it report "name mismatch" and "version mismatch" for every nightly package.
+    const version = "0.19.1-nightly.20261129.46218461022.1.g01c94182f5dd";
+    const app = {
+      slug: "gridcraft",
+      name: "gridcraft-nightly",
+      version,
+      description: "GridCraft (Nightly)",
+      section: "graphics",
+      debAssets: [],
+      rpmAssets: [],
+      archAssets: [],
+    };
+    const asset = {
+      arch: "x86_64" as const,
+      filename: `gridcraft-${version}-linux-x86_64.pkg.tar.zst`,
+      size: 10,
+      sha256: "a".repeat(64),
+      installedSize: 20,
+      depends: ["glibc"],
+      provides: [],
+      optdepends: [],
+      pkgname: "ai.storyteller.gridcraft.nightly",
+      pkgver: "0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1",
+      signed: true,
+    };
+
+    const desc = generatePacmanDesc(app, asset);
+    expect(desc).toContain("%NAME%\nai.storyteller.gridcraft.nightly\n");
+    expect(desc).toContain("%VERSION%\n0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1\n");
+
+    // Without .PKGINFO the fallback version still has exactly one dash, before pkgrel.
+    const fallback = generatePacmanDesc(app, { ...asset, pkgname: undefined, pkgver: undefined });
+    expect(fallback).toContain("%VERSION%\n0.19.1nightly.20261129.46218461022.1.g01c94182f5dd-1\n");
   });
 
   test("generates valid pacman sync database and repo config", async () => {

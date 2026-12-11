@@ -11512,6 +11512,20 @@
                 }
               ]
             }
+          },
+          {
+            "name": "catalog_version",
+            "in": "query",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
           }
         ],
         "responses": {
@@ -11601,6 +11615,20 @@
                   "$ref": "#/components/schemas/OmniGenVideoModelsProvider"
                 }
               ]
+            }
+          },
+          {
+            "name": "catalog_version",
+            "in": "query",
+            "description": "Version 2 adds Kling 4.0. Version 3 includes HappyWan when enabled.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
             }
           }
         ],
@@ -17717,6 +17745,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_pro_1p1",
           "flux_pro_1p1_ultra",
           "gpt_image_1",
@@ -17724,6 +17753,8 @@
           "gpt_image_2",
           "gpt_image_2p5_flare",
           "gpt_image_2p5_sunburst",
+          "gpt_image_2p6_flare",
+          "gpt_image_2p6_sunburst",
           "grok_imagine_image",
           "grok_imagine_image_q",
           "midjourney_7",
@@ -17731,12 +17762,15 @@
           "midjourney_8",
           "nano_banana",
           "nano_banana_2",
+          "nano_banana_2p1",
+          "nano_banana_3",
           "nano_banana_pro",
           "seedream_4",
           "seedream_4p5",
           "seedream_5_lite",
           "seedream_5p0_pro",
           "seedream_5p0_pro_u",
+          "seedream_5p5",
           "qwen_edit_2511_angles",
           "flux_2_lora_angles"
         ]
@@ -17795,6 +17829,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_dev_juggernaut",
           "flux_pro_1",
           "flux_pro_1p1",
@@ -17806,6 +17841,8 @@
           "gpt_image_2",
           "gpt_image_2p5_flare",
           "gpt_image_2p5_sunburst",
+          "gpt_image_2p6_flare",
+          "gpt_image_2p6_sunburst",
           "grok_image",
           "grok_imagine_image",
           "grok_imagine_image_q",
@@ -17816,12 +17853,15 @@
           "gemini_25_flash",
           "nano_banana",
           "nano_banana_2",
+          "nano_banana_2p1",
+          "nano_banana_3",
           "nano_banana_pro",
           "seedream_4",
           "seedream_4p5",
           "seedream_5_lite",
           "seedream_5p0_pro",
           "seedream_5p0_pro_u",
+          "seedream_5p5",
           "midjourney",
           "midjourney_v6",
           "midjourney_v6p1",
@@ -17845,6 +17885,8 @@
           "kling_2p6_pro",
           "kling_3p0_standard",
           "kling_3p0_pro",
+          "kling_4p0",
+          "happy_wan_1p0",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -17982,6 +18024,8 @@
           "kling_2p6_pro",
           "kling_3p0_standard",
           "kling_3p0_pro",
+          "kling_4p0",
+          "happy_wan_1p0",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -32650,6 +32694,13 @@
               "null"
             ]
           },
+          "image_edit_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the model accepts an image as the source of an edit."
+          },
           "image_refs_max": {
             "type": [
               "integer",
@@ -32771,6 +32822,15 @@
         "type": "object",
         "description": "Query string parameters for the image models endpoint.",
         "properties": {
+          "catalog_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
+            "minimum": 0
+          },
           "provider": {
             "oneOf": [
               {
@@ -34205,6 +34265,15 @@
         "type": "object",
         "description": "Query string parameters for the video models endpoint.",
         "properties": {
+          "catalog_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Version 2 exposes models supported by the updated Studio clients.",
+            "minimum": 0
+          },
           "provider": {
             "oneOf": [
               {
@@ -39468,6 +39537,7 @@
           "kling_2p6_pro",
           "kling_3p0_standard",
           "kling_3p0_pro",
+          "kling_4p0",
           "happy_horse_1p0",
           "seedance_1p0_lite",
           "seedance_1p5_pro",

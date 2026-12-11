@@ -1,5 +1,9 @@
 use std::sync::Arc;
 
+use artcraft_router::generate::generate_video::providers::kling_4p0::{
+  MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEOS, MAX_REFERENCE_VIDEO_SECONDS,
+};
+use crate::configs::omni_gen::video_models::enable_happy_wan_references;
 use crate::configs::omni_gen::video_models::video_models::OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
@@ -34,9 +38,13 @@ const MINIMAX_GATED_MODELS: [CommonVideoModel; 2] = [
 pub async fn omni_gen_video_models_handler(
   http_request: HttpRequest,
   server_state: web::Data<Arc<ServerState>>,
-  _query: Query<OmniGenVideoModelsQuery>,
+  query: Query<OmniGenVideoModelsQuery>,
 ) -> Result<Json<OmniGenVideoModelsResponse>, CommonWebError> {
-  let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
+  let mut response = video_models_for_catalog_version(query.catalog_version);
+
+  if !server_state.inference_providers.happy_wan_enabled {
+    remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
+  }
 
   if !can_see_minimax(&http_request, &server_state).await? {
     remove_models(&mut response, &MINIMAX_GATED_MODELS);
@@ -114,6 +122,31 @@ pub async fn can_use_quicktime(
   Ok(user_feature_flags.can_use_quicktime())
 }
 
+fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsResponse {
+  let mut response = (*OMNI_GEN_VIDEO_MODELS_AND_PROVIDERS).clone();
+  // Released v3 desktop routers only accept text and keyframes for HappyWan and Kling 4.0.
+  if version.is_some_and(|version| version >= 4) {
+    if let Some(happy_wan) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::HappyWan1p0) {
+      enable_happy_wan_references(happy_wan);
+    }
+    if let Some(kling) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::Kling4p0) {
+      kling.image_references_supported = Some(true);
+      kling.image_references_max = Some(MAX_REFERENCE_IMAGES as u16);
+      kling.video_references_supported = Some(true);
+      kling.video_references_max = Some(MAX_REFERENCE_VIDEOS as u16);
+      kling.video_references_max_total_duration_seconds = Some(MAX_REFERENCE_VIDEO_SECONDS);
+    }
+  }
+  if version.unwrap_or(1) < 2 {
+    // Older Tauri builds can display unknown IDs but reject them at submission.
+    remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
+  }
+  if version.unwrap_or(1) < 3 {
+    remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
+  }
+  response
+}
+
 /// Strip the given models from both the top-level model list and every
 /// provider's model list.
 fn remove_models(response: &mut OmniGenVideoModelsResponse, hidden_models: &[CommonVideoModel]) {
@@ -152,4 +185,71 @@ pub async fn can_see_happy_horse(
   let can_use_happy_horse_ratelimited = user_feature_flags.can_use_happy_horse_rate_limited();
 
   Ok(can_use_happy_horse || can_use_happy_horse_ratelimited)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn happy_wan_is_exposed_only_in_catalog_version_three_or_later() {
+    for (version, expected) in [(None, false), (Some(2), false), (Some(3), true), (Some(4), true)] {
+      let catalog = video_models_for_catalog_version(version);
+      let is_happy_wan = |model| model == CommonVideoModel::HappyWan1p0;
+      assert_eq!(catalog.models.iter().any(|item| is_happy_wan(item.model)), expected);
+      assert_eq!(catalog.providers.iter().flat_map(|p| &p.models).any(|item| is_happy_wan(item.model)), expected);
+    }
+  }
+
+  #[test]
+  fn happy_wan_advertises_all_reference_media_in_the_picker() {
+    let legacy = video_models_for_catalog_version(Some(3));
+    let happy_wan = legacy.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
+    assert!(happy_wan.starting_keyframe_supported.unwrap_or_default());
+    assert!(!happy_wan.image_references_supported.unwrap_or_default());
+    assert!(!happy_wan.video_references_supported.unwrap_or_default());
+    assert!(!happy_wan.audio_references_supported.unwrap_or_default());
+
+    let catalog = video_models_for_catalog_version(Some(4));
+    let happy_wan = catalog.models.iter().find(|item| item.model == CommonVideoModel::HappyWan1p0).unwrap();
+    assert_eq!(happy_wan.starting_keyframe_supported, Some(true));
+    assert_eq!(happy_wan.ending_keyframe_supported, Some(true));
+    assert_eq!(happy_wan.image_references_supported, Some(true));
+    assert_eq!(happy_wan.video_references_supported, Some(true));
+    assert_eq!(happy_wan.audio_references_supported, Some(true));
+    assert_eq!(happy_wan.image_references_max, Some(50));
+    assert_eq!(happy_wan.video_references_max, Some(10));
+    assert_eq!(happy_wan.audio_references_max, Some(10));
+    assert_eq!(happy_wan.video_references_max_total_duration_seconds, Some(45));
+    assert_eq!(happy_wan.audio_references_max_total_duration_seconds, Some(45));
+  }
+
+  #[test]
+  fn kling_4p0_advertises_image_and_video_references_to_current_clients() {
+    for version in [3, 4] {
+      let catalog = video_models_for_catalog_version(Some(version));
+      let kling = catalog.models.iter().find(|item| item.model == CommonVideoModel::Kling4p0).unwrap();
+      assert_eq!(kling.image_references_supported.unwrap_or(false), version == 4);
+      assert_eq!(kling.video_references_supported.unwrap_or(false), version == 4);
+      assert!(!kling.audio_references_supported.unwrap_or(false));
+      assert_eq!(kling.starting_keyframe_supported, Some(true));
+      assert_eq!(kling.ending_keyframe_supported, Some(true));
+      if version == 4 {
+        assert_eq!(kling.image_references_max, Some(10));
+        assert_eq!(kling.video_references_max, Some(5));
+        assert_eq!(kling.video_references_max_total_duration_seconds, Some(30));
+      }
+    }
+  }
+
+  #[test]
+  fn only_updated_clients_discover_kling_4p0() {
+    let original = video_models_for_catalog_version(None);
+    let updated = video_models_for_catalog_version(Some(2));
+    let kling4 = CommonVideoModel::Kling4p0;
+    assert!(!original.models.iter().any(|item| item.model == kling4));
+    assert!(!original.providers.iter().flat_map(|p| &p.models).any(|item| item.model == kling4));
+    assert!(updated.models.iter().any(|item| item.model == kling4));
+    assert!(updated.providers.iter().flat_map(|p| &p.models).any(|item| item.model == kling4));
+  }
 }

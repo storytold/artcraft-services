@@ -9,6 +9,9 @@ import {
 } from "react-router-dom";
 import { LoaderCircleIcon } from "lucide-react";
 import { useGlobalKeybinds } from "@storyteller/keybinds";
+import { buildImageModelsFromListing, IMAGE_MODELS } from "@storyteller/model-list";
+import { useOmniGenImageModels } from "@storyteller/omni-gen";
+import { useModelsStore } from "@storyteller/tauri-api";
 import Home from "../pages/home";
 import Media from "../pages/media";
 import { ToastContainer } from "../components/toast/toast";
@@ -127,6 +130,16 @@ function ProtectedContent() {
 }
 
 function ProtectedLayout() {
+  const { models } = useOmniGenImageModels();
+
+  useEffect(() => {
+    if (models.length > 0) {
+      useModelsStore.setState({
+        imageModels: buildImageModelsFromListing(IMAGE_MODELS, models),
+      });
+    }
+  }, [models]);
+
   return (
     <SidebarProvider defaultOpen className="">
       <AppSidebar />

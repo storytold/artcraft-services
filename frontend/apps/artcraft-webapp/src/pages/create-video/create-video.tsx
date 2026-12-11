@@ -231,7 +231,7 @@ async function buildVideoRefsToAdd(
     }
     if (total + duration > maxTotalDuration) {
       toast.error(
-        `Video too long — max ${maxTotalDuration}s total (${maxTotalDuration - total}s remaining)`,
+        `Video too long — max ${maxTotalDuration}s total (${Number((maxTotalDuration - total).toFixed(2))}s remaining)`,
       );
       continue;
     }
@@ -576,17 +576,14 @@ export default function CreateVideo() {
 
   const lightbox = useLightboxNav(flatItems);
 
-  // Cost estimate. The input durations are estimate-only hints: models like
-  // Seedance 2.5 bill reference-video input seconds, and sending the
-  // durations lets the quote match what generation will bill (generation
-  // itself measures the real files server-side).
+  // The cost API takes whole-millisecond hints. Generation measures the files server-side.
   const totalInputVideoDurationMillis =
     isReferenceMode && referenceVideos.length > 0
-      ? referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000
+      ? Math.round(referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000)
       : undefined;
   const totalInputAudioDurationMillis =
     isReferenceMode && referenceAudios.length > 0
-      ? referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000
+      ? Math.round(referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000)
       : undefined;
 
   const estimatedCredits = useVideoCostEstimate({
@@ -1272,6 +1269,14 @@ export default function CreateVideo() {
       // Models come from an API fetch; without one the submit would be a
       // silent no-op, which reads as a dead button.
       toast.error("Models are still loading. Try again in a moment.");
+      return;
+    }
+    if (
+      selectedModel.model === "kling_4p0" &&
+      isReferenceMode &&
+      referenceVideos.some((video) => video.duration > 0 && video.duration < 3)
+    ) {
+      toast.error("Kling 4.0 reference videos must be at least 3 seconds each.");
       return;
     }
     if (maxPromptLength !== undefined && prompt.length > maxPromptLength) {

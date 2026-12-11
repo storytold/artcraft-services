@@ -1,33 +1,69 @@
 # Hosted launcher catalog
 
-`public/launcher-catalog.toml` preserves the PR's `[[apps]]` schema and display
-order. The generated data comes from the launcher's bundled `catalog.toml` after
-launcher PR #1115, or its compiled `catalog.rs`, `details.rs`, and
-`desktop_entry.rs` on older revisions, including aliases, publisher and macOS
-signing metadata, app descriptions, features, screenshots, and desktop integration.
-An absent `mac_team` means the launcher must not install that app on macOS.
-`mac_bundle_name` is the primary macOS `.app` stem, independent of display name.
+The canonical base catalog, content-addressed app icons, licenses, attribution and
+versioned screenshots live in [storytold/craft-launcher-assets](https://github.com/storytold/craft-launcher-assets).
+This repository does not commit duplicate copies. The Cloudflare production build fetches
+one committed main revision, records its SHA in the generated catalog, and copies the
+published screenshot tags into their existing versioned URLs. The build reads Git blobs
+only, not code from the assets repository. A missing or inconsistent asset fails the new
+deployment; the previous successful static deployment remains available.
 
-## Refresh and compare
+Keep all published hashed icons and screenshot tags immutable. A main push or a new
+screenshot version tag sends a `launcher-assets-changed` dispatch using the assets repo's
+`ARTCRAFT_SERVICES_DISPATCH_TOKEN`. The services release reconciliation workflow handles
+that event through the existing Cloudflare deploy hook. Its hourly reconciliation remains
+a fallback. For local development, run `npm run sync:launcher-assets` from this app directory
+to populate ignored `public/` asset files; no signing key is needed.
 
-Requires Python 3.12+ (stdlib only), Git, and rustc. From this app directory:
+## Cloudflare build generation and signing
 
-```sh
-git -C /path/to/craft-launcher fetch origin main
-python3 scripts/sync-launcher-catalog.py /path/to/craft-launcher --revision origin/main
-python3 scripts/sync-launcher-catalog.py /path/to/craft-launcher --revision origin/main --check
-```
+The existing `npm run build:cloudflare` static-export pipeline enriches
+the fetched unsigned base catalog from `.launcher-asset-cache/launcher-catalog.base.toml`
+into `out/launcher-catalog.toml` via `scripts/generate-launcher-catalog.mjs` before signing.
+The cache file is not part of the exported site, so running the generator twice
+cannot reread and duplicate release tables. Similar to the static
+Linux repositories (`scripts/generate-static-repos.mjs`), it reads the latest
+stable, prerelease, and nightly versions from `src/lib/crafting-app-releases.ts`
+(kept fresh hourly by `.github/workflows/update-craft-release-versions.yml` and
+on release-change dispatch; configure `CLOUDFLARE_DEPLOY_HOOK` to rebuild even
+when the recorded version strings have not changed),
+fetches each release's `SHA256SUMS.txt` from GitHub, and writes:
 
-The command reads a committed revision, ignoring uncommitted launcher changes.
-The catalog records the full source commit. `--check` compares every exported
-field and the icon bytes, hashes, licenses and attribution without writing files.
-Review changes to repositories and signing teams before publishing. The command
-copies icons without modification and leaves older hashed icons available for
-clients still using an earlier catalog.
+- top-level `generated_at` (RFC 3339 UTC timestamp),
+- top-level `[launcher]` with `[launcher.releases.<channel>]` and
+  `[[launcher.releases.<channel>.assets]]` for `artcraft-launcher`, and
+- per-app `[apps.releases.<channel>]` and `[[apps.releases.<channel>.assets]]`
+  (`stable`, `prerelease`, `nightly`) inside each `[[apps]]` entry.
 
-## Cloudflare build signing
+For canonical Developer Builds, the release reconciliation also records the highest immutable
+published nightly tag with a descriptor and a supported portable archive, independently of
+Linux package-only releases. The catalog matches the exact published asset metadata to
+`SHA256SUMS.txt` and emits `published_at`, `size_bytes`, and `reconciled_at` (the time the updater
+finished enumerating the repository's releases, not the site rebuild time). This timestamp
+is refreshed by successful hourly and release-change reconciliation, even when the nightly tag
+does not change. Unrelated site rebuilds preserve the recorded timestamp. Contradictory or
+missing evidence leaves that optional nightly record unverified so the launcher can fall back
+to GitHub.
+No stable or legacy Linux repository selection is changed.
 
-The existing `npm run build:cloudflare` static-export pipeline now signs the final
+### Asset sizes for stable and prerelease releases
+
+`SHA256SUMS.txt` has names and hashes but no sizes, so the launcher could not show an install
+size for an app that is not installed. The release reconciliation workflow records the asset
+sizes of each release it selects in `src/lib/craft-release-asset-sizes.json`, keyed
+`owner/repo@tag`, with one `"asset name": bytes` entry per asset. `scripts/release-asset-sizes.mjs`
+holds both halves: `collectAssetSizes` for the workflow and `applyRecordedSizes` for the generator.
+
+The generator adds `size_bytes` to each checksummed asset whose name has a recorded size. The
+size is a display hint only:
+
+- An asset with no record has no `size_bytes`. The generator never writes 0.
+- A recorded name that is not in `SHA256SUMS.txt` is ignored. It does not add an asset.
+- A missing, malformed or stale size file never fails the build.
+
+Developer Builds do not use this file. They keep the stricter published asset match above.
+
+`scripts/sign-launcher-catalog.mjs` then signs the final
 `out/launcher-catalog.toml` bytes. It writes `out/launcher-catalog.toml.sig` as a
 base64-encoded, 64-byte Ed25519 detached signature followed by a newline. This
 format must be matched by the launcher verifier; it is not a minisign envelope.

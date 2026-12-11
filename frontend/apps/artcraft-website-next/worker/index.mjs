@@ -1,3 +1,4 @@
+import { freebsdConfig, freebsdRepoResponse } from "../src/lib/freebsd-repo.mjs";
 import {
   FLATPAK_APPS,
   FLATPAK_INDEX,
@@ -487,6 +488,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
+
+    if (pathname === "/freebsd-setup/ArtCraft.conf") return freebsdConfig(getRequestBaseUrl(request));
+    if (pathname.startsWith("/pkg/")) {
+      return freebsdRepoResponse(pathname, (path, type) => serveStaticAssetWithHeaders(request, env, path, type));
+    }
 
     // 1. Legacy & route redirects
     if (pathname === "/checkout_success") {

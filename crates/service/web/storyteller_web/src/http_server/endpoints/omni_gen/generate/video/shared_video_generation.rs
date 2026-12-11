@@ -9,6 +9,10 @@
 //! idempotency, media/character resolution, reference-video probing,
 //! billing, provider dispatch, and job/prompt record writing.
 
+use artcraft_router::generate::generate_video::providers::kling_4p0::{
+  measured_reference_video_input_seconds as measure_kling_references,
+  validate_reference_inputs as validate_kling_reference_inputs,
+};
 use artcraft_router::generate::generate_video::providers::wan_3p0_common::normalize_wan_3p0_builder;
 use super::wan_3p0_reference_duration::validate_wan_3p0_reference_duration;
 use std::collections::HashMap;
@@ -23,10 +27,14 @@ use sqlx::{Acquire, MySql};
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
+use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
+  measured_reference_video_input_seconds, validate_reference_inputs,
+};
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
@@ -38,6 +46,7 @@ use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::non_unique::debug_logs_event_token::DebugLogEventToken;
 use tokens::tokens::users::UserToken;
 
+use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::GenerationDebugLogContext;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
@@ -89,6 +98,16 @@ pub async fn run_authenticated_video_generation(
   auth: VideoGenerationAuth<'_>,
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
+  let is_happy_wan = request.model == Some(CommonVideoModel::HappyWan1p0);
+  if is_happy_wan {
+    if !server_state.inference_providers.happy_wan_enabled {
+      return Err(CommonWebError::NotFound);
+    }
+    if matches!(request.maybe_output_format, Some(CommonVideoOutputFormat::Mov)) {
+      return Err(CommonWebError::BadInputWithSimpleMessage("HappyWan supports MP4 output".to_owned()));
+    }
+  }
+
   let debug_log_event_token = DebugLogEventToken::generate();
 
   let maybe_prompt_model_type: Option<CommonModelType> = request.model
@@ -117,6 +136,21 @@ pub async fn run_authenticated_video_generation(
       error!("Error inserting idempotency token: {:?}", err);
       CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
     })?;
+
+  let mut router_builder = hydrate_to_router_request(request)?;
+  let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
+  let has_kling_references = if is_kling {
+    let (images, videos) = validate_kling_reference_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+    images > 0 || videos > 0
+  } else {
+    false
+  };
+  let recover_submission_charge = is_happy_wan || has_kling_references;
+  if is_happy_wan {
+    validate_reference_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
 
   // ==================== RESOLVE MEDIA TOKENS ==================== //
 
@@ -162,7 +196,6 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     ).await?;
 
   let is_wan = matches!(request.model, Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime));
-  let mut router_builder = hydrate_to_router_request(request)?;
   if is_wan {
     router_builder = normalize_wan_3p0_builder(router_builder).map_err(|error| {
       CommonWebError::BadInputWithSimpleMessage(error.to_string())
@@ -171,14 +204,14 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   // ==================== REFERENCE VIDEO INPUT SECONDS ==================== //
 
-  // Seedance 2.5 bills reference-video input seconds; Wan needs them for
+  // Seedance 2.5 and HappyWan bill reference-video input seconds. Wan needs them for
   // its combined input/output limit. Stored durations cannot be trusted, so every
   // reference video is downloaded and ffprobed; the downloaded files are
   // kept and handed to the pipeline so the Kinovi upload reuses them
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
 
-  if is_wan || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
+  if is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -191,7 +224,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
       // Downloads + ffprobe are slow — release the pool slot across them,
       // then re-acquire for billing. Seedance uses a billing fallback for
-      // unmeasurable files; Wan requires a successful measurement.
+      // unmeasurable files. Wan and HappyWan require a successful measurement.
       drop(mysql_connection);
       let probed = download_and_probe_reference_videos(&video_sources).await;
       if is_wan {
@@ -200,6 +233,18 @@ server_state.maybe_media_cdn_override_url.as_deref(),
             router_builder.duration_seconds.unwrap_or(5), &probed.durations_millis,
           )?,
         );
+      } else if is_happy_wan {
+        router_builder.total_reference_video_input_seconds = Some(
+          measured_reference_video_input_seconds(&probed.durations_millis)
+            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+        );
+      } else if is_kling {
+        router_builder.total_reference_video_input_seconds = Some(
+          measure_kling_references(&probed.durations_millis)
+            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+        );
+      } else {
+        router_builder.total_reference_video_input_seconds = Some(probed.total_input_seconds);
       }
       mysql_connection = server_state.mysql_pool.acquire().await?;
 
@@ -207,18 +252,11 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     }
   }
 
-  // ==================== HYDRATE ROUTER REQUEST ==================== //
-
-  if !is_wan {
-    router_builder.total_reference_video_input_seconds =
-      maybe_probed_reference_videos.as_ref().map(|probed| probed.total_input_seconds);
-  }
-
   // ==================== PIPELINE DISPATCH ==================== //
 
   let kinovi_account = match request.model {
     // Wan uses shared2@ (the BytePlus Ultra account) without separate Ultra model variants.
-    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime) => KinoviAccount::BytePlusUltra,
+    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0) => KinoviAccount::BytePlusUltra,
     // BytePlus Ultra
     Some(CommonVideoModel::Seedance2p0BytePlusUltra) => KinoviAccount::BytePlusUltra,
     Some(CommonVideoModel::Seedance2p0BytePlusUltraFast) => KinoviAccount::BytePlusUltra,
@@ -287,6 +325,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   let pipeline_result = run_pipeline_v2(RunPipelineV2Args {
     router_builder: &router_builder,
+    recover_submission_charge,
     server_state: &server_state,
     user_token,
     media_file_to_url_map: &media_file_to_url_map,
@@ -346,6 +385,13 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   // -- Inference job --
 
+  if recover_submission_charge {
+    if let Some(ledger_entry_token) = &pipeline_result.billing.maybe_wallet_ledger_entry_token {
+      require_charge_for_job_registration(
+        &pipeline_result.billing.apriori_job_token, ledger_entry_token, &mut transaction,
+      ).await?;
+    }
+  }
   let (primary_job_token, all_job_tokens) = match &pipeline_result.response {
     GenerateVideoResponse::KinoviWeb(payload) => {
       info!("Inserting kinovi_web job(s) with token: {:?}", pipeline_result.billing.apriori_job_token);
