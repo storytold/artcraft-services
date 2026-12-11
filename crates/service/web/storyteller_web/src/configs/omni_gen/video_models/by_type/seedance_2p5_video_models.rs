@@ -8,9 +8,7 @@ use enums::common::generation::model_creator::ModelCreator;
 
 /// The Seedance 2.5 family of video models.
 pub fn seedance_2p5_video_models() -> Vec<OmniGenVideoModelDetails> {
-  let mut models = Vec::new();
-
-  models.push(OmniGenVideoModelDetails {
+  let standard = OmniGenVideoModelDetails {
     model: CommonVideoModel::Seedance2p5,
     seedance_draft_supported: Some(true),
     model_creator: Some(ModelCreator::Bytedance),
@@ -58,7 +56,9 @@ pub fn seedance_2p5_video_models() -> Vec<OmniGenVideoModelDetails> {
     duration_seconds_max: Some(30),
     duration_seconds_default: Some(5),
     ..Default::default()
-  });
+  };
+
+  let mut models = vec![standard.clone()];
 
   models.push(OmniGenVideoModelDetails {
     model: CommonVideoModel::Seedance2p5Ultra,
@@ -160,38 +160,21 @@ pub fn seedance_2p5_video_models() -> Vec<OmniGenVideoModelDetails> {
 
   models.push(OmniGenVideoModelDetails {
     model: CommonVideoModel::Seedance2p5Flash,
-    model_creator: Some(ModelCreator::Bytedance),
     full_name: Some("Seedance 2.5 Flash".to_string()),
+    extra_info: None,
     extra_info_short: Some("Fast 480p and 720p video".to_string()),
-    text_prompt_supported: Some(true),
-    text_prompt_max_length: Some(10_000),
-    starting_keyframe_supported: Some(true),
-    ending_keyframe_supported: Some(true),
-    image_references_supported: Some(true),
+    seedance_draft_supported: None,
     image_references_max: Some(10),
-    video_references_supported: Some(true),
     video_references_max: Some(5),
-    video_references_max_total_duration_seconds: Some(30),
-    audio_references_supported: Some(true),
     audio_references_max: Some(5),
-    audio_references_max_total_duration_seconds: Some(30),
-    aspect_ratio_options: Some(vec![
-      CommonAspectRatio::WideTwentyOneByNine,
-      CommonAspectRatio::WideSixteenByNine,
-      CommonAspectRatio::WideFourByThree,
-      CommonAspectRatio::Square,
-      CommonAspectRatio::TallThreeByFour,
-      CommonAspectRatio::TallNineBySixteen,
-    ]),
-    aspect_ratio_default: Some(CommonAspectRatio::WideSixteenByNine),
+    character_references_supported: None,
     resolution_options: Some(vec![CommonResolution::FourEightyP, CommonResolution::SevenTwentyP]),
-    resolution_default: Some(CommonResolution::SevenTwentyP),
+    bitrate_options: None,
+    bitrate_default: None,
+    output_format_options: None,
+    output_format_default: None,
     batch_size_options: Some(vec![1]),
-    batch_size_default: Some(1),
-    duration_seconds_min: Some(4),
-    duration_seconds_max: Some(30),
-    duration_seconds_default: Some(5),
-    ..Default::default()
+    ..standard
   });
 
   models
