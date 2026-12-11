@@ -494,7 +494,7 @@ fn spawn_stub_server() -> String {
               fixture_rejection()
             } else {
               let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
-              let order_id = fixture_job.filter(|_| happy_wan)
+              let order_id = fixture_job.filter(|_| requires_fixture_id)
                 .unwrap_or_else(|| format!("ord_test_{process_prefix:016x}_{order_number:04}"));
               let task_id = format!("task_test_{process_prefix:016x}_{order_number:04}");
               let json = serde_json::json!([{ "result": { "data": { "json": {

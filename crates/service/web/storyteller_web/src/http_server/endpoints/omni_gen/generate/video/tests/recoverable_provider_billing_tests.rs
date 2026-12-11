@@ -148,6 +148,7 @@ async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() 
   let mut refs = Vec::new();
   for (class, file_type, mime, extension, prefix) in [
     (MediaFileClass::Image, MediaFileType::Png, "image/png", ".png", MAGI_2_REFERENCE_IMAGE_PREFIX),
+    (MediaFileClass::Video, MediaFileType::Video, "video/mp4", ".mp4", "dur3000ms"),
     (MediaFileClass::Audio, MediaFileType::Audio, "audio/wav", ".wav", HAPPY_WAN_REFERENCE_AUDIO_PREFIX),
   ] {
     refs.push(MediaFileInsertBuilder::new()
@@ -166,11 +167,10 @@ async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() 
       .insert_pool(&harness.pool)
       .await.unwrap());
   }
-  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 3_000).await.unwrap();
   let mut request = base_generate_request(CommonVideoModel::Magi2);
   request.reference_image_media_tokens = Some(vec![refs[0].clone()]);
-  request.reference_video_media_tokens = Some(vec![video]);
-  request.reference_audio_media_tokens = Some(vec![refs[1].clone()]);
+  request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
+  request.reference_audio_media_tokens = Some(vec![refs[2].clone()]);
 
   let quote = omni_gen_video_cost_handler(
     harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
