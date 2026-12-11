@@ -123,6 +123,8 @@ pub enum CommonVideoModel {
   #[serde(rename = "seedance_2p5")]
   Seedance2p5,
 
+  #[serde(rename = "seedance_2p5_flash")]
+  Seedance2p5Flash,
   #[serde(rename = "seedance_2p5_u")]
   Seedance2p5Ultra,
 
@@ -208,6 +210,7 @@ impl CommonVideoModel {
       Self::Seedance2p0BytePlusUltraMini => CommonModelType::Seedance2p0BytePlusUltraMini,
       Self::Seedance2p5Preview => CommonModelType::Seedance2p5Preview,
       Self::Seedance2p5 => CommonModelType::Seedance2p5,
+      Self::Seedance2p5Flash => CommonModelType::Seedance2p5Flash,
       Self::Seedance2p5Ultra => CommonModelType::Seedance2p5Ultra,
       Self::Sora2 => CommonModelType::Sora2,
       Self::Sora2Pro => CommonModelType::Sora2Pro,
@@ -270,6 +273,7 @@ mod tests {
     assert_serialization(CommonVideoModel::Seedance2p0BytePlusUltraMini, "seedance_2p0_bpu_mini");
     assert_serialization(CommonVideoModel::Seedance2p5Preview, "seedance_2p5_preview");
     assert_serialization(CommonVideoModel::Seedance2p5, "seedance_2p5");
+    assert_serialization(CommonVideoModel::Seedance2p5Flash, "seedance_2p5_flash");
     assert_serialization(CommonVideoModel::Seedance2p5Ultra, "seedance_2p5_u");
     assert_serialization(CommonVideoModel::Sora2, "sora_2");
     assert_serialization(CommonVideoModel::Sora2Pro, "sora_2_pro");
@@ -325,6 +329,7 @@ mod tests {
       ("seedance_2p0_bpu_mini", CommonVideoModel::Seedance2p0BytePlusUltraMini),
       ("seedance_2p5_preview", CommonVideoModel::Seedance2p5Preview),
       ("seedance_2p5", CommonVideoModel::Seedance2p5),
+      ("seedance_2p5_flash", CommonVideoModel::Seedance2p5Flash),
       ("seedance_2p5_u", CommonVideoModel::Seedance2p5Ultra),
       ("sora_2", CommonVideoModel::Sora2),
       ("sora_2_pro", CommonVideoModel::Sora2Pro),
@@ -387,6 +392,7 @@ mod tests {
       CommonVideoModel::Seedance2p0BytePlusUltraMini,
       CommonVideoModel::Seedance2p5Preview,
       CommonVideoModel::Seedance2p5,
+      CommonVideoModel::Seedance2p5Flash,
       CommonVideoModel::Seedance2p5Ultra,
       CommonVideoModel::Sora2,
       CommonVideoModel::Sora2Pro,
@@ -448,6 +454,7 @@ mod tests {
       (CommonVideoModel::Seedance2p0BytePlusUltraMini, CommonModelType::Seedance2p0BytePlusUltraMini),
       (CommonVideoModel::Seedance2p5Preview, CommonModelType::Seedance2p5Preview),
       (CommonVideoModel::Seedance2p5, CommonModelType::Seedance2p5),
+      (CommonVideoModel::Seedance2p5Flash, CommonModelType::Seedance2p5Flash),
       (CommonVideoModel::Seedance2p5Ultra, CommonModelType::Seedance2p5Ultra),
       (CommonVideoModel::Sora2, CommonModelType::Sora2),
       (CommonVideoModel::Sora2Pro, CommonModelType::Sora2Pro),

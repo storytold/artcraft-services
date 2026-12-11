@@ -19,7 +19,7 @@ const DEFAULT_VIDEO_MODEL : CommonVideoModel = CommonVideoModel::Seedance2p0;
 pub struct OmniGenVideoModelsQuery {
   /// Which provider's models to list. Defaults to "artcraft" if absent.
   pub provider: Option<OmniGenVideoModelsProvider>,
-  /// Version 4 includes HappyWan Omni Reference, edit and extend when enabled.
+  /// Version 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.
   pub catalog_version: Option<u16>,
 }
 
@@ -87,6 +87,9 @@ pub struct OmniGenVideoModelDetails {
   /// Additional details about the model. (Brief; only a few words.)
   #[serde(skip_serializing_if = "Option::is_none")]
   pub extra_info_short: Option<String>,
+
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seedance_draft_supported: Option<bool>,
 
   /// Whether a pure text-to-video modality is supported
   #[serde(skip_serializing_if = "Option::is_none")]
@@ -218,6 +221,7 @@ impl Default for OmniGenVideoModelDetails {
       full_name: None,
       extra_info: None,
       extra_info_short: None,
+      seedance_draft_supported: None,
       text_to_video_supported: None,
       text_prompt_supported: None,
       text_prompt_max_length: None,

@@ -1,3 +1,4 @@
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::SeedanceDraftOperation;
 use std::sync::Arc;
 
 use actix_web::web::Json;
@@ -91,6 +92,11 @@ pub async fn omni_api_video_generate_handler(
     || request.reference_audio_urls.is_some();
 
   if has_url_inputs {
+    if matches!(request.seedance_draft, Some(SeedanceDraftOperation::Finish { .. })) {
+      return Err(CommonWebError::BadInputWithSimpleMessage(
+        "Finishing a Seedance draft uses its original media".to_owned(),
+      ));
+    }
     drop(mysql_connection);
     ingest_url_inputs(&mut request, &server_state, &api_session.user_token, &ip_address).await?;
     mysql_connection = server_state.mysql_pool.acquire().await?;
@@ -122,6 +128,7 @@ pub async fn omni_api_video_generate_handler(
 /// media-token twin, so the conversion is a plain field map.
 fn to_omni_gen_request(request: OmniApiVideoGenerateRequest) -> OmniGenVideoCostAndGenerateRequest {
   OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: request.seedance_draft,
     idempotency_token: request.idempotency_token,
     model: request.model,
     prompt: request.prompt,

@@ -76,6 +76,10 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// The quality to use.
   pub quality: Option<CommonQuality>,
 
+  /// Seedance 2.5's preview or finish operation.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seedance_draft: Option<SeedanceDraftOperation>,
+
   /// How many seconds to generate.
   pub duration_seconds: Option<u16>,
 
@@ -92,6 +96,13 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// generation — the generate endpoints measure inputs themselves (e.g.
   /// ffprobing reference videos) and bill from those measurements.
   pub estimate_only: Option<EstimateFields>,
+}
+
+#[derive(Clone, Serialize, Deserialize, ToSchema, Debug)]
+#[serde(tag = "operation", rename_all = "snake_case")]
+pub enum SeedanceDraftOperation {
+  Preview,
+  Finish { media_token: MediaFileToken },
 }
 
 /// These fields are ignored by generation. They're only used by the frontend

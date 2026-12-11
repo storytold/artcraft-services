@@ -1,11 +1,12 @@
 import { HttpApiError, JobsApi, OmniGenApi } from "@storyteller/api";
-import type { OmniGenVideoRequest } from "@storyteller/api";
+import type { OmniGenVideoRequest, SeedanceDraftOperation } from "@storyteller/api";
 import type { GeneratedVideo } from "./create-video-store";
 
 // ── Request params ───────────────────────────────────────────────────────
 
 export interface GenerateVideoParams {
-  prompt: string;
+  prompt?: string;
+  seedanceDraft?: SeedanceDraftOperation;
   model: string;
   numVideos?: number;
   aspectRatio?: string;
@@ -35,6 +36,7 @@ export async function enqueueVideoGeneration(
   const body: OmniGenVideoRequest = {
     model: params.model,
     prompt: params.prompt,
+    ...(params.seedanceDraft && { seedance_draft: params.seedanceDraft }),
     idempotency_token: crypto.randomUUID(),
     aspect_ratio: params.aspectRatio ?? null,
     resolution: params.resolution ?? null,

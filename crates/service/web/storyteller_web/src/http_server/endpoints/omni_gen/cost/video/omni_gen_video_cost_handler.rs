@@ -7,6 +7,8 @@ use actix_web::HttpRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_video_cost_response::OmniGenVideoCostResponse;
 use artcraft_router::api::router_provider::RouterProvider;
+use artcraft_router::api::router_resolution::RouterResolution;
+use artcraft_router::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 use artcraft_router::generate::generate_video::providers::kling_4p0::{
   measured_reference_video_input_seconds as measure_kling_references,
   validate_reference_inputs as validate_kling_reference_inputs,
@@ -24,6 +26,9 @@ use crate::http_server::endpoints::generate::common::probed_reference_videos::{
 };
 use crate::http_server::endpoints::omni_gen::shared_utils::map_router_cost_error::map_router_cost_error;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::hydrate_router_request::hydrate_to_router_request;
+use crate::http_server::endpoints::omni_gen::generate::video::seedance_draft::{
+  prepare_seedance_draft_finish, validate_seedance_draft, SeedanceDraftInput,
+};
 use crate::state::server_state::ServerState;
 use crate::http_server::user_lookup::api_or_web_session::require_any_session_or_key::require_any_session_or_key;
 use crate::util::lookup::media_read_policy::{scope_for_session, scope_for_user_token};
@@ -53,12 +58,26 @@ pub async fn omni_gen_video_cost_handler(
     return Err(CommonWebError::NotFound);
   }
 
+  let seedance_draft = validate_seedance_draft(&request)?;
+  if let Some(SeedanceDraftInput::Finish { media_token, resolution }) = &seedance_draft {
+    let state = maybe_server_state.as_ref().ok_or(CommonWebError::NotAuthorized)?;
+    let mut connection = state.mysql_pool.acquire().await?;
+    let session = require_any_session_or_key(
+      &http_request, &state.session_checker, &state.avt_cookie_manager, &mut *connection,
+    ).await?;
+    let finish = prepare_seedance_draft_finish(media_token, *resolution, &session.user_token, &mut connection).await?;
+    return Ok(Json(cost_response(finish.retail_cost())));
+  }
+
   // NB: Deliberately no input validation here. The UI polls this endpoint
   // while the user is still composing the request (no prompt typed, nothing
   // attached), and pricing is a total function of the model and options.
   // Bad requests are rejected by the generate endpoint.
   let mut builder = hydrate_to_router_request(&request)?;
 
+  if matches!(seedance_draft, Some(SeedanceDraftInput::Preview)) {
+    builder.resolution = Some(RouterResolution::FourEightyP);
+  }
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation
 
   // Seedance 2.5, HappyWan and Kling 4.0 use the combined reference-video
@@ -76,7 +95,7 @@ pub async fn omni_gen_video_cost_handler(
     }
     0
   };
-  if is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
+  if is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     let frontend_input_millis = request.estimate_only
       .and_then(|estimate| estimate.total_input_video_duration_millis)
       .filter(|_| builder.happy_wan_transform.is_none() || video_count == 1);
@@ -113,12 +132,19 @@ pub async fn omni_gen_video_cost_handler(
     }
   }
 
-  let estimate = builder.build2()
+  let mut estimate = builder.build2()
     .map_err(map_router_cost_error)?
     .estimate_cost()
     .map_err(map_router_cost_error)?;
 
-  Ok(Json(OmniGenVideoCostResponse {
+  if matches!(seedance_draft, Some(SeedanceDraftInput::Preview)) {
+    estimate.failures_are_refunded = Some(true);
+  }
+  Ok(Json(cost_response(estimate)))
+}
+
+fn cost_response(estimate: VideoGenerationCostEstimate) -> OmniGenVideoCostResponse {
+  OmniGenVideoCostResponse {
     success: true,
     cost_in_credits: estimate.cost_in_credits,
     cost_in_usd_cents: estimate.cost_in_usd_cents,
@@ -127,7 +153,7 @@ pub async fn omni_gen_video_cost_handler(
     is_rate_limited: estimate.is_rate_limited,
     has_watermark: estimate.has_watermark,
     failures_are_refunded: estimate.failures_are_refunded,
-  }))
+  }
 }
 
 /// Round a frontend-supplied millisecond duration UP to whole seconds,
@@ -331,6 +357,7 @@ mod tests {
 
   fn base_request(model: CommonVideoModel) -> OmniGenVideoCostAndGenerateRequest {
     OmniGenVideoCostAndGenerateRequest {
+      seedance_draft: None,
       idempotency_token: None,
       model: Some(model),
       prompt: None,

@@ -58,6 +58,7 @@ fn build_omni_gen_video_model_providers() -> Vec<OmniGenVideoModelProviderDetail
   providers.push(OmniGenVideoModelProviderDetails {
     provider: GenerationProvider::Artcraft,
     models: vec![
+      OmniGenVideoProviderModelDetails { model: CommonVideoModel::Seedance2p5Flash, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::HappyWan1p0, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::HappyWanPrime, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::Magi2, overrides: None },

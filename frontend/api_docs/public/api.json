@@ -11620,7 +11620,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 4 includes HappyWan Omni Reference, edit and extend when enabled.",
+            "description": "Version 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
             "required": false,
             "schema": {
               "type": [
@@ -17909,6 +17909,7 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
           "sora_2",
           "sora_2_pro",
@@ -18049,6 +18050,7 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
           "sora_2",
           "sora_2_pro",
@@ -31996,6 +31998,16 @@
               }
             ]
           },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation"
+              }
+            ]
+          },
           "start_frame_image_media_token": {
             "oneOf": [
               {
@@ -33862,6 +33874,17 @@
               }
             ]
           },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation",
+                "description": "Seedance 2.5's preview or finish operation."
+              }
+            ]
+          },
           "start_frame_image_media_token": {
             "oneOf": [
               {
@@ -34243,6 +34266,12 @@
             "items": {
               "$ref": "#/components/schemas/CommonResolution"
             }
+          },
+          "seedance_draft_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "show_generate_with_sound_toggle": {
             "type": [
@@ -36741,6 +36770,42 @@
           "four_eighty_p",
           "seven_twenty_p",
           "ten_eighty_p"
+        ]
+      },
+      "SeedanceDraftOperation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "operation"
+            ],
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "preview"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "media_token",
+              "operation"
+            ],
+            "properties": {
+              "media_token": {
+                "$ref": "#/components/schemas/MediaFileToken"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "finish"
+                ]
+              }
+            }
+          }
         ]
       },
       "SeedanceVideoInfo": {

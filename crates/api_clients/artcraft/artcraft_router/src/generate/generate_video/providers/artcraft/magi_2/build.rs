@@ -25,6 +25,7 @@ fn build_magi_2_inputs(builder: GenerateVideoRequestBuilder) -> Result<OmniGenVi
   let settings = Magi2Settings::from_builder(&builder)?;
   let idempotency_token = builder.get_or_generate_idempotency_token();
   Ok(OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: None,
     model: Some(CommonVideoModel::Magi2),
     idempotency_token: Some(idempotency_token),
     prompt: builder.prompt,
