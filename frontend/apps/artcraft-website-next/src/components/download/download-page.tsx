@@ -184,7 +184,7 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
       </SectionShell>
 
       <SectionShell id="platforms">
-        <SectionEyebrow index="02" label="Platforms" annotation="Universal macOS · x64 Windows · Linux" />
+        <SectionEyebrow index="02" label="Platforms" annotation="macOS · x64 Windows · Linux" />
         <div className="grid gap-px bg-line md:grid-cols-3">
           {systems.map((system, i) => {
             const isDetected = detectedSystemId === system.id && !isMobile;
