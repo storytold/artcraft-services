@@ -623,17 +623,16 @@ export class AudioManager {
       const chunks: Array<{ buffer: AudioBuffer; timestamp: number }> = [];
       let totalSamples = 0;
       const sourceStart = Math.max(0, clip.trimStart);
-      const sourceEnd = Math.max(
-        sourceStart,
-        Math.min(
-          clip.trimEnd,
-          sourceStart +
-            getSourceTimeAtClipTime({
-              clipTime: clip.duration,
-              retime: clip.retime,
-            }),
-        ),
-      );
+      // Duration already excludes the source tail removed by trimEnd.
+      const sourceEnd =
+        sourceStart +
+        Math.max(
+          0,
+          getSourceTimeAtClipTime({
+            clipTime: clip.duration,
+            retime: clip.retime,
+          }),
+        );
 
       for await (const { buffer, timestamp } of sink.buffers(sourceStart, sourceEnd)) {
         chunks.push({ buffer, timestamp });
