@@ -234,6 +234,25 @@ build command only validates those files; regenerate them with
 `bash script/build_api_docs.sh` when the HTTP API changes. See
 [the API docs README](./frontend/api_docs/README.md).
 
+## HappyWan and Nano Banana
+
+Apply the [generation charge recovery migration](./_database/sql/migrations/2026-12-09-170000-0000_create_generation_charge_recovery)
+before starting the updated API or worker. The worker recovers charges if a
+provider submission still lacks a registered job after five minutes.
+
+HappyWan (Wan 4.0) uses the existing Kinovi BytePlus Ultra web session and
+order worker for text, keyframe, and Omni Reference generation. Reference
+mode accepts images, video, and audio. Pricing adds the total reference
+video duration to the output duration at the existing 15% markup. Enable
+it with `HAPPYWAN_ENABLED=true`. The website requests video catalog v4 for
+Omni Reference support. When disabling the model, let the worker finish
+pending orders.
+
+Nano Banana 2.1 and 3 use the existing fal queue and webhook configuration.
+They are listed in the v3 catalog. Quotes use fal's token rates with the same
+15% and 5% markups, respectively. A text-only 1K/2K/4K request is estimated
+at 5/7/16 credits for 2.1 and 5/7/15 credits for 3.
+
 ## Automated Craft Release Version Updates
 
 The `.github/workflows/update-craft-release-versions.yml` workflow automatically updates the release versions of the Craft Launcher and Crafting Apps.

@@ -6,7 +6,7 @@ use strum::EnumCount;
 use strum::EnumIter;
 
 /// Image models available for generation.
-/// Mirrors artcraft_router::api::router_image_model::RouterImageModel.
+/// Also used by the ArtCraft router.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[cfg_attr(test, derive(EnumIter, EnumCount))]
 #[serde(rename_all = "snake_case")]
@@ -15,6 +15,8 @@ pub enum CommonImageModel {
   Flux1Dev,
   #[serde(rename = "flux_1_schnell")]
   Flux1Schnell,
+  #[serde(rename = "flux_3p1_image")]
+  Flux3p1Image,
   #[serde(rename = "flux_pro_1p1")]
   FluxPro11,
   #[serde(rename = "flux_pro_1p1_ultra")]
@@ -47,6 +49,10 @@ pub enum CommonImageModel {
   NanoBanana,
   #[serde(rename = "nano_banana_2")]
   NanoBanana2,
+  #[serde(rename = "nano_banana_2p1")]
+  NanoBanana2p1,
+  #[serde(rename = "nano_banana_3")]
+  NanoBanana3,
   #[serde(rename = "nano_banana_pro")]
   NanoBananaPro,
   #[serde(rename = "seedream_4")]
@@ -73,6 +79,7 @@ impl CommonImageModel {
     match self {
       Self::Flux1Dev => CommonModelType::Flux1Dev,
       Self::Flux1Schnell => CommonModelType::Flux1Schnell,
+      Self::Flux3p1Image => CommonModelType::Flux3p1Image,
       Self::FluxPro11 => CommonModelType::FluxPro11,
       Self::FluxPro11Ultra => CommonModelType::FluxPro11Ultra,
       Self::GptImage1 => CommonModelType::GptImage1,
@@ -89,6 +96,8 @@ impl CommonImageModel {
       Self::Midjourney8 => CommonModelType::Midjourney8,
       Self::NanoBanana => CommonModelType::NanoBanana,
       Self::NanoBanana2 => CommonModelType::NanoBanana2,
+      Self::NanoBanana2p1 => CommonModelType::NanoBanana2p1,
+      Self::NanoBanana3 => CommonModelType::NanoBanana3,
       Self::NanoBananaPro => CommonModelType::NanoBananaPro,
       Self::Seedream4 => CommonModelType::Seedream4,
       Self::Seedream4p5 => CommonModelType::Seedream4p5,
@@ -116,6 +125,7 @@ mod tests {
     fn serialization() {
       assert_serialization(CommonImageModel::Flux1Dev, "flux_1_dev");
       assert_serialization(CommonImageModel::Flux1Schnell, "flux_1_schnell");
+      assert_serialization(CommonImageModel::Flux3p1Image, "flux_3p1_image");
       assert_serialization(CommonImageModel::FluxPro11, "flux_pro_1p1");
       assert_serialization(CommonImageModel::FluxPro11Ultra, "flux_pro_1p1_ultra");
       assert_serialization(CommonImageModel::GptImage1, "gpt_image_1");
@@ -132,6 +142,8 @@ mod tests {
       assert_serialization(CommonImageModel::Midjourney8, "midjourney_8");
       assert_serialization(CommonImageModel::NanoBanana, "nano_banana");
       assert_serialization(CommonImageModel::NanoBanana2, "nano_banana_2");
+      assert_serialization(CommonImageModel::NanoBanana2p1, "nano_banana_2p1");
+      assert_serialization(CommonImageModel::NanoBanana3, "nano_banana_3");
       assert_serialization(CommonImageModel::NanoBananaPro, "nano_banana_pro");
       assert_serialization(CommonImageModel::Seedream4, "seedream_4");
       assert_serialization(CommonImageModel::Seedream4p5, "seedream_4p5");
@@ -148,6 +160,7 @@ mod tests {
       let models = [
         (CommonImageModel::Flux1Dev, CommonModelType::Flux1Dev),
         (CommonImageModel::Flux1Schnell, CommonModelType::Flux1Schnell),
+        (CommonImageModel::Flux3p1Image, CommonModelType::Flux3p1Image),
         (CommonImageModel::FluxPro11, CommonModelType::FluxPro11),
         (CommonImageModel::FluxPro11Ultra, CommonModelType::FluxPro11Ultra),
         (CommonImageModel::GptImage1, CommonModelType::GptImage1),
@@ -164,6 +177,8 @@ mod tests {
         (CommonImageModel::Midjourney8, CommonModelType::Midjourney8),
         (CommonImageModel::NanoBanana, CommonModelType::NanoBanana),
         (CommonImageModel::NanoBanana2, CommonModelType::NanoBanana2),
+        (CommonImageModel::NanoBanana2p1, CommonModelType::NanoBanana2p1),
+        (CommonImageModel::NanoBanana3, CommonModelType::NanoBanana3),
         (CommonImageModel::NanoBananaPro, CommonModelType::NanoBananaPro),
         (CommonImageModel::Seedream4, CommonModelType::Seedream4),
         (CommonImageModel::Seedream4p5, CommonModelType::Seedream4p5),
@@ -199,7 +214,7 @@ mod tests {
     #[test]
     fn variant_count() {
       use strum::IntoEnumIterator;
-      assert_eq!(CommonImageModel::iter().len(), 27);
+      assert_eq!(CommonImageModel::iter().len(), 30);
     }
 
     #[test]

@@ -15,7 +15,12 @@ use kinovi_web_client::creds::kinovi_web_session::KinoviWebSession;
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::users::UserToken;
 
-use crate::billing::wallets::attempt_wallet_deduction::attempt_wallet_deduction_else_common_web_error;
+use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::GenerationChargeRecovery;
+
+use crate::billing::wallets::attempt_wallet_deduction::{
+  attempt_wallet_deduction_else_common_web_error, deduct_recoverable_generation_charge,
+};
+use crate::billing::wallets::recover_generation_charge::refund_failed_generation_submission;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::{
   insert_provider_request_debug_log, provider_request_debug_log_type, GenerationDebugLogContext,
@@ -56,6 +61,8 @@ pub async fn run_pipeline_v2(
     mut mysql_connection,
   } = args;
 
+  let recoverable_charge = matches!(router_builder.model, RouterImageModel::NanoBanana2p1 | RouterImageModel::NanoBanana3);
+
   let hydrated_builder = apply_hydrated_media_inputs(
     router_builder,
     resolved_media,
@@ -70,13 +77,16 @@ pub async fn run_pipeline_v2(
   let apriori_job_token = InferenceJobToken::generate();
 
   let maybe_wallet_ledger_entry_token = if cost > 0 {
-    // Billed on the handler's connection (same pre-request DB phase).
-    let deduction = attempt_wallet_deduction_else_common_web_error(
-      user_token,
-      Some(apriori_job_token.as_str()),
-      cost,
-      &mut mysql_connection,
-    ).await?;
+    let deduction = if recoverable_charge {
+      deduct_recoverable_generation_charge(user_token, &apriori_job_token, cost, &mut mysql_connection).await?
+    } else {
+      attempt_wallet_deduction_else_common_web_error(
+        user_token,
+        Some(apriori_job_token.as_str()),
+        cost,
+        &mut mysql_connection,
+      ).await?
+    };
     Some(deduction.ledger_entry_token)
   } else {
     None
@@ -100,7 +110,16 @@ pub async fn run_pipeline_v2(
   // across the external generation call below.
   drop(mysql_connection);
 
-  let response = finalize_and_generate(draft_or_request, server_state, resolved_media, kinovi_account).await?;
+  let response = finalize_and_generate(draft_or_request, server_state, resolved_media, kinovi_account).await;
+  if response.is_err() && recoverable_charge {
+    if let Some(ledger_entry_token) = &maybe_wallet_ledger_entry_token {
+      refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
+        job_token: apriori_job_token.clone(),
+        ledger_entry_token: ledger_entry_token.clone(),
+      }).await;
+    }
+  }
+  let response = response?;
 
   Ok(ImagePipelineResult {
     apriori_job_token,
@@ -218,6 +237,11 @@ fn build_router_client(
         server_state.inference_providers.fal.api_key.clone(),
         server_state.inference_providers.fal.webhook_url.clone(),
       );
+      #[cfg(test)]
+      let fal_client = match &server_state.inference_providers.fal.queue_base_url {
+        Some(url) => fal_client.with_queue_base_url(url.clone()),
+        None => fal_client,
+      };
       Ok(RouterClient::Fal(fal_client))
     },
     RouterProvider::KinoviWeb => {
