@@ -136,10 +136,13 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
       kling.video_references_max = Some(MAX_REFERENCE_VIDEOS as u16);
       kling.video_references_max_total_duration_seconds = Some(MAX_REFERENCE_VIDEO_SECONDS);
     }
+  } else {
+    // MAGI-2 is advertised from catalog v4, which exposes its Omni capabilities.
+    remove_models(&mut response, &[CommonVideoModel::Magi2]);
   }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
-    remove_models(&mut response, &[CommonVideoModel::Kling4p0, CommonVideoModel::Magi2]);
+    remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
   }
   if version.unwrap_or(1) < 3 {
     remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
@@ -204,9 +207,11 @@ mod tests {
   #[test]
   fn magi_2_advertises_keyframes_and_all_omni_media_in_the_web_catalog() {
     let is_magi_2 = |model| model == CommonVideoModel::Magi2;
-    let legacy = video_models_for_catalog_version(Some(3));
-    assert!(!legacy.models.iter().any(|item| is_magi_2(item.model)));
-    assert!(!legacy.providers.iter().flat_map(|p| &p.models).any(|item| is_magi_2(item.model)));
+    for version in [None, Some(1), Some(2), Some(3)] {
+      let legacy = video_models_for_catalog_version(version);
+      assert!(!legacy.models.iter().any(|item| is_magi_2(item.model)));
+      assert!(!legacy.providers.iter().flat_map(|p| &p.models).any(|item| is_magi_2(item.model)));
+    }
 
     let current = video_models_for_catalog_version(Some(4));
     let model = current.models.iter().find(|item| is_magi_2(item.model)).unwrap();
