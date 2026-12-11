@@ -15,12 +15,16 @@ slug: models-supported
 - Flux Pro 1.1
 - Flux 1 Dev
 - Flux 1 Schnell
+- FLUX 3.1 Image
 - Nano Banana
 - Nano Banana Pro
 - GPT Image 1 (GPT-4o)
 - GPT Image 1.5
+- GPT Image 2.6 Flare
+- GPT Image 2.6 Sunburst
 - Seedream 4
 - Seedream 4.5
+- Seedream 5.5
 - Flux Pro Kontext Max (editing)
 - Flux Pro Inpaint (editing)
 - Flux Dev Juggernaut Inpaint (editing)
@@ -33,6 +37,7 @@ slug: models-supported
 - Kling 2.1 Master
 - Kling 2.5 Turbo Pro
 - Kling 2.6 Pro
+- Kling 4.0
 - Seedance 1.0 Lite
 - Seedance 2.0
 - Sora 2

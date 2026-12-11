@@ -29,6 +29,7 @@ pub async fn process_successful_video_job(
   deps: &JobDependencies,
   job: &PendingKinoviWebJob,
   order: &OrderStatus,
+  download_client: &reqwest::Client,
 ) -> AnyhowResult<()> {
   // Get the video URL.
   let video_url = match &order.result_url {
@@ -53,7 +54,7 @@ pub async fn process_successful_video_job(
   );
 
   // Download the video bytes.
-  let video_bytes: Vec<u8> = match deps.download_client.get(video_url).send().await.and_then(|resp| resp.error_for_status()) {
+  let video_bytes: Vec<u8> = match download_client.get(video_url).send().await.and_then(|resp| resp.error_for_status()) {
     Ok(resp) => match resp.bytes().await {
       Ok(bytes) => bytes.to_vec(),
       Err(err) => {

@@ -16,6 +16,7 @@ use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::non_unique::debug_logs_event_token::DebugLogEventToken;
 use tokens::tokens::prompts::PromptToken;
 use tokens::tokens::users::UserToken;
+use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 
 use crate::errors::database_query_error::DatabaseQueryError;
 use crate::queries::generic_inference::common::job_cost_estimates::JobCostEstimates;
@@ -73,10 +74,29 @@ pub struct InsertGenericInferenceForFalWithAprioriJobTokenArgs<'e, 'c, E>
   pub phantom: PhantomData<&'c E>,
 }
 
+pub struct InsertFalQueueJobWithLedgerArgs<'e, 'c, E>
+where E: 'e + Executor<'c, Database = MySql>
+{
+  pub job: InsertGenericInferenceForFalWithAprioriJobTokenArgs<'e, 'c, E>,
+  pub maybe_wallet_ledger_entry_token: Option<&'e WalletLedgerEntryToken>,
+}
+
 pub async fn insert_generic_inference_job_for_fal_queue_with_apriori_job_token<'e, 'c : 'e, E>(args: InsertGenericInferenceForFalWithAprioriJobTokenArgs<'e, 'c, E>)
   -> Result<InferenceJobToken, DatabaseQueryError>
   where E: 'e + Executor<'c, Database = MySql>
 {
+  insert_fal_queue_job_with_ledger(InsertFalQueueJobWithLedgerArgs {
+    job: args,
+    maybe_wallet_ledger_entry_token: None,
+  }).await
+}
+
+pub async fn insert_fal_queue_job_with_ledger<'e, 'c: 'e, E>(
+  args: InsertFalQueueJobWithLedgerArgs<'e, 'c, E>,
+) -> Result<InferenceJobToken, DatabaseQueryError>
+where E: 'e + Executor<'c, Database = MySql>
+{
+  let InsertFalQueueJobWithLedgerArgs { job: args, maybe_wallet_ledger_entry_token } = args;
   let (inference_category, product_category) =
       match args.fal_category {
         FalCategory::ImageGeneration => (
@@ -111,7 +131,7 @@ pub async fn insert_generic_inference_job_for_fal_queue_with_apriori_job_token<'
     inference_category,
     maybe_model_type: args.maybe_model_type,
     maybe_prompt_token: args.maybe_prompt_token,
-    maybe_wallet_ledger_entry_token: None,
+    maybe_wallet_ledger_entry_token,
     maybe_inference_args: args.maybe_inference_args,
     maybe_creator_user_token: args.maybe_creator_user_token,
     maybe_avt_token: args.maybe_avt_token,
