@@ -103,10 +103,14 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
   const linuxDownload = desktop?.platform === "Linux"
     ? studioLinuxDownloads.find((asset) => asset.recommended && asset.arch === desktop.arch)
     : undefined;
+  const splitMac = DOWNLOAD_LINKS.MACOS !== DOWNLOAD_LINKS.MACOS_INTEL;
+  const intelMac = desktop?.platform === "macOS" && desktop.arch === "x86_64";
   const systems = SYSTEMS.map((system) =>
     system.id === "linux" && linuxDownload
       ? { ...system, link: linuxDownload.href }
-      : system,
+      : system.id === "macos" && splitMac
+        ? { ...system, short: intelMac ? "Mac (Intel)" : "Mac (Apple silicon)", link: intelMac ? DOWNLOAD_LINKS.MACOS_INTEL : DOWNLOAD_LINKS.MACOS }
+        : system,
   );
   const detectedSystemId: System["id"] | undefined = linuxDownload
     ? "linux"
@@ -236,6 +240,11 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
                       </Button>
                     )}
                   </div>
+                  {system.id === "macos" && splitMac && DOWNLOADS_ENABLED && !isMobile && (
+                    <Button href={intelMac ? DOWNLOAD_LINKS.MACOS : DOWNLOAD_LINKS.MACOS_INTEL} variant="secondary" onClick={onDownloadClick}>
+                      Download for Mac ({intelMac ? "Apple silicon" : "Intel"})
+                    </Button>
+                  )}
                   {system.id === "linux" && (
                     <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4">
                       <Link

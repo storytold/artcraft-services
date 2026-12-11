@@ -1,3 +1,4 @@
+import macosSplitReleases from "./craft-macos-split-releases.json";
 import freebsdAssetCatalog from "./craft-freebsd-assets.json";
 import type { Tip } from "./campaign-data";
 import {
@@ -1449,12 +1450,29 @@ export function releaseDownloads(
   const base = `${repo}/releases/download/${craftReleaseTag(release)}`;
   const catalog: Record<string, string[]> = freebsdAssetCatalog;
   const freebsdFiles = catalog[`${fileSlug}@${craftReleaseTag(release)}`] ?? [];
-  const assets = [...release.assets, ...freebsdReleaseAssets(freebsdFiles)];
+  const split = (macosSplitReleases as readonly string[]).includes(`${fileSlug}@${craftReleaseTag(release)}`);
+  const assets = [...(split ? nativeMacosAssets(release.assets) : release.assets), ...freebsdReleaseAssets(freebsdFiles)];
   return assets.map(({ file, ...asset }) => {
     const fileName = file
       .replaceAll("{slug}", release.fileSlug ?? fileSlug)
       .replaceAll("{version}", release.version);
     return { ...asset, fileName, href: `${base}/${fileName}` };
+  });
+}
+
+/** Expand the universal templates only for tags where release sync verified both CPUs. */
+export function nativeMacosAssets(assets: readonly CraftReleaseAsset[]): CraftReleaseAsset[] {
+  return assets.flatMap((asset) => {
+    if (asset.group !== "macOS" || asset.arch !== "universal") return [asset];
+    return (["aarch64", "x86_64"] as const).map((arch) => {
+      const chip = arch === "aarch64" ? "Apple silicon" : "Intel";
+      return {
+        ...asset, arch,
+        file: asset.file.replace("-macos-universal.", `-macos-${arch}.`),
+        label: asset.label.replace("Universal", chip),
+        description: `For ${chip} Macs.`,
+      };
+    });
   });
 }
 

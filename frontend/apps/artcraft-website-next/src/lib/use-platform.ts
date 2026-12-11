@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useDetectedDesktop } from "@/components/apps/app-downloads";
 import { DOWNLOAD_LINKS, DOWNLOAD_VERSIONS } from "./download-links";
 
 export type Platform = "windows" | "macos";
@@ -42,6 +43,10 @@ export function useDetectedPlatform(): DetectedPlatform | null {
           },
     );
   }, []);
+  const desktop = useDetectedDesktop();
+  if (state?.platform === "macos" && desktop?.arch === "x86_64") {
+    return { ...state, downloadUrl: DOWNLOAD_LINKS.MACOS_INTEL };
+  }
   return state;
 }
 

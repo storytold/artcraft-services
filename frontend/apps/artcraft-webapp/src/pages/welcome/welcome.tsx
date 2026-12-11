@@ -12,12 +12,13 @@ import { DynamicIcon } from "@storyteller/icons";
 import { Button } from "@storyteller/ui-button";
 import { Link } from "react-router-dom";
 import { isMobile, isMacOs } from "react-device-detect";
-import { DOWNLOAD_LINKS } from "../../config/github_download_links";
+import { DOWNLOAD_LINKS, MACOS_SPLIT } from "../../config/github_download_links";
 import Seo from "../../components/seo";
 import { PricingTable } from "@storyteller/ui-pricing-table";
 
 const Welcome = () => {
-  const downloadUrl = isMacOs ? DOWNLOAD_LINKS.MACOS : DOWNLOAD_LINKS.WINDOWS;
+  const splitMac = MACOS_SPLIT;
+  const downloadUrl = isMacOs && splitMac ? "https://getartcraft.com/download" : isMacOs ? DOWNLOAD_LINKS.MACOS : DOWNLOAD_LINKS.WINDOWS;
 
   return (
     <div className="relative min-h-full bg-ui-background text-white">
@@ -164,8 +165,13 @@ const Welcome = () => {
                         className="hover:text-white transition-colors flex items-center gap-2"
                       >
                         <span className="w-1.5 h-1.5 bg-current"></span>
-                        Mac
+                        {splitMac ? "Mac (Apple silicon)" : "Mac"}
                       </a>
+                      {splitMac && (
+                        <a href={DOWNLOAD_LINKS.MACOS_INTEL} className="hover:text-white transition-colors">
+                          Mac (Intel)
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>

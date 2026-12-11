@@ -6,11 +6,13 @@
 //const WINDOWS_VERSION = "0.41.0";
 const ARTCRAFT_STUDIO_VERSION = "0.41.1";
 const WINDOWS_VERSION = ARTCRAFT_STUDIO_VERSION;
+export const MACOS_SPLIT = false;
 const MAC_VERSION = ARTCRAFT_STUDIO_VERSION;
 const LINUX_VERSION = ARTCRAFT_STUDIO_VERSION;
 
 export const DOWNLOAD_LINKS = {
   WINDOWS: `https://github.com/storytold/artcraft/releases/download/artcraft-v${WINDOWS_VERSION}/ArtCraft_${WINDOWS_VERSION}_x64-setup.exe`,
-  MACOS: `https://github.com/storytold/artcraft/releases/download/artcraft-v${MAC_VERSION}/ArtCraft_${MAC_VERSION}_universal.dmg`,
+  MACOS: `https://github.com/storytold/artcraft/releases/download/artcraft-v${MAC_VERSION}/ArtCraft_${MAC_VERSION}_${MACOS_SPLIT ? "aarch64" : "universal"}.dmg`,
+  MACOS_INTEL: `https://github.com/storytold/artcraft/releases/download/artcraft-v${MAC_VERSION}/ArtCraft_${MAC_VERSION}_${MACOS_SPLIT ? "x64" : "universal"}.dmg`,
   LINUX: `https://github.com/storytold/artcraft/releases/download/artcraft-v${LINUX_VERSION}/artcraft-${LINUX_VERSION}-linux-x86_64.flatpak`,
 } as const;
