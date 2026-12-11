@@ -58,6 +58,7 @@ impl CommonModelType {
       // Image models
       Self::Flux1Dev => CommonModelClass::Image,
       Self::Flux1Schnell => CommonModelClass::Image,
+      Self::Flux3p1Image => CommonModelClass::Image,
       Self::FluxDevJuggernaut => CommonModelClass::Image,
       Self::FluxPro1 => CommonModelClass::Image,
       Self::FluxPro11 => CommonModelClass::Image,
@@ -116,7 +117,8 @@ impl CommonModelType {
       Self::Kling3p0Standard => CommonModelClass::Video,
       Self::Kling3p0Pro => CommonModelClass::Video,
       Self::Kling4p0 => CommonModelClass::Video,
-      Self::HappyWan1p0 => CommonModelClass::Video,
+      Self::HappyWan1p0 | Self::HappyWanPrime => CommonModelClass::Video,
+      Self::Magi2 => CommonModelClass::Video,
       Self::HappyHorse1p0 => CommonModelClass::Video,
       Self::Wan3p0 => CommonModelClass::Video,
       Self::Wan3p0Prime => CommonModelClass::Video,
@@ -139,6 +141,7 @@ impl CommonModelType {
       Self::Seedance2p0BytePlusUltraMini => CommonModelClass::Video,
       Self::Seedance2p5Preview => CommonModelClass::Video,
       Self::Seedance2p5 => CommonModelClass::Video,
+      Self::Seedance2p5Flash => CommonModelClass::Video,
       Self::Seedance2p5Ultra => CommonModelClass::Video,
       Self::Sora2 => CommonModelClass::Video,
       Self::Sora2Pro => CommonModelClass::Video,
@@ -201,6 +204,7 @@ mod tests {
       // Image models
       assert_serialization(CommonModelType::Flux1Dev, "flux_1_dev");
       assert_serialization(CommonModelType::Flux1Schnell, "flux_1_schnell");
+      assert_serialization(CommonModelType::Flux3p1Image, "flux_3p1_image");
       assert_serialization(CommonModelType::FluxDevJuggernaut, "flux_dev_juggernaut");
       assert_serialization(CommonModelType::FluxPro1, "flux_pro_1");
       assert_serialization(CommonModelType::FluxPro11, "flux_pro_1p1");
@@ -280,6 +284,7 @@ mod tests {
       assert_serialization(CommonModelType::Seedance2p0BytePlusUltraMini, "seedance_2p0_bpu_mini");
       assert_serialization(CommonModelType::Seedance2p5Preview, "seedance_2p5_preview");
       assert_serialization(CommonModelType::Seedance2p5, "seedance_2p5");
+      assert_serialization(CommonModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(CommonModelType::Seedance2p5Ultra, "seedance_2p5_u");
       assert_serialization(CommonModelType::Sora2, "sora_2");
       assert_serialization(CommonModelType::Sora2Pro, "sora_2_pro");
@@ -326,6 +331,7 @@ mod tests {
       // Image models
       assert_eq!(CommonModelType::Flux1Dev.to_str(), "flux_1_dev");
       assert_eq!(CommonModelType::Flux1Schnell.to_str(), "flux_1_schnell");
+      assert_eq!(CommonModelType::Flux3p1Image.to_str(), "flux_3p1_image");
       assert_eq!(CommonModelType::FluxDevJuggernaut.to_str(), "flux_dev_juggernaut");
       assert_eq!(CommonModelType::FluxPro1.to_str(), "flux_pro_1");
       assert_eq!(CommonModelType::FluxPro11.to_str(), "flux_pro_1p1");
@@ -406,6 +412,7 @@ mod tests {
       assert_eq!(CommonModelType::Seedance2p0BytePlusUltraMini.to_str(), "seedance_2p0_bpu_mini");
       assert_eq!(CommonModelType::Seedance2p5Preview.to_str(), "seedance_2p5_preview");
       assert_eq!(CommonModelType::Seedance2p5.to_str(), "seedance_2p5");
+      assert_eq!(CommonModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(CommonModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
       assert_eq!(CommonModelType::Sora2.to_str(), "sora_2");
       assert_eq!(CommonModelType::Sora2Pro.to_str(), "sora_2_pro");
@@ -455,6 +462,7 @@ mod tests {
       // Image models
       assert_eq!(CommonModelType::from_str("flux_1_dev").unwrap(), CommonModelType::Flux1Dev);
       assert_eq!(CommonModelType::from_str("flux_1_schnell").unwrap(), CommonModelType::Flux1Schnell);
+      assert_eq!(CommonModelType::from_str("flux_3p1_image").unwrap(), CommonModelType::Flux3p1Image);
       assert_eq!(CommonModelType::from_str("flux_dev_juggernaut").unwrap(), CommonModelType::FluxDevJuggernaut);
       assert_eq!(CommonModelType::from_str("flux_pro_1").unwrap(), CommonModelType::FluxPro1);
       assert_eq!(CommonModelType::from_str("flux_pro_1p1").unwrap(), CommonModelType::FluxPro11);
@@ -534,6 +542,7 @@ mod tests {
       assert_eq!(CommonModelType::from_str("seedance_2p0_bpu_mini").unwrap(), CommonModelType::Seedance2p0BytePlusUltraMini);
       assert_eq!(CommonModelType::from_str("seedance_2p5_preview").unwrap(), CommonModelType::Seedance2p5Preview);
       assert_eq!(CommonModelType::from_str("seedance_2p5").unwrap(), CommonModelType::Seedance2p5);
+      assert_eq!(CommonModelType::from_str("seedance_2p5_flash").unwrap(), CommonModelType::Seedance2p5Flash);
       assert_eq!(CommonModelType::from_str("seedance_2p5_u").unwrap(), CommonModelType::Seedance2p5Ultra);
       assert_eq!(CommonModelType::from_str("sora_2").unwrap(), CommonModelType::Sora2);
       assert_eq!(CommonModelType::from_str("sora_2_pro").unwrap(), CommonModelType::Sora2Pro);
@@ -579,10 +588,11 @@ mod tests {
     #[test]
     fn all_variants() {
       let mut variants = CommonModelType::all_variants();
-      assert_eq!(variants.len(), 117);
+      assert_eq!(variants.len(), 120);
       // Image models
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Dev));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Schnell));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Flux3p1Image));
       assert_eq!(variants.pop_first(), Some(CommonModelType::FluxDevJuggernaut));
       assert_eq!(variants.pop_first(), Some(CommonModelType::FluxPro1));
       assert_eq!(variants.pop_first(), Some(CommonModelType::FluxPro11));
@@ -641,6 +651,8 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling3p0Pro));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling4p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWan1p0));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWanPrime));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Magi2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyHorse1p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0Prime));
@@ -663,6 +675,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p0BytePlusUltraMini));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Preview));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Flash));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Ultra));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2Pro));

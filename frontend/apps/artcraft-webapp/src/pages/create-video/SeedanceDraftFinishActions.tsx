@@ -23,16 +23,15 @@ export function SeedanceDraftFinishActions({ mediaToken, onFinish }: Props) {
     let current = true;
     const api = new OmniGenApi();
     async function loadQuotes() {
-      for (const { resolution } of OUTPUTS) {
+      const entries = await Promise.all(OUTPUTS.map(async ({ resolution }) => {
         const result = await api.estimateVideoCost({
           model: "seedance_2p5",
           resolution,
           seedance_draft: { operation: "finish", media_token: mediaToken },
         }).catch(() => null);
-        if (!current || !result?.success || result.cost_in_credits == null) return;
-        const credits = result.cost_in_credits;
-        setQuotes((previous) => ({ ...previous, [resolution]: credits }));
-      }
+        return [resolution, result?.success ? (result.cost_in_credits ?? undefined) : undefined] as const;
+      }));
+      if (current) setQuotes(Object.fromEntries(entries));
     }
     void loadQuotes();
     return () => { current = false; };

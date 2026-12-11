@@ -13,6 +13,7 @@ use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::api::video_list_ref::VideoListRef;
 use artcraft_router::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
+use artcraft_router::generate::generate_video::providers::happy_wan_1p0::HappyWanTransform;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio as CommonAspectRatioEnum;
 use enums::common::generation::common_bitrate::CommonBitrate as CommonBitrateEnum;
 use enums::common::generation::common_resolution::CommonResolution as CommonResolutionEnum;
@@ -29,6 +30,9 @@ pub fn hydrate_to_router_request(
     ))?;
 
   let model = convert_model(api_model)?;
+  if request.happy_wan_operation.is_some() && !matches!(model, RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime) {
+    return Err(CommonWebError::BadInputWithSimpleMessage("happy_wan_operation requires HappyWan".to_owned()));
+  }
 
   let aspect_ratio = request.aspect_ratio
     .as_ref()
@@ -44,6 +48,13 @@ pub fn hydrate_to_router_request(
     .as_ref()
     .map(convert_bitrate)
     .transpose()?;
+
+  let output_format = match model {
+    RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Magi2 =>
+      Some(request.maybe_output_format.unwrap_or(CommonVideoOutputFormat::Mp4)),
+    RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime => request.maybe_output_format,
+    _ => None,
+  };
 
   Ok(GenerateVideoRequestBuilder {
     model,
@@ -65,14 +76,10 @@ pub fn hydrate_to_router_request(
     resolution,
     aspect_ratio,
     bitrate,
-    maybe_output_format: if matches!(model, RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra) {
-      Some(match request.maybe_output_format.unwrap_or(CommonVideoOutputFormat::Mp4) {
-        CommonVideoOutputFormat::Mp4 => RouterVideoOutputFormat::Mp4,
-        CommonVideoOutputFormat::Mov => RouterVideoOutputFormat::Mov,
-      })
-    } else {
-      None
-    },
+    maybe_output_format: output_format.map(|format| match format {
+      CommonVideoOutputFormat::Mp4 => RouterVideoOutputFormat::Mp4,
+      CommonVideoOutputFormat::Mov => RouterVideoOutputFormat::Mov,
+    }),
     duration_seconds: request.duration_seconds,
     video_batch_count: request.video_batch_count,
     // Seedance 2.0 / 2.5 always generate sound. Kinovi honours an explicit
@@ -82,6 +89,11 @@ pub fn hydrate_to_router_request(
     // Set by the handler after probing reference video durations (only
     // models that bill input seconds use it).
     total_reference_video_input_seconds: None,
+    total_reference_video_input_millis: None,
+    happy_wan_transform: request.happy_wan_operation.map(|operation| HappyWanTransform {
+      operation,
+      source_duration_millis: None,
+    }),
     request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::PayMoreUpgrade,
     idempotency_token: request.idempotency_token.clone(),
   })
@@ -320,6 +332,7 @@ mod tests {
       duration_seconds: None,
       video_batch_count: None,
       generate_audio: None,
+      happy_wan_operation: None,
       estimate_only: None,
     }
   }

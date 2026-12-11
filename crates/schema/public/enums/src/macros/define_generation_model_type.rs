@@ -12,6 +12,7 @@ macro_rules! define_generation_model_type {
         // Image models
         Flux1Dev = "flux_1_dev",
         Flux1Schnell = "flux_1_schnell",
+        Flux3p1Image = "flux_3p1_image",
         FluxDevJuggernaut = "flux_dev_juggernaut",
         FluxPro1 = "flux_pro_1",
         FluxPro11 = "flux_pro_1p1",
@@ -95,6 +96,8 @@ macro_rules! define_generation_model_type {
         Kling4p0 = "kling_4p0",
 
         HappyWan1p0 = "happy_wan_1p0",
+        HappyWanPrime = "happy_wan_prime",
+        Magi2 = "magi_2",
         HappyHorse1p0 = "happy_horse_1p0",
 
         Wan3p0 = "wan_3p0",
@@ -121,6 +124,7 @@ macro_rules! define_generation_model_type {
         Seedance2p0BytePlusUltraMini = "seedance_2p0_bpu_mini",
         Seedance2p5Preview = "seedance_2p5_preview",
         Seedance2p5 = "seedance_2p5",
+        Seedance2p5Flash = "seedance_2p5_flash",
         Seedance2p5Ultra = "seedance_2p5_u",
         Sora2 = "sora_2",
         Sora2Pro = "sora_2_pro",

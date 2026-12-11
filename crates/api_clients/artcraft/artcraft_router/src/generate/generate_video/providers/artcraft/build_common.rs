@@ -93,6 +93,7 @@ pub fn build_artcraft_omni_video_request(
     negative_prompt: None,
     generate_audio: None,
     quality: None,
+    happy_wan_operation: None,
     estimate_only: None,
   })
 }

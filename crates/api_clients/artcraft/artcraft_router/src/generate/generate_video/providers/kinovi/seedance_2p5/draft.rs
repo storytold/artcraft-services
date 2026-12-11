@@ -13,13 +13,13 @@ use crate::generate::generate_video::providers::kinovi::resolve::{
   audio_list_ref_into_urls_or_tokens, image_list_ref_into_urls_or_tokens,
   resolve_and_upload_list, resolve_and_upload_single, video_list_ref_into_urls_or_tokens,
 };
-use crate::generate::generate_video::providers::kinovi::seedance_2p5::request::KinoviSeedance2p5RequestState;
+use crate::generate::generate_video::providers::kinovi::seedance_2p5::request::{KinoviSeedance2p5RequestState, Seedance2p5Generation};
 use crate::generate::generate_video::video_generation_draft_context::VideoGenerationDraftContext;
 
 #[derive(Debug, Clone)]
 pub struct KinoviSeedance2p5DraftState {
   pub prompt: String,
-  pub generate_draft: bool,
+  pub generation: Seedance2p5Generation,
 
   /// Aspect ratio for the reference (text/reference-to-video) modality.
   /// Keyframe mode is always "Adaptive" and ignores this.
@@ -123,6 +123,6 @@ impl KinoviSeedance2p5DraftState {
       maybe_generate_audio: self.maybe_generate_audio,
     };
 
-    Ok(KinoviSeedance2p5RequestState { request, generate_draft: self.generate_draft })
+    Ok(KinoviSeedance2p5RequestState { request, generation: self.generation })
   }
 }

@@ -6,7 +6,7 @@ use crate::pricing::kinovi_pricing_rate::KinoviPricingRate;
 use crate::pricing::kinovi_pricing_tier::KinoviPricingTier;
 use crate::requests::kinovi_host::KinoviHost;
 use crate::requests::workflow_run_task::workflow_run_task::{
-  workflow_run_seedance_draft, workflow_run_task, workflow_run_task_custom, KinoviAspectRatioRaw, KinoviBatchCountRaw, KinoviBitrateRaw, KinoviModelTypeRaw,
+  workflow_run_seedance_draft, workflow_run_seedance_flash, workflow_run_task, workflow_run_task_custom, KinoviAspectRatioRaw, KinoviBatchCountRaw, KinoviBitrateRaw, KinoviModelTypeRaw,
   KinoviOutputFormatRaw, KinoviOutputResolutionRaw, WorkflowRunTaskArgs, WorkflowRunTaskCustomArgs, WorkflowRunTaskRequest, WorkflowRunTaskResponse,
 };
 
@@ -198,6 +198,11 @@ const SEEDANCE_2P5_1080P: KinoviPricingRate = KinoviPricingRate {
   maybe_enterprise_credits: Some(136.23),
 };
 
+const SEEDANCE_2P5_4K: KinoviPricingRate = KinoviPricingRate {
+  consumer_credits: 238.08,
+  maybe_enterprise_credits: Some(214.27),
+};
+
 /// Per-second credit rates when video references are attached. These REPLACE
 /// the base rates (they are not surcharges) and bill over output + input
 /// seconds.
@@ -245,7 +250,7 @@ impl KinoviCostCalculatorTrait for GenerateSeedance2p5Request {
         Some(KinoviSeedance2p5OutputResolution::FourEightyP) => SEEDANCE_2P5_480P,
         Some(KinoviSeedance2p5OutputResolution::SevenTwentyP) | None => SEEDANCE_2P5_720P,
         Some(KinoviSeedance2p5OutputResolution::TenEightyP) => SEEDANCE_2P5_1080P,
-        Some(KinoviSeedance2p5OutputResolution::FourK) => KinoviPricingRate { consumer_credits: 238.08, maybe_enterprise_credits: None },
+        Some(KinoviSeedance2p5OutputResolution::FourK) => SEEDANCE_2P5_4K,
       };
       (rate, u64::from(self.duration_seconds))
     };
@@ -287,6 +292,16 @@ pub async fn generate_seedance_2p5(
   }).await?;
 
   Ok(raw_response.into())
+}
+
+pub async fn generate_seedance_2p5_flash(
+  args: GenerateSeedance2p5Args<'_>,
+) -> Result<GenerateSeedance2p5Response, KinoviWebError> {
+  workflow_run_seedance_flash(WorkflowRunTaskArgs {
+    request: to_raw_request(args.request),
+    session: args.session,
+    host_override: args.host_override,
+  }).await.map(Into::into)
 }
 
 pub async fn generate_seedance_2p5_draft(

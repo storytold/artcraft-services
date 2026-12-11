@@ -2,12 +2,14 @@ use kinovi_web_client::generate::video::generate_seedance_2p5::{
   GenerateSeedance2p5Request, KinoviSeedance2p5BatchCount, KinoviSeedance2p5Modality, KinoviSeedance2p5OutputResolution,
   MAX_BILLED_INPUT_SECONDS, MIN_BILLED_INPUT_SECONDS,
 };
+use kinovi_web_client::pricing::cost::kinovi_fractional_generation_cost::KinoviFractionalGenerationCost;
 use kinovi_web_client::pricing::kinovi_cost_calculator_trait::KinoviCostCalculatorTrait;
+use kinovi_web_client::pricing::kinovi_pricing_tier::KinoviPricingTier;
 
 use crate::api::video_list_ref::VideoListRef;
 use crate::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 use crate::generate::generate_video::providers::kinovi::seedance_2p5::draft::KinoviSeedance2p5DraftState;
-use crate::generate::generate_video::providers::kinovi::seedance_2p5::request::KinoviSeedance2p5RequestState;
+use crate::generate::generate_video::providers::kinovi::seedance_2p5::request::{KinoviSeedance2p5RequestState, Seedance2p5Generation};
 
 /// Seedance 2.5 pricing depends on the resolution, the output duration, and
 /// — when reference videos are attached — the total seconds of reference
@@ -16,6 +18,7 @@ use crate::generate::generate_video::providers::kinovi::seedance_2p5::request::K
 /// [`MAX_BILLED_INPUT_SECONDS`] — the model accepts at most 30 seconds of
 /// video.
 pub struct KinoviSeedance2p5CostState {
+  pub generation: Seedance2p5Generation,
   pub resolution: Option<KinoviSeedance2p5OutputResolution>,
   pub duration_seconds: u8,
   pub batch_count: Option<KinoviSeedance2p5BatchCount>,
@@ -31,6 +34,7 @@ impl KinoviSeedance2p5CostState {
     );
 
     Self {
+      generation: request.generation,
       resolution: request.request.output_resolution,
       duration_seconds: request.request.duration_seconds,
       batch_count: request.request.batch_count,
@@ -49,6 +53,7 @@ impl KinoviSeedance2p5CostState {
       });
 
     Self {
+      generation: draft.generation,
       resolution: draft.resolution,
       duration_seconds: draft.duration_seconds,
       batch_count: Some(draft.batch_count),
@@ -57,7 +62,15 @@ impl KinoviSeedance2p5CostState {
     }
   }
 
-  pub fn supplier_cost(&self) -> kinovi_web_client::pricing::cost::kinovi_fractional_generation_cost::KinoviFractionalGenerationCost {
+  pub fn supplier_cost(&self) -> KinoviFractionalGenerationCost {
+    if self.generation == Seedance2p5Generation::Flash {
+      return flash_supplier_cost(
+        matches!(self.resolution, Some(KinoviSeedance2p5OutputResolution::FourEightyP)),
+        u16::from(self.duration_seconds),
+        self.has_video_references,
+        self.total_input_seconds.map(u16::from),
+      );
+    }
     // Delegate to the kinovi_web_client calculator via a pricing-only
     // request. Only the modality's video references, the resolution, the
     // duration, batch count, and the input seconds affect the price.
@@ -124,6 +137,23 @@ impl KinoviSeedance2p5CostState {
       failures_are_refunded: None,
     }
   }
+}
+
+pub(crate) fn flash_supplier_cost(
+  is_480p: bool,
+  duration_seconds: u16,
+  has_video_references: bool,
+  input_seconds: Option<u16>,
+) -> KinoviFractionalGenerationCost {
+  let (rate, seconds) = if has_video_references {
+    let max = u16::from(MAX_BILLED_INPUT_SECONDS);
+    let input = input_seconds.filter(|seconds| *seconds > 0)
+      .unwrap_or(max).clamp(u16::from(MIN_BILLED_INPUT_SECONDS), max);
+    (if is_480p { 10.58 } else { 23.72 }, duration_seconds + input)
+  } else {
+    (if is_480p { 17.35 } else { 38.97 }, duration_seconds)
+  };
+  KinoviPricingTier::Enterprise.cost_from_credits(rate * f64::from(seconds))
 }
 
 #[cfg(test)]
@@ -238,7 +268,7 @@ mod tests {
     has_video_references: bool,
     total_input_seconds: Option<u8>,
   ) -> KinoviSeedance2p5CostState {
-    KinoviSeedance2p5CostState { batch_count: None, resolution, duration_seconds, has_video_references, total_input_seconds }
+    KinoviSeedance2p5CostState { generation: Seedance2p5Generation::Standard, batch_count: None, resolution, duration_seconds, has_video_references, total_input_seconds }
   }
 
   fn credits(

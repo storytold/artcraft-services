@@ -11516,7 +11516,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 when enabled.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
             "required": false,
             "schema": {
               "type": [
@@ -11620,7 +11620,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 2 adds Kling 4.0. Version 3 includes HappyWan when enabled.",
+            "description": "Version 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
             "required": false,
             "schema": {
               "type": [
@@ -17745,6 +17745,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_pro_1p1",
           "flux_pro_1p1_ultra",
           "gpt_image_1",
@@ -17828,6 +17829,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_dev_juggernaut",
           "flux_pro_1",
           "flux_pro_1p1",
@@ -17885,6 +17887,8 @@
           "kling_3p0_pro",
           "kling_4p0",
           "happy_wan_1p0",
+          "happy_wan_prime",
+          "magi_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -17905,6 +17909,7 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
           "sora_2",
           "sora_2_pro",
@@ -18024,6 +18029,8 @@
           "kling_3p0_pro",
           "kling_4p0",
           "happy_wan_1p0",
+          "happy_wan_prime",
+          "magi_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -18043,6 +18050,7 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
           "sora_2",
           "sora_2_pro",
@@ -18056,6 +18064,14 @@
           "vidu_q3_turbo",
           "preview_model",
           "preview_model_fast"
+        ]
+      },
+      "CommonVideoOutputFormat": {
+        "type": "string",
+        "description": "Output video containers for generation. Unset options retain the provider default.\nModels without output-format support ignore this option.\n\nNB: Keep the max serialized length to 16 characters.",
+        "enum": [
+          "mp4",
+          "mov"
         ]
       },
       "CommonWebError": {
@@ -23855,6 +23871,13 @@
           "square",
           "wide",
           "tall"
+        ]
+      },
+      "HappyWanOperation": {
+        "type": "string",
+        "enum": [
+          "edit",
+          "extend"
         ]
       },
       "Hunyuan3dV3GenerateType": {
@@ -31829,6 +31852,17 @@
             ],
             "description": "Whether to turn on/off audio.\nNot all models support audio, not all models have a choice.\nSome models will default this to true, others will default it to false,\nso it's best to be explicit."
           },
+          "happy_wan_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HappyWanOperation",
+                "description": "HappyWan edit or extend. The first video is the source. Prime accepts up to nine additional reference videos.\nEdit also accepts image and audio references. Prime Extend accepts a duration for the new segment."
+              }
+            ]
+          },
           "idempotency_token": {
             "type": [
               "string",
@@ -31853,6 +31887,17 @@
               "null"
             ],
             "description": "Some models support negative text prompts."
+          },
+          "output_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommonVideoOutputFormat",
+                "description": "HappyWan Standard and Seedance 2.5 (including Ultra) accept \"mp4\" or \"mov\" (QuickTime).\nHappyWan Prime accepts \"mp4\". These models default to MP4. Other models ignore this field."
+              }
+            ]
           },
           "prompt": {
             "type": [
@@ -31950,6 +31995,16 @@
               {
                 "$ref": "#/components/schemas/CommonResolution",
                 "description": "The resolution to use."
+              }
+            ]
+          },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation"
               }
             ]
           },
@@ -32826,7 +32881,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1 and 3 when enabled.",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
             "minimum": 0
           },
           "provider": {
@@ -33703,6 +33758,17 @@
             ],
             "description": "Whether to turn on/off audio.\nNot all models support audio, not all models have a choice.\nSome models will default this to true, others will default it to false,\nso it's best to be explicit."
           },
+          "happy_wan_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HappyWanOperation",
+                "description": "HappyWan edit or extend. The first video is the source. Prime accepts up to nine additional reference videos.\nEdit also accepts image and audio references. Prime Extend accepts a duration for the new segment."
+              }
+            ]
+          },
           "idempotency_token": {
             "type": [
               "string",
@@ -33727,6 +33793,17 @@
               "null"
             ],
             "description": "Some models support negative text prompts."
+          },
+          "output_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommonVideoOutputFormat",
+                "description": "HappyWan Standard and Seedance 2.5 (including Ultra) accept \"mp4\" or \"mov\" (QuickTime).\nHappyWan Prime accepts \"mp4\". These models default to MP4. Other models ignore this field."
+              }
+            ]
           },
           "prompt": {
             "type": [
@@ -33794,6 +33871,17 @@
               {
                 "$ref": "#/components/schemas/CommonResolution",
                 "description": "The resolution to use."
+              }
+            ]
+          },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation",
+                "description": "Seedance 2.5's preview or finish operation."
               }
             ]
           },
@@ -34095,6 +34183,15 @@
               "null"
             ]
           },
+          "happy_wan_operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HappyWanOperation"
+            }
+          },
           "image_references_max": {
             "type": [
               "integer",
@@ -34169,6 +34266,12 @@
             "items": {
               "$ref": "#/components/schemas/CommonResolution"
             }
+          },
+          "seedance_draft_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "show_generate_with_sound_toggle": {
             "type": [
@@ -34269,7 +34372,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Version 2 exposes models supported by the updated Studio clients.",
+            "description": "Version 4 includes HappyWan Omni Reference, edit and extend when enabled.",
             "minimum": 0
           },
           "provider": {
@@ -36667,6 +36770,42 @@
           "four_eighty_p",
           "seven_twenty_p",
           "ten_eighty_p"
+        ]
+      },
+      "SeedanceDraftOperation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "operation"
+            ],
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "preview"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "media_token",
+              "operation"
+            ],
+            "properties": {
+              "media_token": {
+                "$ref": "#/components/schemas/MediaFileToken"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "finish"
+                ]
+              }
+            }
+          }
         ]
       },
       "SeedanceVideoInfo": {

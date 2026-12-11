@@ -120,6 +120,10 @@ pub async fn write_prompt_records(args: WritePromptRecordsArgs<'_, '_>) -> Optio
 }
 
 fn determine_generation_mode(request: &OmniGenVideoCostAndGenerateRequest) -> CommonGenerationMode {
+  if request.happy_wan_operation.is_some() {
+    return CommonGenerationMode::Edit;
+  }
+
   let has_keyframe = request.start_frame_image_media_token.is_some()
     || request.end_frame_image_media_token.is_some();
 

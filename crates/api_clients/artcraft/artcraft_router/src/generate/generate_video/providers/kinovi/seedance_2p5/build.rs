@@ -9,12 +9,14 @@ use kinovi_web_client::generate::video::generate_seedance_2p5::{
 use crate::api::router_aspect_ratio::RouterAspectRatio;
 use crate::api::router_bitrate::RouterBitrate;
 use crate::api::router_resolution::RouterResolution;
+use crate::api::router_video_model::RouterVideoModel;
 use crate::api::router_video_output_format::RouterVideoOutputFormat;
 use crate::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::errors::client_error::ClientError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
 use crate::generate::generate_video::providers::kinovi::seedance_2p5::draft::{KinoviSeedance2p5DraftState, KinoviSeedance2p5RemainingItems};
+use crate::generate::generate_video::providers::kinovi::seedance_2p5::request::Seedance2p5Generation;
 use crate::generate::generate_video::video_generation_draft::VideoGenerationDraftRequest;
 use crate::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
 
@@ -25,6 +27,10 @@ pub fn build_kinovi_seedance_2p5(builder: GenerateVideoRequestBuilder) -> Result
 
 fn do_build_kinovi_seedance_2p5(mut builder: GenerateVideoRequestBuilder) -> Result<KinoviSeedance2p5DraftState, ArtcraftRouterError> {
   let strategy = builder.request_mismatch_mitigation_strategy;
+  let is_flash = matches!(builder.model, RouterVideoModel::Seedance2p5Flash);
+  if is_flash && builder.video_batch_count.unwrap_or(1) != 1 {
+    return Err(ArtcraftRouterError::InvalidInput("Seedance 2.5 Flash renders one video per request".to_string()));
+  }
 
   let has_keyframes = builder.start_frame.is_some() || builder.end_frame.is_some();
   let has_references = builder.reference_images.is_some()
@@ -61,7 +67,7 @@ fn do_build_kinovi_seedance_2p5(mut builder: GenerateVideoRequestBuilder) -> Res
   // input frames), so any explicit aspect ratio preference is ignored there.
   // The planned value below only applies to reference mode.
   let aspect_ratio = plan_aspect_ratio(builder.aspect_ratio.take(), strategy)?;
-  let resolution = plan_output_resolution(builder.resolution.take(), strategy)?;
+  let resolution = plan_output_resolution(builder.resolution.take(), strategy, is_flash)?;
   let batch_count = plan_batch_count(builder.video_batch_count.take(), strategy)?;
   let duration_seconds = plan_duration(builder.duration_seconds.take(), strategy)?;
   let prompt = builder.prompt.take().unwrap_or_default();
@@ -83,7 +89,7 @@ fn do_build_kinovi_seedance_2p5(mut builder: GenerateVideoRequestBuilder) -> Res
   };
 
   Ok(KinoviSeedance2p5DraftState {
-    generate_draft: false,
+    generation: if is_flash { Seedance2p5Generation::Flash } else { Seedance2p5Generation::Standard },
     batch_count,
     aspect_ratio,
     resolution,
@@ -167,7 +173,9 @@ fn nearest_aspect_ratio(aspect_ratio: RouterAspectRatio) -> KinoviAspectRatio {
 fn plan_output_resolution(
   resolution: Option<RouterResolution>,
   strategy: RequestMismatchMitigationStrategy,
+  is_flash: bool,
 ) -> Result<Option<KinoviOutputResolution>, ArtcraftRouterError> {
+  let max_resolution = if is_flash { KinoviOutputResolution::SevenTwentyP } else { KinoviOutputResolution::TenEightyP };
   match resolution {
     // Unset defaults to explicit 720p. Cost estimation prices unset as 720p,
     // so the request must pin 720p too — never leave the resolution up to the
@@ -177,7 +185,7 @@ fn plan_output_resolution(
     // Direct mappings
     Some(RouterResolution::FourEightyP) => Ok(Some(KinoviOutputResolution::FourEightyP)),
     Some(RouterResolution::SevenTwentyP) => Ok(Some(KinoviOutputResolution::SevenTwentyP)),
-    Some(RouterResolution::TenEightyP) => Ok(Some(KinoviOutputResolution::TenEightyP)),
+    Some(RouterResolution::TenEightyP) if !is_flash => Ok(Some(KinoviOutputResolution::TenEightyP)),
 
     // 4K is not supported — handle via strategy
     Some(RouterResolution::FourK) => match strategy {
@@ -190,7 +198,7 @@ fn plan_output_resolution(
       RequestMismatchMitigationStrategy::PayMoreUpgrade
       | RequestMismatchMitigationStrategy::PayLessDowngrade => {
         // 4K not available — downgrade to 1080p (highest supported)
-        Ok(Some(KinoviOutputResolution::TenEightyP))
+        Ok(Some(max_resolution))
       }
     },
 
@@ -206,7 +214,7 @@ fn plan_output_resolution(
       | RequestMismatchMitigationStrategy::PayLessDowngrade => {
         Ok(Some(match unsupported {
           RouterResolution::HalfK => KinoviOutputResolution::FourEightyP,
-          _ => KinoviOutputResolution::TenEightyP,
+          _ => max_resolution,
         }))
       }
     },

@@ -1,5 +1,5 @@
 use kinovi_web_client::generate::video::generate_seedance_2p5::{
-  generate_seedance_2p5, generate_seedance_2p5_draft, GenerateSeedance2p5Args, GenerateSeedance2p5Request,
+  generate_seedance_2p5, generate_seedance_2p5_draft, generate_seedance_2p5_flash, GenerateSeedance2p5Args, GenerateSeedance2p5Request,
 };
 
 use crate::client::router_kinovi_web_client::RouterKinoviWebClient;
@@ -11,7 +11,14 @@ use crate::generate::generate_video::generate_video_response::{GenerateVideoResp
 pub struct KinoviSeedance2p5RequestState {
   /// Final materialized request; ready to fire.
   pub request: GenerateSeedance2p5Request,
-  pub generate_draft: bool,
+  pub generation: Seedance2p5Generation,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Seedance2p5Generation {
+  Standard,
+  Draft,
+  Flash,
 }
 
 impl KinoviSeedance2p5RequestState {
@@ -24,10 +31,10 @@ impl KinoviSeedance2p5RequestState {
       request: self.request.clone(),
     };
 
-    let response = if self.generate_draft {
-      generate_seedance_2p5_draft(args).await
-    } else {
-      generate_seedance_2p5(args).await
+    let response = match self.generation {
+      Seedance2p5Generation::Standard => generate_seedance_2p5(args).await,
+      Seedance2p5Generation::Draft => generate_seedance_2p5_draft(args).await,
+      Seedance2p5Generation::Flash => generate_seedance_2p5_flash(args).await,
     }.map_err(|err| ArtcraftRouterError::Provider(ProviderError::KinoviWeb(err)))?;
 
     Ok(GenerateVideoResponse::KinoviWeb(KinoviWebVideoResponsePayload {

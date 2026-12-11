@@ -83,6 +83,7 @@ mod tests {
       duration_seconds: Some(5),
       video_batch_count: Some(1),
       generate_audio: None,
+      happy_wan_operation: None,
       estimate_only: None,
     }
   }

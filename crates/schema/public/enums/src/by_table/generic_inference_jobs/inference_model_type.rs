@@ -85,6 +85,7 @@ impl InferenceModelType {
       // Image models
       CommonModelType::Flux1Dev => Self::Flux1Dev,
       CommonModelType::Flux1Schnell => Self::Flux1Schnell,
+      CommonModelType::Flux3p1Image => Self::Flux3p1Image,
       CommonModelType::FluxDevJuggernaut => Self::FluxDevJuggernaut,
       CommonModelType::FluxPro1 => Self::FluxPro1,
       CommonModelType::FluxPro11 => Self::FluxPro11,
@@ -144,6 +145,8 @@ impl InferenceModelType {
       CommonModelType::Kling3p0Pro => Self::Kling3p0Pro,
       CommonModelType::Kling4p0 => Self::Kling4p0,
       CommonModelType::HappyWan1p0 => Self::HappyWan1p0,
+      CommonModelType::HappyWanPrime => Self::HappyWanPrime,
+      CommonModelType::Magi2 => Self::Magi2,
       CommonModelType::HappyHorse1p0 => Self::HappyHorse1p0,
       CommonModelType::Wan3p0 => Self::Wan3p0,
       CommonModelType::Wan3p0Prime => Self::Wan3p0Prime,
@@ -166,6 +169,7 @@ impl InferenceModelType {
       CommonModelType::Seedance2p0BytePlusUltraMini => Self::Seedance2p0BytePlusUltraMini,
       CommonModelType::Seedance2p5Preview => Self::Seedance2p5Preview,
       CommonModelType::Seedance2p5 => Self::Seedance2p5,
+      CommonModelType::Seedance2p5Flash => Self::Seedance2p5Flash,
       CommonModelType::Seedance2p5Ultra => Self::Seedance2p5Ultra,
       CommonModelType::Sora2 => Self::Sora2,
       CommonModelType::Sora2Pro => Self::Sora2Pro,
@@ -244,6 +248,7 @@ mod tests {
       // Image models (mirror of CommonModelType)
       assert_serialization(InferenceModelType::Flux1Dev, "flux_1_dev");
       assert_serialization(InferenceModelType::Flux1Schnell, "flux_1_schnell");
+      assert_serialization(InferenceModelType::Flux3p1Image, "flux_3p1_image");
       assert_serialization(InferenceModelType::FluxDevJuggernaut, "flux_dev_juggernaut");
       assert_serialization(InferenceModelType::FluxPro1, "flux_pro_1");
       assert_serialization(InferenceModelType::FluxPro11, "flux_pro_1p1");
@@ -322,6 +327,7 @@ mod tests {
       assert_serialization(InferenceModelType::Seedance2p0BytePlusUltraMini, "seedance_2p0_bpu_mini");
       assert_serialization(InferenceModelType::Seedance2p5Preview, "seedance_2p5_preview");
       assert_serialization(InferenceModelType::Seedance2p5, "seedance_2p5");
+      assert_serialization(InferenceModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(InferenceModelType::Seedance2p5Ultra, "seedance_2p5_u");
       assert_serialization(InferenceModelType::Sora2, "sora_2");
       assert_serialization(InferenceModelType::Sora2Pro, "sora_2_pro");
@@ -387,6 +393,7 @@ mod tests {
       // Image models (mirror of CommonModelType)
       assert_eq!(InferenceModelType::Flux1Dev.to_str(), "flux_1_dev");
       assert_eq!(InferenceModelType::Flux1Schnell.to_str(), "flux_1_schnell");
+      assert_eq!(InferenceModelType::Flux3p1Image.to_str(), "flux_3p1_image");
       assert_eq!(InferenceModelType::FluxDevJuggernaut.to_str(), "flux_dev_juggernaut");
       assert_eq!(InferenceModelType::FluxPro1.to_str(), "flux_pro_1");
       assert_eq!(InferenceModelType::FluxPro11.to_str(), "flux_pro_1p1");
@@ -465,6 +472,7 @@ mod tests {
       assert_eq!(InferenceModelType::Seedance2p0BytePlusUltraMini.to_str(), "seedance_2p0_bpu_mini");
       assert_eq!(InferenceModelType::Seedance2p5Preview.to_str(), "seedance_2p5_preview");
       assert_eq!(InferenceModelType::Seedance2p5.to_str(), "seedance_2p5");
+      assert_eq!(InferenceModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(InferenceModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
       assert_eq!(InferenceModelType::Sora2.to_str(), "sora_2");
       assert_eq!(InferenceModelType::Sora2Pro.to_str(), "sora_2_pro");
@@ -532,6 +540,7 @@ mod tests {
       // Image models (mirror of CommonModelType)
       assert_eq!(InferenceModelType::from_str("flux_1_dev").unwrap(), InferenceModelType::Flux1Dev);
       assert_eq!(InferenceModelType::from_str("flux_1_schnell").unwrap(), InferenceModelType::Flux1Schnell);
+      assert_eq!(InferenceModelType::from_str("flux_3p1_image").unwrap(), InferenceModelType::Flux3p1Image);
       assert_eq!(InferenceModelType::from_str("flux_dev_juggernaut").unwrap(), InferenceModelType::FluxDevJuggernaut);
       assert_eq!(InferenceModelType::from_str("flux_pro_1").unwrap(), InferenceModelType::FluxPro1);
       assert_eq!(InferenceModelType::from_str("flux_pro_1p1").unwrap(), InferenceModelType::FluxPro11);
@@ -610,6 +619,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("seedance_2p0_bpu_mini").unwrap(), InferenceModelType::Seedance2p0BytePlusUltraMini);
       assert_eq!(InferenceModelType::from_str("seedance_2p5_preview").unwrap(), InferenceModelType::Seedance2p5Preview);
       assert_eq!(InferenceModelType::from_str("seedance_2p5").unwrap(), InferenceModelType::Seedance2p5);
+      assert_eq!(InferenceModelType::from_str("seedance_2p5_flash").unwrap(), InferenceModelType::Seedance2p5Flash);
       assert_eq!(InferenceModelType::from_str("seedance_2p5_u").unwrap(), InferenceModelType::Seedance2p5Ultra);
       assert_eq!(InferenceModelType::from_str("sora_2").unwrap(), InferenceModelType::Sora2);
       assert_eq!(InferenceModelType::from_str("sora_2_pro").unwrap(), InferenceModelType::Sora2Pro);

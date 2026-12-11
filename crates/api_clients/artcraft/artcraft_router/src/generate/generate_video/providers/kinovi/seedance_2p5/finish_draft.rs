@@ -9,6 +9,7 @@ use crate::errors::provider_error::ProviderError;
 use crate::generate::generate_video::generate_video_response::{GenerateVideoResponse, KinoviWebVideoResponsePayload};
 use crate::generate::generate_video::providers::artcraft::seedance_common::seedance_2p5_usd_cents;
 use crate::generate::generate_video::providers::kinovi::seedance_2p5::cost::KinoviSeedance2p5CostState;
+use crate::generate::generate_video::providers::kinovi::seedance_2p5::request::Seedance2p5Generation;
 use crate::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 
 #[derive(Clone, Debug)]
@@ -48,6 +49,7 @@ impl FinishSeedanceDraft {
 
   fn supplier_pricing(&self) -> KinoviSeedance2p5CostState {
     KinoviSeedance2p5CostState {
+      generation: Seedance2p5Generation::Standard,
       resolution: Some(match self.resolution {
         SeedanceDraftFinalResolution::TenEightyP => KinoviSeedance2p5OutputResolution::TenEightyP,
         SeedanceDraftFinalResolution::FourK => KinoviSeedance2p5OutputResolution::FourK,

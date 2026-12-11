@@ -1046,6 +1046,38 @@ mod premium {
 
 #[tokio::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn flash_uses_the_same_quote_and_debit_for_omni_api() {
+  use actix_web::web::{Data, Json};
+
+  use crate::http_server::endpoints::omni_gen::cost::video::omni_gen_video_cost_handler::omni_gen_video_cost_handler;
+  use crate::http_server::endpoints::omni_gen::generate::video::tests::support::{base_generate_request, stub_traffic};
+
+  let harness = TestHarness::create().await;
+  let owner = harness.create_funded_user(1_000).await;
+  let api_key = harness.create_api_key(&owner).await;
+  let prompt = format!("Seedance Flash for {}", owner.user_token.as_str());
+  let mut request = base_generate_request(CommonVideoModel::Seedance2p5Flash);
+  request.prompt = Some(prompt.clone());
+  request.resolution = Some(CommonResolution::SevenTwentyP);
+  request.duration_seconds = Some(4);
+
+  let quote = omni_gen_video_cost_handler(
+    harness.authed_request(&owner), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await.expect("Flash quote");
+  assert_eq!(quote.cost_in_credits, Some(74));
+  harness.post_generate_via_api_key(&api_key, request).await.expect("Flash generation");
+  assert_eq!(harness.wallet_balance(&owner).await, 1_000 - 74);
+
+  let traffic = stub_traffic().lock().unwrap();
+  let call = traffic.workflows.iter().map(|request| &request["0"]["json"])
+    .find(|request| request["apiParams"]["prompt"] == prompt).expect("Flash provider call");
+  assert_eq!(call["businessType"], "seedance25-flash-video-generation");
+  assert_eq!(call["apiParams"]["outputResolution"], "720p");
+  assert_eq!(call["apiParams"]["duration"], 4);
+}
+
+#[tokio::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn previews_and_finishes_owned_draft_with_matching_quotes_and_debits() {
   use actix_web::web::{Data, Json};
   use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::SeedanceDraftOperation;
@@ -1115,7 +1147,7 @@ async fn previews_and_finishes_owned_draft_with_matching_quotes_and_debits() {
   let api_key = harness.create_api_key(&owner).await;
   for (resolution, provider_resolution, credits) in [
     (CommonResolution::TenEightyP, "1080p", 309),
-    (CommonResolution::FourK, "4k", 539),
+    (CommonResolution::FourK, "4k", 485),
   ] {
     let request = finish_request(resolution);
     let quote = omni_gen_video_cost_handler(

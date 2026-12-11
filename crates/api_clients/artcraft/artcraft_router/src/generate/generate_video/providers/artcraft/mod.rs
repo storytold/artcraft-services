@@ -9,6 +9,7 @@ pub mod grok_imagine_video_1p5;
 pub mod flux_3;
 pub mod flux_3_draft;
 pub mod happy_horse_1p0;
+pub mod magi_2;
 pub mod kling_1_6_pro;
 pub mod kling_2_1_master;
 pub mod kling_2_1_pro;

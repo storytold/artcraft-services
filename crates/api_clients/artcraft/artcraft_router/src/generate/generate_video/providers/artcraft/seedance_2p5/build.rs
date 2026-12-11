@@ -1,5 +1,6 @@
 use enums::common::generation::common_video_model::CommonVideoModel as CommonVideoModelEnum;
 
+use crate::api::router_video_model::RouterVideoModel;
 use crate::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::errors::client_error::ClientError;
@@ -13,6 +14,10 @@ use crate::generate::generate_video::video_generation_request::VideoGenerationRe
 
 pub fn build_artcraft_seedance_2p5(mut builder: GenerateVideoRequestBuilder) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
   let strategy = builder.request_mismatch_mitigation_strategy;
+  let is_flash = matches!(builder.model, RouterVideoModel::Seedance2p5Flash);
+  if is_flash && builder.video_batch_count.unwrap_or(1) != 1 {
+    return Err(ArtcraftRouterError::InvalidInput("Seedance 2.5 Flash renders one video per request".to_string()));
+  }
 
   // Parity with the Kinovi build: keyframes and reference media are mutually
   // exclusive, an end frame requires a start frame, and there is no
@@ -51,8 +56,8 @@ pub fn build_artcraft_seedance_2p5(mut builder: GenerateVideoRequestBuilder) -> 
 
   let mut request = build_artcraft_omni_video_request(
     builder,
-    CommonVideoModelEnum::Seedance2p5,
-    SupportedResolutions::Full,
+    if is_flash { CommonVideoModelEnum::Seedance2p5Flash } else { CommonVideoModelEnum::Seedance2p5 },
+    if is_flash { SupportedResolutions::Fast } else { SupportedResolutions::Full },
     UltraWideSupport::Supported,
   )?;
   request.duration_seconds = duration_seconds;

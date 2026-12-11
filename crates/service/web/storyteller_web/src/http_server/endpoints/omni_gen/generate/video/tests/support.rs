@@ -339,6 +339,7 @@ pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGene
     duration_seconds: None,
     video_batch_count: None,
     generate_audio: None,
+    happy_wan_operation: None,
     estimate_only: None,
   }
 }
@@ -376,9 +377,12 @@ fn process_stub_kinovi_base_url() -> &'static String {
 pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
+  pub happy_wan_prime_requests: Vec<Value>,
+  pub kling_reference_requests: Vec<Value>,
 }
 
 pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
+pub(super) const MAGI_2_REFERENCE_IMAGE_PREFIX: &str = "magi_img_";
 
 pub fn stub_traffic() -> &'static Mutex<StubTraffic> {
   static TRAFFIC: OnceLock<Mutex<StubTraffic>> = OnceLock::new();
@@ -463,6 +467,21 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("POST /alibaba/happy-wan/prime/")
+            || request_line.starts_with("POST /kling/v4/reference-to-video")
+          {
+            let payload: Value = serde_json::from_slice(request_body).expect("Reference video request JSON");
+            let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
+            let mut traffic = stub_traffic().lock().unwrap();
+            if request_line.starts_with("POST /alibaba/happy-wan/prime/") {
+              traffic.happy_wan_prime_requests.push(payload);
+            } else {
+              traffic.kling_reference_requests.push(payload);
+            }
+            match id {
+              Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
+              None => fixture_rejection(),
+            }
           } else if request_line.starts_with("POST /google/nano-banana-") {
             let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
             match provider_job_id(&payload["prompt"]) {
@@ -470,21 +489,22 @@ fn spawn_stub_server() -> String {
               None => fixture_rejection(),
             }
           } else if request_line.contains("uploads.signedUploadUrl") {
-            let extension = ["mov", "wav"].iter().copied().find(|extension| head.contains(*extension)).unwrap_or("mp4");
+            let extension = ["mov", "wav", "png"].iter().copied().find(|extension| head.contains(*extension)).unwrap_or("mp4");
             let upload_url = format!("{base_url}/upload-target/materials/test/fixture.{extension}");
             let json = format!(r#"[{{"result":{{"data":{{"json":"{upload_url}"}}}}}}]"#);
             ("200 OK", "application/json", json.into_bytes())
           } else {
             let payload: Value = serde_json::from_slice(request_body).unwrap_or_default();
             let request = &payload["0"]["json"];
-            let happy_wan = request["businessType"] == "happywan-video-generation";
+            let requires_fixture_id = matches!(request["businessType"].as_str(),
+              Some("happywan-video-generation" | "magi-2-generation"));
             let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
             stub_traffic().lock().unwrap().workflows.push(payload);
-            if happy_wan && fixture_job.is_none() {
+            if requires_fixture_id && fixture_job.is_none() {
               fixture_rejection()
             } else {
               let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
-              let order_id = fixture_job.filter(|_| happy_wan)
+              let order_id = fixture_job.filter(|_| requires_fixture_id)
                 .unwrap_or_else(|| format!("ord_test_{process_prefix:016x}_{order_number:04}"));
               let task_id = format!("task_test_{process_prefix:016x}_{order_number:04}");
               let json = serde_json::json!([{ "result": { "data": { "json": {
@@ -510,6 +530,10 @@ fn spawn_stub_server() -> String {
 
 fn stub_media_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
   let filename = path.split('?').next()?.rsplit('/').next()?;
+  if filename.starts_with(MAGI_2_REFERENCE_IMAGE_PREFIX) && filename.ends_with(".png") {
+    // A small fixture body to exercise the CDN-to-Kinovi upload.
+    return Some(("image/png", b"image fixture".to_vec()));
+  }
   if filename.starts_with(HAPPY_WAN_REFERENCE_AUDIO_PREFIX) && filename.ends_with(".wav") {
     return Some(("audio/wav", fixture_audio_bytes()));
   }
@@ -1063,6 +1087,7 @@ pub async fn assert_real_input_videos_charge(
 pub fn to_omni_api_request(request: OmniGenVideoCostAndGenerateRequest) -> OmniApiVideoGenerateRequest {
   OmniApiVideoGenerateRequest {
     seedance_draft: request.seedance_draft,
+    happy_wan_operation: request.happy_wan_operation,
     idempotency_token: request.idempotency_token,
     model: request.model,
     prompt: request.prompt,
