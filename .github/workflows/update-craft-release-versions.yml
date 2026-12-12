@@ -735,11 +735,11 @@ jobs:
           echo "Unable to merge pull request $PR_NUMBER after 5 attempts." >&2
           exit 1
 
-      # Release assets may change without a version change, and releases published with
-      # GITHUB_TOKEN may not trigger a release event workflow. Rebuild on dispatch,
-      # manual or scheduled reconciliation even when no version PR was needed.
-      - name: Trigger Cloudflare deploy when no version PR was needed
-        if: steps.workflow.outputs.current == 'true' && steps.create-pr.outputs.pull-request-number == ''
+      # The version PR is merged with GITHUB_TOKEN, so its push does not trigger
+      # the deploy workflow. Rebuild after successful reconciliation whether or
+      # not the catalog changed (release assets may change without a version bump).
+      - name: Trigger Cloudflare deploy after catalog reconciliation
+        if: steps.workflow.outputs.current == 'true'
         env:
           DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
