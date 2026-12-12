@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { craftReleaseDownloads, freebsdReleaseAssets, getCraftApp, type CraftDownload } from "../src/lib/crafting-apps";
+import { craftReleaseDownloads, freebsdReleaseAssets, getCraftApp, releaseDownloads, type CraftDownload } from "../src/lib/crafting-apps";
 import { craftLauncherDownloads } from "../src/lib/craft-launcher";
-import { CRAFT_APP_RELEASES } from "../src/lib/crafting-app-releases";
+import splitMacosReleases from "../src/lib/craft-macos-split-releases.json";
+import { CRAFT_APP_RELEASES, type CraftRelease } from "../src/lib/crafting-app-releases";
 import {
   alternateMacosDownload,
   hasSplitMacosDownloads,
@@ -17,6 +18,31 @@ const MIXED_FREEBSD_UA = "Mozilla/5.0 (X11; FreeBSD amd64; Linux x86_64; rv:128.
 const GHOSTBSD_UA = "Mozilla/5.0 (X11; GhostBSD amd64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36";
 const LINUX_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36";
 const MACOS_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+
+test("expands split Studio DMGs to the published architecture-specific names", () => {
+  const release: CraftRelease = {
+    version: "123.45.6",
+    tag: "artcraft-v123.45.6",
+    assets: [{
+      group: "macOS", arch: "universal", file: "ArtCraft_{version}_universal.dmg",
+      label: "Disk image (Universal)", description: "Both Mac architectures.", recommended: true,
+    }],
+  };
+  const repo = "https://github.com/storytold/artcraft";
+  const base = `${repo}/releases/download/${release.tag}`;
+  const splitTags = splitMacosReleases as string[];
+  expect(releaseDownloads(repo, "artcraft", release).map(({ href }) => href))
+    .toEqual([`${base}/ArtCraft_123.45.6_universal.dmg`]);
+  splitTags.push(`artcraft@${release.tag}`);
+  try {
+    expect(releaseDownloads(repo, "artcraft", release).map(({ arch, href }) => [arch, href])).toEqual([
+      ["aarch64", `${base}/ArtCraft_123.45.6_aarch64.dmg`],
+      ["x86_64", `${base}/ArtCraft_123.45.6_x64.dmg`],
+    ]);
+  } finally {
+    splitTags.pop();
+  }
+});
 
 for (const { name, userAgent, platform, arch } of [
   { name: "FreeBSD", userAgent: FREEBSD_UA, arch: "x86_64" },
