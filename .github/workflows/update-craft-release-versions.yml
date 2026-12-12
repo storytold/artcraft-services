@@ -67,6 +67,9 @@ jobs:
             const { selectDeveloperNightly } = await import(pathToFileURL(
               require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/select-developer-nightly.mjs")
             ).href);
+            const { flatpakOciImagesPushed, newestWithFlatpakImages } = await import(pathToFileURL(
+              require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/flatpak-oci-ready.mjs")
+            ).href);
 
             const owner = "storytold";
             const file =
@@ -260,11 +263,19 @@ jobs:
 
               const pinnedVersion = pinnedVersions[repo];
 
+              // An app or launcher release pushes its Flatpak OCI images only once it is published
+              // (craft-common-actions#536), and the website's Flatpak index fails while a listed
+              // <version>-<arch> tag is missing: list the newest version whose images exist.
               const selected = pinnedVersion
                 ? versions.find(
                     version => version.text === pinnedVersion
                   )
-                : versions[versions.length - 1];
+                : repo === studio.repo
+                  ? versions[versions.length - 1]
+                  : await newestWithFlatpakImages(versions, {
+                      pushed: version => flatpakOciImagesPushed(owner + "/" + repo, version),
+                      warn: message => core.warning(repo + ": " + message),
+                    });
 
               if (!selected) {
                 if (pinnedVersion) {
