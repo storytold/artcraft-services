@@ -1,0 +1,70 @@
+.snow {
+  display: none;
+  position: fixed;
+  /* Paint above full-bleed backgrounds, below article content and the site chrome. */
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  color: #718aa4;
+  /* Line up with the site's 1280px content rails. On narrow pages keep
+     flakes inside the outer 1rem, before the reading area's padding. */
+  --gutter-min: 1rem;
+  --gutter-width: max(var(--gutter-min), (100% - 1280px) / 2);
+}
+
+.gutter {
+  position: absolute;
+  inset-block: 3rem 0;
+  inline-size: calc(var(--gutter-width) - var(--rail-clearance, 0px));
+  overflow: hidden;
+}
+
+.gutter:first-child {
+  left: var(--rail-clearance, 0px);
+}
+
+.gutter:last-child {
+  right: var(--rail-clearance, 0px);
+}
+
+:global(html[data-ruler-side="left"]) .gutter:first-child,
+:global(html[data-ruler-side="right"]) .gutter:last-child {
+  /* Leave an inner strip under the translucent ruler when the rail is wider. */
+  --rail-clearance: min(var(--ruler-rail, 0px), calc(var(--gutter-width) - var(--gutter-min)));
+}
+
+:global(:root[data-theme="dark"]) .snow {
+  color: color-mix(in srgb, #81aaff 48%, var(--ink));
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .snow {
+    color: color-mix(in srgb, #81aaff 48%, var(--ink));
+  }
+}
+
+.flake {
+  position: absolute;
+  inset-block-start: -6px;
+  inline-size: var(--size);
+  block-size: var(--size);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snow { display: block; }
+  .flake { animation: fall var(--duration) var(--delay) linear infinite; }
+}
+
+@keyframes fall {
+  to { transform: translate3d(var(--drift), calc(100dvh + 6px), 0); }
+}
+
+@media (max-width: 48rem) {
+  .flake[data-mobile-hidden] { display: none; }
+}
+
+@media (width > 48rem) {
+  .flake[data-desktop-hidden] { display: none; }
+}

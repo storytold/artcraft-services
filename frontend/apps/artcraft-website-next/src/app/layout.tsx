@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import SiteNav from "@/components/site-nav";
 import SiteFooter from "@/components/site-footer";
+import SiteSnow from "@/components/site-snow";
 import IntroConductor from "@/components/intro-conductor";
 import LandingContext from "@/components/landing-context";
 import Analytics from "@/components/analytics";
@@ -128,6 +129,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
         />
+        <SiteSnow />
         <MotionProvider>
           {/* First child: its effect must run before every intro consumer
               (the ruler cascade reads introClock.scale at mount). */}
