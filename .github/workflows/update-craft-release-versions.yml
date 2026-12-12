@@ -71,6 +71,10 @@ jobs:
               require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/flatpak-oci-ready.mjs")
             ).href);
 
+            const { collectAssetSizes } = await import(pathToFileURL(
+              require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/release-asset-sizes.mjs")
+            ).href);
+
             const owner = "storytold";
             const file =
               "frontend/apps/artcraft-website-next/src/lib/crafting-app-releases.ts";
@@ -125,6 +129,23 @@ jobs:
               if (typeof publishedAt === "string" && Number.isFinite(Date.parse(publishedAt))) {
                 publicationDates[`${repo}@${tag}`] = publishedAt;
               }
+            }
+
+            // Download sizes for the signed launcher catalog. SHA256SUMS.txt has no sizes, so record
+            // them here for the stable and prerelease tags selected below, and for community apps.
+            // Developer nightlies carry their own verified sizes in CRAFT_DEVELOPER_RELEASES.
+            // A size is a display hint: a release with no recordable size is left out, never failed.
+            const sizesFile = "frontend/apps/artcraft-website-next/src/lib/craft-release-asset-sizes.json";
+            let previousSizes = {};
+            try {
+              previousSizes = JSON.parse(fs.readFileSync(sizesFile, "utf8"));
+            } catch (err) {
+              core.info(`No usable recorded asset sizes yet: ${err.message}`);
+            }
+            const assetSizes = {};
+            function recordAssetSizes(repo, tag, assets) {
+              const sizes = collectAssetSizes(assets);
+              if (sizes) assetSizes[`${repo}@${tag}`] = sizes;
             }
 
             const assetsMatch = content.match(
@@ -301,6 +322,7 @@ jobs:
                 freebsdAssets[`${fileSlug}@${selected.tag}`] = files;
               }
               recordPublication(`${owner}/${repo}`, selected.tag, selected.publishedAt);
+              recordAssetSizes(`${owner}/${repo}`, selected.tag, selected.assets);
 
               core.info(`${repo}: ${selected.text} (${selected.tag})`);
               return selected.text;
@@ -567,10 +589,11 @@ jobs:
                 const isPre = rel.prerelease || parsed.pre.length > 0;
                 if (!isPre) continue;
                 if (!best || compareSemver(parsed, best.parsed) > 0) {
-                  best = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                  best = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at, assets: rel.assets };
                 }
               }
               if (best) recordPublication(`${repoOwner}/${repoName}`, best.tag, best.publishedAt);
+              if (best) recordAssetSizes(`${repoOwner}/${repoName}`, best.tag, best.assets);
               return best ? { tag: best.tag, version: best.version } : null;
             }
 
@@ -625,7 +648,7 @@ jobs:
                 for (const rel of published) {
                   if (isNightlyTag(rel.tag_name)) {
                     if (!newestNightly) {
-                      newestNightly = { tag: rel.tag_name, version: rel.tag_name.replace(/^[vV]/, ""), publishedAt: rel.published_at };
+                      newestNightly = { tag: rel.tag_name, version: rel.tag_name.replace(/^[vV]/, ""), publishedAt: rel.published_at, assets: rel.assets };
                     }
                     continue;
                   }
@@ -633,10 +656,10 @@ jobs:
                   if (!parsed) continue;
                   if (rel.prerelease || parsed.pre.length > 0) {
                     if (!bestPre || compareSemver(parsed, bestPre.parsed) > 0) {
-                      bestPre = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                      bestPre = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at, assets: rel.assets };
                     }
                   } else if (!bestStable || compareSemver(parsed, bestStable.parsed) > 0) {
-                    bestStable = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                    bestStable = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at, assets: rel.assets };
                   }
                 }
                 if (bestStable || bestPre || newestNightly) {
@@ -646,6 +669,7 @@ jobs:
                   if (newestNightly) entry.nightly = { tag: newestNightly.tag, version: newestNightly.version };
                   for (const selected of [bestStable, bestPre, newestNightly]) {
                     if (selected) recordPublication(community.repo, selected.tag, selected.publishedAt);
+                    if (selected) recordAssetSizes(community.repo, selected.tag, selected.assets);
                   }
                   communityEntries[community.id] = entry;
                 }
@@ -680,6 +704,9 @@ jobs:
               for (const [key, date] of Object.entries(previousDates)) {
                 if (communityApps.some(app => key.startsWith(`${app.repo}@`))) publicationDates[key] = date;
               }
+              for (const [key, sizes] of Object.entries(previousSizes ?? {})) {
+                if (communityApps.some(app => key.startsWith(`${app.repo}@`))) assetSizes[key] = sizes;
+              }
             } else {
               content = content.replace(communityBlockPattern, (_, prefix) => `${prefix}${formattedCommunity};`);
             }
@@ -687,6 +714,7 @@ jobs:
 
             fs.writeFileSync(freebsdAssetsFile, JSON.stringify(Object.fromEntries(Object.entries(freebsdAssets).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             fs.writeFileSync(datesFile, JSON.stringify(Object.fromEntries(Object.entries(publicationDates).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
+            fs.writeFileSync(sizesFile, JSON.stringify(Object.fromEntries(Object.entries(assetSizes).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             core.info("Release versions updated successfully.");
 
       - name: Create or update pull request
