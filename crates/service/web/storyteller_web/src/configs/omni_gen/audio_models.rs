@@ -90,6 +90,23 @@ fn build_omni_gen_audio_models() -> Vec<OmniGenAudioModelDetails> {
     ..Default::default()
   });
 
+  models.push(OmniGenAudioModelDetails {
+    model: CommonAudioModel::SeedAudio1p5,
+    model_creator: Some(ModelCreator::Bytedance),
+    full_name: Some("Seed Audio 1.5".to_string()),
+    text_prompt_supported: Some(true),
+    audio_references_supported: Some(true),
+    audio_references_max: Some(6),
+    image_references_supported: Some(true),
+    image_references_max: Some(1),
+    sample_rate_hz_options: Some(vec![8000, 16000, 24000, 32000, 44100, 48000]),
+    sample_rate_hz_default: Some(44100),
+    speed_supported: Some(true),
+    volume_supported: Some(true),
+    pitch_supported: Some(true),
+    ..Default::default()
+  });
+
   models
 }
 
@@ -117,6 +134,10 @@ fn build_omni_gen_audio_model_providers() -> Vec<OmniGenAudioModelProviderDetail
       },
       OmniGenAudioProviderModelDetails {
         model: CommonAudioModel::SeedAudio1p0,
+        overrides: None,
+      },
+      OmniGenAudioProviderModelDetails {
+        model: CommonAudioModel::SeedAudio1p5,
         overrides: None,
       },
     ],

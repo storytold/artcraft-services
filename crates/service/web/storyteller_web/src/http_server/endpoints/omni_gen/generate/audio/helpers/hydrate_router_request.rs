@@ -3,6 +3,7 @@ use artcraft_router::api::audio_list_ref::AudioListRef;
 use artcraft_router::api::image_list_ref::ImageListRef;
 use artcraft_router::api::router_audio_model::RouterAudioModel;
 use artcraft_router::api::router_provider::RouterProvider;
+use artcraft_router::api::video_ref::VideoRef;
 use artcraft_router::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use artcraft_router::generate::generate_audio::generate_audio_request_builder::GenerateAudioRequestBuilder;
 use enums::common::generation::common_audio_model::CommonAudioModel as CommonAudioModelEnum;
@@ -29,6 +30,10 @@ pub fn hydrate_to_router_request(
       .map(AudioListRef::MediaFileTokens),
     image_references: request.image_media_tokens.clone()
       .map(ImageListRef::MediaFileTokens),
+    seed_audio_mode: request.seed_audio_mode,
+    video_reference: request.video_media_token.clone().map(VideoRef::MediaFileToken),
+    target_language: request.target_language.clone(),
+    source_duration_millis: request.source_duration_millis,
     keep_lyrics: request.keep_lyrics,
     is_instrumental: request.is_instrumental,
     is_loopable: request.is_loopable,

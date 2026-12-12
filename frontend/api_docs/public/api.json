@@ -11472,6 +11472,22 @@
         ],
         "summary": "List available audio models.",
         "operationId": "omni_gen_audio_models_handler",
+        "parameters": [
+          {
+            "name": "catalog_version",
+            "in": "query",
+            "description": "Catalog version 2 adds Seed Audio 1.5.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -17716,7 +17732,8 @@
           "suno_remix",
           "suno_sounds",
           "suno_sample",
-          "seed_audio_1p0"
+          "seed_audio_1p0",
+          "seed_audio_1p5"
         ]
       },
       "CommonBitrate": {
@@ -17926,6 +17943,7 @@
           "suno_sounds",
           "suno_sample",
           "seed_audio_1p0",
+          "seed_audio_1p5",
           "preview_model",
           "preview_model_fast",
           "switch_x",
@@ -32049,7 +32067,7 @@
             "items": {
               "$ref": "#/components/schemas/MediaFileToken"
             },
-            "description": "Reference audio (optional).\nThe remix/sample source, or Seed Audio @Audio references (up to 3)."
+            "description": "Reference audio (optional).\nThe source for remix, sampling, or stem separation, or Seed Audio voice references."
           },
           "bpm": {
             "type": [
@@ -32144,6 +32162,26 @@
             "description": "Output sample rate in Hz (Seed Audio: 8000/16000/24000/32000/44100/48000).",
             "minimum": 0
           },
+          "seed_audio_mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedAudio15Mode",
+                "description": "Seed Audio 1.5 operation. Defaults to text-to-audio."
+              }
+            ]
+          },
+          "source_duration_millis": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Source length for cost estimates. Generation uses stored media metadata.",
+            "minimum": 0
+          },
           "speed": {
             "type": [
               "number",
@@ -32158,6 +32196,24 @@
               "null"
             ],
             "description": "Style/genre direction (Suno's \"tags\")."
+          },
+          "target_language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Target language for video translation (e.g. \"es-MX\")."
+          },
+          "video_media_token": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaFileToken",
+                "description": "Source video for Seed Audio 1.5 dubbing or translation."
+              }
+            ]
           },
           "volume": {
             "type": [
@@ -37203,6 +37259,15 @@
             "type": "string"
           }
         }
+      },
+      "SeedAudio15Mode": {
+        "type": "string",
+        "enum": [
+          "text_to_audio",
+          "video_dubbing",
+          "video_translation",
+          "stem_separation"
+        ]
       },
       "SetFolderColorCodeRequest": {
         "type": "object",

@@ -4,6 +4,7 @@ use std::iter::FromIterator;
 use actix_web::HttpRequest;
 use bucket_paths::legacy::typified_paths::public::media_files::bucket_file_path::MediaFileBucketPath;
 use log::{error, warn};
+use enums::by_table::media_files::media_file_type::MediaFileType;
 use mysql_queries::queries::media_files::get::batch_get_media_files_by_tokens::{batch_get_media_files_by_tokens_with_connection, MediaReadScope};
 use server_environment::ServerEnvironment;
 use sqlx::pool::PoolConnection;
@@ -22,6 +23,12 @@ pub struct MediaFilesAsCdnUrlListAndMap {
 
   /// This is an unordered map of media file token to asset URL.
   pub token_to_url_map: HashMap<MediaFileToken, String>,
+  pub metadata_by_token: HashMap<MediaFileToken, ReferenceMediaMetadata>,
+}
+
+pub struct ReferenceMediaMetadata {
+  pub media_type: MediaFileType,
+  pub maybe_duration_millis: Option<u64>,
 }
 
 pub async fn lookup_media_files_as_cdn_url_list_and_map(
@@ -38,6 +45,7 @@ pub async fn lookup_media_files_as_cdn_url_list_and_map(
     return Ok(MediaFilesAsCdnUrlListAndMap {
       ordered_url_list: Vec::new(),
       token_to_url_map: HashMap::new(),
+      metadata_by_token: HashMap::new(),
     });
   }
 
@@ -85,7 +93,12 @@ pub async fn lookup_media_files_as_cdn_url_list_and_map(
 
   let mut token_to_url_map = HashMap::with_capacity(media_files.len());
 
+  let mut metadata_by_token = HashMap::with_capacity(media_files.len());
   for file in media_files {
+    metadata_by_token.insert(file.token.clone(), ReferenceMediaMetadata {
+      media_type: file.media_type,
+      maybe_duration_millis: file.maybe_duration_millis,
+    });
     let public_bucket_path = MediaFileBucketPath::from_object_hash(
       &file.public_bucket_directory_hash,
       file.maybe_public_bucket_prefix.as_deref(),
@@ -112,6 +125,7 @@ pub async fn lookup_media_files_as_cdn_url_list_and_map(
   Ok(MediaFilesAsCdnUrlListAndMap {
     ordered_url_list,
     token_to_url_map,
+    metadata_by_token,
   })
 }
 

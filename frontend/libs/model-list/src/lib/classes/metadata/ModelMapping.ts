@@ -135,6 +135,7 @@ export const getModelDisplayName = (
 
     // Audio — Seed Audio (ByteDance)
     seed_audio_1p0: "Seed Audio 1.0",
+    seed_audio_1p5: "Seed Audio 1.5",
 
     // Google
     veo_2: "Google Veo 2",

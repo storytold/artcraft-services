@@ -13,6 +13,8 @@ interface MobilePromptFormProps {
   onSubmit: () => void;
   isSubmitting: boolean;
   placeholder?: string;
+  hidePrompt?: boolean;
+  disabled?: boolean;
   submitLabel?: string;
   credits?: number | null;
   mentionItems?: MentionItem[];
@@ -40,6 +42,8 @@ export function MobilePromptForm({
   isSubmitting,
   placeholder = "Describe what you want...",
   submitLabel = "Create",
+  hidePrompt = false,
+  disabled,
   credits,
   mentionItems,
   onMentionSelect,
@@ -77,7 +81,7 @@ export function MobilePromptForm({
           {frames}
           {mediaRefs}
 
-          <div className="border border-ui-panel-border bg-ui-controls p-3">
+          {!hidePrompt && <div className="border border-ui-panel-border bg-ui-controls p-3">
             <MentionTextarea
               value={prompt}
               onChange={onPromptChange}
@@ -90,7 +94,7 @@ export function MobilePromptForm({
               onMentionSelect={onMentionSelect}
               selectedTokens={mentionSelections}
             />
-          </div>
+          </div>}
 
           {settingsFields}
           {extraActions}
@@ -102,7 +106,7 @@ export function MobilePromptForm({
         <GenerateButton
           className="h-11 flex-1 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50"
           onClick={handleCreate}
-          disabled={!prompt.trim() || isSubmitting}
+          disabled={disabled ?? ((!hidePrompt && !prompt.trim()) || isSubmitting)}
           loading={isSubmitting}
           credits={credits}
         >

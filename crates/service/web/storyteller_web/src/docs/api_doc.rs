@@ -1277,6 +1277,7 @@ use crate::http_server::endpoints::media_files::list::list_batch_generated_redux
     SearchModelWeightsSortField,
     SearchModelWeightsSuccessResponse,
     SessionTokenInfoSuccessResponse,
+    SeedAudio15Mode,
     SetMediaFileCoverImageRequest,
     SetModelWeightCoverImagePathInfo,
     SetModelWeightCoverImageRequest,

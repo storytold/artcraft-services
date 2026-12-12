@@ -18,6 +18,9 @@ pub enum CommonAudioModel {
 
   #[serde(rename = "seed_audio_1p0")]
   SeedAudio1p0,
+
+  #[serde(rename = "seed_audio_1p5")]
+  SeedAudio1p5,
 }
 
 impl CommonAudioModel {
@@ -29,6 +32,7 @@ impl CommonAudioModel {
       Self::SunoSounds => CommonModelType::SunoSounds,
       Self::SunoSample => CommonModelType::SunoSample,
       Self::SeedAudio1p0 => CommonModelType::SeedAudio1p0,
+      Self::SeedAudio1p5 => CommonModelType::SeedAudio1p5,
     }
   }
 }
@@ -46,6 +50,7 @@ mod tests {
     assert_serialization(CommonAudioModel::SunoSounds, "suno_sounds");
     assert_serialization(CommonAudioModel::SunoSample, "suno_sample");
     assert_serialization(CommonAudioModel::SeedAudio1p0, "seed_audio_1p0");
+    assert_serialization(CommonAudioModel::SeedAudio1p5, "seed_audio_1p5");
   }
 
   #[test]
@@ -56,6 +61,7 @@ mod tests {
       ("suno_sounds", CommonAudioModel::SunoSounds),
       ("suno_sample", CommonAudioModel::SunoSample),
       ("seed_audio_1p0", CommonAudioModel::SeedAudio1p0),
+      ("seed_audio_1p5", CommonAudioModel::SeedAudio1p5),
     ];
     for (json_str, expected) in cases {
       let json = format!("\"{}\"", json_str);
@@ -73,6 +79,7 @@ mod tests {
       CommonAudioModel::SunoSounds,
       CommonAudioModel::SunoSample,
       CommonAudioModel::SeedAudio1p0,
+      CommonAudioModel::SeedAudio1p5,
     ];
     for variant in all {
       let json = serde_json::to_string(&variant).unwrap();
@@ -89,6 +96,7 @@ mod tests {
       (CommonAudioModel::SunoSounds, CommonModelType::SunoSounds),
       (CommonAudioModel::SunoSample, CommonModelType::SunoSample),
       (CommonAudioModel::SeedAudio1p0, CommonModelType::SeedAudio1p0),
+      (CommonAudioModel::SeedAudio1p5, CommonModelType::SeedAudio1p5),
     ];
     for (audio_model, expected) in models {
       assert_eq!(audio_model.to_common_model_type(), expected);

@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use artcraft_router::api::audio_list_ref::AudioListRef;
 use artcraft_router::api::image_list_ref::ImageListRef;
+use artcraft_router::api::video_ref::VideoRef;
 use artcraft_router::generate::generate_audio::generate_audio_request_builder::GenerateAudioRequestBuilder;
 use tokens::tokens::media_files::MediaFileToken;
 
@@ -23,6 +24,12 @@ pub fn resolve_media_tokens_to_urls(
       .collect();
     if !urls.is_empty() {
       builder.audio_references = Some(AudioListRef::Urls(urls));
+    }
+  }
+
+  if let Some(VideoRef::MediaFileToken(token)) = builder.video_reference.as_ref() {
+    if let Some(url) = map.get(token) {
+      builder.video_reference = Some(VideoRef::Url(url.clone()));
     }
   }
 
