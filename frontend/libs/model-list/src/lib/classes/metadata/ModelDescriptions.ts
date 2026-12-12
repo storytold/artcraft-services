@@ -77,6 +77,7 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
   suno_sounds: "Sound effects with beat control",
   suno_sample: "Build a song from a sample",
   seed_audio_1p0: "Sound generation with fine tuning",
+  seed_audio_1p5: "Generate audio, dub and translate video, or separate stems",
 };
 
 const MODEL_INFOS: Record<string, string> = {

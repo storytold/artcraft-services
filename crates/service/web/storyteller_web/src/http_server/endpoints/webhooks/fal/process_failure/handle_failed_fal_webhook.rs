@@ -151,28 +151,29 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
     public_failure_reason,
   );
 
-  match maybe_refund {
-    Some((_, ledger_token)) => {
-      let mut transaction = mysql_connection.begin().await?;
-      let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
-      if !status.is_some_and(is_in_flight) {
-        return Ok(SimpleGenericJsonSuccess::wrapped(true));
-      }
+  let needs_terminal_state_lock = maybe_refund.is_some()
+    || job.maybe_model_type == Some(InferenceModelType::SeedAudio1p5);
+  if needs_terminal_state_lock {
+    let mut transaction = mysql_connection.begin().await?;
+    let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
+    if !status.is_some_and(is_in_flight) {
+      return Ok(SimpleGenericJsonSuccess::wrapped(true));
+    }
 
+    if let Some((_, ledger_token)) = maybe_refund {
       try_to_refund_ledger_entry(ledger_token, &mut transaction).await
         .map_err(CommonWebError::from_error)?;
-      mark_job_failed_by_token_with_executor(
-        &mut *transaction, &job.job_token, Some(&public_failure_reason),
-        &internal_failure_reason, Some(failure_category),
-      ).await?;
-      transaction.commit().await?;
     }
-    None => {
-      mark_job_failed_by_token_with_executor(
-        &mut *mysql_connection, &job.job_token, Some(&public_failure_reason),
-        &internal_failure_reason, Some(failure_category),
-      ).await?;
-    }
+    mark_job_failed_by_token_with_executor(
+      &mut *transaction, &job.job_token, Some(&public_failure_reason),
+      &internal_failure_reason, Some(failure_category),
+    ).await?;
+    transaction.commit().await?;
+  } else {
+    mark_job_failed_by_token_with_executor(
+      &mut *mysql_connection, &job.job_token, Some(&public_failure_reason),
+      &internal_failure_reason, Some(failure_category),
+    ).await?;
   }
 
   info!(

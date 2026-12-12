@@ -1,9 +1,11 @@
 use enums::common::generation::common_musical_key::CommonMusicalKey;
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_audio_cost_and_generate_request::SeedAudio15Mode;
 
 use crate::api::audio_list_ref::AudioListRef;
 use crate::api::image_list_ref::ImageListRef;
 use crate::api::router_audio_model::RouterAudioModel;
 use crate::api::router_provider::RouterProvider;
+use crate::api::video_ref::VideoRef;
 use crate::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_audio::audio_generation_draft_or_request::AudioGenerationDraftOrRequest;
@@ -13,6 +15,7 @@ use crate::generate::generate_audio::providers::artcraft::suno_remix::build::bui
 use crate::generate::generate_audio::providers::artcraft::suno_sample::build::build_artcraft_suno_sample;
 use crate::generate::generate_audio::providers::artcraft::suno_sounds::build::build_artcraft_suno_sounds;
 use crate::generate::generate_audio::providers::fal::seed_audio_1p0::build::build_fal_seed_audio_1p0;
+use crate::generate::generate_audio::providers::seed_audio_1p5::build_seed_audio_1p5;
 use crate::generate::generate_audio::providers::kinovi::suno_music::build::build_kinovi_suno_music;
 use crate::generate::generate_audio::providers::kinovi::suno_remix::build::build_kinovi_suno_remix;
 use crate::generate::generate_audio::providers::kinovi::suno_sample::build::build_kinovi_suno_sample;
@@ -43,6 +46,11 @@ pub struct GenerateAudioRequestBuilder {
   /// Seed Audio supports a single reference image; it cannot be combined
   /// with audio references.
   pub image_references: Option<ImageListRef>,
+
+  pub seed_audio_mode: Option<SeedAudio15Mode>,
+  pub video_reference: Option<VideoRef>,
+  pub target_language: Option<String>,
+  pub source_duration_millis: Option<u64>,
 
   /// Whether to keep the original lyrics (Suno Remix).
   pub keep_lyrics: Option<bool>,
@@ -89,6 +97,10 @@ impl Default for GenerateAudioRequestBuilder {
       style_prompt: None,
       audio_references: None,
       image_references: None,
+      seed_audio_mode: None,
+      video_reference: None,
+      target_language: None,
+      source_duration_millis: None,
       keep_lyrics: None,
       is_instrumental: None,
       is_loopable: None,
@@ -108,6 +120,7 @@ impl GenerateAudioRequestBuilder {
   pub fn build2(self) -> Result<AudioGenerationDraftOrRequest, ArtcraftRouterError> {
     match (self.provider, self.model) {
       // Artcraft
+      (RouterProvider::Artcraft | RouterProvider::Fal, RouterAudioModel::SeedAudio1p5) => build_seed_audio_1p5(self),
       (RouterProvider::Artcraft, RouterAudioModel::SunoMusic) => build_artcraft_suno_music(self),
       (RouterProvider::Artcraft, RouterAudioModel::SunoRemix) => build_artcraft_suno_remix(self),
       (RouterProvider::Artcraft, RouterAudioModel::SunoSounds) => build_artcraft_suno_sounds(self),

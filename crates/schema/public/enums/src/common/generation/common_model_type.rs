@@ -160,6 +160,7 @@ impl CommonModelType {
       Self::SunoSounds => CommonModelClass::Audio,
       Self::SunoSample => CommonModelClass::Audio,
       Self::SeedAudio1p0 => CommonModelClass::Audio,
+      Self::SeedAudio1p5 => CommonModelClass::Audio,
 
       Self::PreviewModel => CommonModelClass::Video,
       Self::PreviewModelFast => CommonModelClass::Video,
@@ -302,6 +303,7 @@ mod tests {
       assert_serialization(CommonModelType::SunoSounds, "suno_sounds");
       assert_serialization(CommonModelType::SunoSample, "suno_sample");
       assert_serialization(CommonModelType::SeedAudio1p0, "seed_audio_1p0");
+      assert_serialization(CommonModelType::SeedAudio1p5, "seed_audio_1p5");
       assert_serialization(CommonModelType::PreviewModel, "preview_model");
       assert_serialization(CommonModelType::PreviewModelFast, "preview_model_fast");
       assert_serialization(CommonModelType::SwitchX, "switch_x");
@@ -431,6 +433,7 @@ mod tests {
       assert_eq!(CommonModelType::SunoSounds.to_str(), "suno_sounds");
       assert_eq!(CommonModelType::SunoSample.to_str(), "suno_sample");
       assert_eq!(CommonModelType::SeedAudio1p0.to_str(), "seed_audio_1p0");
+      assert_eq!(CommonModelType::SeedAudio1p5.to_str(), "seed_audio_1p5");
 
       assert_eq!(CommonModelType::PreviewModel.to_str(), "preview_model");
       assert_eq!(CommonModelType::PreviewModelFast.to_str(), "preview_model_fast");
@@ -560,6 +563,7 @@ mod tests {
       assert_eq!(CommonModelType::from_str("suno_sounds").unwrap(), CommonModelType::SunoSounds);
       assert_eq!(CommonModelType::from_str("suno_sample").unwrap(), CommonModelType::SunoSample);
       assert_eq!(CommonModelType::from_str("seed_audio_1p0").unwrap(), CommonModelType::SeedAudio1p0);
+      assert_eq!(CommonModelType::from_str("seed_audio_1p5").unwrap(), CommonModelType::SeedAudio1p5);
       assert_eq!(CommonModelType::from_str("preview_model").unwrap(), CommonModelType::PreviewModel);
       assert_eq!(CommonModelType::from_str("preview_model_fast").unwrap(), CommonModelType::PreviewModelFast);
       assert_eq!(CommonModelType::from_str("switch_x").unwrap(), CommonModelType::SwitchX);
@@ -588,7 +592,7 @@ mod tests {
     #[test]
     fn all_variants() {
       let mut variants = CommonModelType::all_variants();
-      assert_eq!(variants.len(), 121);
+      assert_eq!(variants.len(), 122);
       // Image models
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Dev));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Schnell));
@@ -693,6 +697,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::SunoSounds));
       assert_eq!(variants.pop_first(), Some(CommonModelType::SunoSample));
       assert_eq!(variants.pop_first(), Some(CommonModelType::SeedAudio1p0));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::SeedAudio1p5));
       assert_eq!(variants.pop_first(), Some(CommonModelType::PreviewModel));
       assert_eq!(variants.pop_first(), Some(CommonModelType::PreviewModelFast));
       assert_eq!(variants.pop_first(), Some(CommonModelType::SwitchX));

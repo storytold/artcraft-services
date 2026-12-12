@@ -143,6 +143,7 @@ macro_rules! define_generation_model_type {
         SunoSounds = "suno_sounds",
         SunoSample = "suno_sample",
         SeedAudio1p0 = "seed_audio_1p0",
+        SeedAudio1p5 = "seed_audio_1p5",
 
         PreviewModel = "preview_model",
         PreviewModelFast = "preview_model_fast",

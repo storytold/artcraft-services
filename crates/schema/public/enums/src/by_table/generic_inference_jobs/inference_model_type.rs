@@ -188,6 +188,7 @@ impl InferenceModelType {
       CommonModelType::SunoSounds => Self::SunoSounds,
       CommonModelType::SunoSample => Self::SunoSample,
       CommonModelType::SeedAudio1p0 => Self::SeedAudio1p0,
+      CommonModelType::SeedAudio1p5 => Self::SeedAudio1p5,
 
       CommonModelType::PreviewModel => Self::PreviewModel,
       CommonModelType::PreviewModelFast => Self::PreviewModelFast,
@@ -345,6 +346,7 @@ mod tests {
       assert_serialization(InferenceModelType::SunoSounds, "suno_sounds");
       assert_serialization(InferenceModelType::SunoSample, "suno_sample");
       assert_serialization(InferenceModelType::SeedAudio1p0, "seed_audio_1p0");
+      assert_serialization(InferenceModelType::SeedAudio1p5, "seed_audio_1p5");
       assert_serialization(InferenceModelType::PreviewModel, "preview_model");
       assert_serialization(InferenceModelType::PreviewModelFast, "preview_model_fast");
       assert_serialization(InferenceModelType::SwitchX, "switch_x");
@@ -491,6 +493,7 @@ mod tests {
       assert_eq!(InferenceModelType::SunoSounds.to_str(), "suno_sounds");
       assert_eq!(InferenceModelType::SunoSample.to_str(), "suno_sample");
       assert_eq!(InferenceModelType::SeedAudio1p0.to_str(), "seed_audio_1p0");
+      assert_eq!(InferenceModelType::SeedAudio1p5.to_str(), "seed_audio_1p5");
 
       assert_eq!(InferenceModelType::PreviewModel.to_str(), "preview_model");
       assert_eq!(InferenceModelType::PreviewModelFast.to_str(), "preview_model_fast");
@@ -637,6 +640,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("suno_sounds").unwrap(), InferenceModelType::SunoSounds);
       assert_eq!(InferenceModelType::from_str("suno_sample").unwrap(), InferenceModelType::SunoSample);
       assert_eq!(InferenceModelType::from_str("seed_audio_1p0").unwrap(), InferenceModelType::SeedAudio1p0);
+      assert_eq!(InferenceModelType::from_str("seed_audio_1p5").unwrap(), InferenceModelType::SeedAudio1p5);
       assert_eq!(InferenceModelType::from_str("preview_model").unwrap(), InferenceModelType::PreviewModel);
       assert_eq!(InferenceModelType::from_str("preview_model_fast").unwrap(), InferenceModelType::PreviewModelFast);
       assert_eq!(InferenceModelType::from_str("switch_x").unwrap(), InferenceModelType::SwitchX);
