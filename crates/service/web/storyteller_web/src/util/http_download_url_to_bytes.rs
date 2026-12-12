@@ -164,7 +164,7 @@ struct ForbiddenRedirectError {
 
 impl Display for ForbiddenRedirectError {
   fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-    write!(f, "redirect to forbidden destination: {}", self.url)
+    write!(f, "{:?}", self)
   }
 }
 
@@ -221,6 +221,7 @@ mod tests {
     });
 
     let client = Client::builder()
+        .no_proxy()
         .redirect(Policy::custom(redirect_policy))
         .build()
         .unwrap();
