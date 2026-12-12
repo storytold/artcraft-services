@@ -1,4 +1,6 @@
 /// <reference types='vitest' />
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream } from 'node:stream/web';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import wasm from 'vite-plugin-wasm';
@@ -16,6 +18,44 @@ import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 // but `router` is an http-proxy-middleware feature — Vite's http-proxy
 // silently ignores it, so every request went to the hardcoded default target
 // and any asset on a different host (e.g. the dev R2 bucket) came back 403.
+//
+// Only the asset hosts the app actually loads from may be proxied; the dev
+// server would otherwise fetch any host (including private addresses) on
+// behalf of whoever can reach it.
+const CDN_HOST_SUFFIXES = [
+  'fakeyou.com',
+  'storyteller.ai',
+  'getartcraft.com',
+  'artcraft.ai',
+  'r2.dev',
+  'storage.googleapis.com',
+];
+const CDN_PROXY_TIMEOUT_MS = 5 * 60_000;
+
+function isAllowedCdnUrl(url: URL): boolean {
+  return (
+    url.protocol === 'https:' &&
+    !url.username && !url.password && !url.port &&
+    CDN_HOST_SUFFIXES.some(
+      (suffix) => url.hostname === suffix || url.hostname.endsWith(`.${suffix}`),
+    )
+  );
+}
+
+const CDN_MAX_REDIRECTS = 5;
+async function fetchCdnAsset(url: URL, request: RequestInit): Promise<Response> {
+  for (let hops = 0; ; hops++) {
+    if (!isAllowedCdnUrl(url)) throw new Error('CDN destination is not allowed');
+    const reply = await fetch(url, { ...request, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(reply.status)) return reply;
+
+    const location = reply.headers.get('location');
+    await reply.body?.cancel();
+    if (!location || hops >= CDN_MAX_REDIRECTS) throw new Error('Invalid CDN redirect');
+    url = new URL(location, url);
+  }
+}
+
 function cdnProxyPlugin() {
   return {
     name: 'cdn-proxy',
@@ -31,6 +71,9 @@ function cdnProxyPlugin() {
       };
     }) {
       server.middlewares.use('/__cdn', async (req, res) => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const controller = new AbortController();
+        const abort = () => controller.abort();
         try {
           // Connect strips the `/__cdn` mount prefix from req.url.
           const match = (req.url ?? '').match(/^\/([^/?]+)(\/[^?]*)?(\?.*)?$/);
@@ -46,11 +89,22 @@ function cdnProxyPlugin() {
             res.end('Bad /__cdn host');
             return;
           }
-          const upstream = await fetch(`https://${host}${assetPath}${query}`, {
+          const url = new URL(`https://${host}${assetPath}${query}`);
+          if (!isAllowedCdnUrl(url)) {
+            res.statusCode = 403;
+            res.end('Host not allowed through /__cdn');
+            return;
+          }
+          // Bound the full transfer, not just the time to response headers.
+          timer = setTimeout(abort, CDN_PROXY_TIMEOUT_MS);
+          res.once('close', abort);
+          const upstream = await fetchCdnAsset(url, {
             method: req.method === 'HEAD' ? 'HEAD' : 'GET',
-            headers: req.headers.range
-              ? { range: String(req.headers.range) }
-              : undefined,
+            headers: {
+              'accept-encoding': 'identity',
+              ...(req.headers.range ? { range: String(req.headers.range) } : {}),
+            },
+            signal: controller.signal,
           });
           res.statusCode = upstream.status;
           for (const header of [
@@ -61,6 +115,9 @@ function cdnProxyPlugin() {
             'etag',
             'cache-control',
           ]) {
+            // Fetch exposes decoded bytes, so a compressed wire length is not appropriate.
+            const encoding = upstream.headers.get('content-encoding')?.toLowerCase();
+            if (header === 'content-length' && encoding && encoding !== 'identity') continue;
             const value = upstream.headers.get(header);
             if (value) res.setHeader(header, value);
           }
@@ -72,11 +129,24 @@ function cdnProxyPlugin() {
           res.setHeader('content-security-policy', "sandbox; default-src 'none'");
           res.setHeader('x-content-type-options', 'nosniff');
           res.setHeader('content-disposition', 'attachment');
-          const body = Buffer.from(await upstream.arrayBuffer());
-          res.end(body);
-        } catch (e) {
-          res.statusCode = 502;
-          res.end(`CDN proxy error: ${e}`);
+          if (upstream.body) {
+            await pipeline(upstream.body as ReadableStream<Uint8Array>, res, {
+              signal: controller.signal,
+            });
+          } else {
+            res.end();
+          }
+        } catch (error) {
+          if (res.destroyed || res.writableEnded) return;
+          if (res.headersSent) {
+            res.destroy();
+          } else {
+            res.statusCode = 502;
+            res.end(`CDN proxy error: ${error}`);
+          }
+        } finally {
+          clearTimeout(timer);
+          res.off('close', abort);
         }
       });
     },
