@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/deploy.yml':
         - 'step-security/harden-runner@v2.22.4'
     '.github/workflows/docker-publish-cpu.yml':
+        - 'step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a'
         - 'step-security/harden-runner@v2.22.4'
     '.github/workflows/linux-distro-tools.yml':
         - 'actions/checkout@v7.0.1'
@@ -49,6 +50,11 @@ dependencies:
         commit: 'sha1-50c103da2b9ca12cd5bc013fc6931051a5aa872b'
         owner_id: 88700172
         repo_id: 1126184924
+    'step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a':
+        ref: 'v2.22.4'
+        commit: 'sha1-1d88384fd173af6ecb012dfd0264a306b711241a'
+        owner_id: 88700172
+        repo_id: 422287306
     'step-security/harden-runner@v2.22.4':
         ref: 'v2.22.4'
         commit: 'sha1-1d88384fd173af6ecb012dfd0264a306b711241a'
