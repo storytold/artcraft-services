@@ -501,9 +501,6 @@ export default {
     if (pathname === "/checkout_cancel" || pathname === "/portal_closed") {
       return Response.redirect("https://app.getartcraft.com/checkout/cancel", 307);
     }
-    if (pathname === "/apps/loopcraft" || pathname.startsWith("/images/apps/loopcraft/")) {
-      return Response.redirect(new URL("/apps", url.origin).href, 308);
-    }
     if (pathname === "/apps/drawcraft") {
       return Response.redirect(new URL("/apps/vectorcraft", url.origin).href, 308);
     }

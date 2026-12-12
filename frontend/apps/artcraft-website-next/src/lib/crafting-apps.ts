@@ -35,6 +35,7 @@ export type CraftAppSlug =
   | "texturecraft"
   | "materialcraft"
   | "wordcraft"
+  | "loopcraft"
   | "soundcraft"
   | "deckcraft"
   | "cadcraft"
@@ -927,6 +928,83 @@ export const CRAFTING_APPS: CraftApp[] = [
     ],
   },
   {
+    slug: "loopcraft",
+    prefix: "Loop",
+    category: "Beat making & music production",
+    status: "Early alpha",
+    headline: ["Beats, patterns and ", "songs", ", in pure Rust."],
+    pitch: "An open-source beat maker and music production studio, built in pure Rust.",
+    lede: "Program drums in the step sequencer, write a melody in the piano roll and arrange both in the playlist. Record a take, automate the mix and export your song.",
+    schemaCategory: "MultimediaApplication",
+    platforms: ["macOS", "Windows", "Linux", "Web"],
+    rustVersion: "1.95",
+    features: [
+      {
+        title: "Step sequencer",
+        body: "Program drums in the channel rack, up to four bars a row, with swing, step fills and a graph editor for each step's velocity, pan, pitch and shift.",
+      },
+      {
+        title: "Piano roll",
+        body: "Draw, paint and slice notes, stamp chords and scale runs, then quantise, strum, arpeggiate or humanise them, with slide notes and ghost notes from other channels.",
+      },
+      {
+        title: "Arrange in the playlist",
+        body: "Place patterns and audio clips on tracks, resize, slice and duplicate them, drop time markers, and draw automation for any knob, fader or the tempo.",
+      },
+      {
+        title: "Instruments and effects",
+        body: "Shape sounds with synths, samplers and drum machines. Start with a preset, then adjust the oscillators, envelope and filter.",
+      },
+      {
+        title: "Record and mix",
+        body: "Play parts in from a MIDI or computer keyboard, record audio takes, and mix on a master and twenty insert tracks with sends and sidechain compression.",
+      },
+      {
+        title: "Control from scripts",
+        body: "Use the command line or connect an AI agent through the MCP server to write patterns, arrange clips and export a track.",
+      },
+    ],
+    shots: [
+      {
+        file: "hero.webp",
+        source: "loopcraft-hero.png",
+        caption: "First Light — playlist, channel rack and mixer",
+        alt: "LoopCraft with its demo song open: the browser on the left, the playlist with coloured pattern clips across fourteen bars, and on the right the channel rack with its step sequencer over the mixer",
+        wide: true,
+      },
+      {
+        file: "light.webp",
+        source: "light-theme.png",
+        caption: "Light theme",
+        alt: "LoopCraft in its light theme: the same windows on cool light grey panels with dark lettering and a violet accent",
+        wide: true,
+      },
+      {
+        file: "piano-roll.webp",
+        source: "piano-roll.png",
+        caption: "Piano roll with a velocity lane",
+        alt: "LoopCraft's piano roll showing the lead melody as green notes on a grid beside a piano keyboard, with a velocity lane underneath, beside the channel rack and the mixer",
+        wide: true,
+      },
+      {
+        file: "instruments.webp",
+        source: "instrument-and-mixer.png",
+        caption: "Instrument editor over the playlist",
+        alt: "LoopCraft's three-oscillator instrument editor, a grid of knobs for the oscillators, an envelope and a filter, floating over the playlist beside the channel rack and the mixer",
+        wide: true,
+      },
+    ],
+    demo: {
+      src: cdnMediaUrl("/videos/loopcraft-overview-web.mp4"),
+      poster: "overview-poster.webp",
+      label: "Make music",
+      headline: ["Make the ", "beat", "."],
+      lede: "Click in a groove, draw a melody, arrange the song and mix it, all in one native app on your own machine.",
+      caption: "The real app playing its demo song, First Light: step sequencer, piano roll, playlist and mixer",
+      alt: "LoopCraft in use. Steps are clicked into the channel rack and play, a clip opens in the piano roll and gets three new notes, then the whole song plays with the mixer's meters moving.",
+    },
+  },
+  {
     slug: "soundcraft",
     prefix: "Sound",
     category: "Digital audio workstation",
@@ -1312,6 +1390,7 @@ const COUNT_WORDS = [
   "Fifteen",
   "Sixteen",
   "Seventeen",
+  "Eighteen",
 ];
 
 /** "Seven" — the family size as a capitalized word, for headlines. */

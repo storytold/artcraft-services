@@ -41,7 +41,7 @@ import {
 import { siteUrl } from "@/lib/links";
 
 export const CRAFTING_APPS_COVERAGE =
-  "Image editing, vector illustration, video, photography, PDFs, motion graphics, 2D animation, page layout, interface design, 3D texture painting, procedural materials, word processing, audio, presentations, CAD and spreadsheets";
+  "Image editing, vector illustration, video, photography, PDFs, motion graphics, 2D animation, page layout, interface design, 3D texture painting, procedural materials, word processing, music production, audio editing, presentations, CAD and spreadsheets";
 
 // Order matches CRAFTING_APPS_PRINCIPLES.
 const PRINCIPLE_ICONS = [
@@ -104,10 +104,7 @@ export function CraftingAppsOverview({
             <nav
               aria-label="Crafting Apps"
               data-reveal
-              // Seventeen apps in centered rows, sized so no row strands one
-              // where width allows: four across on phones, rows of six (6 + 6
-              // + 5) from sm, nine (9 + 8) under the text from lg, six beside
-              // it from xl.
+              // Center four icons per row on phones, six at sm and xl, and nine at lg.
               className="mt-12 flex w-81 flex-wrap justify-center gap-x-3 gap-y-6 sm:w-145 sm:gap-x-5 lg:w-220 xl:mt-0 xl:w-145 xl:shrink-0"
             >
               {CRAFTING_APPS.map((app) => (
@@ -178,11 +175,9 @@ export function CraftingAppsOverview({
           {CRAFTING_APPS.map((app) => (
             <AppCard key={app.slug} app={app} index={craftAppIndex(app)} />
           ))}
-          {/* Seventeen apps: Next up takes the one cell left two across and
-              the three left four across, so every row stays full. */}
           <div
             data-reveal
-            className="flex flex-col gap-8 bg-bg p-6 md:p-8 xl:col-span-3 xl:flex-row xl:items-end xl:justify-between"
+            className="flex flex-col gap-8 bg-bg p-6 sm:col-span-2 md:p-8 xl:flex-row xl:items-end xl:justify-between"
           >
             <div>
               <p className="hud-label text-faint">Next up</p>
