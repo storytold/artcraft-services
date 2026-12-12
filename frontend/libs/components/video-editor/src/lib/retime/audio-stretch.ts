@@ -42,7 +42,11 @@ export function getRenderableClipDuration({
   clipDuration: number;
   retime?: RetimeConfig;
 }): number {
-  if (!Number.isFinite(clipDuration) || clipDuration <= 0) {
+  if (
+    !Number.isFinite(sourceDuration) || sourceDuration <= 0 ||
+    !Number.isFinite(trimStart) || trimStart < 0 ||
+    !Number.isFinite(clipDuration) || clipDuration <= 0
+  ) {
     return 0;
   }
 
@@ -52,10 +56,6 @@ export function getRenderableClipDuration({
     retime,
   });
   return Math.min(clipDuration, sourceLimited, MAX_RETIMED_CLIP_SECONDS);
-}
-
-function sanitizeTrimStart({ trimStart }: { trimStart: number }): number {
-  return Number.isFinite(trimStart) ? Math.max(0, trimStart) : 0;
 }
 
 function sampleLinear({
@@ -210,13 +210,22 @@ export async function renderRetimedBuffer({
 }): Promise<AudioBuffer> {
   const targetSampleRate = audioContext.sampleRate;
   const rate = clampRetimeRate({ rate: retime?.rate ?? 1 });
-  const safeTrimStart = sanitizeTrimStart({ trimStart });
   const renderDuration = getRenderableClipDuration({
     sourceDuration: sourceBuffer.duration,
-    trimStart: safeTrimStart,
+    trimStart,
     clipDuration,
     retime,
   });
+  if (renderDuration === 0) {
+    // Web Audio requires a non-empty buffer. One zero-filled sample keeps a
+    // silent clip out of both resampling and offline pitch processing.
+    return audioContext.createBuffer(
+      Math.max(1, Math.min(2, sourceBuffer.numberOfChannels)),
+      1,
+      targetSampleRate,
+    );
+  }
+
   const usePitchPreservation =
     shouldMaintainPitch({ rate, maintainPitch }) &&
     Math.abs(rate - 1) > RATE_EPSILON;
@@ -224,7 +233,7 @@ export async function renderRetimedBuffer({
   if (usePitchPreservation) {
     return buildPitchPreservedBuffer({
       sourceBuffer,
-      trimStart: safeTrimStart,
+      trimStart,
       clipDuration: renderDuration,
       rate,
       targetSampleRate,
@@ -234,7 +243,7 @@ export async function renderRetimedBuffer({
   return buildResampledBuffer({
     audioContext,
     sourceBuffer,
-    trimStart: safeTrimStart,
+    trimStart,
     clipDuration: renderDuration,
     targetSampleRate,
     retime,
