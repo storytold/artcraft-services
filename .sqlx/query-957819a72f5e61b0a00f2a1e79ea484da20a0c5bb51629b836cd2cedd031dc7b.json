@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "INSERT INTO user_password_resets\n       (token, user_token, public_reset_token, current_password_version, ip_address_creation, expires_at)\n       SELECT ?, token, ?, password_version, ?, NOW() + INTERVAL 3 HOUR\n       FROM users\n       WHERE token = ? AND password_version = ?\n         AND NOT craft_identity_legacy_credentials_fenced AND NOT is_banned\n         AND user_deleted_at IS NULL AND mod_deleted_at IS NULL\n       FOR SHARE",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "957819a72f5e61b0a00f2a1e79ea484da20a0c5bb51629b836cd2cedd031dc7b"
+}

@@ -16,6 +16,7 @@ export interface UserInfo {
   username: string;
   display_name: string;
   email_gravatar_hash: string;
+  uses_artcraft_id?: boolean;
 
   core_info: CoreInfo;
 

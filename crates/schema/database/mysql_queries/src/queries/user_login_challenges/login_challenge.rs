@@ -7,6 +7,7 @@ pub struct LoginChallenge {
   pub confirmation_code: String,
   pub status: UserLoginChallengeStatus,
   pub maybe_deciding_user_token: Option<String>,
+  pub maybe_craft_session_digest: Option<Vec<u8>>,
   pub maybe_redeemed_user_session_id: Option<i64>,
   pub maybe_failure_type: Option<UserLoginChallengeFailureType>,
   pub ip_address_creation: String,

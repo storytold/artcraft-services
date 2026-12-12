@@ -1,3 +1,4 @@
+use crate::http_server::middleware::craft_identity_web::require_legacy_account;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use actix_web::HttpRequest;
 use google_sign_in::claims::claims::Claims;
@@ -35,6 +36,8 @@ pub async fn handle_existing_sso_account(
       ));
     },
   };
+
+  require_legacy_account(args.http_request, user_token.as_str()).await?;
 
   if should_update_sso_claims(args.sso_account, &args.claims) {
     let ip_address = get_request_ip(args.http_request);

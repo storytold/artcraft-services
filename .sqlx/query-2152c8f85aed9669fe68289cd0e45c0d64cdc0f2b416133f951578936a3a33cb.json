@@ -1,0 +1,47 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT u.token AS `local_account_id: UserToken`,\n              g.token AS `google_link_id: GoogleSignInAccountToken`,\n              g.version AS credential_version\n       FROM google_sign_in_accounts g\n       JOIN users u ON u.token = g.maybe_user_token\n       WHERE (g.subject = ? OR g.token = ?) AND g.version >= 0\n         AND u.is_banned = FALSE AND u.is_temporary = FALSE\n         AND u.user_deleted_at IS NULL AND u.mod_deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "local_account_id: UserToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 128
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "google_link_id: GoogleSignInAccountToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 128
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "credential_version",
+        "type_info": {
+          "type": "Long",
+          "flags": "NOT_NULL",
+          "char_set": 63,
+          "max_size": 11
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2152c8f85aed9669fe68289cd0e45c0d64cdc0f2b416133f951578936a3a33cb"
+}

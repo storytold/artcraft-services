@@ -4,7 +4,7 @@ use std::sync::Arc;
 use actix_web::error::ResponseError;
 use actix_web::http::StatusCode;
 use actix_web::web::Json;
-use actix_web::{web, HttpRequest, HttpResponse};
+use actix_web::{web, HttpMessage, HttpRequest, HttpResponse};
 use log::warn;
 use utoipa::ToSchema;
 
@@ -12,6 +12,7 @@ use http_server_common::response::response_error_helpers::to_simple_json_error;
 
 use crate::http_server::user_lookup::user_session::session_utils::session_checker::SessionChecker;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::http_server::middleware::craft_identity_web::CraftIdentityWebUser;
 use crate::state::server_state::ServerState;
 
 #[derive(Serialize, ToSchema)]
@@ -42,6 +43,9 @@ pub async fn session_token_info_handler(
   server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<SessionTokenInfoSuccessResponse>, CommonWebError>
 {
+  if http_request.extensions().contains::<CraftIdentityWebUser>() {
+    return Ok(Json(SessionTokenInfoSuccessResponse { maybe_signed_session: None }));
+  }
   let maybe_session_payload = server_state
       .session_cookie_manager
       .check_and_return_session_token_decodes(&http_request)

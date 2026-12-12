@@ -1,3 +1,4 @@
+use crate::http_server::middleware::craft_identity_web::require_legacy_account;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::users::google_sso::handle_new_sso_account_for_existing_user::{handle_new_sso_account_for_existing_user, LinkArgs};
 use crate::http_server::endpoints::users::google_sso::handle_new_sso_account_for_new_user::{handle_new_sso_account_for_new_user, CreateArgs};
@@ -51,6 +52,7 @@ pub async fn handle_new_sso_account(
 
   match maybe_user_account {
     Some(user_account) => {
+      require_legacy_account(args.http_request, user_account.token.as_str()).await?;
       handle_new_sso_account_for_existing_user(LinkArgs {
         http_request: args.http_request,
         claims: args.claims,

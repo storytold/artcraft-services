@@ -268,6 +268,7 @@ use crate::http_server::endpoints::user_ratings::batch_get_user_rating_handler::
 use crate::http_server::endpoints::user_ratings::get_user_rating_handler::*;
 use crate::http_server::endpoints::user_ratings::set_user_rating_handler::*;
 use crate::http_server::endpoints::users::change_password_handler::*;
+use crate::http_server::endpoints::internal::craft_identity::{CraftIdentityAccountStatusRequest, CraftIdentityAccountStatusResponse, CraftIdentityCutoverRequest, CraftIdentityCutoverResponse, CraftIdentityGoogleProofRequest, CraftIdentityGoogleProofResponse, CraftIdentityMailContactRequest, CraftIdentityMailContactResponse, CraftIdentityPasswordProofRequest, CraftIdentityPasswordProofResponse};
 use crate::http_server::endpoints::users::create_account_handler::*;
 use crate::http_server::endpoints::users::edit_email_handler::*;
 use crate::http_server::endpoints::users::edit_username_handler::*;
@@ -675,6 +676,11 @@ use crate::http_server::endpoints::media_files::list::list_batch_generated_redux
     crate::http_server::endpoints::internal::minimax_jobs::obtain_minimax_job_handler::obtain_minimax_job_handler,
     crate::http_server::endpoints::internal::minimax_jobs::mark_minimax_job_failure_handler::mark_minimax_job_failure_handler,
     crate::http_server::endpoints::internal::minimax_jobs::mark_minimax_job_success_handler::mark_minimax_job_success_handler,
+    crate::http_server::endpoints::internal::craft_identity::craft_identity_password_proof,
+    crate::http_server::endpoints::internal::craft_identity::craft_identity_google_proof,
+    crate::http_server::endpoints::internal::craft_identity::craft_identity_account_status,
+    crate::http_server::endpoints::internal::craft_identity::craft_identity_credential_cutover,
+    crate::http_server::endpoints::internal::craft_identity::craft_identity_mail_contact,
     // Moderation
     crate::http_server::endpoints::moderation::alerts::moderation_send_alert_handler::moderation_send_alert_handler,
     crate::http_server::endpoints::moderation::dashboards::moderator_list_databox_dashboards_handler::moderator_list_databox_dashboards_handler,
@@ -799,6 +805,16 @@ use crate::http_server::endpoints::media_files::list::list_batch_generated_redux
     ZsVoiceDatasetToken,
 
     // Internal (worker fleets)
+    CraftIdentityAccountStatusRequest,
+    CraftIdentityAccountStatusResponse,
+    CraftIdentityCutoverRequest,
+    CraftIdentityCutoverResponse,
+    CraftIdentityMailContactRequest,
+    CraftIdentityMailContactResponse,
+    CraftIdentityPasswordProofRequest,
+    CraftIdentityPasswordProofResponse,
+    CraftIdentityGoogleProofRequest,
+    CraftIdentityGoogleProofResponse,
     MarkMinimaxJobFailureRequest,
     MarkMinimaxJobFailureResponse,
     MarkMinimaxJobSuccessResponse,

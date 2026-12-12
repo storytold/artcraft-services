@@ -1,0 +1,36 @@
+{
+  "db_name": "MySQL",
+  "query": "\nSELECT\n  pw.token as `password_reset_token: tokens::tokens::password_reset::PasswordResetToken`,\n  pw.user_token as `user_token: tokens::tokens::users::UserToken`\nFROM user_password_resets AS pw\nJOIN users AS u\n  ON pw.user_token = u.token\nWHERE public_reset_token = ?\n  AND pw.expires_at > NOW()\n  AND pw.current_password_version = u.password_version\n  AND NOT pw.is_redeemed\n  AND NOT u.is_banned\n  AND NOT u.craft_identity_legacy_credentials_fenced\n  AND u.user_deleted_at IS NULL AND u.mod_deleted_at IS NULL\nLIMIT 1\nFOR UPDATE\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "password_reset_token: tokens::tokens::password_reset::PasswordResetToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 128
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_token: tokens::tokens::users::UserToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | MULTIPLE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 128
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ea615bd53662c44a5540b5998e5f45d45d68d59d142df911465808cce352644b"
+}

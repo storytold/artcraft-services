@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\nINSERT INTO google_sign_in_accounts\n  (token, subject, maybe_user_token, email_address, is_email_verified,\n   maybe_locale, maybe_name, maybe_given_name, maybe_family_name, ip_address_creation, ip_address_update)\nSELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?\nFROM DUAL\nWHERE ? IS NULL OR EXISTS (\n  SELECT 1 FROM users WHERE token = ? AND NOT craft_identity_legacy_credentials_fenced FOR SHARE\n)\n      ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 13
+    },
+    "nullable": []
+  },
+  "hash": "bca2ccb3e7001a281a37e9e204448a16e379b7bce246d78586e550f571a47425"
+}
