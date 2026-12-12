@@ -71,6 +71,12 @@ jobs:
               require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/flatpak-oci-ready.mjs")
             ).href);
 
+            const { macosReleaseLayout } = await import(pathToFileURL(
+              require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/macos-release-assets.mjs")
+            ).href);
+            const macosSplitFile = "frontend/apps/artcraft-website-next/src/lib/craft-macos-split-releases.json";
+            const macosSplitReleases = new Set(JSON.parse(fs.readFileSync(macosSplitFile, "utf8")));
+
             const owner = "storytold";
             const file =
               "frontend/apps/artcraft-website-next/src/lib/crafting-app-releases.ts";
@@ -197,11 +203,11 @@ jobs:
                             .replaceAll("{version}", release.text)
                         ),
                       `ArtCraft_${release.text}_x64-setup.exe`,
-                      `ArtCraft_${release.text}_universal.dmg`,
                     ]
                   : assetTemplates
                       .filter(
                         asset =>
+                          !asset.includes("-macos-") &&
                           (repo !== launcher.repo ||
                             !asset.startsWith("{slug}-cli-")) &&
                           // Match AniCraft's custom download list: no web ZIP is published.
@@ -290,6 +296,12 @@ jobs:
               }
 
               validateReleaseAssets(repo, fileSlug, selected);
+              const macosKey = `${fileSlug}@${selected.tag}`;
+              if (macosReleaseLayout(repo, fileSlug, selected.text, selected.assets) === "split") {
+                macosSplitReleases.add(macosKey);
+              } else {
+                macosSplitReleases.delete(macosKey);
+              }
               if (repo !== studio.repo) {
                 const prefix = `${fileSlug}-${selected.text}-freebsd-`;
                 const files = selected.assets.map(asset => asset.name).filter(name =>
@@ -342,6 +354,10 @@ jobs:
                 webappVersionPattern,
                 (_, prefix) => `${prefix}"${studioVersion}"`
               );
+              const split = macosSplitReleases.has(`artcraft@artcraft-v${studioVersion}`);
+              const macLayout = /^export const MACOS_SPLIT = (?:true|false);$/m;
+              if (!macLayout.test(webappContent)) throw new Error("Missing Studio macOS layout flag.");
+              webappContent = webappContent.replace(macLayout, `export const MACOS_SPLIT = ${split};`);
               fs.writeFileSync(studio.webappDownloadsFile, webappContent);
             }
 
@@ -685,6 +701,7 @@ jobs:
             }
             fs.writeFileSync(file, content);
 
+            fs.writeFileSync(macosSplitFile, JSON.stringify([...macosSplitReleases].sort(), null, 2) + "\n");
             fs.writeFileSync(freebsdAssetsFile, JSON.stringify(Object.fromEntries(Object.entries(freebsdAssets).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             fs.writeFileSync(datesFile, JSON.stringify(Object.fromEntries(Object.entries(publicationDates).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             core.info("Release versions updated successfully.");
