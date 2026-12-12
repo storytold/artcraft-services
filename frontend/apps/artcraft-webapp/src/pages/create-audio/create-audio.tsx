@@ -377,7 +377,7 @@ export default function CreateAudio() {
           return;
         }
       }
-      if (imageRefsSupported && audios.length > 0 && referenceImages.length > 0) {
+      if (audios.length > 0 && referenceImages.length > 0) {
         setReferenceImages([]);
         toast.error(
           "Removed image reference — it can't be combined with audio",
@@ -385,7 +385,7 @@ export default function CreateAudio() {
       }
       setReferenceAudios(audios);
     },
-    [isSeedAudio15, isStemSeparation, imageRefsSupported, referenceImages, setReferenceAudios, setReferenceImages],
+    [isSeedAudio15, isStemSeparation, referenceImages, setReferenceAudios, setReferenceImages],
   );
 
   const handleReferenceImagesChange = useCallback(
@@ -941,19 +941,19 @@ export default function CreateAudio() {
             hidePrompt={!needsPrompt}
             videoRefsSupported={needsVideo}
             referenceVideos={needsVideo ? referenceVideos : []}
-            onReferenceVideosChange={handleReferenceVideosChange}
+            onReferenceVideosChange={needsVideo ? handleReferenceVideosChange : undefined}
             maxVideoCount={1}
             maxVideoRefDuration={SEED_AUDIO_SOURCE_MAX_SECONDS}
             allowQuicktimeUploads
             onPickVideoFromLibrary={openVideoPicker}
             supportsImagePrompts={imageRefsSupported}
             maxImagePromptCount={maxImageRefs}
-            referenceImages={referenceImages}
+            referenceImages={imageRefsSupported ? referenceImages : []}
             onReferenceImagesChange={handleReferenceImagesChange}
             onPickFromLibrary={() => setIsImagePickerOpen(true)}
             audioRefsSupported={audioRefsSupported}
-            referenceAudios={referenceAudios}
-            onReferenceAudiosChange={handleReferenceAudiosChange}
+            referenceAudios={audioRefsSupported ? referenceAudios : []}
+            onReferenceAudiosChange={audioRefsSupported ? handleReferenceAudiosChange : undefined}
             maxAudioCount={maxAudioRefs}
             maxAudioRefDuration={audioMaxDuration}
             onPickAudioFromLibrary={() => setIsAudioPickerOpen(true)}
