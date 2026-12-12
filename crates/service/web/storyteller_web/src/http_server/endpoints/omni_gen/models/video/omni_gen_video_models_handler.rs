@@ -137,7 +137,10 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
       kling.video_references_max_total_duration_seconds = Some(MAX_REFERENCE_VIDEO_SECONDS);
     }
   } else {
-    remove_models(&mut response, &[CommonVideoModel::Magi2, CommonVideoModel::HappyWanPrime]);
+    remove_models(&mut response, &[CommonVideoModel::Magi2, CommonVideoModel::HappyWanPrime, CommonVideoModel::Seedance2p5Flash]);
+    for model in &mut response.models {
+      model.seedance_draft_supported = None;
+    }
   }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
@@ -192,6 +195,18 @@ pub async fn can_see_happy_horse(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn seedance_flash_and_draft_are_exposed_in_the_web_catalog() {
+    for (version, expected) in [(None, false), (Some(3), false), (Some(4), true)] {
+      let catalog = video_models_for_catalog_version(version);
+      let flash = catalog.models.iter().find(|model| model.model == CommonVideoModel::Seedance2p5Flash);
+      assert_eq!(flash.is_some(), expected);
+      assert!(flash.and_then(|model| model.seedance_draft_supported).is_none());
+      let standard = catalog.models.iter().find(|model| model.model == CommonVideoModel::Seedance2p5).unwrap();
+      assert_eq!(standard.seedance_draft_supported, expected.then_some(true));
+    }
+  }
 
   #[test]
   fn happy_wan_is_exposed_only_in_catalog_version_three_or_later() {

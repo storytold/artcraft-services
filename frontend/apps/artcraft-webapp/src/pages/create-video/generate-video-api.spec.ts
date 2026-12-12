@@ -68,3 +68,42 @@ describe("MAGI-2 Omni Reference", () => {
     }));
   });
 });
+
+describe("enqueueVideoGeneration Seedance Draft", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_video",
+    });
+  });
+
+  it("sends draft mode with the original reference inputs", async () => {
+    await enqueueVideoGeneration({
+      model: "seedance_2p5",
+      prompt: "Match the movement in @Video1",
+      resolution: "four_eighty_p",
+      referenceVideoMediaTokens: ["m_ref"],
+      referenceAudioMediaTokens: ["m_audio"],
+      seedanceDraft: { operation: "preview" },
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      resolution: "four_eighty_p",
+      reference_video_media_tokens: ["m_ref"],
+      reference_audio_media_tokens: ["m_audio"],
+      seedance_draft: { operation: "preview" },
+    }));
+  });
+
+  it("finishes the selected draft without submitting a new prompt", async () => {
+    await enqueueVideoGeneration({
+      model: "seedance_2p5",
+      resolution: "four_k",
+      seedanceDraft: { operation: "finish", media_token: "m_draft" },
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      prompt: undefined,
+      resolution: "four_k",
+      seedance_draft: { operation: "finish", media_token: "m_draft" },
+    }));
+  });
+});

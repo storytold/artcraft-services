@@ -124,6 +124,7 @@ macro_rules! define_generation_model_type {
         Seedance2p0BytePlusUltraMini = "seedance_2p0_bpu_mini",
         Seedance2p5Preview = "seedance_2p5_preview",
         Seedance2p5 = "seedance_2p5",
+        Seedance2p5Flash = "seedance_2p5_flash",
         Seedance2p5Ultra = "seedance_2p5_u",
         Sora2 = "sora_2",
         Sora2Pro = "sora_2_pro",
@@ -142,6 +143,7 @@ macro_rules! define_generation_model_type {
         SunoSounds = "suno_sounds",
         SunoSample = "suno_sample",
         SeedAudio1p0 = "seed_audio_1p0",
+        SeedAudio1p5 = "seed_audio_1p5",
 
         PreviewModel = "preview_model",
         PreviewModelFast = "preview_model_fast",

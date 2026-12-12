@@ -320,6 +320,7 @@ pub struct CreditsDelta(pub u64);
 /// Idempotency tokens must be unique per call.
 pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGenerateRequest {
   OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: None,
     idempotency_token: Some(uuid_v4_like()),
     model: Some(model),
     prompt: Some("a corgi runs through a field of sunflowers".to_string()),
@@ -1085,6 +1086,7 @@ pub async fn assert_real_input_videos_charge(
 /// them afterwards).
 pub fn to_omni_api_request(request: OmniGenVideoCostAndGenerateRequest) -> OmniApiVideoGenerateRequest {
   OmniApiVideoGenerateRequest {
+    seedance_draft: request.seedance_draft,
     happy_wan_operation: request.happy_wan_operation,
     idempotency_token: request.idempotency_token,
     model: request.model,

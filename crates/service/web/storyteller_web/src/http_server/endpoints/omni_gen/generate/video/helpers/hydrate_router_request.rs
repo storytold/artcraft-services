@@ -313,6 +313,7 @@ mod tests {
 
   fn base_request() -> OmniGenVideoCostAndGenerateRequest {
     OmniGenVideoCostAndGenerateRequest {
+      seedance_draft: None,
       idempotency_token: None,
       model: Some(CommonVideoModelEnum::Seedance2p0),
       prompt: None,

@@ -101,6 +101,8 @@ pub enum RouterVideoModel {
   #[serde(rename = "seedance_2p5")]
   Seedance2p5,
 
+  #[serde(rename = "seedance_2p5_flash")]
+  Seedance2p5Flash,
   #[serde(rename = "seedance_2p5_u")]
   Seedance2p5Ultra,
 
@@ -185,6 +187,7 @@ mod tests {
   fn seedance_2p5_ultra_serializes() {
     // NB: This string must match `CommonVideoModel` — the two enums convert
     // via serde string round-trip in the omni handlers.
+    assert_serde_round_trip(RouterVideoModel::Seedance2p5Flash, "seedance_2p5_flash");
     assert_serde_round_trip(RouterVideoModel::Seedance2p5Ultra, "seedance_2p5_u");
   }
 

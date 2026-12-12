@@ -10,6 +10,10 @@ use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
+use artcraft_router::generate::generate_video::providers::kinovi::seedance_2p5::finish_draft::FinishSeedanceDraft;
+use artcraft_router::generate::generate_video::providers::kinovi::seedance_2p5::request::Seedance2p5Generation;
+use artcraft_router::generate::generate_video::video_generation_draft::VideoGenerationDraftRequest;
+use artcraft_router::generate::generate_video::video_generation_request::VideoGenerationRequest;
 use artcraft_router::generate::generate_video::video_generation_draft_context::VideoGenerationDraftContext;
 use artcraft_router::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
 use tokio::time::{timeout_at, Instant};
@@ -38,6 +42,8 @@ const RECOVERABLE_FAL_SUBMISSION_TIMEOUT: Duration = Duration::from_secs(90);
 
 pub struct RunPipelineV2Args<'a> {
   pub router_builder: &'a GenerateVideoRequestBuilder,
+  pub is_seedance_preview: bool,
+  pub finish_seedance_draft: Option<FinishSeedanceDraft>,
   pub recover_submission_charge: bool,
   pub server_state: &'a ServerState,
   pub user_token: &'a UserToken,
@@ -64,6 +70,8 @@ pub struct RunPipelineV2Args<'a> {
 pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResult, CommonWebError> {
   let RunPipelineV2Args {
     router_builder,
+    is_seedance_preview,
+    finish_seedance_draft,
     recover_submission_charge,
     server_state,
     user_token,
@@ -92,7 +100,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     RouterVideoModel::Seedance2p0BytePlusMini => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0BytePlusUltraMini => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5Preview => RouterProvider::KinoviWeb,
-    RouterVideoModel::Seedance2p5 => RouterProvider::KinoviWeb,
+    RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Flash => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5Ultra => RouterProvider::KinoviWeb,
     RouterVideoModel::GrokImagineVideo => RouterProvider::GrokApi,
     RouterVideoModel::GrokImagineVideo1p5 => RouterProvider::GrokApi,
@@ -136,15 +144,28 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     resolve_media_tokens_to_urls(&mut exec_builder, media_file_to_url_map.as_ref());
   }
 
-  let execution = exec_builder.build2().map_err(|err| {
-    warn!("Failed to build2 for v2 pipeline: {}", err);
-    map_router_error_to_web_error(err)
-  })?;
+  let finish_cost = finish_seedance_draft.as_ref().map(FinishSeedanceDraft::retail_cost);
+  let execution = if let Some(finish) = finish_seedance_draft {
+    VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::KinoviSeedanceDraftFinish(finish))
+  } else {
+    let mut execution = exec_builder.build2().map_err(|err| {
+      warn!("Failed to build2 for v2 pipeline: {}", err);
+      map_router_error_to_web_error(err)
+    })?;
+    if is_seedance_preview {
+      let VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviSeedance2p5(draft)) = &mut execution
+      else { return Err(CommonWebError::server_error_with_message("Seedance draft route is unavailable")); };
+      draft.generation = Seedance2p5Generation::Draft;
+    }
+    execution
+  };
 
   // 2. Calculate cost.
   //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
   //    For GmiCloud, use the execution request's cost directly (no Artcraft equivalent).
-  let system_cost_estimate = {
+  let system_cost_estimate = if let Some(cost) = finish_cost {
+    cost
+  } else {
     let mut cost_builder = router_builder.clone();
     cost_builder.provider = RouterProvider::Artcraft;
 

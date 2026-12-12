@@ -130,6 +130,7 @@ export {
 // ── Video cost estimate hook ─────────────────────────────────────────────
 
 export interface VideoCostParams {
+  seedanceDraft?: boolean;
   model: string;
   aspectRatio?: string;
   resolution?: string | null;
@@ -167,6 +168,7 @@ export function useVideoCostEstimate(params: VideoCostParams): number | null {
 
     const body: OmniGenVideoRequest = {
       model: params.model,
+      ...(params.seedanceDraft && { seedance_draft: { operation: "preview" } }),
       aspect_ratio: params.aspectRatio ?? null,
       resolution: params.resolution ?? null,
       bitrate: params.bitrate ?? null,
@@ -225,6 +227,7 @@ export function useVideoCostEstimate(params: VideoCostParams): number | null {
     params.aspectRatio,
     params.resolution,
     params.bitrate,
+    params.seedanceDraft,
     params.duration,
     params.numVideos,
     params.hasStartFrame,

@@ -19,6 +19,9 @@ pub enum RouterAudioModel {
 
   #[serde(rename = "seed_audio_1p0")]
   SeedAudio1p0,
+
+  #[serde(rename = "seed_audio_1p5")]
+  SeedAudio1p5,
 }
 
 #[cfg(test)]
@@ -34,6 +37,7 @@ mod tests {
     assert_serde_round_trip(RouterAudioModel::SunoSounds, "suno_sounds");
     assert_serde_round_trip(RouterAudioModel::SunoSample, "suno_sample");
     assert_serde_round_trip(RouterAudioModel::SeedAudio1p0, "seed_audio_1p0");
+    assert_serde_round_trip(RouterAudioModel::SeedAudio1p5, "seed_audio_1p5");
   }
 
   #[test]
@@ -46,6 +50,7 @@ mod tests {
       (RouterAudioModel::SunoSounds, CommonAudioModel::SunoSounds),
       (RouterAudioModel::SunoSample, CommonAudioModel::SunoSample),
       (RouterAudioModel::SeedAudio1p0, CommonAudioModel::SeedAudio1p0),
+      (RouterAudioModel::SeedAudio1p5, CommonAudioModel::SeedAudio1p5),
     ];
     for (router_model, expected_common) in cases {
       let json = serde_json::to_string(&router_model).unwrap();

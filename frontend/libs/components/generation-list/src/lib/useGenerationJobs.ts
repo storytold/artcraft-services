@@ -292,27 +292,30 @@ async function expandBatchItems(
       .map((file: any): GalleryItem | null => {
         const cdnUrl = file.media_links?.cdn_url;
         if (!cdnUrl) return null;
+        const mediaClass = item.modelId === "seed_audio_1p5" && file.media_class === "video"
+          ? "video"
+          : item.mediaClass;
         const thumbnail =
-          item.mediaClass === "audio"
+          mediaClass === "audio"
             ? null
-            : is3DMediaClass(item.mediaClass)
+            : is3DMediaClass(mediaClass)
               ? get3DCoverThumbnail(file)
-              : getMediaThumbnail(file.media_links, item.mediaClass, {
+              : getMediaThumbnail(file.media_links, mediaClass, {
                   size: THUMBNAIL_SIZES.LARGE,
                 }) || cdnUrl;
         return {
           id: file.token,
-          label: item.label,
+          label: item.modelId === "seed_audio_1p5" ? file.maybe_title || item.label : item.label,
           thumbnail,
           stillThumbnail:
-            item.mediaClass === "video"
+            mediaClass === "video"
               ? getMediaStillThumbnail(file.media_links, {
                   size: THUMBNAIL_SIZES.LARGE,
                 })
               : null,
           fullImage: cdnUrl,
           createdAt: item.createdAt,
-          mediaClass: item.mediaClass,
+          mediaClass,
           modelId: item.modelId,
           batchImageToken: batchToken,
           durationMillis: file.maybe_duration_millis ?? undefined,

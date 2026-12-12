@@ -65,6 +65,13 @@ use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::ins
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::insert_kinovi_web_jobs::{insert_kinovi_web_jobs, InsertKinoviWebJobsArgs};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::video::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
+use artcraft_router::api::router_resolution::RouterResolution;
+use mysql_queries::payloads::generic_inference_args::generic_inference_args::{
+  GenericInferenceArgs, PolymorphicInferenceArgs, SeedanceDraftArgs,
+};
+use crate::http_server::endpoints::omni_gen::generate::video::seedance_draft::{
+  prepare_seedance_draft_finish, validate_seedance_draft, SeedanceDraftInput,
+};
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics::{
   duration_tag, model_tag_from_video_model, record_sora_enqueue, resolution_tag,
@@ -102,6 +109,8 @@ pub async fn run_authenticated_video_generation(
     return Err(CommonWebError::NotFound);
   }
 
+  let seedance_draft = validate_seedance_draft(request)?;
+  let is_seedance_preview = matches!(seedance_draft, Some(SeedanceDraftInput::Preview));
   let debug_log_event_token = DebugLogEventToken::generate();
 
   let maybe_prompt_model_type: Option<CommonModelType> = request.model
@@ -131,7 +140,17 @@ pub async fn run_authenticated_video_generation(
       CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
     })?;
 
+  let finish_seedance_draft = match seedance_draft {
+    Some(SeedanceDraftInput::Finish { media_token, resolution }) => Some(
+      prepare_seedance_draft_finish(media_token, resolution, user_token, &mut mysql_connection).await?,
+    ),
+    _ => None,
+  };
+
   let mut router_builder = hydrate_to_router_request(request)?;
+  if is_seedance_preview {
+    router_builder.resolution = Some(RouterResolution::FourEightyP);
+  }
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
   let has_kling_references = if is_kling {
     let (images, videos) = validate_kling_reference_inputs(&router_builder)
@@ -140,7 +159,9 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = is_happy_wan || has_kling_references || request.model == Some(CommonVideoModel::Magi2);
+  let recover_submission_charge = is_happy_wan || has_kling_references
+    || matches!(request.model, Some(CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
+    || seedance_draft.is_some();
   if is_happy_wan {
     validate_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -205,7 +226,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
 
-  if is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra)) {
+  if is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -317,6 +338,8 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   let pipeline_result = run_pipeline_v2(RunPipelineV2Args {
     router_builder: &router_builder,
+    is_seedance_preview,
+    finish_seedance_draft,
     recover_submission_charge,
     server_state: &server_state,
     user_token,
@@ -396,6 +419,14 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
       let result = insert_kinovi_web_jobs(InsertKinoviWebJobsArgs {
         primary_order_id: &payload.order_id,
+        maybe_inference_args: is_seedance_preview.then(|| GenericInferenceArgs {
+          inference_category: None,
+          args: Some(PolymorphicInferenceArgs::SeedanceDraft(SeedanceDraftArgs {
+            task_id: payload.task_id.clone(),
+            duration_seconds: router_builder.duration_seconds.unwrap_or(5) as u8,
+            reference_video_seconds: router_builder.total_reference_video_input_seconds,
+          })),
+        }),
         maybe_additional_order_ids: payload.maybe_order_ids.as_deref(),
         maybe_wallet_ledger_entry_token: pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref(),
         kinovi_version,

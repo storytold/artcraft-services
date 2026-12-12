@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FilterMediaClasses } from "@storyteller/api";
-import type { OmniGenAudioModelDetails } from "@storyteller/api";
+import type { OmniGenAudioModelDetails, SeedAudio15Mode } from "@storyteller/api";
 import { PopoverMenu, type PopoverItem } from "@storyteller/ui-popover";
 import { Tooltip } from "@storyteller/ui-tooltip";
 import { Button, ToggleButton } from "@storyteller/ui-button";
@@ -32,6 +32,8 @@ import {
   DrawerOptionList,
   DrawerSection,
   getAudioDurationFromUrl,
+  getVideoDurationFromUrl,
+  type RefVideo,
   type RefAudio,
   type RefImage,
 } from "../../components/prompt-box";
@@ -46,6 +48,7 @@ import {
 } from "../../components/generation-gallery";
 import { Lightbox } from "../../components/lightbox/lightbox";
 import { useCreateAudioStore } from "./create-audio-store";
+import { SEED_AUDIO_15, SEED_AUDIO_LANGUAGES, SEED_AUDIO_MODES } from "./seed-audio-options";
 import {
   enqueueAudioGeneration,
   AUDIO_MODELS_REQUIRING_AUDIO_REF,
@@ -74,6 +77,7 @@ const DEFAULT_MODEL_ID = "suno_music";
 const AUDIO_FILTER = [FilterMediaClasses.AUDIO];
 
 const AUDIO_REF_MAX_DURATION_SECONDS = 600;
+const SEED_AUDIO_SOURCE_MAX_SECONDS = 360;
 
 const supports = (flag: boolean | null | undefined): boolean => flag === true;
 
@@ -145,6 +149,24 @@ export default function CreateAudio() {
     [setUi],
   );
 
+  const [seedAudioMode, setSeedAudioMode] = useState<SeedAudio15Mode>("text_to_audio");
+  const [targetLanguage, setTargetLanguage] = useState("");
+  const [referenceVideos, setReferenceVideos] = useState<RefVideo[]>([]);
+  const [isVideoPickerOpen, setIsVideoPickerOpen] = useState(false);
+  const [videoPickerSelection, setVideoPickerSelection] = useState<string[]>([]);
+  const isSeedAudio15 = selectedModel?.model === SEED_AUDIO_15;
+  const isDubbing = isSeedAudio15 && seedAudioMode === "video_dubbing";
+  const isTranslation = isSeedAudio15 && seedAudioMode === "video_translation";
+  const isStemSeparation = isSeedAudio15 && seedAudioMode === "stem_separation";
+  const needsVideo = isDubbing || isTranslation;
+  const needsPrompt = !isTranslation && !isStemSeparation;
+  const audioMaxDuration = isStemSeparation
+    ? SEED_AUDIO_SOURCE_MAX_SECONDS
+    : isSeedAudio15 ? 180 : AUDIO_REF_MAX_DURATION_SECONDS;
+  const placeholder = isDubbing
+    ? "Enter the complete script and describe how to deliver it..."
+    : "Describe the music or sound you want...";
+
   // Capability gating. Flags are serde-skipped when absent — only `true`
   // counts as supported.
   const styleSupported = supports(selectedModel?.style_prompt_supported);
@@ -155,21 +177,21 @@ export default function CreateAudio() {
   const hasLoopable = supports(selectedModel?.loopable_toggle_supported);
   const hasBpm = supports(selectedModel?.bpm_supported);
   const hasMusicalKey = supports(selectedModel?.musical_key_supported);
-  const sampleRateOptions = selectedModel?.sample_rate_hz_options ?? null;
-  const hasSpeed = supports(selectedModel?.speed_supported);
-  const hasVolume = supports(selectedModel?.volume_supported);
-  const hasPitch = supports(selectedModel?.pitch_supported);
+  const sampleRateOptions = needsPrompt ? selectedModel?.sample_rate_hz_options ?? null : null;
+  const hasSpeed = needsPrompt && supports(selectedModel?.speed_supported);
+  const hasVolume = needsPrompt && supports(selectedModel?.volume_supported);
+  const hasPitch = needsPrompt && supports(selectedModel?.pitch_supported);
   const hasTuning =
     !!sampleRateOptions?.length || hasSpeed || hasVolume || hasPitch;
-  const audioRefsSupported = supports(
+  const audioRefsSupported = !isTranslation && supports(
     selectedModel?.audio_references_supported,
   );
-  const maxAudioRefs = selectedModel?.audio_references_max ?? 1;
-  const imageRefsSupported = supports(
+  const maxAudioRefs = isStemSeparation ? 1 : selectedModel?.audio_references_max ?? 1;
+  const imageRefsSupported = !needsVideo && !isStemSeparation && supports(
     selectedModel?.image_references_supported,
   );
   const maxImageRefs = selectedModel?.image_references_max ?? 1;
-  const requiresAudioRef = AUDIO_MODELS_REQUIRING_AUDIO_REF.has(
+  const requiresAudioRef = isStemSeparation || AUDIO_MODELS_REQUIRING_AUDIO_REF.has(
     selectedModel?.model ?? "",
   );
 
@@ -243,11 +265,16 @@ export default function CreateAudio() {
 
   const lightbox = useLightboxNav(flatItems);
 
+  const inputDuration = needsVideo ? referenceVideos[0]?.duration
+    : isStemSeparation ? referenceAudios[0]?.duration : undefined;
   const estimatedCredits = useAudioCostEstimate({
     model: selectedModel?.model ?? "",
     audioReferenceCount: referenceAudios.length,
     hasImageReference: referenceImages.length > 0,
     sampleRateHz: sampleRateOptions?.length ? sampleRateHz : undefined,
+    seedAudioMode: isSeedAudio15 ? seedAudioMode : undefined,
+    sourceDurationMillis: inputDuration == null ? undefined : Math.round(inputDuration * 1000),
+    speed: isDubbing ? speed : undefined,
   });
 
   const modelItems = useMemo(
@@ -264,8 +291,17 @@ export default function CreateAudio() {
 
   const missingRequiredAudioRef =
     requiresAudioRef && referenceAudios.length !== 1;
+  const missingRequiredVideo = needsVideo && !referenceVideos[0]?.mediaToken;
+  const missingTargetLanguage = isTranslation && !targetLanguage;
   const canGenerate =
-    !!prompt.trim() && !isGenerating && !missingRequiredAudioRef;
+    (!needsPrompt || !!prompt.trim()) && !isGenerating && !missingRequiredAudioRef &&
+    !missingRequiredVideo && !missingTargetLanguage;
+  const missingInput = missingRequiredVideo ? "Source video required"
+    : missingTargetLanguage ? "Target language required"
+    : missingRequiredAudioRef ? "Audio track required" : undefined;
+
+  const modeItems = SEED_AUDIO_MODES.map((item) => ({ ...item, selected: item.action === seedAudioMode }));
+  const languageItems = SEED_AUDIO_LANGUAGES.map((item) => ({ ...item, selected: item.action === targetLanguage }));
 
   // ── Handlers ───────────────────────────────────────────────────────────
 
@@ -281,10 +317,66 @@ export default function CreateAudio() {
     [setUi],
   );
 
+  const handleModeChange = (item: PopoverItem) => {
+    const mode = SEED_AUDIO_MODES.find(({ action }) => action === item.action)?.action;
+    if (!mode || mode === seedAudioMode) return;
+    if (mode === "stem_separation" || seedAudioMode === "stem_separation") {
+      setReferenceAudios([]);
+    }
+    setSeedAudioMode(mode);
+  };
+
+  const handleLanguageChange = (item: PopoverItem) => {
+    if (item.action) setTargetLanguage(item.action);
+  };
+
+  const openVideoPicker = () => {
+    setVideoPickerSelection([]);
+    setIsVideoPickerOpen(true);
+  };
+
+  const handleReferenceVideosChange = (videos: RefVideo[]) => {
+    const video = videos[0];
+    if (video && (video.duration < 4 || video.duration > SEED_AUDIO_SOURCE_MAX_SECONDS)) {
+      toast.error("Choose a video between 4 seconds and 6 minutes");
+      return;
+    }
+    setReferenceVideos(videos);
+  };
+
+  const handleLibraryVideoSelect = async (items: GalleryItem[]) => {
+    setIsVideoPickerOpen(false);
+    const item = items[0];
+    if (!item?.fullImage) return;
+    try {
+      const duration = item.durationMillis == null
+        ? await getVideoDurationFromUrl(item.fullImage) : item.durationMillis / 1000;
+      handleReferenceVideosChange([{
+        id: item.id,
+        mediaToken: item.id,
+        url: item.fullImage,
+        file: new File([], "library-video"),
+        duration,
+      }]);
+    } catch {
+      toast.error("Could not read the video");
+    }
+  };
+
   // Seed Audio can't combine audio and image references — adding one kind
   // clears the other so the request is always valid.
   const handleReferenceAudiosChange = useCallback(
     (audios: typeof referenceAudios) => {
+      if (isSeedAudio15) {
+        const maxClipSeconds = isStemSeparation ? SEED_AUDIO_SOURCE_MAX_SECONDS : 30;
+        const invalid = audios.some((audio) =>
+          audio.duration < 2 || audio.duration > maxClipSeconds ||
+          (audio.file.size > 0 && !/\.(mp3|wav)$/i.test(audio.file.name)));
+        if (invalid) {
+          toast.error(`Choose WAV or MP3 clips between 2 and ${maxClipSeconds} seconds`);
+          return;
+        }
+      }
       if (audios.length > 0 && referenceImages.length > 0) {
         setReferenceImages([]);
         toast.error(
@@ -293,7 +385,7 @@ export default function CreateAudio() {
       }
       setReferenceAudios(audios);
     },
-    [referenceImages, setReferenceAudios, setReferenceImages],
+    [isSeedAudio15, isStemSeparation, referenceImages, setReferenceAudios, setReferenceImages],
   );
 
   const handleReferenceImagesChange = useCallback(
@@ -337,15 +429,15 @@ export default function CreateAudio() {
         if (!url) continue;
         const duration =
           item.durationMillis != null
-            ? Math.round(item.durationMillis / 1000)
+            ? item.durationMillis / 1000
             : await getAudioDurationFromUrl(url);
         if (duration <= 0) {
           toast.error("Could not read audio file");
           continue;
         }
-        if (total + duration > AUDIO_REF_MAX_DURATION_SECONDS) {
+        if (total + duration > audioMaxDuration) {
           toast.error(
-            `Total audio duration cannot exceed ${AUDIO_REF_MAX_DURATION_SECONDS}s`,
+            `Total audio duration cannot exceed ${audioMaxDuration}s`,
           );
           continue;
         }
@@ -362,7 +454,7 @@ export default function CreateAudio() {
         handleReferenceAudiosChange([...referenceAudios, ...added]);
       }
     },
-    [referenceAudios, maxAudioRefs, handleReferenceAudiosChange],
+    [referenceAudios, maxAudioRefs, audioMaxDuration, handleReferenceAudiosChange],
   );
 
   const handleLibraryImageSelect = useCallback(
@@ -405,14 +497,7 @@ export default function CreateAudio() {
       openSignupCta();
       return;
     }
-    if (!prompt.trim() || isGenerating || !selectedModel) return;
-
-    if (missingRequiredAudioRef) {
-      toast.error(
-        `${selectedModel.full_name ?? "This model"} needs an audio track to work from — add one first`,
-      );
-      return;
-    }
+    if (!canGenerate || !selectedModel) return;
 
     setIsGenerating(true);
 
@@ -435,6 +520,9 @@ export default function CreateAudio() {
         speed,
         volume,
         pitch,
+        seedAudioMode: isSeedAudio15 ? seedAudioMode : undefined,
+        videoMediaToken: needsVideo ? referenceVideos[0]?.mediaToken : undefined,
+        targetLanguage: isTranslation ? targetLanguage : undefined,
       };
 
       const result = await enqueueAudioGeneration(selectedModel, settings);
@@ -467,9 +555,14 @@ export default function CreateAudio() {
     openSignupCta,
     openInsufficientCredits,
     prompt,
-    isGenerating,
+    canGenerate,
     selectedModel,
-    missingRequiredAudioRef,
+    isSeedAudio15,
+    seedAudioMode,
+    needsVideo,
+    referenceVideos,
+    isTranslation,
+    targetLanguage,
     ui.stylePrompt,
     ui.isInstrumental,
     ui.keepLyrics,
@@ -544,6 +637,12 @@ export default function CreateAudio() {
 
   const leftToolbar = (
     <>
+      {isSeedAudio15 && (
+        <PopoverMenu items={modeItems} onSelect={handleModeChange} panelTitle="Audio Mode" mode="toggle" />
+      )}
+      {isTranslation && (
+        <PopoverMenu items={languageItems} onSelect={handleLanguageChange} panelTitle="Target Language" triggerLabel={languageItems.find((item) => item.selected)?.label ?? "Target language"} />
+      )}
       {toggleButtons}
       {(hasBpm || hasMusicalKey) && (
         <SoundsSettingsPopover
@@ -574,19 +673,21 @@ export default function CreateAudio() {
     </>
   );
 
-  // Mobile-only band; on desktop the audio refs live in the reference deck.
-  const audioReferenceRow = audioRefsSupported ? (
+  // On desktop these inputs live in the prompt box reference deck.
+  const mediaReferenceRow = audioRefsSupported || needsVideo ? (
     <MediaReferenceRow
-      videoSupported={false}
-      audioSupported
-      referenceVideos={[]}
-      onReferenceVideosChange={() => {}}
-      maxVideoCount={0}
-      maxVideoRefDuration={0}
+      videoSupported={needsVideo}
+      audioSupported={audioRefsSupported}
+      referenceVideos={needsVideo ? referenceVideos : []}
+      onReferenceVideosChange={handleReferenceVideosChange}
+      maxVideoCount={1}
+      maxVideoRefDuration={SEED_AUDIO_SOURCE_MAX_SECONDS}
+      allowQuicktimeUploads
+      onPickVideoFromLibrary={openVideoPicker}
       referenceAudios={referenceAudios}
       onReferenceAudiosChange={handleReferenceAudiosChange}
       maxAudioCount={maxAudioRefs}
-      maxAudioRefDuration={AUDIO_REF_MAX_DURATION_SECONDS}
+      maxAudioRefDuration={audioMaxDuration}
       onPickAudioFromLibrary={() => setIsAudioPickerOpen(true)}
     />
   ) : undefined;
@@ -619,7 +720,9 @@ export default function CreateAudio() {
       onSubmit={handleGenerate}
       isSubmitting={isGenerating}
       credits={estimatedCredits}
-      placeholder="Describe the music or sound you want..."
+      placeholder={placeholder}
+      hidePrompt={!needsPrompt}
+      disabled={isSeedAudio15 ? !canGenerate : undefined}
       autoAdvance={loggedIn && canGenerate}
       modelField={
         <MobileSelectField
@@ -639,9 +742,15 @@ export default function CreateAudio() {
           />
         ) : undefined
       }
-      mediaRefs={audioReferenceRow}
+      mediaRefs={mediaReferenceRow}
       settingsFields={
         <>
+          {isSeedAudio15 && (
+            <MobileSelectField label="Audio Mode" title="Audio Mode" items={modeItems} onSelect={handleModeChange} />
+          )}
+          {isTranslation && (
+            <MobileSelectField label="Target Language" title="Target Language" items={languageItems} onSelect={handleLanguageChange} />
+          )}
           {styleSupported && (
             <div className="rounded-[3px] border border-ui-panel-border bg-ui-controls px-3 py-1.5">
               <StylePromptRow
@@ -828,17 +937,25 @@ export default function CreateAudio() {
             isSubmitting={isGenerating}
             disabled={!canGenerate}
             credits={estimatedCredits}
-            placeholder="Describe the music or sound you want..."
+            placeholder={placeholder}
+            hidePrompt={!needsPrompt}
+            videoRefsSupported={needsVideo}
+            referenceVideos={needsVideo ? referenceVideos : []}
+            onReferenceVideosChange={needsVideo ? handleReferenceVideosChange : undefined}
+            maxVideoCount={1}
+            maxVideoRefDuration={SEED_AUDIO_SOURCE_MAX_SECONDS}
+            allowQuicktimeUploads
+            onPickVideoFromLibrary={openVideoPicker}
             supportsImagePrompts={imageRefsSupported}
             maxImagePromptCount={maxImageRefs}
-            referenceImages={referenceImages}
+            referenceImages={imageRefsSupported ? referenceImages : []}
             onReferenceImagesChange={handleReferenceImagesChange}
             onPickFromLibrary={() => setIsImagePickerOpen(true)}
             audioRefsSupported={audioRefsSupported}
-            referenceAudios={referenceAudios}
-            onReferenceAudiosChange={handleReferenceAudiosChange}
+            referenceAudios={audioRefsSupported ? referenceAudios : []}
+            onReferenceAudiosChange={audioRefsSupported ? handleReferenceAudiosChange : undefined}
             maxAudioCount={maxAudioRefs}
-            maxAudioRefDuration={AUDIO_REF_MAX_DURATION_SECONDS}
+            maxAudioRefDuration={audioMaxDuration}
             onPickAudioFromLibrary={() => setIsAudioPickerOpen(true)}
             onClearAllExtras={() => setStylePrompt("")}
             hasClearableExtras={ui.stylePrompt.length > 0}
@@ -878,9 +995,9 @@ export default function CreateAudio() {
             }
             leftToolbar={leftToolbar}
             rightToolbar={
-              missingRequiredAudioRef ? (
+              missingInput ? (
                 <span className="flex items-center gap-1.5 text-xs font-medium text-red-500 animate-pulse">
-                  Audio track required
+                  {missingInput}
                 </span>
               ) : undefined
             }
@@ -913,6 +1030,17 @@ export default function CreateAudio() {
             forceFilter="audio"
             hideFilter
           />
+          <GalleryModal
+            mode="select"
+            isOpen={isVideoPickerOpen}
+            onClose={() => setIsVideoPickerOpen(false)}
+            selectedItemIds={videoPickerSelection}
+            onSelectItem={(id) => setVideoPickerSelection((selected) => selected.includes(id) ? [] : [id])}
+            maxSelections={1}
+            onUseSelected={handleLibraryVideoSelect}
+            forceFilter="video"
+            hideFilter
+          />
           <Lightbox
             isOpen={lightbox.lightboxOpen}
             onClose={lightbox.closeLightbox}
@@ -921,6 +1049,7 @@ export default function CreateAudio() {
             mediaClass={lightbox.lightboxItem?.mediaClass}
             batchImageToken={lightbox.lightboxItem?.batchImageToken}
             showBatchCarousel={false}
+            showRelatedVideo
             onNavigatePrev={lightbox.navigatePrev}
             onNavigateNext={lightbox.navigateNext}
             onDeleted={gallery.removeItem}
