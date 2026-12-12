@@ -68,7 +68,8 @@ fn redirect_policy(attempt: Attempt) -> wreq::redirect::Action {
   if attempt.previous.len() > MAX_REDIRECTS {
     attempt.error("too many redirects")
   } else if is_forbidden_destination(&attempt.uri) {
-    attempt.error("redirect to forbidden destination")
+    let url = attempt.uri.to_string();
+    attempt.error(ForbiddenRedirectError { url })
   } else {
     attempt.follow()
   }
@@ -149,15 +150,42 @@ impl Display for DownloadFileToBytesError {
 
 impl From<wreq::Error> for DownloadFileToBytesError {
   fn from(e: wreq::Error) -> Self {
+    if let Some(forbidden) = find_forbidden_redirect(&e) {
+      return DownloadFileToBytesError::ForbiddenDestination { url: forbidden.url.clone() };
+    }
     DownloadFileToBytesError::WreqError(e)
   }
+}
+
+#[derive(Debug)]
+struct ForbiddenRedirectError {
+  url: String,
+}
+
+impl Display for ForbiddenRedirectError {
+  fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    write!(f, "redirect to forbidden destination: {}", self.url)
+  }
+}
+
+impl Error for ForbiddenRedirectError {}
+
+fn find_forbidden_redirect<'a>(err: &'a (dyn Error + 'static)) -> Option<&'a ForbiddenRedirectError> {
+  let mut current = err.source();
+  while let Some(source) = current {
+    if let Some(forbidden) = source.downcast_ref::<ForbiddenRedirectError>() {
+      return Some(forbidden);
+    }
+    current = source.source();
+  }
+  None
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
-
-  fn forbidden(u: &str) -> bool { is_forbidden_destination(&u.parse().unwrap()) }
+  use tokio::io::{AsyncReadExt, AsyncWriteExt};
+  use tokio::net::TcpListener;
 
   #[test]
   fn blocks_internal_destinations() {
@@ -174,4 +202,38 @@ mod tests {
       assert!(!forbidden(u), "{u}");
     }
   }
+
+  #[tokio::test]
+  async fn refused_redirect_maps_to_forbidden_destination() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+      let (mut socket, _) = listener.accept().await.unwrap();
+      let mut buf = [0u8; 1024];
+      let _ = socket.read(&mut buf).await;
+      let response = concat!(
+        "HTTP/1.1 302 Found\r\n",
+        "Location: http://169.254.169.254/latest/meta-data/\r\n",
+        "Content-Length: 0\r\n",
+        "Connection: close\r\n\r\n",
+      );
+      let _ = socket.write_all(response.as_bytes()).await;
+    });
+
+    let client = Client::builder()
+        .redirect(Policy::custom(redirect_policy))
+        .build()
+        .unwrap();
+    let err = client.get(format!("http://{addr}/start")).send().await.unwrap_err();
+    server.await.unwrap();
+
+    match DownloadFileToBytesError::from(err) {
+      DownloadFileToBytesError::ForbiddenDestination { url } => {
+        assert_eq!(url, "http://169.254.169.254/latest/meta-data/");
+      }
+      other => panic!("expected ForbiddenDestination, got {:?}", other),
+    }
+  }
+
+  fn forbidden(u: &str) -> bool { is_forbidden_destination(&u.parse().unwrap()) }
 }
