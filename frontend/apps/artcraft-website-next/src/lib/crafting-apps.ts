@@ -996,7 +996,7 @@ export const CRAFTING_APPS: CraftApp[] = [
     ],
     demo: {
       src: cdnMediaUrl("/videos/loopcraft-overview-web.mp4"),
-      poster: "overview-poster.webp",
+      poster: "hero.webp",
       label: "Make music",
       headline: ["Make the ", "beat", "."],
       lede: "Click in a groove, draw a melody, arrange the song and mix it, all in one native app on your own machine.",
