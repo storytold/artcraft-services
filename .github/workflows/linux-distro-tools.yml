@@ -21,7 +21,7 @@ jobs:
       deploy-url: ${{ steps.wait.outputs.deploy_url }}
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.22.4
         with:
           egress-policy: audit
       - name: Await Cloudflare deploy
@@ -127,12 +127,12 @@ jobs:
         working-directory: frontend/apps/artcraft-website-next
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.22.4
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: 22
       - name: Install dependencies
@@ -196,15 +196,15 @@ jobs:
         working-directory: frontend/apps/artcraft-website-next
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.22.4
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           # Cloudflare builds the PR head, including its pinned nightly release manifest.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: 22
       # manifest-info.mjs runs on jiti, so the tests need the dependencies even though the site
@@ -228,10 +228,10 @@ jobs:
         arch: [x86_64, aarch64]
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@v2.22.4
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           # Cloudflare builds the PR head, including its pinned nightly release manifest.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -246,7 +246,7 @@ jobs:
             frontend/apps/artcraft-website-next/src/lib/craft-freebsd-assets.json | sort > expected-pkgs
           test -s expected-pkgs
       - name: Install packages by name from the deployment
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        uses: vmactions/freebsd-vm@v1.6.0
         env:
           DEPLOY_URL: ${{ needs.wait-for-deploy.outputs.deploy-url }}
         with:
