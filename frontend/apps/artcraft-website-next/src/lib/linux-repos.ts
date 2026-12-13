@@ -52,6 +52,17 @@ export type LinuxPackageAssetMeta = {
   pkgver?: string;
   /** Debian only: the package's own `control` file, exactly as the .deb ships it. */
   debControl?: string;
+  /** RPM only: version, vendor and build time exactly as the package's header declares them. */
+  rpmHeader?: RpmHeaderIdentity;
+};
+
+export type RpmHeaderIdentity = {
+  epoch: number;
+  version: string;
+  release: string;
+  buildTime: number;
+  /** Absent when the package sets no Vendor; libzypp reads that the same as an index entry without one. */
+  vendor?: string;
 };
 
 export type LinuxRepoApp = {
@@ -81,6 +92,13 @@ export type LinuxRepoApp = {
     sha256: string;
     requires: RpmRequire[];
     installedSize: number;
+    /**
+     * The package's own header fields. libsolv treats an index entry whose version, vendor or build
+     * time differs from the installed package as another build, and zypper replaces it on every
+     * update, so primary.xml copies them; the catalog version is only used when the header was
+     * unreadable.
+     */
+    header?: RpmHeaderIdentity;
     /** The release publishes a signature for this package, so dnf can verify it. */
     signed: boolean;
   }[];
@@ -763,6 +781,134 @@ async function fetchDebControlOnce(downloadUrl: string): Promise<{ size: number;
   }
 }
 
+/** The lead and both headers of every published RPM fit in this; the largest is about 17 KB. */
+const RPM_HEADER_PROBE_BYTES = 64 * 1024;
+/** Bounds the follow-up Range request for an unusually large header. */
+const RPM_HEADER_MAX_BYTES = 4 * 1024 * 1024;
+
+const RPM_LEAD_MAGIC = 0xedabeedb;
+const RPM_LEAD_BYTES = 96;
+/** Header magic `8e ad e8` followed by header version 1. */
+const RPM_HEADER_MAGIC = 0x8eade801;
+const RPMTAG_VERSION = 1001;
+const RPMTAG_RELEASE = 1002;
+const RPMTAG_EPOCH = 1003;
+const RPMTAG_BUILDTIME = 1006;
+const RPMTAG_VENDOR = 1011;
+const RPM_INT32_TYPE = 4;
+const RPM_STRING_TYPE = 6;
+
+export type RpmHeaderRead =
+  | { header: RpmHeaderIdentity }
+  /** The header ends past the bytes given; read the first `needBytes` and try again. */
+  | { needBytes: number }
+  | null;
+
+/**
+ * Reads version, vendor and build time from the start of an .rpm: a 96-byte lead, the signature
+ * header padded to 8 bytes, then the main header. Returns null when there is no header to read.
+ */
+export function readRpmHeader(rpm: Uint8Array): RpmHeaderRead {
+  const bytes = Buffer.from(rpm.buffer, rpm.byteOffset, rpm.byteLength);
+  if (bytes.length < 4) {
+    return { needBytes: RPM_LEAD_BYTES + 16 };
+  }
+  if (bytes.readUInt32BE(0) !== RPM_LEAD_MAGIC) {
+    return null;
+  }
+  const signature = rpmHeaderStructure(bytes, RPM_LEAD_BYTES);
+  if (!signature || "needBytes" in signature) {
+    return signature;
+  }
+  const main = rpmHeaderStructure(bytes, signature.end + ((8 - (signature.end % 8)) % 8));
+  if (!main || "needBytes" in main) {
+    return main;
+  }
+
+  const entries = new Map<number, { type: number; offset: number }>();
+  for (let i = 0; i < main.count; i += 1) {
+    const entry = main.indexStart + i * 16;
+    entries.set(bytes.readUInt32BE(entry), {
+      type: bytes.readUInt32BE(entry + 4),
+      offset: bytes.readUInt32BE(entry + 8),
+    });
+  }
+  const string = (tag: number) => {
+    const entry = entries.get(tag);
+    if (entry?.type !== RPM_STRING_TYPE) return undefined;
+    const start = main.dataStart + entry.offset;
+    const nul = bytes.indexOf(0, start);
+    return start < main.end && nul !== -1 && nul < main.end ? bytes.toString("utf-8", start, nul) : undefined;
+  };
+  const int32 = (tag: number) => {
+    const entry = entries.get(tag);
+    const at = main.dataStart + (entry?.offset ?? 0);
+    return entry?.type === RPM_INT32_TYPE && at + 4 <= main.end ? bytes.readUInt32BE(at) : undefined;
+  };
+  const epoch = int32(RPMTAG_EPOCH) ?? 0;
+  const buildTime = int32(RPMTAG_BUILDTIME);
+
+  const version = string(RPMTAG_VERSION);
+  const release = string(RPMTAG_RELEASE);
+  if (!version || !release || !buildTime) {
+    return null;
+  }
+  const vendor = string(RPMTAG_VENDOR);
+  return { header: { epoch, version, release, buildTime, ...(vendor ? { vendor } : {}) } };
+}
+
+/** Locates one header structure (magic, index entry count, data length, index, data) at `start`. */
+function rpmHeaderStructure(
+  bytes: Buffer,
+  start: number,
+): { count: number; indexStart: number; dataStart: number; end: number } | { needBytes: number } | null {
+  if (start + 16 > bytes.length) {
+    return { needBytes: start + 16 };
+  }
+  if (bytes.readUInt32BE(start) !== RPM_HEADER_MAGIC) {
+    return null;
+  }
+  const count = bytes.readUInt32BE(start + 8);
+  const dataStart = start + 16 + count * 16;
+  const end = dataStart + bytes.readUInt32BE(start + 12);
+  return end > bytes.length ? { needBytes: end } : { count, indexStart: start + 16, dataStart, end };
+}
+
+/**
+ * Fetches an .rpm's size and header fields with a Range request, without downloading the package,
+ * retried like the .deb read: an unread header leaves an index entry zypper keeps replacing.
+ */
+async function fetchRpmHeader(downloadUrl: string): Promise<{ size: number; header: RpmHeaderIdentity | null }> {
+  const attempts = 3;
+  let last = { size: 0, header: null as RpmHeaderIdentity | null };
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    last = await fetchRpmHeaderOnce(downloadUrl);
+    if (last.header) {
+      return last;
+    }
+    if (attempt < attempts) {
+      await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+    }
+  }
+  return last;
+}
+
+async function fetchRpmHeaderOnce(downloadUrl: string): Promise<{ size: number; header: RpmHeaderIdentity | null }> {
+  try {
+    let read = await fetchDebPrefix(downloadUrl, RPM_HEADER_PROBE_BYTES);
+    let result = readRpmHeader(read.bytes);
+    // Each retry reads at least the signature header or the whole main header.
+    for (let retry = 0; retry < 3 && result && "needBytes" in result; retry += 1) {
+      if (result.needBytes <= read.bytes.length || result.needBytes > RPM_HEADER_MAX_BYTES) break;
+      read = await fetchDebPrefix(downloadUrl, result.needBytes);
+      result = readRpmHeader(read.bytes);
+    }
+    return { size: read.size, header: result && "header" in result ? result.header : null };
+  } catch {
+    return { size: 0, header: null };
+  }
+}
+
 async function fetchDebPrefix(downloadUrl: string, length: number): Promise<{ size: number; bytes: Uint8Array }> {
   const res = await fetch(downloadUrl, {
     headers: { Range: `bytes=0-${length - 1}` },
@@ -888,6 +1034,17 @@ async function computePackageMetadata(
     return { size, sha256, installedSize: Math.round(size * 1.95 / 1024), estimated: true };
   }
 
+  if (filename.endsWith(".rpm")) {
+    const rpm = await fetchRpmHeader(downloadUrl);
+    const size = rpm.size || await fetchHeadPackageSize(downloadUrl, filename);
+    const installedSize = Math.round(size * 1.95);
+    if (rpm.header) {
+      return { size, sha256, installedSize, rpmHeader: rpm.header };
+    }
+    console.warn(`Unable to read the header of ${filename}; zypper will keep replacing it on every update`);
+    return { size, sha256, installedSize, estimated: true };
+  }
+
   const size = await fetchHeadPackageSize(downloadUrl, filename);
   const installedSize = Math.round(size * 1.95);
 
@@ -895,10 +1052,10 @@ async function computePackageMetadata(
 }
 
 /**
- * Estimated Arch or Debian metadata must never reach the shared cache: pacman rejects a package
- * whose database entry disagrees with it, apt reinstalls one, and the estimate would outlive the
- * GitHub outage that caused it. Throwing keeps unstable_cache from storing the value while still
- * letting the caller serve it.
+ * Estimated Arch, Debian or RPM metadata must never reach the shared cache: pacman rejects a
+ * package whose database entry disagrees with it, apt and zypper reinstall one, and the estimate
+ * would outlive the GitHub outage that caused it. Throwing keeps unstable_cache from storing the
+ * value while still letting the caller serve it.
  */
 class EstimatedPackageMetadataError extends Error {
   constructor(readonly metadata: ComputedPackageMetadata) {
@@ -920,8 +1077,8 @@ const durablePackageMetadata = unstable_cache(
     }
     return metadata;
   },
-  // v3: .deb entries carry the package's control file; v2 entries hold estimates without it.
-  ["linux-package-metadata-v3"],
+  // v4: .rpm entries carry the package's header fields; v3 entries hold the catalog version without them.
+  ["linux-package-metadata-v4"],
   { revalidate: 60 * 60 * 24 },
 );
 
@@ -1088,6 +1245,7 @@ async function buildRpmAssets(
         sha256: meta.sha256,
         requires,
         installedSize: meta.installedSize,
+        header: meta.rpmHeader,
         // The release workflow signs each RPM and publishes the detached signature next to it.
         signed: sums.has(`${filename}.asc`),
       };
@@ -1464,25 +1622,29 @@ function generateRpmPackageXml(
   timestamp: number,
 ): string {
   const rpmArchTag = toRpmArchTag(asset.arch);
+  const { epoch, version, release, buildTime, vendor } = asset.header
+    ?? { epoch: 0, version: app.version, release: "1", buildTime: timestamp };
+  const evr = `epoch="${epoch}" ver="${escapeXml(version)}" rel="${escapeXml(release)}"`;
 
   return `  <package type="rpm">
     <name>${escapeXml(app.name)}</name>
     <arch>${escapeXml(asset.arch)}</arch>
-    <version epoch="0" ver="${escapeXml(app.version)}" rel="1"/>
+    <version ${evr}/>
     <checksum type="sha256" pkgid="YES">${asset.sha256}</checksum>
     <summary>${escapeXml(app.name)}: ${escapeXml(app.description.slice(0, 80))}</summary>
     <description>${escapeXml(app.description)}</description>
     <packager>ArtCraft Maintainers &lt;hello@storyteller.ai&gt;</packager>
     <url>https://getartcraft.com/apps/${escapeXml(app.slug)}</url>
-    <time file="${timestamp}" build="${timestamp}"/>
+    <time file="${timestamp}" build="${buildTime}"/>
     <size package="${asset.size}" installed="${asset.installedSize}" archive="${asset.installedSize}"/>
     <location href="packages/${escapeXml(asset.filename)}"/>
     <format>
-      <rpm:license>GPL-3.0</rpm:license>
+      <rpm:license>GPL-3.0</rpm:license>${vendor ? `
+      <rpm:vendor>${escapeXml(vendor)}</rpm:vendor>` : ""}
       <rpm:group>Applications/Graphics</rpm:group>
       <rpm:provides>
-        <rpm:entry name="${escapeXml(app.name)}" flags="EQ" epoch="0" ver="${escapeXml(app.version)}" rel="1"/>
-        <rpm:entry name="${escapeXml(app.name)}(${rpmArchTag})" flags="EQ" epoch="0" ver="${escapeXml(app.version)}" rel="1"/>
+        <rpm:entry name="${escapeXml(app.name)}" flags="EQ" ${evr}/>
+        <rpm:entry name="${escapeXml(app.name)}(${rpmArchTag})" flags="EQ" ${evr}/>
       </rpm:provides>
       <rpm:requires>
         ${asset.requires.map(formatRpmRequire).join("\n        ")}
