@@ -4,6 +4,7 @@ import { BOLD_BACKGROUNDS, DEEP_BACKGROUNDS, LIGHT_BACKGROUNDS } from "./presets
 import {
   type Character,
   composeSoulMark,
+  cssVariables,
   decodeSeeds,
   DEFAULT_TOKENS,
   encodeSeeds,
@@ -49,6 +50,10 @@ describe("ArtCraft's own colours as seeds", () => {
     expect(contrastRatio(DEFAULT_TOKENS.white, DEFAULT_TOKENS.accent)).toBeLessThan(4.5);
     expect(contrastRatio(mark.tokens.white, mark.tokens.accent)).toBeGreaterThanOrEqual(4.5);
     expect(failures(measureText(mark.tokens))).toEqual([]);
+  });
+
+  it("give bg-secondary (the video editor's active tabs) ArtCraft's own #3E3E41", () => {
+    expect(cssVariables({ tokens: DEFAULT_TOKENS, meaning: [] })["--st-secondary-rgb"]).toBe("62 62 65");
   });
 });
 

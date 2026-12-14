@@ -305,7 +305,7 @@ function GuardSwitch({ guard, setGuard }: { guard: boolean; setGuard: (on: boole
               : "Off: your colours are used exactly as picked, and nothing is nudged. Some text may be hard to read, for you or for others using this screen. Turn it back on any time."
           }
         />
-        <Switch enabled={guard} setEnabled={setGuard} offClassName="bg-white/20" />
+        <Switch enabled={guard} setEnabled={setGuard} offClassName="bg-white/20" label="Readability guard" />
       </div>
       {!guard && (
         <p className="flex items-center gap-2 text-xs text-white/80">

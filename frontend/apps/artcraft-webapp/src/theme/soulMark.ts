@@ -293,7 +293,7 @@ function composeOpen(seeds: SoulMarkSeeds): SoulMark {
 /** Every measurement below its floor, grouped into the kinds of text a person would recognise. */
 function describeShortfalls(t: SoulMarkTokens, meaning: MeaningInk[]): Shortfall[] {
   const groups: [string, (what: string) => boolean][] = [
-    ["Body text", (w) => /^(white|fg)\/(100|90|80) /.test(w)],
+    ["Body text", (w) => /^(white|fg)\/(100|90|80) /.test(w) || w.endsWith(" on secondary")],
     ["Faded captions and hints", (w) => /^(white|fg)\/(75|70|60|55|50|45|40) /.test(w)],
     ["Text over pictures", (w) => w === "white on black"],
     ["Button labels", (w) => w.startsWith("white on accent")],
@@ -338,6 +338,9 @@ export function measureText(t: SoulMarkTokens): Measurement[] {
   }
   // Text on scrims over media (text-white on bg-black/60).
   out.push({ what: "white on black", ratio: contrastRatio(t.white, t.black), floor: AA });
+  // The video editor's active tabs and secondary buttons (bg-secondary), whose labels are full strength.
+  for (const [inkName, ink] of [["white", t.white], ["fg", t.fg]] as const)
+    out.push({ what: `${inkName} on secondary`, ratio: contrastRatio(ink, secondaryFill(t)), floor: AA });
   return out;
 }
 
@@ -374,6 +377,7 @@ export function cssVariables(mark: Pick<SoulMark, "tokens" | "meaning">): Record
     rgb("panel", t.panel),
     rgb("control", t.controls),
     rgb("sunken", t.sunken),
+    rgb("secondary", secondaryFill(t)),
     rgb("scroll-track", t.scrollTrack),
     rgb("scroll-thumb", t.scrollThumb),
     rgb("accent", t.accent),
@@ -433,6 +437,8 @@ const INKS: Record<Character, Inks> = {
 
 /** How far each surface steps off the background at tint 0.5, measured from the default theme. */
 const STEPS = { panel: 0.11, sunken: 0.67, controls: 0.05, scrollTrack: 0.4, scrollThumb: 0.1 };
+/** bg-secondary over the controls, toward the ink: #1E1F22 to #3E3E41 on the default theme. */
+const SECONDARY_STEP = 0.14;
 
 type Ground = Omit<
   SoulMarkTokens,
@@ -559,6 +565,11 @@ function textSurfaces(t: Pick<SoulMarkTokens, "bg" | "panel" | "controls" | "sun
     // Hovered rows and quiet fills: bg-white/10 over controls.
     ["hover", mix(t.controls, t.white, 0.1)],
   ] as const;
+}
+
+/** bg-secondary: a step from the controls toward the ink, #3E3E41 on the default theme. */
+function secondaryFill(t: Pick<SoulMarkTokens, "controls" | "white">): Hex {
+  return mix(t.controls, t.white, SECONDARY_STEP);
 }
 
 // ── How the accent is fitted ───────────────────────────────────────────────
