@@ -49,6 +49,8 @@ pub fn build_artcraft_meshy_v7p1(builder: GenerateMeshRequestBuilder) -> Result<
 
 #[cfg(test)]
 mod tests {
+  use enums::common::generation::common_mesh_quality::CommonMeshQuality;
+
   use crate::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
   use crate::errors::client_error::ClientError;
 
@@ -58,12 +60,12 @@ mod tests {
   fn strict_requests_reject_unsupported_options_before_forwarding() {
     let builder = GenerateMeshRequestBuilder {
       prompt: Some("A ceramic vase".to_string()),
-      mesh_output_type: Some(CommonMeshOutputType::LowPoly),
+      texture_quality: Some(CommonMeshQuality::Detailed),
       request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::ErrorOut,
       ..Default::default()
     };
     assert!(matches!(build_artcraft_meshy_v7p1(builder), Err(ArtcraftRouterError::Client(
-      ClientError::ModelDoesNotSupportOption { field: "mesh_output_type", .. }
+      ClientError::ModelDoesNotSupportOption { field: "texture_quality", .. }
     ))));
   }
 }
