@@ -104,6 +104,11 @@ pub(crate) fn validate_meshy_v7p1_options(builder: &GenerateMeshRequestBuilder) 
 
 #[cfg(test)]
 mod tests {
+  use std::io::{BufRead, BufReader, Read, Write};
+  use std::net::TcpListener;
+  use std::thread;
+
+  use fal_client::requests::traits::fal_endpoint_trait::FalEndpoint;
   use serde_json::json;
 
   use super::*;
@@ -112,6 +117,47 @@ mod tests {
   use crate::api::router_provider::RouterProvider;
   use crate::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
   use crate::errors::client_error::ClientError;
+
+  #[tokio::test]
+  async fn meshy_queue_request_uses_configured_queue_url() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let client = RouterFalClient::new_polling_only_from_raw_key("test-key")
+      .with_queue_base_url(format!("http://{}", listener.local_addr().unwrap()));
+    let server = thread::spawn(move || {
+      let (mut socket, _) = listener.accept().unwrap();
+      let mut reader = BufReader::new(&mut socket);
+      let mut request_line = String::new();
+      reader.read_line(&mut request_line).unwrap();
+      assert!(request_line.contains(MeshyV7p1TextToMeshRequest::get_endpoint()));
+      let mut content_length = 0;
+      loop {
+        let mut line = String::new();
+        assert_ne!(reader.read_line(&mut line).unwrap(), 0);
+        if line == "\r\n" {
+          break;
+        }
+        if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+          content_length = value.trim().parse().unwrap();
+        }
+      }
+      let mut body = vec![0; content_length];
+      reader.read_exact(&mut body).unwrap();
+      let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+      assert_eq!(json["prompt"], "A ceramic vase");
+      let response = r#"{"request_id":"mesh-id","response_url":"https://example.com/response","status_url":"https://example.com/status","cancel_url":"https://example.com/cancel"}"#;
+      write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", response.len(), response).unwrap();
+    });
+    let state = FalMeshyV7p1RequestState::Text(MeshyV7p1TextToMeshRequest {
+      prompt: "A ceramic vase".to_string(),
+      mode: None,
+      options: MeshyV7p1Options::default(),
+    });
+    let response = state.send(&client).await.unwrap();
+    let response = response.get_fal_payload().unwrap();
+    assert_eq!(response.request_id.as_deref(), Some("mesh-id"));
+    assert_eq!(response.maybe_status_url.as_deref(), Some("https://example.com/status"));
+    server.join().unwrap();
+  }
 
   #[test]
   fn unversioned_meshy_uses_v7p1_text_preview_for_geometry() {
