@@ -1,6 +1,7 @@
 use fal_client::creds::fal_api_key::FalApiKey;
 use fal_client::error::fal_error_plus::FalErrorPlus;
 use fal_client::requests::core_api::fal_request::FalRequest;
+use serde::Serialize;
 use serde_json::Value;
 
 pub(crate) struct FalSubmission {
@@ -47,7 +48,7 @@ impl RouterFalClient {
   pub(crate) async fn submit(
     &self,
     endpoint: &'static str,
-    payload: &Value,
+    payload: &impl Serialize,
   ) -> Result<FalSubmission, FalErrorPlus> {
     let mut request = FalRequest::<_, Value>::new(endpoint, payload)
       .with_api_key(self.api_key.0.clone());
