@@ -582,3 +582,10 @@
 @media (min-width: 640px) {
   .create-empty-section { margin-inline: 32px; }
 }
+
+/* Soul Mark: the shade behind the Start a new scene window takes the page
+   color at about half strength, so the page still shows around the window.
+   The doubled class outranks the !bg-black/80 utility it sits beside. */
+html[data-theme="soul-mark"] .sm-scrim.sm-scrim {
+  background-color: rgb(var(--st-bg-rgb) / 0.55) !important;
+}
