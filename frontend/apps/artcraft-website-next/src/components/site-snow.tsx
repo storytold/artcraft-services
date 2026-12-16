@@ -1,55 +1,17 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { defineTunables, useTunerStore } from "@/lib/tuner";
+import { useTunerStore } from "@/lib/tuner";
+import { snowTuner } from "./site-snow-tunables";
 import styles from "./site-snow.module.css";
 
 // Browser timeouts use a signed 32-bit delay.
 const maxTimeoutDelay = 2 ** 31 - 1;
 
-const snowTuner = defineTunables("snow", "Snow", {
-  count: {
-    label: "Flakes per side", min: 0, max: 30, step: 1, default: 10,
-    info: "Number of flakes in each desktop gutter.",
-  },
-  mobileCount: {
-    label: "Mobile flakes per side", min: 0, max: 30, step: 1, default: 6,
-    info: "Number of flakes in each narrow-screen gutter.",
-  },
-  size: {
-    label: "Smallest flake px", min: 0.5, max: 8, step: 0.1, default: 2.4,
-    info: "Diameter of the smallest flake.",
-  },
-  sizeSpread: {
-    label: "Size variation px", min: 0, max: 8, step: 0.01, default: 2.64,
-    info: "Up to this much is added to the smallest flake size.",
-  },
-  drift: {
-    label: "Sideways drift px", min: 0, max: 16, step: 1, default: 4,
-    info: "Maximum sideways travel during a fall.",
-  },
-  duration: {
-    label: "Shortest fall seconds", min: 2, max: 40, step: 1, default: 15,
-    info: "Time it takes the fastest flakes to fall down the viewport.",
-  },
-  durationSpread: {
-    label: "Fall variation seconds", min: 0, max: 25, step: 1, default: 12,
-    info: "Up to this much longer for the slowest flakes.",
-  },
-  opacity: {
-    label: "Faintest flake", min: 0, max: 1, step: 0.01, default: 0.32,
-    info: "Opacity of the faintest flake.",
-  },
-  opacitySpread: {
-    label: "Opacity variation", min: 0, max: 1, step: 0.01, default: 0.30,
-    info: "How much more opaque the brightest flakes can be.",
-  },
-});
-
 function flakeStyle(offset: number, snow: ReturnType<typeof snowTuner.read>) {
   const duration = snow.duration + (offset * 7 % 13) / 12 * snow.durationSpread;
   return {
-    left: `${20 + (offset * 37.7) % 56}%`,
+    left: `${snow.xStart + (offset * 37.7) % Math.max(snow.xSpread, 0.01)}%`,
     "--size": `${(snow.size + (offset * 13 % 23) / 22 * snow.sizeSpread).toFixed(2)}px`,
     "--drift": `${((offset * 23 % 9) - 4) / 4 * snow.drift}px`,
     "--duration": `${duration}s`,
@@ -65,7 +27,18 @@ function flakeCount(key: "count" | "mobileCount", value: number) {
 
 export default function SiteSnow() {
   const [snowing, setSnowing] = useState(false);
+  const [narrow, setNarrow] = useState(false);
   useTunerStore((state) => state.version);
+  const snow = snowTuner.read();
+  const mobileMaxWidth = snow.mobileMaxWidth;
+
+  useEffect(() => {
+    const query = window.matchMedia(`(max-width: ${mobileMaxWidth}rem)`);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [mobileMaxWidth]);
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
@@ -114,20 +87,22 @@ export default function SiteSnow() {
   }, []);
 
   if (!snowing) return null;
-  const snow = snowTuner.read();
   const desktopCount = flakeCount("count", snow.count);
   const mobileCount = flakeCount("mobileCount", snow.mobileCount);
+  const count = narrow ? mobileCount : desktopCount;
+  const snowVars = {
+    "--snow-top": `${snow.topInset}rem`,
+    "--snow-dark-mix": `${snow.darkMix}%`,
+  } satisfies CSSProperties & Record<`--${string}`, string>;
 
   return (
-    <div className={styles.snow} aria-hidden="true" data-site-snow>
+    <div className={styles.snow} style={snowVars} aria-hidden="true" data-site-snow>
       {[0, 1].map((side) => (
         <div key={side} className={styles.gutter}>
-          {Array.from({ length: Math.max(desktopCount, mobileCount) }, (_, index) => (
+          {Array.from({ length: count }, (_, index) => (
             <span
               key={index}
               className={styles.flake}
-              data-desktop-hidden={index >= desktopCount || undefined}
-              data-mobile-hidden={index >= mobileCount || undefined}
               style={flakeStyle(index * 2 + side, snow)}
             />
           ))}

@@ -14,7 +14,7 @@
 
 .gutter {
   position: absolute;
-  inset-block: 3rem 0;
+  inset-block: var(--snow-top, 3rem) 0;
   inline-size: calc(var(--gutter-width) - var(--rail-clearance, 0px));
   overflow: hidden;
 }
@@ -34,12 +34,12 @@
 }
 
 :global(:root[data-theme="dark"]) .snow {
-  color: color-mix(in srgb, #81aaff 48%, var(--ink));
+  color: color-mix(in srgb, #81aaff var(--snow-dark-mix, 48%), var(--ink));
 }
 
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme="light"])) .snow {
-    color: color-mix(in srgb, #81aaff 48%, var(--ink));
+    color: color-mix(in srgb, #81aaff var(--snow-dark-mix, 48%), var(--ink));
   }
 }
 
@@ -59,12 +59,4 @@
 
 @keyframes fall {
   to { transform: translate3d(var(--drift), calc(100dvh + 6px), 0); }
-}
-
-@media (max-width: 48rem) {
-  .flake[data-mobile-hidden] { display: none; }
-}
-
-@media (width > 48rem) {
-  .flake[data-desktop-hidden] { display: none; }
 }
