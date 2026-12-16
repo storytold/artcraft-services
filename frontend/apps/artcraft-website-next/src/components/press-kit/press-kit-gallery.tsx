@@ -40,7 +40,11 @@ export default function PressKitGallery() {
   return (
     <>
       {categories.map((category, ci) => (
-        <SectionShell key={category.name} id={ci === 0 ? "articles" : undefined}>
+        <SectionShell
+          key={category.name}
+          id={ci === 0 ? "articles" : undefined}
+          className="z-[2]"
+        >
           <SectionEyebrow
             index={String(ci + 2).padStart(2, "0")}
             label={category.name}
