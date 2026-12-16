@@ -93,7 +93,7 @@ export default function SiteSnow() {
   const snowVars = {
     "--snow-top": `${snow.topInset}rem`,
     "--snow-dark-mix": `${snow.darkMix}%`,
-  } satisfies CSSProperties & Record<`--${string}`, string>;
+  } as CSSProperties;
 
   return (
     <div className={styles.snow} style={snowVars} aria-hidden="true" data-site-snow>
