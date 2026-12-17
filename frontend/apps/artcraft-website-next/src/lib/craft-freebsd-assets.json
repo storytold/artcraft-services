@@ -9,9 +9,11 @@
     "artcraft-launcher-0.21.0-freebsd-x86_64.pkg",
     "artcraft-launcher-0.21.0-freebsd-x86_64.tar.gz"
   ],
-  "cadcraft@v0.21.0": [
-    "cadcraft-0.21.0-freebsd-aarch64.tar.gz",
-    "cadcraft-0.21.0-freebsd-x86_64.tar.gz"
+  "cadcraft@v0.22.1": [
+    "cadcraft-0.22.1-freebsd-aarch64.pkg",
+    "cadcraft-0.22.1-freebsd-aarch64.tar.gz",
+    "cadcraft-0.22.1-freebsd-x86_64.pkg",
+    "cadcraft-0.22.1-freebsd-x86_64.tar.gz"
   ],
   "craft-anything@v0.7.0": [
     "craft-anything-0.7.0-freebsd-aarch64.tar.gz",
