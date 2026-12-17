@@ -77,18 +77,19 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
   };
 
   let maybe_refund = match (job.maybe_model_type, job.maybe_wallet_ledger_entry_token.as_ref()) {
-    (Some(InferenceModelType::NanoBanana2p1), Some(ledger_token)) => Some(("nano-banana-2.1", ledger_token)),
-    (Some(InferenceModelType::NanoBanana3), Some(ledger_token)) => Some(("nano-banana-3", ledger_token)),
+    (Some(InferenceModelType::NanoBanana2p1), Some(ledger_token)) => Some(("google/nano-banana-2.1", ledger_token)),
+    (Some(InferenceModelType::NanoBanana3), Some(ledger_token)) => Some(("google/nano-banana-3", ledger_token)),
+    (Some(InferenceModelType::MuseVideo2), Some(ledger_token)) => Some(("meta/muse-video-2", ledger_token)),
     _ => None,
   };
 
-  if let Some((endpoint, _)) = maybe_refund {
+  if let Some((app, _)) = maybe_refund {
     if !is_in_flight(job.status) {
       return Ok(SimpleGenericJsonSuccess::wrapped(true));
     }
 
     // Only a failure confirmed against the provider can move credits.
-    let url = nano_banana_status_url(endpoint, &job.external_third_party_id)?;
+    let url = fal_status_url(app, &job.external_third_party_id)?;
     let status = timeout(FAL_STATUS_TIMEOUT, get_status(url.as_str()))
       .await.map_err(CommonWebError::from_error)?
       .map_err(CommonWebError::from_error)?;
@@ -197,11 +198,12 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
 
 // =============== Private helpers ===============
 
-fn nano_banana_status_url(endpoint: &str, request_id: &str) -> Result<Url, CommonWebError> {
+fn fal_status_url(app: &str, request_id: &str) -> Result<Url, CommonWebError> {
   let mut url = Url::parse("https://queue.fal.run").map_err(CommonWebError::from_error)?;
   url.path_segments_mut()
     .map_err(|_| CommonWebError::server_error_with_message("Invalid Fal queue URL"))?
-    .extend(["google", endpoint, "requests", request_id, "status"]);
+    .extend(app.split('/'))
+    .extend(["requests", request_id, "status"]);
   Ok(url)
 }
 

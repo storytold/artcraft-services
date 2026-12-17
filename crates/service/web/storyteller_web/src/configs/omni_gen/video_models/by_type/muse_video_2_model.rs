@@ -1,6 +1,6 @@
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::VideoTransformOperation;
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
-use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_REFERENCE_AUDIO, MAX_REFERENCE_IMAGES, MIN_DURATION_SECONDS};
+use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARACTERS, MAX_REFERENCE_AUDIO, MAX_REFERENCE_IMAGES, MIN_DURATION_SECONDS};
 use enums::common::generation::{common_aspect_ratio::CommonAspectRatio, common_resolution::CommonResolution, common_video_model::CommonVideoModel};
 
 pub fn muse_video_2_model() -> OmniGenVideoModelDetails {
@@ -10,6 +10,7 @@ pub fn muse_video_2_model() -> OmniGenVideoModelDetails {
     extra_info_short: Some("720p video with audio, reference media, editing, and continuation".to_owned()),
     text_to_video_supported: Some(true),
     text_prompt_supported: Some(true),
+    text_prompt_max_length: Some(MAX_PROMPT_CHARACTERS),
     starting_keyframe_supported: Some(true),
     image_references_supported: Some(true),
     image_references_max: Some(MAX_REFERENCE_IMAGES),

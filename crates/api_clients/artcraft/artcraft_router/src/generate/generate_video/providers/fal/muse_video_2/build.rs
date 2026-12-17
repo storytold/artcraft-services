@@ -24,6 +24,8 @@ pub const DEFAULT_DURATION_SECONDS: u16 = 5;
 pub const MAX_REFERENCE_IMAGES: u16 = 20;
 pub const MAX_REFERENCE_AUDIO: u16 = 5;
 pub const MAX_EDIT_VIDEOS: u16 = 5;
+pub const MAX_PROMPT_CHARACTERS: u16 = 10_000;
+const MAX_FIRST_FRAME_PROMPT_CHARACTERS: u16 = 9_964;
 
 const MIN_VIDEO_MILLIS: u64 = 4_000;
 const MAX_BILLABLE_INPUT_MILLIS: u64 = 30_000;
@@ -84,7 +86,17 @@ pub fn build_muse_video_2(builder: GenerateVideoRequestBuilder) -> Result<VideoG
 
 /// Check shape before downloading any reference media.
 pub fn validate_muse_inputs(builder: &GenerateVideoRequestBuilder) -> Result<(), ArtcraftRouterError> {
-  mode(builder).map(|_| ())
+  mode(builder)?;
+  validate_muse_prompt_length(builder.prompt.as_deref(), builder.start_frame.is_some())
+}
+
+/// Quotes may omit a prompt. Validate the length of any supplied prompt against its fal route.
+pub fn validate_muse_prompt_length(prompt: Option<&str>, has_first_frame: bool) -> Result<(), ArtcraftRouterError> {
+  let max = if has_first_frame { MAX_FIRST_FRAME_PROMPT_CHARACTERS } else { MAX_PROMPT_CHARACTERS };
+  if prompt.is_some_and(|prompt| prompt.chars().count() > usize::from(max)) {
+    return Err(ArtcraftRouterError::InvalidInput(format!("Muse Video 2 prompts must be at most {max} characters")));
+  }
+  Ok(())
 }
 
 /// Generation uses measured media lengths rather than the browser's quote hint.
@@ -101,6 +113,7 @@ pub fn set_measured_muse_video_durations(builder: &mut GenerateVideoRequestBuild
 impl MuseSettings {
   fn from_builder(builder: &GenerateVideoRequestBuilder) -> Result<Self, ArtcraftRouterError> {
     let mode = mode(builder)?;
+    validate_muse_prompt_length(builder.prompt.as_deref(), builder.start_frame.is_some())?;
     let duration_seconds = builder.duration_seconds.unwrap_or(DEFAULT_DURATION_SECONDS);
     if !(MIN_DURATION_SECONDS..=MAX_DURATION_SECONDS).contains(&duration_seconds) {
       return Err(invalid("Muse Video 2 supports 4 to 30 seconds of output"));
@@ -210,6 +223,34 @@ mod tests {
     };
     assert_eq!(endpoint, format!("meta/muse-video-2/{route}"));
     assert_eq!(payload, expected);
+  }
+
+  #[test]
+  fn checks_the_prompt_limit_for_each_route_in_unicode_characters() {
+    for (operation, has_first_frame, has_audio, limit) in [
+      (None, false, false, 10_000),
+      (None, true, false, 9_964),
+      (None, false, true, 10_000),
+      (Some(VideoTransformOperation::Edit), false, false, 10_000),
+      (Some(VideoTransformOperation::Continue), false, false, 10_000),
+    ] {
+      let mut request = builder();
+      request.prompt = Some("🎬".repeat(limit));
+      if has_first_frame {
+        request.start_frame = Some(ImageRef::Url("https://media.test/frame.png".to_owned()));
+      }
+      if has_audio {
+        request.reference_audio = Some(AudioListRef::Urls(vec!["https://media.test/track.wav".to_owned()]));
+      }
+      if let Some(operation) = operation {
+        request.video_transform_operation = Some(operation);
+        request.reference_videos = Some(VideoListRef::Urls(vec!["https://media.test/source.mp4".to_owned()]));
+        set_measured_muse_video_durations(&mut request, &[Some(5_000)]).unwrap();
+      }
+      assert!(request.clone().build2().is_ok());
+      request.prompt.as_mut().unwrap().push('🎬');
+      assert!(matches!(request.build2(), Err(ArtcraftRouterError::InvalidInput(message)) if message.contains(&limit.to_string())));
+    }
   }
 
   #[test]

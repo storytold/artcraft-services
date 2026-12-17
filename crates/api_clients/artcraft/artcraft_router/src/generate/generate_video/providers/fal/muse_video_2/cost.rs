@@ -8,7 +8,7 @@ pub(super) fn estimate(output_seconds: u16, input_millis: u64, retail: bool) -> 
   let billable_millis = u64::from(output_seconds) * 1_000 + input_millis;
   let supplier = billable_millis * FAL_CENTS_PER_SECOND;
   let cents = if retail { (supplier * RETAIL_PERCENT).div_ceil(100_000) } else { supplier.div_ceil(1_000) };
-  VideoGenerationCostEstimate { cost_in_credits: retail.then_some(cents), cost_in_usd_cents: Some(cents), is_free: false, is_unlimited: false, is_rate_limited: false, has_watermark: false, failures_are_refunded: None }
+  VideoGenerationCostEstimate { cost_in_credits: retail.then_some(cents), cost_in_usd_cents: Some(cents), is_free: false, is_unlimited: false, is_rate_limited: false, has_watermark: false, failures_are_refunded: Some(true) }
 }
 
 #[cfg(test)]

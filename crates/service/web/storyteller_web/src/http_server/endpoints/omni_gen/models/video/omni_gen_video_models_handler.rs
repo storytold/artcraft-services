@@ -234,6 +234,7 @@ mod tests {
       assert_eq!(listed_by_provider, version == Some(5));
       if let Some(model) = muse {
         assert_eq!(model.text_to_video_supported, Some(true));
+        assert_eq!(model.text_prompt_max_length, Some(10_000));
         assert_eq!(model.starting_keyframe_supported, Some(true));
         assert_ne!(model.ending_keyframe_supported, Some(true));
         assert_eq!(model.image_references_max, Some(20));

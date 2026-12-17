@@ -483,7 +483,9 @@ fn spawn_stub_server() -> String {
               Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
               None => fixture_rejection(),
             }
-          } else if request_line.starts_with("POST /google/nano-banana-") {
+          } else if request_line.starts_with("POST /google/nano-banana-")
+            || request_line.starts_with("POST /meta/muse-video-2/text-to-video")
+          {
             let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
             match provider_job_id(&payload["prompt"]) {
               Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),

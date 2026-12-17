@@ -90,6 +90,8 @@ import { toast } from "../../components/toast/toast";
 // ── Constants ────────────────────────────────────────────────────────────
 
 const DEFAULT_MODEL_ID = "seedance_2p5";
+// fal's first-frame route allows a slightly shorter prompt than its other Muse routes.
+const MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH = 9964;
 
 // Models where character @-mentions are intentionally held back in the UI for now,
 // even though the API reports character_references_supported. Remove an entry to enable.
@@ -323,18 +325,6 @@ export default function CreateVideo() {
 
   const requiresImageInput = selectedModel?.text_to_video_supported === false;
 
-  // Soft prompt limit from the API; undefined = unlimited. Seedance waives
-  // the limit (Infinity) when the prompt contains Chinese characters: the
-  // server counts CJK as more than one unit, so a client-side character
-  // count would false-positive.
-  const maxPromptLength = selectedModel
-    ? effectivePromptMaxLength(
-        selectedModel.model,
-        selectedModel.text_prompt_max_length ?? undefined,
-        ui.prompt,
-      )
-    : undefined;
-
   const prompt = ui.prompt;
   const setPrompt = useCallback((v: string) => setUi({ prompt: v }), [setUi]);
 
@@ -530,6 +520,18 @@ export default function CreateVideo() {
   const inputMode = videoTransformOperation ??
     (supportsRefMode && ui.inputMode === "reference" ? "reference" : "keyframe");
   const isReferenceMode = inputMode !== "keyframe";
+  const museFirstFrame = isMuseVideo2 && !isReferenceMode && referenceImages.length > 0;
+  const maxPromptLength = selectedModel
+    ? effectivePromptMaxLength(
+        selectedModel.model,
+        museFirstFrame
+          ? Math.min(selectedModel.text_prompt_max_length ?? Infinity, MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH)
+          : (selectedModel.text_prompt_max_length ?? undefined),
+        prompt,
+      )
+    : undefined;
+  const promptLength = isMuseVideo2 ? Array.from(prompt.trim()).length : prompt.length;
+  const promptExceedsLimit = maxPromptLength !== undefined && promptLength > maxPromptLength;
   const hasEndFrame = !!(
     selectedModel?.ending_keyframe_supported && !isReferenceMode
   );
@@ -626,8 +628,6 @@ export default function CreateVideo() {
     } else if (videoTransformOperation === "edit" && (totalInputVideoDurationMillis ?? 0) > 30_000) {
       museInputError = "Source videos for editing must total 30 seconds or less.";
     }
-  } else if (isMuseVideo2 && isReferenceMode && !referenceImages.length && !referenceAudios.length) {
-    museInputError = "Add an image or audio reference.";
   }
 
   const estimatedCredits = useVideoCostEstimate({
@@ -1043,7 +1043,9 @@ export default function CreateVideo() {
         !!model.audio_references_supported;
 
       const nextInputMode =
-        currentState.inputMode === "reference" && newSupportsRefs
+        model.model !== "muse_video_2" &&
+        currentState.inputMode === "reference" &&
+        newSupportsRefs
           ? "reference"
           : "keyframe";
 
@@ -1441,7 +1443,7 @@ export default function CreateVideo() {
       toast.error("MAGI-2 reference video and audio clips must be at least 2 seconds each.");
       return;
     }
-    if (maxPromptLength !== undefined && prompt.length > maxPromptLength) {
+    if (promptExceedsLimit) {
       toast.error(
         `Prompt exceeds the ${maxPromptLength} character limit for this model`,
       );
@@ -1563,6 +1565,7 @@ export default function CreateVideo() {
     videoTransformOperation,
     selectedModel,
     maxPromptLength,
+    promptExceedsLimit,
     selectedSize,
     numVideos,
     effectiveDuration,
@@ -1633,7 +1636,7 @@ export default function CreateVideo() {
       onMentionSelect={handleMentionSelect}
       mentionSelections={mentionSelections}
       disabled={museInputError ? true : undefined}
-      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage && !museInputError}
+      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage && !museInputError && !promptExceedsLimit}
       banner={
         requiresImageInput || museInputError ? (
           <div className="flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
@@ -1891,6 +1894,7 @@ export default function CreateVideo() {
             disabled={museInputError ? true : undefined}
             credits={estimatedCredits}
             maxPromptLength={maxPromptLength}
+            promptLength={promptLength}
             placeholder={promptPlaceholder}
             supportsImagePrompts={supportsImagePrompts}
             maxImagePromptCount={
