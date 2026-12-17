@@ -340,6 +340,7 @@ pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGene
     video_batch_count: None,
     generate_audio: None,
     happy_wan_operation: None,
+    video_transform_operation: None,
     estimate_only: None,
   }
 }
@@ -482,7 +483,9 @@ fn spawn_stub_server() -> String {
               Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
               None => fixture_rejection(),
             }
-          } else if request_line.starts_with("POST /google/nano-banana-") {
+          } else if request_line.starts_with("POST /google/nano-banana-")
+            || request_line.starts_with("POST /meta/muse-video-2/text-to-video")
+          {
             let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
             match provider_job_id(&payload["prompt"]) {
               Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
@@ -1088,6 +1091,7 @@ pub fn to_omni_api_request(request: OmniGenVideoCostAndGenerateRequest) -> OmniA
   OmniApiVideoGenerateRequest {
     seedance_draft: request.seedance_draft,
     happy_wan_operation: request.happy_wan_operation,
+    video_transform_operation: request.video_transform_operation,
     idempotency_token: request.idempotency_token,
     model: request.model,
     prompt: request.prompt,

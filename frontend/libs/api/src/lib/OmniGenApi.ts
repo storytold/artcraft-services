@@ -51,7 +51,10 @@ export type SeedanceDraftOperation =
   | { operation: "preview" }
   | { operation: "finish"; media_token: string };
 
+export type VideoTransformOperation = "edit" | "continue";
+
 export interface OmniGenVideoRequest {
+  video_transform_operation?: VideoTransformOperation;
   seedance_draft?: SeedanceDraftOperation;
   model: string;
   prompt?: string | null;
@@ -223,6 +226,7 @@ export interface OmniGenImageModelsResponse {
 // ── Video model info (from GET /v1/omni_gen/models/video) ────────────────
 
 export interface OmniGenVideoModelInfo {
+  video_transform_operations?: VideoTransformOperation[] | null;
   seedance_draft_supported?: boolean;
   model: string;
   // ModelCreator enum as a snake_case string, e.g. "bytedance", "open_ai".
@@ -510,8 +514,8 @@ export class OmniGenApi extends ApiManager {
     provider?: string,
   ): Promise<OmniGenVideoModelsResponse> {
     const query = provider
-      ? { provider, catalog_version: "4" }
-      : { catalog_version: "4" };
+      ? { provider, catalog_version: "5" }
+      : { catalog_version: "5" };
     return this.get<OmniGenVideoModelsResponse>({
       endpoint: `${this.getApiSchemeAndHost()}/v1/omni_gen/models/video`,
       query,

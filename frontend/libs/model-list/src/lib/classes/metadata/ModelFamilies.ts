@@ -17,6 +17,7 @@ const MODEL_ID_PREFIX_FAMILIES: Array<[string, string]> = [
   ["wan", "Wan"],
   ["happy_wan", "Wan"],
   ["vidu", "Vidu"],
+  ["muse_video", "Muse"],
   // ── Image ── (flux also covers the Flux 3 video model)
   ["flux", "Flux"],
   ["seedream", "Seedream"],

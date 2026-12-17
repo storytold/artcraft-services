@@ -72,6 +72,7 @@ mod tests {
     OmniApiVideoGenerateRequest {
       seedance_draft: None,
       happy_wan_operation: None,
+      video_transform_operation: None,
       idempotency_token: Some("a1b2c3d4-e5f6-7890-abcd-ef1234567890".to_string()),
       model: Some(CommonVideoModel::Seedance2p0),
       prompt: Some("test".to_string()),

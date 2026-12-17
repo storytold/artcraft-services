@@ -90,6 +90,8 @@ import { toast } from "../../components/toast/toast";
 // ── Constants ────────────────────────────────────────────────────────────
 
 const DEFAULT_MODEL_ID = "seedance_2p5";
+// fal's first-frame route allows a slightly shorter prompt than its other Muse routes.
+const MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH = 9964;
 
 // Models where character @-mentions are intentionally held back in the UI for now,
 // even though the API reports character_references_supported. Remove an entry to enable.
@@ -323,18 +325,6 @@ export default function CreateVideo() {
 
   const requiresImageInput = selectedModel?.text_to_video_supported === false;
 
-  // Soft prompt limit from the API; undefined = unlimited. Seedance waives
-  // the limit (Infinity) when the prompt contains Chinese characters: the
-  // server counts CJK as more than one unit, so a client-side character
-  // count would false-positive.
-  const maxPromptLength = selectedModel
-    ? effectivePromptMaxLength(
-        selectedModel.model,
-        selectedModel.text_prompt_max_length ?? undefined,
-        ui.prompt,
-      )
-    : undefined;
-
   const prompt = ui.prompt;
   const setPrompt = useCallback((v: string) => setUi({ prompt: v }), [setUi]);
 
@@ -505,17 +495,43 @@ export default function CreateVideo() {
     !!selectedModel?.starting_keyframe_supported ||
     !!selectedModel?.starting_keyframe_required ||
     !!selectedModel?.image_references_supported;
-  const supportsVideoRefs = !!selectedModel?.video_references_supported;
+  const isMuseVideo2 = selectedModel?.model === "muse_video_2";
+  const transformOperations = selectedModel?.video_transform_operations;
+  const videoTransformOperation =
+    (ui.inputMode === "edit" || ui.inputMode === "continue") &&
+    transformOperations?.includes(ui.inputMode)
+      ? ui.inputMode
+      : undefined;
+  const supportsOmniVideoRefs = !!selectedModel?.video_references_supported;
+  const supportsVideoRefs = !!videoTransformOperation || supportsOmniVideoRefs;
   const supportsAudioRefs = !!selectedModel?.audio_references_supported;
-  const maxVideoRefs = selectedModel?.video_references_max ?? 3;
+  const maxVideoRefs =
+    videoTransformOperation === "continue" ? 1 :
+    videoTransformOperation === "edit" ? 5 :
+    (selectedModel?.video_references_max ?? 3);
   const maxVideoRefDuration =
-    selectedModel?.video_references_max_total_duration_seconds ?? 30;
+    videoTransformOperation === "continue" ? Infinity :
+    videoTransformOperation === "edit" ? 30 :
+    (selectedModel?.video_references_max_total_duration_seconds ?? 30);
   const supportsRefMode =
     !!selectedModel?.image_references_supported ||
-    supportsVideoRefs ||
+    supportsOmniVideoRefs ||
     supportsAudioRefs;
-  const inputMode = ui.inputMode;
-  const isReferenceMode = supportsRefMode && inputMode === "reference";
+  const inputMode = videoTransformOperation ??
+    (supportsRefMode && ui.inputMode === "reference" ? "reference" : "keyframe");
+  const isReferenceMode = inputMode !== "keyframe";
+  const museFirstFrame = isMuseVideo2 && !isReferenceMode && referenceImages.length > 0;
+  const maxPromptLength = selectedModel
+    ? effectivePromptMaxLength(
+        selectedModel.model,
+        museFirstFrame
+          ? Math.min(selectedModel.text_prompt_max_length ?? Infinity, MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH)
+          : (selectedModel.text_prompt_max_length ?? undefined),
+        prompt,
+      )
+    : undefined;
+  const promptLength = isMuseVideo2 ? Array.from(prompt.trim()).length : prompt.length;
+  const promptExceedsLimit = maxPromptLength !== undefined && promptLength > maxPromptLength;
   const hasEndFrame = !!(
     selectedModel?.ending_keyframe_supported && !isReferenceMode
   );
@@ -593,7 +609,7 @@ export default function CreateVideo() {
 
   // The cost API takes whole-millisecond hints. Generation measures the files server-side.
   const totalInputVideoDurationMillis =
-    isReferenceMode && referenceVideos.length > 0
+    isReferenceMode && supportsVideoRefs && referenceVideos.length > 0
       ? Math.round(referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000)
       : undefined;
   const totalInputAudioDurationMillis =
@@ -601,8 +617,22 @@ export default function CreateVideo() {
       ? Math.round(referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000)
       : undefined;
 
+  let museInputError: string | undefined;
+  if (videoTransformOperation) {
+    if (referenceVideos.length === 0) {
+      museInputError = "Add a source video to get started.";
+    } else if (referenceVideos.some((video) => !Number.isFinite(video.duration) || video.duration < 4)) {
+      museInputError = "Each source video must be at least 4 seconds.";
+    } else if (referenceVideos.length > maxVideoRefs) {
+      museInputError = `Use at most ${maxVideoRefs} source videos.`;
+    } else if (videoTransformOperation === "edit" && (totalInputVideoDurationMillis ?? 0) > 30_000) {
+      museInputError = "Source videos for editing must total 30 seconds or less.";
+    }
+  }
+
   const estimatedCredits = useVideoCostEstimate({
-    model: selectedModel?.model ?? "",
+    model: museInputError ? "" : (selectedModel?.model ?? ""),
+    videoTransformOperation,
     aspectRatio: selectedSize,
     resolution,
     bitrate,
@@ -613,7 +643,8 @@ export default function CreateVideo() {
     hasEndFrame: !isReferenceMode && hasEndFrame && !!endFrameImage,
     isReferenceMode,
     referenceImageCount: isReferenceMode ? referenceImages.length : 0,
-    referenceVideoCount: isReferenceMode ? referenceVideos.length : 0,
+    referenceVideoCount: isReferenceMode && supportsVideoRefs ? referenceVideos.length : 0,
+    referenceAudioCount: isMuseVideo2 && isReferenceMode ? referenceAudios.length : 0,
     generateAudio: hasSound ? generateWithSound : undefined,
     totalInputVideoDurationMillis,
     totalInputAudioDurationMillis,
@@ -640,7 +671,7 @@ export default function CreateVideo() {
             // the deck cards use).
             fullPreview: img.fullUrl ?? img.url,
           })),
-          ...referenceVideos.map((vid, i) => ({
+          ...(supportsVideoRefs ? referenceVideos : []).map((vid, i) => ({
             label: `@Video${i + 1}`,
             type: "video" as const,
             preview: vid.url,
@@ -662,6 +693,7 @@ export default function CreateVideo() {
     return [...refItems, ...charItems];
   }, [
     isReferenceMode,
+    supportsVideoRefs,
     referenceImages,
     referenceVideos,
     referenceAudios,
@@ -678,6 +710,9 @@ export default function CreateVideo() {
     referenceVideos.length > 0 ||
     referenceAudios.length > 0;
   const promptPlaceholder =
+    videoTransformOperation === "edit" ? "Describe the edits to your source video..." :
+    videoTransformOperation === "continue" ? "Describe what happens next..." :
+    isMuseVideo2 && isReferenceMode ? "Describe your video. Use @Image1 or @Audio1 to reference your uploads." :
     isSeedance2Model && isReferenceMode && hasUploadedRefs
       ? "Describe your video. Use @Image1, @Video1... to reference your uploads"
       : "Describe the video you want to generate...";
@@ -793,18 +828,26 @@ export default function CreateVideo() {
       supportsRefMode
         ? [
             {
-              label: selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
-              description: "First/Last frame",
+              label: isMuseVideo2 ? "Text / First Frame" : selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
+              description: isMuseVideo2 ? "Prompt or starting image" : "First/Last frame",
               selected: inputMode === "keyframe",
+              action: "keyframe",
             },
             {
               label: "Omni Reference",
-              description: "Multi-media ref",
+              description: isMuseVideo2 ? "Image and audio references" : "Multi-media ref",
               selected: inputMode === "reference",
+              action: "reference",
             },
+            ...(transformOperations ?? []).map((operation) => ({
+              label: operation === "edit" ? "Edit Video" : "Continue Clip",
+              description: operation === "edit" ? "Edit source footage" : "Generate the next segment",
+              selected: inputMode === operation,
+              action: operation,
+            })),
           ]
         : null,
-    [supportsRefMode, inputMode, selectedModel?.model],
+    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, transformOperations],
   );
 
   const hasContent =
@@ -897,11 +940,12 @@ export default function CreateVideo() {
     const result = mergeRefImages(referenceImages, incoming, maxImages);
     if (result.added > 0) {
       setReferenceImages(result.next);
-      if (supportsRefs) setUi({ inputMode: "reference" });
+      if (supportsRefs && !videoTransformOperation) setUi({ inputMode: "reference" });
     }
     toastMergeRefImagesOutcome(result, maxImages);
   }, [
     pendingRefImages,
+    videoTransformOperation,
     apiModels,
     selectedModel,
     referenceImages,
@@ -917,7 +961,9 @@ export default function CreateVideo() {
     if (!pendingRefVideos || apiModels.length === 0) return;
     const incoming = useCreateVideoStore.getState().consumePendingRefVideos();
     if (!incoming || incoming.length === 0) return;
-    if (!supportsVideoRefs) {
+    const nextOperation = videoTransformOperation ??
+      (transformOperations?.includes("edit") ? "edit" : undefined);
+    if (!supportsOmniVideoRefs && !nextOperation) {
       toast.error(
         "The selected model doesn't support video references — pick one that does (e.g. Seedance)",
       );
@@ -929,18 +975,20 @@ export default function CreateVideo() {
       const added = await buildVideoRefsToAdd(
         fresh,
         referenceVideos,
-        maxVideoRefs,
-        maxVideoRefDuration,
+        nextOperation === "edit" ? 5 : maxVideoRefs,
+        nextOperation === "edit" ? 30 : maxVideoRefDuration,
       );
       if (added.length > 0) {
         setReferenceVideos([...referenceVideos, ...added]);
-        setUi({ inputMode: "reference" });
+        setUi({ inputMode: nextOperation ?? "reference" });
       }
     })();
   }, [
     pendingRefVideos,
     apiModels,
-    supportsVideoRefs,
+    supportsOmniVideoRefs,
+    videoTransformOperation,
+    transformOperations,
     referenceVideos,
     maxVideoRefs,
     maxVideoRefDuration,
@@ -995,7 +1043,9 @@ export default function CreateVideo() {
         !!model.audio_references_supported;
 
       const nextInputMode =
-        currentState.inputMode === "reference" && newSupportsRefs
+        model.model !== "muse_video_2" &&
+        currentState.inputMode === "reference" &&
+        newSupportsRefs
           ? "reference"
           : "keyframe";
 
@@ -1055,9 +1105,14 @@ export default function CreateVideo() {
 
   const handleInputModeChange = useCallback(
     (item: PopoverItem) => {
-      const mode = item.label === "Omni Reference" ? "reference" : "keyframe";
+      const mode = item.action;
       if (mode === inputMode) return;
-      if (mode === "reference") {
+      if (mode === "edit" || mode === "continue") {
+        if (!transformOperations?.includes(mode)) return;
+        setUi({ inputMode: mode });
+        setEndFrameImage(undefined);
+        if (mode === "continue") setReferenceVideos(referenceVideos.slice(0, 1));
+      } else if (mode === "reference") {
         // Some models (e.g. Grok) cap duration lower in image-reference mode.
         const cap = selectedModel?.duration_seconds_max_with_image_references;
         const clamped = cap != null && (duration ?? 0) > cap ? cap : undefined;
@@ -1066,13 +1121,14 @@ export default function CreateVideo() {
           ...(clamped != null ? { duration: clamped } : {}),
         });
         setEndFrameImage(undefined);
-      } else {
+        if (!supportsOmniVideoRefs) setReferenceVideos([]);
+      } else if (mode === "keyframe") {
         setUi({ inputMode: mode });
         setReferenceVideos([]);
         setReferenceAudios([]);
       }
     },
-    [inputMode, duration, selectedModel, setUi],
+    [inputMode, duration, selectedModel, setUi, transformOperations, supportsOmniVideoRefs, referenceVideos],
   );
 
   const imagePickerMax = Math.max(
@@ -1346,6 +1402,10 @@ export default function CreateVideo() {
       openSignupCta();
       return;
     }
+    if (museInputError) {
+      toast.error(museInputError);
+      return;
+    }
     if (needsImage) {
       toast.error(
         "Add a starting frame — this model can't generate from text alone.",
@@ -1383,7 +1443,7 @@ export default function CreateVideo() {
       toast.error("MAGI-2 reference video and audio clips must be at least 2 seconds each.");
       return;
     }
-    if (maxPromptLength !== undefined && prompt.length > maxPromptLength) {
+    if (promptExceedsLimit) {
       toast.error(
         `Prompt exceeds the ${maxPromptLength} character limit for this model`,
       );
@@ -1413,7 +1473,7 @@ export default function CreateVideo() {
             .filter((t): t is string => typeof t === "string" && t.length > 0)
         : undefined;
     const referenceVideoTokens =
-      isReferenceMode && referenceVideos.length > 0
+      isReferenceMode && supportsVideoRefs && referenceVideos.length > 0
         ? referenceVideos
             .map((v) => v.mediaToken)
             .filter((t): t is string => typeof t === "string" && t.length > 0)
@@ -1457,6 +1517,7 @@ export default function CreateVideo() {
 
     const baseParams: GenerateVideoParams = {
       seedanceDraft: seedanceDraft ? { operation: "preview" } : undefined,
+      videoTransformOperation,
       prompt: prompt.trim(),
       model: selectedModel.model,
       numVideos,
@@ -1497,9 +1558,14 @@ export default function CreateVideo() {
     openSignupCta,
     prompt,
     needsImage,
+    museInputError,
     isReferenceMode,
+    inputMode,
+    supportsVideoRefs,
+    videoTransformOperation,
     selectedModel,
     maxPromptLength,
+    promptExceedsLimit,
     selectedSize,
     numVideos,
     effectiveDuration,
@@ -1569,15 +1635,13 @@ export default function CreateVideo() {
       mentionItems={mentionItems.length > 0 ? mentionItems : undefined}
       onMentionSelect={handleMentionSelect}
       mentionSelections={mentionSelections}
-      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage}
+      disabled={museInputError ? true : undefined}
+      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage && !museInputError && !promptExceedsLimit}
       banner={
-        requiresImageInput ? (
+        requiresImageInput || museInputError ? (
           <div className="flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
             <InfoIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-            <span>
-              This model can&apos;t generate from text alone — add a starting
-              frame to animate your prompt.
-            </span>
+            <span>{museInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
           </div>
         ) : undefined
       }
@@ -1816,13 +1880,10 @@ export default function CreateVideo() {
               </span>
             </div>
           )} */}
-          {requiresImageInput && (
+          {(requiresImageInput || museInputError) && (
             <div className="mb-2 flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
               <InfoIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-              <span>
-                This model can&apos;t generate from text alone — add a starting
-                frame to animate your prompt.
-              </span>
+              <span>{museInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
             </div>
           )}
           <PromptBox
@@ -1830,8 +1891,10 @@ export default function CreateVideo() {
             onPromptChange={setPrompt}
             onSubmit={handleGenerate}
             isSubmitting={isGenerating}
+            disabled={museInputError ? true : undefined}
             credits={estimatedCredits}
             maxPromptLength={maxPromptLength}
+            promptLength={promptLength}
             placeholder={promptPlaceholder}
             supportsImagePrompts={supportsImagePrompts}
             maxImagePromptCount={
@@ -1890,8 +1953,8 @@ export default function CreateVideo() {
             onMentionSelect={handleMentionSelect}
             mentionSelections={mentionSelections}
             videoRefsSupported={supportsVideoRefs}
-            referenceVideos={referenceVideos}
-            onReferenceVideosChange={setReferenceVideos}
+            referenceVideos={supportsVideoRefs ? referenceVideos : []}
+            onReferenceVideosChange={supportsVideoRefs ? setReferenceVideos : undefined}
             maxVideoCount={maxVideoRefs}
             maxVideoRefDuration={maxVideoRefDuration}
             allowQuicktimeUploads={canUseQuicktime}
@@ -1901,8 +1964,8 @@ export default function CreateVideo() {
                 : undefined
             }
             audioRefsSupported={supportsAudioRefs}
-            referenceAudios={referenceAudios}
-            onReferenceAudiosChange={setReferenceAudios}
+            referenceAudios={supportsAudioRefs ? referenceAudios : []}
+            onReferenceAudiosChange={supportsAudioRefs ? setReferenceAudios : undefined}
             maxAudioCount={selectedModel?.audio_references_max ?? 2}
             maxAudioRefDuration={
               selectedModel?.audio_references_max_total_duration_seconds ?? 30

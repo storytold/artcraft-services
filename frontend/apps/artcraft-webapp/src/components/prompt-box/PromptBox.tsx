@@ -129,6 +129,7 @@ interface PromptBoxProps {
   // Undefined = unlimited (no counter). The limit is not enforced here; the
   // page's submit handler blocks generation when over.
   maxPromptLength?: number;
+  promptLength?: number;
 }
 
 export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
@@ -178,6 +179,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
       onMentionSelect,
       mentionSelections,
       maxPromptLength,
+      promptLength = prompt.length,
     },
     ref,
   ) => {
@@ -936,12 +938,12 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
                       // right-4 keeps the counter clear of the textarea's resize grip.
                       "pointer-events-none absolute -bottom-1 right-4 text-[10px] tabular-nums",
                       Number.isFinite(maxPromptLength) &&
-                        prompt.length > maxPromptLength
+                        promptLength > maxPromptLength
                         ? "text-red-500"
                         : "text-base-fg/40",
                     )}
                   >
-                    {prompt.length} /{" "}
+                    {promptLength} /{" "}
                     {Number.isFinite(maxPromptLength) ? maxPromptLength : "∞"}
                   </div>
                 )}
@@ -997,7 +999,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
         <PromptFullscreenModal
           isOpen={!hidePrompt && isFullscreen}
           onClose={closeFullscreen}
-          promptLength={prompt.length}
+          promptLength={promptLength}
           maxPromptLength={maxPromptLength}
           dropZoneProps={drop.dropZoneProps}
           dropOverlay={dropOverlay}

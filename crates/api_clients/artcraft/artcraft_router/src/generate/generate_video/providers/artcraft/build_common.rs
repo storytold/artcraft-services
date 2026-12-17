@@ -94,6 +94,7 @@ pub fn build_artcraft_omni_video_request(
     generate_audio: None,
     quality: None,
     happy_wan_operation: None,
+    video_transform_operation: None,
     estimate_only: None,
   })
 }

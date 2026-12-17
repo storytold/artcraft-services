@@ -142,6 +142,9 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
       model.seedance_draft_supported = None;
     }
   }
+  if version.unwrap_or(1) < 5 {
+    remove_models(&mut response, &[CommonVideoModel::MuseVideo2]);
+  }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
     remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
@@ -215,6 +218,32 @@ mod tests {
       let is_happy_wan = |model| model == CommonVideoModel::HappyWan1p0;
       assert_eq!(catalog.models.iter().any(|item| is_happy_wan(item.model)), expected);
       assert_eq!(catalog.providers.iter().flat_map(|p| &p.models).any(|item| is_happy_wan(item.model)), expected);
+    }
+  }
+
+  #[test]
+  fn muse_video_2_separates_omni_references_from_video_transforms() {
+    use enums::common::generation::video_transform_operation::VideoTransformOperation;
+
+    for version in [None, Some(1), Some(2), Some(3), Some(4), Some(5)] {
+      let catalog = video_models_for_catalog_version(version);
+      let muse = catalog.models.iter().find(|item| item.model == CommonVideoModel::MuseVideo2);
+      let listed_by_provider = catalog.providers.iter().flat_map(|p| &p.models)
+        .any(|item| item.model == CommonVideoModel::MuseVideo2);
+      assert_eq!(muse.is_some(), version == Some(5));
+      assert_eq!(listed_by_provider, version == Some(5));
+      if let Some(model) = muse {
+        assert_eq!(model.text_to_video_supported, Some(true));
+        assert_eq!(model.text_prompt_max_length, Some(10_000));
+        assert_eq!(model.starting_keyframe_supported, Some(true));
+        assert_ne!(model.ending_keyframe_supported, Some(true));
+        assert_eq!(model.image_references_max, Some(20));
+        assert_eq!(model.audio_references_max, Some(5));
+        assert_ne!(model.video_references_supported, Some(true));
+        assert_eq!(model.video_transform_operations, Some(vec![
+          VideoTransformOperation::Edit, VideoTransformOperation::Continue,
+        ]));
+      }
     }
   }
 

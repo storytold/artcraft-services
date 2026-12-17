@@ -1022,6 +1022,7 @@ use crate::http_server::endpoints::media_files::list::list_batch_generated_redux
     OmniGenSplatProviderModelDetails,
     OmniGenVideoCostAndGenerateRequest,
     SeedanceDraftOperation,
+    VideoTransformOperation,
     EstimateFields,
     OmniGenVideoCostResponse,
     OmniGenVideoGenerateResponse,

@@ -9,6 +9,9 @@
 //! idempotency, media/character resolution, reference-video probing,
 //! billing, provider dispatch, and job/prompt record writing.
 
+use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{
+  set_measured_muse_video_durations, validate_muse_inputs,
+};
 use artcraft_router::generate::generate_video::providers::kling_4p0::{
   measured_reference_video_input_seconds as measure_kling_references,
   validate_reference_inputs as validate_kling_reference_inputs,
@@ -104,6 +107,7 @@ pub async fn run_authenticated_video_generation(
   auth: VideoGenerationAuth<'_>,
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
+  let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   if request.model == Some(CommonVideoModel::HappyWan1p0) && !server_state.inference_providers.happy_wan_enabled {
     return Err(CommonWebError::NotFound);
@@ -159,9 +163,13 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = is_happy_wan || has_kling_references
+  let recover_submission_charge = is_muse || is_happy_wan || has_kling_references
     || matches!(request.model, Some(CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
     || seedance_draft.is_some();
+  if is_muse {
+    validate_muse_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
   if is_happy_wan {
     validate_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -226,7 +234,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
 
-  if is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -242,7 +250,10 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       // unmeasurable files. Wan and HappyWan require a successful measurement.
       drop(mysql_connection);
       let probed = download_and_probe_reference_videos(&video_sources).await;
-      if is_wan {
+      if is_muse {
+        set_measured_muse_video_durations(&mut router_builder, &probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if is_wan {
         router_builder.total_reference_video_input_seconds = Some(
           validate_wan_3p0_reference_duration(
             router_builder.duration_seconds.unwrap_or(5), &probed.durations_millis,
@@ -454,6 +465,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       info!("Inserting fal job with token: {:?}", pipeline_result.billing.apriori_job_token);
       let token = insert_fal_job(InsertFalJobArgs {
         external_job_id: external_id,
+        maybe_wallet_ledger_entry_token: pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref().filter(|_| is_muse),
         shared: SharedJobArgs {
           apriori_job_token: &pipeline_result.billing.apriori_job_token,
           idempotency_token: &idempotency_token,

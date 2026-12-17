@@ -1,3 +1,4 @@
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::VideoTransformOperation;
 use crate::generate::generate_video::providers::kling_4p0::build_kling_4p0;
 use crate::generate::generate_video::providers::artcraft::magi_2::build::build_artcraft_magi_2;
 use crate::generate::generate_video::providers::kinovi::magi_2::build::build_kinovi_magi_2;
@@ -19,6 +20,7 @@ use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::providers::artcraft::grok_imagine_video::build::build_artcraft_grok_imagine_video;
 use crate::generate::generate_video::providers::artcraft::grok_imagine_video_1p5::build::build_artcraft_grok_imagine_video_1p5;
 use crate::generate::generate_video::providers::artcraft::happy_horse_1p0::build::build_artcraft_happy_horse_1p0;
+use crate::generate::generate_video::providers::fal::muse_video_2::build::build_muse_video_2;
 use crate::generate::generate_video::providers::happy_wan_1p0::{build_happy_wan_1p0, HappyWanTransform};
 use crate::generate::generate_video::providers::artcraft::kling_1_6_pro::build::build_artcraft_kling_1_6_pro;
 use crate::generate::generate_video::providers::artcraft::kling_2_1_master::build::build_artcraft_kling_2_1_master;
@@ -157,6 +159,7 @@ pub struct GenerateVideoRequestBuilder {
   pub total_reference_video_input_seconds: Option<u16>,
   pub total_reference_video_input_millis: Option<u64>,
 
+  pub video_transform_operation: Option<VideoTransformOperation>,
   pub happy_wan_transform: Option<HappyWanTransform>,
 
   /// If the request is a mismatch with the (model/provider), how to mitigate it.
@@ -190,6 +193,7 @@ impl Default for GenerateVideoRequestBuilder {
       generate_audio: None,
       total_reference_video_input_seconds: None,
       total_reference_video_input_millis: None,
+      video_transform_operation: None,
       happy_wan_transform: None,
       idempotency_token: None,
     }
@@ -204,6 +208,7 @@ impl GenerateVideoRequestBuilder {
       // Artcraft
       (RouterProvider::Artcraft | RouterProvider::KinoviWeb, RouterVideoModel::HappyWan1p0)
       | (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::HappyWanPrime) => build_happy_wan_1p0(self),
+      (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::MuseVideo2) => build_muse_video_2(self),
       (RouterProvider::Artcraft, RouterVideoModel::Magi2) => build_artcraft_magi_2(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Magi2) => build_kinovi_magi_2(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo) => build_artcraft_grok_imagine_video(self),

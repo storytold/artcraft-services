@@ -69,6 +69,12 @@ async fn recoverable_provider_billing_happy_wan_omni_api() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn recoverable_provider_billing_muse_video_2() {
+  exercise_billing(ProviderRoute::MuseVideo2, Surface::OmniGen, 46).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn happy_wan_reference_quote_charge_and_provider_payload_match() {
   let mut harness = TestHarness::create().await;
   enable_happy_wan(&mut harness);
@@ -525,6 +531,7 @@ enum Surface {
 
 enum ProviderRoute {
   HappyWan,
+  MuseVideo2,
   NanoBanana(CommonImageModel),
 }
 
@@ -581,27 +588,28 @@ async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
     .await.is_err());
   transaction.rollback().await.unwrap();
 
-  if let ProviderRoute::NanoBanana(model) = route {
-    exercise_fal_failure(&harness, &user, model, &external_id, &registered_job, cost).await;
+  let fal_app = match route {
+    ProviderRoute::NanoBanana(CommonImageModel::NanoBanana2p1) => Some("google/nano-banana-2.1"),
+    ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3) => Some("google/nano-banana-3"),
+    ProviderRoute::MuseVideo2 => Some("meta/muse-video-2"),
+    _ => None,
+  };
+  if let Some(app) = fal_app {
+    exercise_fal_failure(&harness, &user, app, &external_id, &registered_job, cost).await;
   }
 }
 
 async fn exercise_fal_failure(
   harness: &TestHarness,
   user: &TestUser,
-  model: CommonImageModel,
+  app: &str,
   external_id: &str,
   job_token: &InferenceJobToken,
   cost: u64,
 ) {
   let job = get_inference_job_by_fal_id(external_id, &harness.pool).await.unwrap().unwrap();
   let debit = job.maybe_wallet_ledger_entry_token.expect("Fal job references its wallet debit");
-  let app = match model {
-    CommonImageModel::NanoBanana2p1 => "nano-banana-2.1",
-    CommonImageModel::NanoBanana3 => "nano-banana-3",
-    _ => panic!("expected a Nano Banana model"),
-  };
-  let url = format!("https://queue.fal.run/google/{app}/requests/{external_id}/status");
+  let url = format!("https://queue.fal.run/{app}/requests/{external_id}/status");
   let error = ErrorData {
     message: Some(format!("Generation failed! {}", "é".repeat(300))),
     error_type: None,
@@ -675,8 +683,12 @@ async fn generate(
   prompt: &str,
 ) -> Result<InferenceJobToken, CommonWebError> {
   match route {
-    ProviderRoute::HappyWan => {
-      let mut request = base_generate_request(CommonVideoModel::HappyWan1p0);
+    ProviderRoute::HappyWan | ProviderRoute::MuseVideo2 => {
+      let model = match route {
+        ProviderRoute::MuseVideo2 => CommonVideoModel::MuseVideo2,
+        _ => CommonVideoModel::HappyWan1p0,
+      };
+      let mut request = base_generate_request(model);
       request.prompt = Some(prompt.to_string());
       match surface {
         Surface::OmniGen => harness.post_generate(user, request).await,

@@ -25,7 +25,7 @@ export type VideoBatch = {
   batchCount?: number;
 };
 
-export type VideoInputMode = "keyframe" | "reference";
+export type VideoInputMode = "keyframe" | "reference" | "edit" | "continue";
 
 export type VideoUiState = {
   selectedModelId: string | null;

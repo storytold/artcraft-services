@@ -107,3 +107,45 @@ describe("enqueueVideoGeneration Seedance Draft", () => {
     }));
   });
 });
+
+describe("Muse Video 2", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_muse",
+    });
+  });
+
+  it.each(["edit", "continue"] as const)("sends the %s operation with its source clips", async (operation) => {
+    await enqueueVideoGeneration({
+      model: "muse_video_2",
+      prompt: "Keep the same character",
+      videoTransformOperation: operation,
+      referenceVideoMediaTokens: ["media_source"],
+      referenceImageMediaTokens: ["media_reference"],
+      referenceAudioMediaTokens: ["media_audio"],
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      video_transform_operation: operation,
+      reference_video_media_tokens: ["media_source"],
+      reference_image_media_tokens: ["media_reference"],
+      reference_audio_media_tokens: ["media_audio"],
+      start_frame_image_media_token: null,
+    }));
+  });
+
+  it("sends Omni references without a video operation", async () => {
+    await enqueueVideoGeneration({
+      model: "muse_video_2",
+      referenceImageMediaTokens: ["media_reference"],
+      referenceAudioMediaTokens: ["media_audio"],
+    });
+    const [request] = generateVideo.mock.lastCall!;
+    expect(request).toMatchObject({
+      reference_image_media_tokens: ["media_reference"],
+      reference_audio_media_tokens: ["media_audio"],
+      reference_video_media_tokens: null,
+    });
+    expect(request).not.toHaveProperty("video_transform_operation");
+  });
+});

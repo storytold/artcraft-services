@@ -8,6 +8,7 @@ use log::info;
 use artcraft_api_defs::omni_api::generate_requests::omni_api_video_generate_request::OmniApiVideoGenerateRequest;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_video_generate_response::OmniGenVideoGenerateResponse;
+use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::validate_muse_prompt_length;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
@@ -51,6 +52,9 @@ pub async fn omni_api_video_generate_handler(
 
   info!("request: {:?}", request);
 
+  if request.video_transform_operation.is_some() && request.model != Some(CommonVideoModel::MuseVideo2) {
+    return Err(CommonWebError::BadInputWithSimpleMessage("video_transform_operation requires Muse Video 2".to_owned()));
+  }
   if request.happy_wan_operation.is_some()
     && !matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime))
   {
@@ -65,6 +69,12 @@ pub async fn omni_api_video_generate_handler(
   // (This is the URL-aware twin of the omni_gen validator: URL inputs count
   // toward the same limits before they are ingested below.)
   validate_video_request(&request)?;
+  if request.model == Some(CommonVideoModel::MuseVideo2) {
+    validate_muse_prompt_length(
+      request.prompt.as_deref(),
+      request.start_frame_image_media_token.is_some() || request.start_frame_image_url.is_some(),
+    ).map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
 
   payments_error_test(&request.prompt.as_deref().unwrap_or(""))?;
 
@@ -149,6 +159,7 @@ fn to_omni_gen_request(request: OmniApiVideoGenerateRequest) -> OmniGenVideoCost
     generate_audio: request.generate_audio,
     // Cost-estimation hints are an omni_gen-only field; generation ignores it.
     happy_wan_operation: request.happy_wan_operation,
+    video_transform_operation: request.video_transform_operation,
     estimate_only: None,
   }
 }

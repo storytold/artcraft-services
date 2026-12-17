@@ -17,6 +17,8 @@ pub enum HappyWanOperation {
   Extend,
 }
 
+pub use enums::common::generation::video_transform_operation::VideoTransformOperation;
+
 /// Shared request body for both the video cost estimate and video generation endpoints.
 #[derive(Clone, Serialize, Deserialize, ToSchema, Debug)]
 pub struct OmniGenVideoCostAndGenerateRequest {
@@ -32,6 +34,11 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// Edit also accepts image and audio references. Prime Extend accepts a duration for the new segment.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub happy_wan_operation: Option<HappyWanOperation>,
+
+  /// Edit the supplied videos or continue a single source clip. Supported by Muse Video 2.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_transform_operation: Option<VideoTransformOperation>,
+
 
   /// The text prompt for the video generation.
   pub prompt: Option<String>,
