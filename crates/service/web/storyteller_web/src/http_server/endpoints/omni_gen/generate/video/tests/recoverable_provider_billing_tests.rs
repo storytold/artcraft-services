@@ -10,6 +10,7 @@ use artcraft_api_keys::ArtcraftApiKey;
 use artcraft_router::generate::generate_image::generate_image_response::{
   FalImageResponsePayload, GenerateImageResponse, KinoviWebImageResponsePayload,
 };
+use base64::prelude::*;
 use bucket_paths::legacy::typified_paths::public::media_files::bucket_file_path::MediaFileBucketPath;
 use enums::by_table::media_files::media_file_class::MediaFileClass;
 use enums::by_table::media_files::media_file_origin_category::MediaFileOriginCategory;
@@ -22,8 +23,11 @@ use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::visibility::Visibility;
-use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
+use fal_client::webhook_payload::hydrate_webhook_contents::hydrate_webhook_contents;
+use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::{ErrorData, HydratedWebhookContents};
+use fal_client::webhook_payload::parse_raw_webhook_payload::parse_raw_webhook_payload;
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
+use mysql_queries::queries::generic_inference::job::list_media_files_by_source_job::{list_media_files_by_source_job, ListMediaFilesBySourceJobArgs};
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
@@ -55,7 +59,7 @@ use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::sha
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 
 use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::fal_webhook_handler;
-use crate::http_server::endpoints::webhooks::fal::{finish_fal_job_success, handle_failed_fal_webhook};
+use crate::http_server::endpoints::webhooks::fal::{finish_fal_job_success, handle_failed_fal_webhook, handle_successful_fal_webhook};
 use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 use super::support::{
@@ -122,9 +126,9 @@ async fn recoverable_provider_billing_fal_rejects_unsigned_and_late_failures() {
     assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
   }
 
-  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 4_000).await.unwrap();
+  let prepared = [prepared_fal_video_fixture(&job, &user)];
   let mut connection = harness.pool.acquire().await.unwrap();
-  assert!(finish_fal_job_success(&mut connection, &job, &video, None).await.unwrap());
+  assert!(finish_fal_job_success(&mut connection, &job, &prepared, None).await.unwrap().is_some());
   drop(connection);
   deliver_duplicate_failures(&harness, &external_id).await;
   assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
@@ -215,31 +219,100 @@ async fn fal_success_and_failure_race_choose_one_result_and_one_billing_outcome(
   let external_id = uuid_v4_like();
   let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
   register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::MuseVideo2, Some(&debit)).await;
-  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 4_000).await.unwrap();
+  let prepared = [prepared_fal_video_fixture(&job_token, &user), prepared_fal_video_fixture(&job_token, &user)];
   let mut connection = harness.pool.acquire().await.unwrap();
   let barrier = Barrier::new(2);
   let (success, ()) = tokio::join!(
     async {
       barrier.wait().await;
-      finish_fal_job_success(&mut connection, &job_token, &video, None).await.unwrap()
+      finish_fal_job_success(&mut connection, &job_token, &prepared, None).await.unwrap()
     },
     async {
       barrier.wait().await;
       deliver_duplicate_failures(&harness, &external_id).await;
     },
   );
-  assert!(!finish_fal_job_success(&mut connection, &job_token, &video, None).await.unwrap());
+  assert!(finish_fal_job_success(&mut connection, &job_token, &prepared, None).await.unwrap().is_none());
   drop(connection);
 
-  if success {
+  if let Some(published) = success {
+    assert_eq!(published.len(), 2);
+    assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, 2);
     assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
     assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 50);
     assert!(harness.ledger_entries(&user).await.iter().all(|entry| {
       !entry.is_refunded && entry.maybe_entity_ref.as_deref() != Some(debit.as_str())
     }));
   } else {
+    assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, 0);
     assert_fal_refund(&harness, &user, &job_token, &debit).await;
   }
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn fal_success_does_not_publish_any_media_when_a_batch_insert_fails() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::MuseVideo2, Some(&debit)).await;
+  let invalid_batch = [prepared_fal_video_fixture(&job_token, &user), MediaFileInsertBuilder::new()];
+  let mut connection = harness.pool.acquire().await.unwrap();
+  assert!(finish_fal_job_success(&mut connection, &job_token, &invalid_batch, None).await.is_err());
+  drop(connection);
+  assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, 0);
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 50);
+
+  deliver_duplicate_failures(&harness, &external_id).await;
+  assert_fal_refund(&harness, &user, &job_token, &debit).await;
+  let late_batch = [prepared_fal_video_fixture(&job_token, &user)];
+  let mut connection = harness.pool.acquire().await.unwrap();
+  assert!(finish_fal_job_success(&mut connection, &job_token, &late_batch, None).await.unwrap().is_none());
+  drop(connection);
+  assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, 0);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn fal_image_batch_is_published_once_and_a_late_failure_does_not_refund_it() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::ImageGeneration, CommonModelType::Flux3p1Image, Some(&debit)).await;
+  let body = serde_json::json!({
+    "status": "OK",
+    "request_id": external_id,
+    "gateway_request_id": external_id,
+    "payload": {
+      "images": [
+        {"url": "https://fal-fixture.invalid/one.png", "content_type": "image/png"},
+        {"url": "https://fal-fixture.invalid/two.png", "content_type": "image/png"}
+      ]
+    }
+  }).to_string();
+  let HydratedWebhookContents::Success(success) = hydrate_webhook_contents(&parse_raw_webhook_payload(&body).unwrap()) else {
+    panic!("valid fal image batch must parse as a success");
+  };
+  let png = Bytes::from(BASE64_STANDARD.decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoYGAAAAGEAIH5/mWIAAAAAElFTkSuQmCC",
+  ).unwrap());
+  let mut connection = harness.pool.acquire().await.unwrap();
+  FIXTURE_MEDIA_DOWNLOAD.scope(
+    Box::new(move |url| url.starts_with("https://fal-fixture.invalid/").then(|| png.clone())),
+    handle_successful_fal_webhook(&harness.server_state, &mut connection, &external_id, &success, &body, &harness.server_state.pager),
+  ).await.unwrap();
+  // The replay must exit before attempting to download either file again.
+  handle_successful_fal_webhook(&harness.server_state, &mut connection, &external_id, &success, &body, &harness.server_state.pager).await.unwrap();
+  drop(connection);
+  deliver_duplicate_failures(&harness, &external_id).await;
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
+  assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, 2);
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 50);
 }
 
 #[actix_web::test]
@@ -892,6 +965,29 @@ async fn debit_for_test_job(
   attempt_wallet_deduction_else_common_web_error(
     &user.user_token, Some(job_token.as_str()), cost, &mut connection,
   ).await.unwrap().ledger_entry_token
+}
+
+fn prepared_fal_video_fixture(job_token: &InferenceJobToken, user: &TestUser) -> MediaFileInsertBuilder {
+  MediaFileInsertBuilder::new()
+    .creator_user(&user.user_token)
+    .creator_ip_address("127.0.0.1")
+    .media_file_class(MediaFileClass::Video)
+    .media_file_type(MediaFileType::Mp4)
+    .media_file_origin_category(MediaFileOriginCategory::Inference)
+    .maybe_source_job_token(Some(job_token))
+    .mime_type("video/mp4")
+    .file_size_bytes(128)
+    .checksum_sha2(&"0".repeat(64))
+    .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(Some("test_output"), Some(".mp4")))
+}
+
+async fn count_published_fal_outputs(harness: &TestHarness, user: &TestUser, job_token: &InferenceJobToken) -> usize {
+  list_media_files_by_source_job(ListMediaFilesBySourceJobArgs {
+    job_token,
+    creator_user_token: &user.user_token,
+    mysql_executor: &harness.pool,
+    phantom: Default::default(),
+  }).await.unwrap().len()
 }
 
 async fn register_test_fal_job(
