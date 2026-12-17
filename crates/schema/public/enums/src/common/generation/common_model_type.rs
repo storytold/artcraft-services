@@ -119,6 +119,7 @@ impl CommonModelType {
       Self::Kling4p0 => CommonModelClass::Video,
       Self::HappyWan1p0 | Self::HappyWanPrime => CommonModelClass::Video,
       Self::Magi2 => CommonModelClass::Video,
+      Self::MuseVideo2 => CommonModelClass::Video,
       Self::HappyHorse1p0 => CommonModelClass::Video,
       Self::Wan3p0 => CommonModelClass::Video,
       Self::Wan3p0Prime => CommonModelClass::Video,
@@ -592,7 +593,7 @@ mod tests {
     #[test]
     fn all_variants() {
       let mut variants = CommonModelType::all_variants();
-      assert_eq!(variants.len(), 122);
+      assert_eq!(variants.len(), 123);
       // Image models
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Dev));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Schnell));
@@ -657,6 +658,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWan1p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWanPrime));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Magi2));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::MuseVideo2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyHorse1p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0Prime));

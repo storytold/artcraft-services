@@ -98,6 +98,7 @@ macro_rules! define_generation_model_type {
         HappyWan1p0 = "happy_wan_1p0",
         HappyWanPrime = "happy_wan_prime",
         Magi2 = "magi_2",
+        MuseVideo2 = "muse_video_2",
         HappyHorse1p0 = "happy_horse_1p0",
 
         Wan3p0 = "wan_3p0",

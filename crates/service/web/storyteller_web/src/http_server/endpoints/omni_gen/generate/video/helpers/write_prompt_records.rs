@@ -14,6 +14,7 @@ use enums::by_table::prompts::prompt_type::PromptType;
 use enums::common::generation::common_generation_mode::CommonGenerationMode;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation_provider::GenerationProvider;
+use mysql_queries::payloads::prompt_args::prompt_inner_payload::PromptInnerPayloadBuilder;
 use mysql_queries::queries::prompt_context_items::insert_batch_prompt_context_items::{
   insert_batch_prompt_context_items, InsertBatchArgs, PromptContextItem,
 };
@@ -38,6 +39,10 @@ pub async fn write_prompt_records(args: WritePromptRecordsArgs<'_, '_>) -> Optio
     transaction,
   } = args;
 
+  let mut prompt_args = PromptInnerPayloadBuilder::new();
+  prompt_args.video_transform_operation = request.video_transform_operation;
+  let prompt_args = prompt_args.build();
+
   let prompt_token = match insert_prompt(InsertPromptArgs {
     maybe_apriori_prompt_token: None,
     prompt_type: PromptType::ArtcraftApp,
@@ -46,7 +51,7 @@ pub async fn write_prompt_records(args: WritePromptRecordsArgs<'_, '_>) -> Optio
     maybe_generation_provider: Some(GenerationProvider::Artcraft),
     maybe_positive_prompt: request.prompt.as_deref(),
     maybe_negative_prompt: request.negative_prompt.as_deref(),
-    maybe_other_args: None,
+    maybe_other_args: prompt_args.as_ref(),
     maybe_generation_mode: Some(determine_generation_mode(request)),
     maybe_aspect_ratio: request.aspect_ratio,
     maybe_resolution: request.resolution,
@@ -120,7 +125,7 @@ pub async fn write_prompt_records(args: WritePromptRecordsArgs<'_, '_>) -> Optio
 }
 
 fn determine_generation_mode(request: &OmniGenVideoCostAndGenerateRequest) -> CommonGenerationMode {
-  if request.happy_wan_operation.is_some() {
+  if request.happy_wan_operation.is_some() || request.video_transform_operation.is_some() {
     return CommonGenerationMode::Edit;
   }
 

@@ -51,6 +51,9 @@ pub async fn omni_api_video_generate_handler(
 
   info!("request: {:?}", request);
 
+  if request.video_transform_operation.is_some() && request.model != Some(CommonVideoModel::MuseVideo2) {
+    return Err(CommonWebError::BadInputWithSimpleMessage("video_transform_operation requires Muse Video 2".to_owned()));
+  }
   if request.happy_wan_operation.is_some()
     && !matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime))
   {
@@ -149,6 +152,7 @@ fn to_omni_gen_request(request: OmniApiVideoGenerateRequest) -> OmniGenVideoCost
     generate_audio: request.generate_audio,
     // Cost-estimation hints are an omni_gen-only field; generation ignores it.
     happy_wan_operation: request.happy_wan_operation,
+    video_transform_operation: request.video_transform_operation,
     estimate_only: None,
   }
 }

@@ -1,3 +1,4 @@
+use enums::common::generation::video_transform_operation::VideoTransformOperation;
 use crate::common::responses::media_links::MediaLinks;
 use chrono::{DateTime, Utc};
 use enums::by_table::prompt_context_items::prompt_context_semantic_type::PromptContextSemanticType;
@@ -53,6 +54,9 @@ pub struct PromptInfo {
 
   /// OPTIONAL. The generation mode (eg. keyframe, reference, inpaint, etc.)
   pub maybe_generation_mode: Option<CommonGenerationMode>,
+
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_transform_operation: Option<VideoTransformOperation>,
 
   /// OPTIONAL. The aspect ratio (eg. square, auto, wide_three_by_two, etc.)
   pub maybe_aspect_ratio: Option<CommonAspectRatio>,

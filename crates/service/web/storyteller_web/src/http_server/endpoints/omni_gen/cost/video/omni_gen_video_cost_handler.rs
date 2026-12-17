@@ -13,6 +13,9 @@ use artcraft_router::generate::generate_video::providers::kling_4p0::{
   measured_reference_video_input_seconds as measure_kling_references,
   validate_reference_inputs as validate_kling_reference_inputs,
 };
+use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{
+  set_measured_muse_video_durations, validate_muse_inputs,
+};
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
   reference_video_input_seconds, set_measured_reference_video_durations, validate_reference_inputs,
 };
@@ -50,6 +53,7 @@ pub async fn omni_gen_video_cost_handler(
   request: Json<OmniGenVideoCostAndGenerateRequest>,
   maybe_server_state: Option<web::Data<Arc<ServerState>>>,
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
+  let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
   if request.model == Some(CommonVideoModel::HappyWan1p0)
@@ -87,6 +91,9 @@ pub async fn omni_gen_video_cost_handler(
   // download + ffprobe when it's absent. Either way this only shapes the
   // QUOTE: the generate endpoint always measures the inputs itself and
   // bills from its own measurement.
+  if is_muse {
+    validate_muse_inputs(&builder).map_err(map_router_cost_error)?;
+  }
   let video_count = if is_happy_wan {
     validate_reference_inputs(&builder).map_err(map_router_cost_error)?
   } else {
@@ -95,13 +102,15 @@ pub async fn omni_gen_video_cost_handler(
     }
     0
   };
-  if is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_muse || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     let frontend_input_millis = request.estimate_only
       .and_then(|estimate| estimate.total_input_video_duration_millis)
       .filter(|_| builder.happy_wan_transform.is_none() || video_count == 1);
 
     if let Some(millis) = frontend_input_millis {
-      if let Some(transform) = &mut builder.happy_wan_transform {
+      if is_muse {
+        builder.total_reference_video_input_millis = Some(u64::from(millis));
+      } else if let Some(transform) = &mut builder.happy_wan_transform {
         transform.source_duration_millis = Some(u64::from(millis));
       } else {
         builder.total_reference_video_input_seconds = Some(if is_happy_wan {
@@ -118,7 +127,10 @@ pub async fn omni_gen_video_cost_handler(
       if let Some(probed) = probe_reference_videos(
         &http_request, server_state, video_tokens, request.model,
       ).await? {
-        if is_happy_wan {
+        if is_muse {
+          set_measured_muse_video_durations(&mut builder, &probed.durations_millis)
+            .map_err(map_router_cost_error)?;
+        } else if is_happy_wan {
           set_measured_reference_video_durations(&mut builder, &probed.durations_millis)
             .map_err(map_router_cost_error)?;
         } else if is_kling {
@@ -172,7 +184,8 @@ async fn probe_reference_videos(
   model: Option<CommonVideoModel>,
 ) -> Result<Option<ProbedReferenceVideos>, CommonWebError> {
   let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
-  let requires_measurement = is_happy_wan || model == Some(CommonVideoModel::Kling4p0);
+  let is_muse = model == Some(CommonVideoModel::MuseVideo2);
+  let requires_measurement = is_happy_wan || is_muse || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
     let mut mysql_connection = match server_state.mysql_pool.acquire().await {
@@ -193,7 +206,7 @@ async fn probe_reference_videos(
       .ok()
       .flatten();
 
-    let api_session = if is_happy_wan && http_request.headers().contains_key(header::AUTHORIZATION) {
+    let api_session = if (is_happy_wan || is_muse) && http_request.headers().contains_key(header::AUTHORIZATION) {
       Some(require_any_session_or_key(
         http_request, &server_state.session_checker, &server_state.avt_cookie_manager, &mut *mysql_connection,
       ).await?)
@@ -377,6 +390,7 @@ mod tests {
       video_batch_count: None,
       generate_audio: None,
       happy_wan_operation: None,
+      video_transform_operation: None,
       estimate_only: None,
     }
   }

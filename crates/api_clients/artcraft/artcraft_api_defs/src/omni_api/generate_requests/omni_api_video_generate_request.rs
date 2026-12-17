@@ -1,4 +1,4 @@
-use crate::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{HappyWanOperation, SeedanceDraftOperation};
+use crate::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{HappyWanOperation, SeedanceDraftOperation, VideoTransformOperation};
 use serde_derive::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -30,6 +30,11 @@ pub struct OmniApiVideoGenerateRequest {
   /// Edit also accepts image and audio references. Prime Extend accepts a duration for the new segment.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub happy_wan_operation: Option<HappyWanOperation>,
+
+  /// Edit the supplied videos or continue a single source clip. Supported by Muse Video 2.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_transform_operation: Option<VideoTransformOperation>,
+
 
   /// The text prompt for the video generation.
   pub prompt: Option<String>,

@@ -249,7 +249,8 @@ export const MediaReferenceRow = ({
                 </span>
               </div>
               <span className="text-[13px] text-white/60">
-                {Number(totalVideoDuration.toFixed(2))}/{maxVideoRefDuration}s
+                {Number(totalVideoDuration.toFixed(2))}
+                {Number.isFinite(maxVideoRefDuration) ? `/${maxVideoRefDuration}s` : "s"}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">

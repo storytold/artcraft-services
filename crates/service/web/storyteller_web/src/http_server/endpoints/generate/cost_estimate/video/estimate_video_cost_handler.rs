@@ -58,6 +58,7 @@ pub async fn estimate_video_cost_handler(
     generate_audio: request.generate_audio,
     total_reference_video_input_seconds: None,
     total_reference_video_input_millis: None,
+    video_transform_operation: None,
     happy_wan_transform: None,
     request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::PayLessDowngrade,
     idempotency_token: None,
@@ -146,7 +147,7 @@ fn map_video_model(model: CommonVideoModel) -> Result<RouterVideoModel, HandlerE
     CommonVideoModel::Kling2p6Pro => RouterVideoModel::Kling2p6Pro,
     CommonVideoModel::Kling3p0Standard => RouterVideoModel::Kling3p0Standard,
     CommonVideoModel::Kling3p0Pro => RouterVideoModel::Kling3p0Pro,
-    CommonVideoModel::Kling4p0 | CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime | CommonVideoModel::Magi2 => {
+    CommonVideoModel::Kling4p0 | CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime | CommonVideoModel::Magi2 | CommonVideoModel::MuseVideo2 => {
       return Err(HandlerError::InvalidInput("Use /v1/omni_gen/cost/video for this model".to_string()));
     }
     CommonVideoModel::Seedance10Lite => RouterVideoModel::Seedance10Lite,

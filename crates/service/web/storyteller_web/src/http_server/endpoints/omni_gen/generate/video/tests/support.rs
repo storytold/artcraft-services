@@ -340,6 +340,7 @@ pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGene
     video_batch_count: None,
     generate_audio: None,
     happy_wan_operation: None,
+    video_transform_operation: None,
     estimate_only: None,
   }
 }
@@ -1088,6 +1089,7 @@ pub fn to_omni_api_request(request: OmniGenVideoCostAndGenerateRequest) -> OmniA
   OmniApiVideoGenerateRequest {
     seedance_draft: request.seedance_draft,
     happy_wan_operation: request.happy_wan_operation,
+    video_transform_operation: request.video_transform_operation,
     idempotency_token: request.idempotency_token,
     model: request.model,
     prompt: request.prompt,

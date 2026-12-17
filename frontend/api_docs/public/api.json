@@ -11636,7 +11636,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
+            "description": "Version 5 includes Muse Video 2.\nVersion 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
             "required": false,
             "schema": {
               "type": [
@@ -17906,6 +17906,7 @@
           "happy_wan_1p0",
           "happy_wan_prime",
           "magi_2",
+          "muse_video_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -18049,6 +18050,7 @@
           "happy_wan_1p0",
           "happy_wan_prime",
           "magi_2",
+          "muse_video_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -32052,6 +32054,17 @@
             "format": "int32",
             "description": "How many videos to generate.",
             "minimum": 0
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation",
+                "description": "Edit the supplied videos or continue a single source clip. Supported by Muse Video 2."
+              }
+            ]
           }
         }
       },
@@ -33960,6 +33973,17 @@
             "format": "int32",
             "description": "How many videos to generate.",
             "minimum": 0
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation",
+                "description": "Edit the supplied videos or continue a single source clip. Supported by Muse Video 2."
+              }
+            ]
           }
         }
       },
@@ -34389,6 +34413,16 @@
               "boolean",
               "null"
             ]
+          },
+          "video_transform_operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/VideoTransformOperation"
+            },
+            "description": "Operations available when a source video is supplied."
           }
         }
       },
@@ -35394,6 +35428,16 @@
           "used_upscaler": {
             "type": "boolean",
             "description": "If an upscaling pass was used.\nThis might not be present for all types of inference\nand typically only applies to video style transfer."
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation"
+              }
+            ]
           }
         }
       },
@@ -41469,6 +41513,14 @@
           "dreamina",
           "kling",
           "unrecognized"
+        ]
+      },
+      "VideoTransformOperation": {
+        "type": "string",
+        "description": "A video-to-video operation using the supplied videos as source clips.",
+        "enum": [
+          "edit",
+          "continue"
         ]
       },
       "Visibility": {

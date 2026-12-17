@@ -30,6 +30,9 @@ pub fn hydrate_to_router_request(
     ))?;
 
   let model = convert_model(api_model)?;
+  if request.video_transform_operation.is_some() && !matches!(model, RouterVideoModel::MuseVideo2) {
+    return Err(CommonWebError::BadInputWithSimpleMessage("video_transform_operation requires Muse Video 2".to_owned()));
+  }
   if request.happy_wan_operation.is_some() && !matches!(model, RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime) {
     return Err(CommonWebError::BadInputWithSimpleMessage("happy_wan_operation requires HappyWan".to_owned()));
   }
@@ -90,6 +93,7 @@ pub fn hydrate_to_router_request(
     // models that bill input seconds use it).
     total_reference_video_input_seconds: None,
     total_reference_video_input_millis: None,
+    video_transform_operation: request.video_transform_operation,
     happy_wan_transform: request.happy_wan_operation.map(|operation| HappyWanTransform {
       operation,
       source_duration_millis: None,
@@ -333,6 +337,7 @@ mod tests {
       video_batch_count: None,
       generate_audio: None,
       happy_wan_operation: None,
+      video_transform_operation: None,
       estimate_only: None,
     }
   }
