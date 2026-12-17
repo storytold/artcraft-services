@@ -279,7 +279,7 @@ export const CRAFT_NIGHTLY_RELEASES: Partial<
   texturecraft: { tag: "v0.7.3-nightly.20261213.49075019828.1.g9c352ba017d4", version: "0.7.3-nightly.20261213.49075019828.1.g9c352ba017d4", flatpak: true, appImage: true },
   materialcraft: { tag: "v0.5.0-nightly.20261213.49067619405.1.g98c6be8ff8aa", version: "0.5.0-nightly.20261213.49067619405.1.g98c6be8ff8aa", flatpak: true, appImage: true },
   wordcraft: { tag: "v0.21.0-nightly.20261216.49740033546.1.g2082c6265a5b", version: "0.21.0-nightly.20261216.49740033546.1.g2082c6265a5b", flatpak: true, appImage: true },
-  soundcraft: { tag: "v0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c", version: "0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c", flatpak: true, appImage: true },
+  soundcraft: { tag: "v0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674", version: "0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674", flatpak: true, appImage: true },
   deckcraft: { tag: "v0.20.0-nightly.20261217.49947055937.1.g92476e1c4eb0", version: "0.20.0-nightly.20261217.49947055937.1.g92476e1c4eb0", flatpak: true, appImage: true },
   cadcraft: { tag: "v0.21.0-nightly.20261217.49943716393.1.g35b469e5bb25", version: "0.21.0-nightly.20261217.49943716393.1.g35b469e5bb25", flatpak: true, appImage: true },
   gridcraft: { tag: "v0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8", version: "0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8", flatpak: true, appImage: true },
@@ -307,7 +307,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.24.6-nightly.20261216.49723038103.1.ge7f21abb2042",
     "version": "0.24.6-nightly.20261216.49723038103.1.ge7f21abb2042",
     "publishedAt": "2026-12-16T07:15:17Z",
-    "reconciledAt": "2026-12-17T06:19:21.476Z",
+    "reconciledAt": "2026-12-17T07:12:36.210Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -525,7 +525,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.25.3-nightly.20261210.48490319672.1.gf6f77a6eaf75",
     "version": "0.25.3-nightly.20261210.48490319672.1.gf6f77a6eaf75",
     "publishedAt": "2026-12-10T14:23:01Z",
-    "reconciledAt": "2026-12-17T06:19:22.951Z",
+    "reconciledAt": "2026-12-17T07:12:37.667Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -743,7 +743,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.1-nightly.20261217.49964665365.1.g7e11b76f2d68",
     "version": "0.21.1-nightly.20261217.49964665365.1.g7e11b76f2d68",
     "publishedAt": "2026-12-17T04:49:18Z",
-    "reconciledAt": "2026-12-17T06:19:24.208Z",
+    "reconciledAt": "2026-12-17T07:12:38.899Z",
     "assets": [
       {
         "name": "filmcraft-0.21.1-nightly.20261217.49964665365.1.g7e11b76f2d68-freebsd-aarch64.pkg",
@@ -961,7 +961,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.0-nightly.20261217.49973865393.1.g2a3e7b9714f3",
     "version": "0.23.0-nightly.20261217.49973865393.1.g2a3e7b9714f3",
     "publishedAt": "2026-12-17T05:53:35Z",
-    "reconciledAt": "2026-12-17T06:19:25.494Z",
+    "reconciledAt": "2026-12-17T07:12:40.112Z",
     "assets": [
       {
         "name": "lightcraft-0.23.0-nightly.20261217.49973865393.1.g2a3e7b9714f3-freebsd-aarch64.pkg",
@@ -1179,7 +1179,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.2-nightly.20261214.49241633321.1.gcf6d7a863c60",
     "version": "0.23.2-nightly.20261214.49241633321.1.gcf6d7a863c60",
     "publishedAt": "2026-12-14T09:53:20Z",
-    "reconciledAt": "2026-12-17T06:19:26.873Z",
+    "reconciledAt": "2026-12-17T07:12:41.510Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1397,7 +1397,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.26.0-nightly.20261217.49955712304.1.g4f9764be527c",
     "version": "0.26.0-nightly.20261217.49955712304.1.g4f9764be527c",
     "publishedAt": "2026-12-17T04:14:43Z",
-    "reconciledAt": "2026-12-17T06:19:28.406Z",
+    "reconciledAt": "2026-12-17T07:12:42.751Z",
     "assets": [
       {
         "name": "effectcraft-0.26.0-nightly.20261217.49955712304.1.g4f9764be527c-freebsd-aarch64.pkg",
@@ -1615,7 +1615,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261217.49939700087.1.g1f25f54f58ff",
     "version": "0.3.0-nightly.20261217.49939700087.1.g1f25f54f58ff",
     "publishedAt": "2026-12-17T01:16:48Z",
-    "reconciledAt": "2026-12-17T06:19:29.030Z",
+    "reconciledAt": "2026-12-17T07:12:43.380Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261217.49939700087.1.g1f25f54f58ff-freebsd-aarch64.pkg",
@@ -1833,7 +1833,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261217.49952282902.1.g76128787e839",
     "version": "0.22.0-nightly.20261217.49952282902.1.g76128787e839",
     "publishedAt": "2026-12-17T03:03:57Z",
-    "reconciledAt": "2026-12-17T06:19:30.462Z",
+    "reconciledAt": "2026-12-17T07:12:44.677Z",
     "assets": [
       {
         "name": "designcraft-0.22.0-nightly.20261217.49952282902.1.g76128787e839-freebsd-aarch64.pkg",
@@ -2051,7 +2051,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261214.49200257984.1.gd805e400d97a",
     "version": "0.20.0-nightly.20261214.49200257984.1.gd805e400d97a",
     "publishedAt": "2026-12-14T04:28:46Z",
-    "reconciledAt": "2026-12-17T06:19:31.820Z",
+    "reconciledAt": "2026-12-17T07:12:45.767Z",
     "assets": [
       {
         "name": "figcraft-0.20.0-nightly.20261214.49200257984.1.gd805e400d97a-freebsd-aarch64.pkg",
@@ -2269,7 +2269,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.7.3-nightly.20261213.49075019828.1.g9c352ba017d4",
     "version": "0.7.3-nightly.20261213.49075019828.1.g9c352ba017d4",
     "publishedAt": "2026-12-13T07:14:53Z",
-    "reconciledAt": "2026-12-17T06:19:32.656Z",
+    "reconciledAt": "2026-12-17T07:12:46.467Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2487,7 +2487,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.5.0-nightly.20261213.49067619405.1.g98c6be8ff8aa",
     "version": "0.5.0-nightly.20261213.49067619405.1.g98c6be8ff8aa",
     "publishedAt": "2026-12-13T05:58:40Z",
-    "reconciledAt": "2026-12-17T06:19:33.327Z",
+    "reconciledAt": "2026-12-17T07:12:47.029Z",
     "assets": [
       {
         "name": "materialcraft-0.5.0-nightly.20261213.49067619405.1.g98c6be8ff8aa-freebsd-aarch64.pkg",
@@ -2705,7 +2705,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261216.49740033546.1.g2082c6265a5b",
     "version": "0.21.0-nightly.20261216.49740033546.1.g2082c6265a5b",
     "publishedAt": "2026-12-16T08:58:22Z",
-    "reconciledAt": "2026-12-17T06:19:34.902Z",
+    "reconciledAt": "2026-12-17T07:12:48.393Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2920,220 +2920,220 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     ]
   },
   "soundcraft": {
-    "tag": "v0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c",
-    "version": "0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c",
-    "publishedAt": "2026-12-16T06:30:04Z",
-    "reconciledAt": "2026-12-17T06:19:36.209Z",
+    "tag": "v0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674",
+    "version": "0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674",
+    "publishedAt": "2026-12-17T06:34:27Z",
+    "reconciledAt": "2026-12-17T07:12:49.585Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
         "size": 16590,
-        "sha256": "e36e3443f16b6ca0e2d349cd8b9c1ef76b54ec9dc890c8402bc7d04d82e04256"
+        "sha256": "f64b601470a7241d33d865a27afcbd8134edf097db85ada4ef91cb6c41b17342"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 6263,
-        "sha256": "9d9c8db8da6976260383c562065594d2c07101b4585287711f0c06cd4bc3cd2a"
+        "sha256": "61a9a1b18bcbe7f9867870d7f0be7ce17cd48eeb628a6aa7a066da954780d168"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-aarch64.pkg",
-        "size": 25254941,
-        "sha256": "abf7dc75deac1ea073468a44695d77043fe13a3dab8859fad15b53e4ca8b276e"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-aarch64.pkg",
+        "size": 25313598,
+        "sha256": "1f06b00861af250b1b51937154ea8ba526ae8a046444d978e646778b49e56173"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-aarch64.pkg.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-aarch64.pkg.asc",
         "size": 228,
-        "sha256": "b7fbf295c76bb09b7964eed58eca2d9859e51bb772c5261314a9097c818e8bbd"
+        "sha256": "16ca0b8041c2c0b51f06240e698c347565a970ce8302a5a3ee700803be572ace"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-aarch64.tar.gz",
-        "size": 35351756,
-        "sha256": "4fbcb3d616d7262827220e5f6c726a35c960059376dd075142fd666aad13053a"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-aarch64.tar.gz",
+        "size": 35428794,
+        "sha256": "5f13691a295056c07b5d5c3da9579359c4f139e863e96da54fcc10e63d6abb85"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-aarch64.tar.gz.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-aarch64.tar.gz.asc",
         "size": 228,
-        "sha256": "8ff4580299f2c98babd099972a72a571171ee4c2b38dc8c32b8d4ecb3e04da4e"
+        "sha256": "f73bee4176bdf059874fb7a0d0611d82c927a6aab31a74bb9f5d2e82ed4dab1a"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-x86_64.pkg",
-        "size": 26118740,
-        "sha256": "27fdee1b7abe8a16ed86795d85ad533316f378358329bfda783f9d6d83ee0230"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-x86_64.pkg",
+        "size": 26217174,
+        "sha256": "48152d30c69e5c2f4054df53a5bd5cd0892260fdfeaefa4710996f5da4d7aad6"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-x86_64.pkg.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-x86_64.pkg.asc",
         "size": 228,
-        "sha256": "5fdfa4338ac7db877d0eae07e0303c723d36f8c196cb56ac945001d8c892498c"
+        "sha256": "72aa139f67e8d21f62969ff9ce26d551cb6f72d2db480530122dd91f9c0b90e3"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-x86_64.tar.gz",
-        "size": 36575864,
-        "sha256": "ea49bf21e013dd4d0ce7497520b57f8d4ae077b907344c3da7310119a11ce713"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-x86_64.tar.gz",
+        "size": 36687886,
+        "sha256": "3d150225628ef5524b87b0a4d7e1a8ae4d5fcd5fca27a05fd748900ea6140a96"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-freebsd-x86_64.tar.gz.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-freebsd-x86_64.tar.gz.asc",
         "size": 228,
-        "sha256": "7cbfcbad1fd5dd6247907cc3e567cf3dbb9629bffb3c05175cdd3f31f2f8d82d"
+        "sha256": "efe0b4edf8c21591ada617f355cea505f7e159a27f181ea623972eeec634c88e"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.AppImage",
-        "size": 35244552,
-        "sha256": "57cccc8d08cb0df999762c0d86dbad6b8231113c2ae2333ffaf65e9c9d557cf0"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.AppImage",
+        "size": 35285512,
+        "sha256": "a8c91241e723f2b6b7329262cf7a58f281dd531f6d90647c2a451f7484ffa291"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.AppImage.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.AppImage.asc",
         "size": 228,
-        "sha256": "b504332e800eea6df548e01691817f5e403fc9b038d26bbbd05eced43b143f7d"
+        "sha256": "a1f299bf9649e9401deaadb7af22f1914efa282ac0b1c126b45c0d2a62eaf7dd"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.AppImage.zsync",
-        "size": 120811,
-        "sha256": "3b4ab29f219e0f0f657459285ebc815862f44b271997b8d88614a156dedfa61c"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.AppImage.zsync",
+        "size": 120951,
+        "sha256": "31e4411f159d73e58aa9263757919d4c28fc8ec30e139951f36812cb42dd2584"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.AppImage.zsync.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "b830baa18480c7a71a5e4bdb6f0180a3b2c7ad206badcbc6d7dddae8194a0e95"
+        "sha256": "319e820f591f444c6177a445889c29c93c23568fa41045471c5d9929d5b8ed4d"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.deb",
-        "size": 39632814,
-        "sha256": "ab0c8bc2b3d7bbe568dba2384edd1288d9ba823d76186f6d638e373f399e629e"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.deb",
+        "size": 39673752,
+        "sha256": "f6d346b971d934a112979f54fd4ce92018e8ee18842313766c10ede2034f4715"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.deb.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.deb.asc",
         "size": 228,
-        "sha256": "a4a63e0d247d4d5cf5c5c82196147d3b598102af9e0ea6e5350729bbbec41254"
+        "sha256": "59e392f9be0838986b25ee593cdf150b02ece69100be838121552061b161b007"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.flatpak",
-        "size": 22997856,
-        "sha256": "009a22a9e941ed71e8c44f1210c60e11cf6b02d5120638abccd6668403a3dc76"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.flatpak",
+        "size": 23027128,
+        "sha256": "fad24fad894b11b11c2d57e5548e4f9bb24c7f4261c1adbb40bff1e2f700c148"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.flatpak.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.flatpak.asc",
         "size": 228,
-        "sha256": "3c28fd806fbcd46cf3a4028d58caeaba2f654b9a6eba134d2af8fc2a49fbdd05"
+        "sha256": "2202c1b73be26c70f6d54380df193161f5bf6e44662ae3876dd227926b6617d1"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.oci-manifest.json",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.oci-manifest.json",
         "size": 493,
-        "sha256": "4bd0f6adb3a886104e171fc1714ac365b7a2411cbfdb033d01e8c1bad9e091dd"
+        "sha256": "60e9b1b3fc418fc166bb54aeff2002b897fc9c15f4d2528615daa7b8802b7097"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.oci.sig",
-        "size": 384,
-        "sha256": "0f382b4d4f50a9f4af4523d0012b6f33a9ec49e3bc38f085db2b89aa70ec7efc"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.oci.sig",
+        "size": 386,
+        "sha256": "4f5f82a652687a81f42f5338b76a083665c0770340bb8a7dbf3e68e0e7cea4fa"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.pkg.tar.zst",
-        "size": 25463296,
-        "sha256": "b053ae4e162bd601818c71e80aef899456edf877e07f6fe5768eb7090ab5c16a"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.pkg.tar.zst",
+        "size": 25492536,
+        "sha256": "bdfc2cf67bdb945be6114982cc212e6cb4ecc149dc799d475df179955e8ddb06"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.pkg.tar.zst.sig",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "ebd9108ea76d0c3a69941717ea3170d18d05b83deaa7bb9ccf6245dbaccd276b"
+        "sha256": "fadfbc23374123239a4ee3600d611a6e7c1f5053250783ef1cc4750cb63e2660"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.rpm",
-        "size": 39207617,
-        "sha256": "f7ed81f911f1719b260e3f04d827408903e237e052fb09a36d5545049fe6cdfa"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.rpm",
+        "size": 39245309,
+        "sha256": "97d133945fc539e2e0386856b639b393c7e6ad57e5e5d72b2c0c503aaf60103b"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-aarch64.rpm.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-aarch64.rpm.asc",
         "size": 228,
-        "sha256": "cec3fa55f0b96b9b017a4be5f7779eeef894fcb3f0ba333c75040b54644f70a5"
+        "sha256": "1dfb08051b3928b57f9b082d802478ee41c10e16d4c6451c5b5c8e84e708e32d"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64-nightly.tar.gz",
-        "size": 36872273,
-        "sha256": "59cd2554f0a7efb2a0815ca19732498750a223d40af1d17c7ab2f78c791987c5"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64-nightly.tar.gz",
+        "size": 36874174,
+        "sha256": "a6bf6e55839acab5983992e4ee78b0c7f8c703ab86d6450c5ef0cf5dd23aafa7"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64-nightly.tar.gz.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64-nightly.tar.gz.asc",
         "size": 228,
-        "sha256": "0e32d54e722a1e29685d066983824a5bd7a73b0ee0a3f3e7a7cbc45e260f41b1"
+        "sha256": "8a10f64e054024dd547b447043370a6ba63aec740f6e2a06080fc1c748643ced"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.AppImage",
-        "size": 37640696,
-        "sha256": "ef77e710bd5d51a05193485137e9e2a929c754f6965b6adf2255b6a14d810f40"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.AppImage",
+        "size": 37652984,
+        "sha256": "f2c681b11e28b52ab1caefb0a39c4fc989c2e48ddece809b7a70f929439dbed4"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.AppImage.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.AppImage.asc",
         "size": 228,
-        "sha256": "3fe6537806d758a2045cb3e25fceac4957e554ff8805660a6745ef7a0c15e43e"
+        "sha256": "fb9570850002f3d0ff4d6e2fe6bbfa66341713b5c9788e5fbddef804476086dd"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.AppImage.zsync",
-        "size": 128999,
-        "sha256": "3bf3581bce19cde9adcf98fac1c2e81d06213aaadc68518f03fa495fcd7a39d9"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.AppImage.zsync",
+        "size": 129041,
+        "sha256": "8b07eb8a0f0d7ecc5e90743017befa12296d9e2e21a0feef480e6a693f1ba362"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.AppImage.zsync.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.AppImage.zsync.asc",
         "size": 228,
-        "sha256": "451f000612bd8309452dcdc7cd2424c61d0ffea8a4e16f3bd774a66222bc619c"
+        "sha256": "6d35ea3d9471d9de2554a3c2ec56cd316f89a231c555d3400625491443066bd2"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.deb",
-        "size": 41414586,
-        "sha256": "f5cfa1cf568fbe69ec177bb542d6f3c049d8e185992ee05ae981f2dce083a591"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.deb",
+        "size": 41423052,
+        "sha256": "13f2eadf85a54c98247470e41fd3e340968098f539d60418d3eedb19b18e5677"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.deb.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.deb.asc",
         "size": 228,
-        "sha256": "94a0df3d8202f47c971964ddfb0b496598b60d901438a9fcddcb839788d1ed87"
+        "sha256": "3d40f1f8535be0288d75fc57daf718cf22d933eaf9a110e3220137909a967e34"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.flatpak",
-        "size": 26068568,
-        "sha256": "a9f61cca56a799498784c75692f43eeb0eb56c06288449c72f3ddbeddc173057"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.flatpak",
+        "size": 26082768,
+        "sha256": "7e55702c2aa1fbcb1b0bec331960afbd2f0eae9e7daba8f8bead14d28264f9ee"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.flatpak.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.flatpak.asc",
         "size": 228,
-        "sha256": "daa79bda3d2ba0ba9fce3b75b49c7d5027a81306f8d68fec2c278431a9289edf"
+        "sha256": "9ad1ae5c956484e6fe7869e9573baf5c000fb569cdd2674c7fedfbfb116e1be7"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.oci-manifest.json",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.oci-manifest.json",
         "size": 493,
-        "sha256": "8100fdc783dd1a0528816386abe313da0f82ed0f4bb75bbcd7a84f0f53956f63"
+        "sha256": "e211778467e1bc2b35b681dd48187b2c862155aa0bfa93d6352f2eed0a779570"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.oci.sig",
-        "size": 381,
-        "sha256": "90c834adf05f0e41a120dc7a5bb0e6c2c0735038a958bb99cb5e898b9f207ce1"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.oci.sig",
+        "size": 385,
+        "sha256": "71bb11d6e5ce3740ced3951daf10e8b62929e93c0a066378e6feb7ef97704155"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.pkg.tar.zst",
-        "size": 26685007,
-        "sha256": "c3bddbe1e5a80b05d79c331b3085a7e1fe67e3d8a39d5c3951ce7f190d439b23"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.pkg.tar.zst",
+        "size": 26696898,
+        "sha256": "bc8f6a3bc24b9519e7e1481dc00d9dc628a8840ec4f5cf4fde6670bb77538ea1"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.pkg.tar.zst.sig",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.pkg.tar.zst.sig",
         "size": 119,
-        "sha256": "2490f7487f948e8d2bfe6641349617a86499d540d9d4247bcd36f7c896c1eeb9"
+        "sha256": "f17e803ff6e036d4a16d746e24c82dec89aff7e44c117f9a0f9cbe3fb0b9c088"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.rpm",
-        "size": 41106999,
-        "sha256": "93b6c0d4b9b3e3061b88ee56da4588cb7777c5de9ef71391d49f8ea2ade1d006"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.rpm",
+        "size": 41115811,
+        "sha256": "29bbc11d41e8cec2a03558272a48d02fa7edcb16395d23451f247315cae052bf"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-linux-x86_64.rpm.asc",
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-linux-x86_64.rpm.asc",
         "size": 228,
-        "sha256": "74e9c37b6a9d2881ed53b0f9d1fb90576fa5ab7a228a81e27ceb354c8d7ee515"
+        "sha256": "e74739ee5638bb45c701245a48b270cdf28253f0a53ba4a7f6d7dd5d73594400"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-macos-aarch64-nightly.zip",
-        "size": 30914865,
-        "sha256": "f9cf7ac0a441ac871b313deeb89ac58cf91c8d2ccd1e1d0fce1934c34a01ce5a"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-macos-aarch64-nightly.zip",
+        "size": 31029820,
+        "sha256": "0fcb309260bfd721720a6ae59f2656205a8ad709402a1a4f6a87e044a90ec6d4"
       },
       {
-        "name": "soundcraft-0.21.0-nightly.20261216.49727291436.1.g66cc5b7b3a7c-windows-x86_64-nightly.zip",
-        "size": 30215838,
-        "sha256": "19bd2aeaeab7af58bfa76f02d4c8735ea7fa693a7146e844159b4d0257097080"
+        "name": "soundcraft-0.21.0-nightly.20261217.49984515993.1.gab5ca5ded674-windows-x86_64-nightly.zip",
+        "size": 30227694,
+        "sha256": "2650f0a8ef4ee34fe451959c9a21d97cf2e8f1eeb78654d92b02f5bb220aac99"
       }
     ]
   },
@@ -3141,7 +3141,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261217.49947055937.1.g92476e1c4eb0",
     "version": "0.20.0-nightly.20261217.49947055937.1.g92476e1c4eb0",
     "publishedAt": "2026-12-17T02:37:35Z",
-    "reconciledAt": "2026-12-17T06:19:37.479Z",
+    "reconciledAt": "2026-12-17T07:12:50.697Z",
     "assets": [
       {
         "name": "deckcraft-0.20.0-nightly.20261217.49947055937.1.g92476e1c4eb0-freebsd-aarch64.pkg",
@@ -3359,7 +3359,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261217.49943716393.1.g35b469e5bb25",
     "version": "0.21.0-nightly.20261217.49943716393.1.g35b469e5bb25",
     "publishedAt": "2026-12-17T01:50:34Z",
-    "reconciledAt": "2026-12-17T06:19:38.881Z",
+    "reconciledAt": "2026-12-17T07:12:51.951Z",
     "assets": [
       {
         "name": "cadcraft-0.21.0-nightly.20261217.49943716393.1.g35b469e5bb25-freebsd-aarch64.pkg",
@@ -3577,7 +3577,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8",
     "version": "0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8",
     "publishedAt": "2026-12-17T04:29:39Z",
-    "reconciledAt": "2026-12-17T06:19:40.442Z",
+    "reconciledAt": "2026-12-17T07:12:53.266Z",
     "assets": [
       {
         "name": "gridcraft-0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8-freebsd-aarch64.pkg",
@@ -3795,7 +3795,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.7.0-nightly.20261215.49489812526.1.gd03b11f1a736",
     "version": "0.7.0-nightly.20261215.49489812526.1.gd03b11f1a736",
     "publishedAt": "2026-12-15T08:46:25Z",
-    "reconciledAt": "2026-12-17T06:19:41.225Z",
+    "reconciledAt": "2026-12-17T07:12:54.010Z",
     "assets": [
       {
         "name": "craft-anything-0.7.0-nightly.20261215.49489812526.1.gd03b11f1a736-freebsd-aarch64.pkg",
@@ -4013,7 +4013,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.0-nightly.20261216.49755057770.1.gf2a045b8249b",
     "version": "0.1.0-nightly.20261216.49755057770.1.gf2a045b8249b",
     "publishedAt": "2026-12-16T10:17:08Z",
-    "reconciledAt": "2026-12-17T06:19:41.754Z",
+    "reconciledAt": "2026-12-17T07:12:54.414Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -4231,7 +4231,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.1-nightly.20261214.49229209906.1.g85dd66a75516",
     "version": "0.1.1-nightly.20261214.49229209906.1.g85dd66a75516",
     "publishedAt": "2026-12-14T07:17:14Z",
-    "reconciledAt": "2026-12-17T06:19:42.198Z",
+    "reconciledAt": "2026-12-17T07:12:54.867Z",
     "assets": [
       {
         "name": "loopcraft-0.1.1-nightly.20261214.49229209906.1.g85dd66a75516-freebsd-aarch64.pkg",
