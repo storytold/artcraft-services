@@ -1,7 +1,7 @@
 use log::warn;
 
 use enums::common::visibility::Visibility;
-use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue::FalCategory;
+pub use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue::FalCategory;
 use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue_with_apriori_job_token::{
   insert_fal_queue_job_with_ledger, InsertFalQueueJobWithLedgerArgs,
   InsertGenericInferenceForFalWithAprioriJobTokenArgs,
@@ -10,10 +10,12 @@ use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
-use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs;
+
+use super::video::insert_db_job::shared_job_args::SharedJobArgs;
 
 pub struct InsertFalJobArgs<'a, 'tx> {
   pub external_job_id: &'a str,
+  pub category: FalCategory,
   pub maybe_wallet_ledger_entry_token: Option<&'a WalletLedgerEntryToken>,
   pub shared: SharedJobArgs<'a, 'tx>,
 }
@@ -21,6 +23,7 @@ pub struct InsertFalJobArgs<'a, 'tx> {
 pub async fn insert_fal_job(args: InsertFalJobArgs<'_, '_>) -> Result<InferenceJobToken, CommonWebError> {
   let InsertFalJobArgs {
     external_job_id,
+    category,
     maybe_wallet_ledger_entry_token,
     shared,
   } = args;
@@ -31,7 +34,7 @@ pub async fn insert_fal_job(args: InsertFalJobArgs<'_, '_>) -> Result<InferenceJ
       apriori_job_token: shared.apriori_job_token,
       uuid_idempotency_token: shared.idempotency_token,
       maybe_external_third_party_id: external_job_id,
-      fal_category: FalCategory::AudioGeneration,
+      fal_category: category,
       maybe_model_type: shared.maybe_model_type,
       maybe_prompt_token: shared.maybe_prompt_token,
       maybe_creator_user_token: Some(shared.user_token),
@@ -53,7 +56,7 @@ pub async fn insert_fal_job(args: InsertFalJobArgs<'_, '_>) -> Result<InferenceJ
   match db_result {
     Ok(token) => Ok(token),
     Err(err) => {
-      warn!("Error inserting fal audio inference job: {:?}", err);
+      warn!("Error inserting {:?} fal inference job: {:?}", category, err);
       Err(CommonWebError::from_error(err))
     }
   }

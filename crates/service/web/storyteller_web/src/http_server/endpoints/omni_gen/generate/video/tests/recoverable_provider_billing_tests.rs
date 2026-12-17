@@ -14,6 +14,7 @@ use bucket_paths::legacy::typified_paths::public::media_files::bucket_file_path:
 use enums::by_table::media_files::media_file_class::MediaFileClass;
 use enums::by_table::media_files::media_file_origin_category::MediaFileOriginCategory;
 use enums::by_table::media_files::media_file_type::MediaFileType;
+use enums::by_table::wallet_ledger_entries::wallet_ledger_entry_type::WalletLedgerEntryType;
 use enums::common::generation::common_image_model::CommonImageModel;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation::common_resolution::CommonResolution;
@@ -23,21 +24,18 @@ use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::visibility::Visibility;
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
-use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue::FalCategory;
-use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue_with_apriori_job_token::{
-  insert_generic_inference_job_for_fal_queue_with_apriori_job_token, InsertGenericInferenceForFalWithAprioriJobTokenArgs,
-};
-use mysql_queries::queries::generic_inference::api_providers::fal::mark_fal_generic_inference_job_successfully_done::{
-  mark_fal_generic_inference_job_successfully_done, MarkJobArgs,
-};
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
   list_due_generation_charges, GenerationChargeRecovery, ListDueGenerationChargesArgs,
 };
+use mysql_queries::queries::wallets::refill_monthly_credits_balance_on_wallet::refill_monthly_credits_balance_on_wallet;
 use mysql_queries::queries::wallets::refund::refund_unregistered_generation_charge::refund_unregistered_generation_charge;
+use mysql_queries::queries::wallets::refund::try_to_refund_ledger_entry::try_to_refund_ledger_entry;
+use mysql_testing::fixtures::inference_jobs::{reject_job_failure_update, remove_job_failure_rejection};
 use mysql_testing::fixtures::media_files::create_probeable_test_video_media_file;
 use mysql_testing::fixtures::users::TestUser;
+use mysql_testing::fixtures::wallets::{artcraft_wallet_balance, fund_wallet_banked, WalletBalance};
 use tokio::sync::Barrier;
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
@@ -52,10 +50,12 @@ use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::ins
 use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::image::omni_gen_image_generate_handler::omni_gen_image_generate_handler;
 use crate::http_server::endpoints::omni_gen::generate::image::pipeline_result::ImagePipelineResult;
+use crate::http_server::endpoints::omni_gen::generate::insert_fal_job::{insert_fal_job, FalCategory, InsertFalJobArgs};
+use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs as VideoSharedJobArgs;
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 
 use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::fal_webhook_handler;
-use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook;
+use crate::http_server::endpoints::webhooks::fal::{finish_fal_job_success, handle_failed_fal_webhook};
 use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 use super::support::{
@@ -97,21 +97,35 @@ async fn recoverable_provider_billing_fal_rejects_unsigned_and_late_failures() {
     "gateway_request_id": external_id,
   }).to_string();
 
-  let rejection = fal_webhook_handler(
-    TestRequest::post().to_http_request(), Bytes::from(body), Data::new(harness.server_state.clone()),
-  ).await.err().expect("unsigned callback must be rejected");
-  assert_eq!(rejection.status_code().as_u16(), 401);
-  assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::Pending));
-  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+  let now = chrono::Utc::now().timestamp();
+  let invalid_requests = [
+    TestRequest::post().to_http_request(),
+    TestRequest::post()
+      .insert_header(("x-fal-webhook-request-id", external_id.as_str()))
+      .insert_header(("x-fal-webhook-user-id", "test-fal-account"))
+      .insert_header(("x-fal-webhook-timestamp", now.to_string()))
+      .insert_header(("x-fal-webhook-signature", "bad-signature"))
+      .to_http_request(),
+    TestRequest::post()
+      .insert_header(("x-fal-webhook-request-id", external_id.as_str()))
+      .insert_header(("x-fal-webhook-user-id", "test-fal-account"))
+      .insert_header(("x-fal-webhook-timestamp", (now - 3600).to_string()))
+      .insert_header(("x-fal-webhook-signature", "11".repeat(64)))
+      .to_http_request(),
+  ];
+  for request in invalid_requests {
+    let rejection = fal_webhook_handler(
+      request, Bytes::from(body.clone()), Data::new(harness.server_state.clone()),
+    ).await.err().expect("invalid callback must be rejected");
+    assert_eq!(rejection.status_code().as_u16(), 401);
+    assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::Pending));
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+  }
 
   let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 4_000).await.unwrap();
-  mark_fal_generic_inference_job_successfully_done(MarkJobArgs {
-    job_token: &job,
-    media_file_token: &video,
-    maybe_batch_token: None,
-    mysql_executor: &harness.pool,
-    phantom: Default::default(),
-  }).await.unwrap();
+  let mut connection = harness.pool.acquire().await.unwrap();
+  assert!(finish_fal_job_success(&mut connection, &job, &video, None).await.unwrap());
+  drop(connection);
   deliver_duplicate_failures(&harness, &external_id).await;
   assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
@@ -124,40 +138,175 @@ async fn recoverable_provider_billing_fal_finds_legacy_debit_by_job_token() {
   let user = harness.create_funded_user(STARTING_BALANCE).await;
   let job_token = InferenceJobToken::generate();
   let external_id = uuid_v4_like();
-  let cost = 132;
+  let debit = debit_for_test_job(&harness, &user, &job_token, 132).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::HappyWanPrime, None).await;
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 132);
+  deliver_duplicate_failures(&harness, &external_id).await;
+  assert_fal_refund(&harness, &user, &job_token, &debit).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn fal_failure_refunds_the_exact_charge_across_categories_and_credit_types() {
+  let harness = TestHarness::create().await;
+  let cost = 45;
+  let cases = [
+    (FalCategory::ImageGeneration, CommonModelType::Flux3p1Image, 0, WalletLedgerEntryType::DeductBanked),
+    (FalCategory::VideoGeneration, CommonModelType::HappyWanPrime, 30, WalletLedgerEntryType::DeductMixed),
+    (FalCategory::AudioGeneration, CommonModelType::SeedAudio1p5, 60, WalletLedgerEntryType::DeductMonthly),
+    (FalCategory::ObjectGeneration, CommonModelType::Hunyuan3d3, 20, WalletLedgerEntryType::DeductMixed),
+    (FalCategory::ObjectGeneration, CommonModelType::TripoSplat, 0, WalletLedgerEntryType::DeductBanked),
+  ];
+  for (category, model, monthly_credits, debit_type) in cases {
+    let user = harness.create_funded_user(STARTING_BALANCE).await;
+    if monthly_credits > 0 {
+      let wallet = fund_wallet_banked(&harness.pool, &user.user_token, 0).await.unwrap();
+      let mut transaction = harness.pool.begin().await.unwrap();
+      refill_monthly_credits_balance_on_wallet(&wallet, monthly_credits, None, &mut transaction).await.unwrap();
+      transaction.commit().await.unwrap();
+    }
+    let job_token = InferenceJobToken::generate();
+    let external_id = uuid_v4_like();
+    let debit = debit_for_test_job(&harness, &user, &job_token, cost).await;
+    register_test_fal_job(&harness, &user, &job_token, &external_id, category, model, Some(&debit)).await;
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE + monthly_credits - cost);
+
+    deliver_duplicate_failures(&harness, &external_id).await;
+    assert_eq!(artcraft_wallet_balance(&harness.pool, &user.user_token).await.unwrap(), Some(WalletBalance {
+      banked_credits: STARTING_BALANCE + monthly_credits.min(cost),
+      monthly_credits: monthly_credits.saturating_sub(cost),
+    }));
+    assert_fal_refund_ledger(&harness, &user, &job_token, &debit, Some(debit_type)).await;
+  }
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn fal_failure_and_manual_refund_race_credit_the_wallet_once() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::MuseVideo2, Some(&debit)).await;
+
+  let barrier = Barrier::new(2);
+  tokio::join!(
+    async {
+      let mut transaction = harness.pool.begin().await.unwrap();
+      barrier.wait().await;
+      try_to_refund_ledger_entry(&debit, &mut transaction).await.unwrap();
+      transaction.commit().await.unwrap();
+    },
+    async {
+      barrier.wait().await;
+      deliver_duplicate_failures(&harness, &external_id).await;
+    },
+  );
+  assert_fal_refund(&harness, &user, &job_token, &debit).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn fal_success_and_failure_race_choose_one_result_and_one_billing_outcome() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::MuseVideo2, Some(&debit)).await;
+  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 4_000).await.unwrap();
   let mut connection = harness.pool.acquire().await.unwrap();
-  let debit = attempt_wallet_deduction_else_common_web_error(
-    &user.user_token, Some(job_token.as_str()), cost, &mut connection,
-  ).await.unwrap();
-  // Use the legacy registration path, which didn't store the debit on the job.
-  insert_generic_inference_job_for_fal_queue_with_apriori_job_token(InsertGenericInferenceForFalWithAprioriJobTokenArgs {
-    uuid_idempotency_token: &uuid_v4_like(),
-    apriori_job_token: &job_token,
-    maybe_external_third_party_id: &external_id,
-    fal_category: FalCategory::VideoGeneration,
-    maybe_model_type: Some(CommonModelType::HappyWanPrime),
-    maybe_inference_args: None,
-    maybe_prompt_token: None,
-    maybe_creator_user_token: Some(&user.user_token),
-    maybe_avt_token: None,
-    creator_ip_address: "127.0.0.1",
-    creator_set_visibility: Visibility::Private,
-    maybe_platform_type: None,
-    maybe_cost_estimates: None,
-    starting_job_status_override: None,
-    maybe_debug_log_event_token: None,
-    maybe_frontend_failure_category: None,
-    maybe_failure_reason: None,
-    mysql_executor: &mut *connection,
-    phantom: Default::default(),
-  }).await.unwrap();
+  let barrier = Barrier::new(2);
+  let (success, ()) = tokio::join!(
+    async {
+      barrier.wait().await;
+      finish_fal_job_success(&mut connection, &job_token, &video, None).await.unwrap()
+    },
+    async {
+      barrier.wait().await;
+      deliver_duplicate_failures(&harness, &external_id).await;
+    },
+  );
+  assert!(!finish_fal_job_success(&mut connection, &job_token, &video, None).await.unwrap());
   drop(connection);
 
-  let job = get_inference_job_by_fal_id(&external_id, &harness.pool).await.unwrap().unwrap();
-  assert!(job.maybe_wallet_ledger_entry_token.is_none());
-  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - cost);
+  if success {
+    assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 50);
+    assert!(harness.ledger_entries(&user).await.iter().all(|entry| {
+      !entry.is_refunded && entry.maybe_entity_ref.as_deref() != Some(debit.as_str())
+    }));
+  } else {
+    assert_fal_refund(&harness, &user, &job_token, &debit).await;
+  }
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn unbilled_legacy_fal_job_cannot_refund_another_users_debit() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let other_user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  let other_debit = debit_for_test_job(&harness, &other_user, &job_token, 50).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::HappyWanPrime, None).await;
+
   deliver_duplicate_failures(&harness, &external_id).await;
-  assert_fal_refund(&harness, &user, &job_token, &debit.ledger_entry_token).await;
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteFailure));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+  assert_eq!(harness.wallet_balance(&other_user).await, STARTING_BALANCE - 50);
+  assert!(harness.ledger_entries(&other_user).await.iter().all(|entry| {
+    !entry.is_refunded && entry.maybe_entity_ref.as_deref() != Some(other_debit.as_str())
+  }));
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn ambiguous_legacy_fal_debits_leave_the_job_and_wallet_untouched() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  debit_for_test_job(&harness, &user, &job_token, 50).await;
+  debit_for_test_job(&harness, &user, &job_token, 70).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::HappyWanPrime, None).await;
+
+  let error = ErrorData { message: Some("Fal failed".to_owned()), error_type: None };
+  let result = handle_failed_fal_webhook(&harness.server_state, &external_id, &error, None, "{}").await;
+  assert_eq!(result.err().expect("ambiguous debit must be rejected").status_code().as_u16(), 500);
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 120);
+  assert!(harness.ledger_entries(&user).await.iter().all(|entry| !entry.is_refunded));
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn fal_refund_rolls_back_on_failed_job_update_and_retry_settles_once() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
+  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::VideoGeneration, CommonModelType::MuseVideo2, Some(&debit)).await;
+
+  // Reject the status write after the wallet helper has applied the refund in the transaction.
+  let trigger = reject_job_failure_update(&harness.pool, &job_token).await.unwrap();
+  let error = ErrorData { message: Some("Fal failed".to_owned()), error_type: None };
+  let result = handle_failed_fal_webhook(&harness.server_state, &external_id, &error, None, "{}").await;
+  remove_job_failure_rejection(&harness.pool, &trigger).await.unwrap();
+  let error = result.err().expect("the status write must fail");
+  assert_eq!(error.status_code().as_u16(), 500);
+  assert!(error.clone_cause_arc().unwrap().to_string().contains("fixture rejected job failure update"));
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 50);
+  assert!(harness.ledger_entries(&user).await.iter().all(|entry| {
+    !entry.is_refunded && entry.maybe_entity_ref.as_deref() != Some(debit.as_str())
+  }));
+
+  deliver_duplicate_failures(&harness, &external_id).await;
+  assert_fal_refund(&harness, &user, &job_token, &debit).await;
 }
 
 #[actix_web::test]
@@ -707,12 +856,73 @@ async fn assert_fal_refund(
   debit: &WalletLedgerEntryToken,
 ) {
   assert_eq!(harness.wallet_balance(user).await, STARTING_BALANCE);
+  assert_fal_refund_ledger(harness, user, job_token, debit, None).await;
+}
+
+async fn assert_fal_refund_ledger(
+  harness: &TestHarness,
+  user: &TestUser,
+  job_token: &InferenceJobToken,
+  debit: &WalletLedgerEntryToken,
+  expected_debit_type: Option<WalletLedgerEntryType>,
+) {
   assert_eq!(get_inference_job_status_value(&harness.pool, job_token).await.unwrap(), Some(JobStatusPlus::CompleteFailure));
 
   let ledger = harness.ledger_entries(user).await;
   let original = ledger.iter().find(|entry| entry.maybe_entity_ref.as_deref() == Some(job_token.as_str())).unwrap();
   assert!(original.is_refunded);
-  assert_eq!(ledger.iter().filter(|entry| entry.maybe_entity_ref.as_deref() == Some(debit.as_str())).count(), 1);
+  assert!(original.credits_delta < 0);
+  if let Some(expected_debit_type) = expected_debit_type {
+    assert_eq!(original.entry_type, expected_debit_type.to_str());
+  }
+  let mut refunds = ledger.iter().filter(|entry| entry.maybe_entity_ref.as_deref() == Some(debit.as_str()));
+  let refund = refunds.next().expect("refund linked to original debit");
+  assert!(refunds.next().is_none(), "the debit has exactly one refund");
+  assert_eq!(refund.entry_type, WalletLedgerEntryType::RefundBanked.to_str());
+  assert_eq!(refund.credits_delta, -original.credits_delta);
+}
+
+async fn debit_for_test_job(
+  harness: &TestHarness,
+  user: &TestUser,
+  job_token: &InferenceJobToken,
+  cost: u64,
+) -> WalletLedgerEntryToken {
+  let mut connection = harness.pool.acquire().await.unwrap();
+  attempt_wallet_deduction_else_common_web_error(
+    &user.user_token, Some(job_token.as_str()), cost, &mut connection,
+  ).await.unwrap().ledger_entry_token
+}
+
+async fn register_test_fal_job(
+  harness: &TestHarness,
+  user: &TestUser,
+  job_token: &InferenceJobToken,
+  external_id: &str,
+  category: FalCategory,
+  model: CommonModelType,
+  maybe_wallet_ledger_entry_token: Option<&WalletLedgerEntryToken>,
+) {
+  let mut transaction = harness.pool.begin().await.unwrap();
+  insert_fal_job(InsertFalJobArgs {
+    external_job_id: external_id,
+    category,
+    maybe_wallet_ledger_entry_token,
+    shared: VideoSharedJobArgs {
+      idempotency_token: &uuid_v4_like(),
+      apriori_job_token: job_token,
+      maybe_model_type: Some(model),
+      maybe_prompt_token: None,
+      user_token: &user.user_token,
+      maybe_avt_token: None,
+      ip_address: "127.0.0.1",
+      maybe_platform_type: None,
+      maybe_cost_estimates: None,
+      maybe_debug_log_event_token: None,
+      transaction: &mut transaction,
+    },
+  }).await.unwrap();
+  transaction.commit().await.unwrap();
 }
 
 async fn deliver_duplicate_failures(harness: &TestHarness, external_id: &str) {

@@ -13,6 +13,9 @@ use pager::client::pager::Pager;
 use sqlx::Acquire;
 use sqlx::pool::PoolConnection;
 use sqlx::MySql;
+use tokens::tokens::batch_generations::BatchGenerationToken;
+use tokens::tokens::generic_inference_jobs::InferenceJobToken;
+use tokens::tokens::media_files::MediaFileToken;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics::maybe_record_sora_fal_job_completion;
 use crate::state::server_state::ServerState;
@@ -178,24 +181,11 @@ pub async fn handle_successful_fal_webhook(
 
   if let Some(media_token) = maybe_media_token {
     info!("Media file token for request_id {}: {:?}", request_id, media_token);
-    // The failure path holds the same job lock while applying the refund.
-    let mut transaction = mysql_connection.begin().await?;
-    let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
-    if !status.is_some_and(is_in_flight) {
+    if !finish_fal_job_success(
+      mysql_connection, &job.job_token, &media_token, maybe_batch_token.as_ref(),
+    ).await? {
       return Ok(SimpleGenericJsonSuccess::wrapped(true));
     }
-
-    mark_fal_generic_inference_job_successfully_done(MarkJobArgs {
-      job_token: &job.job_token,
-      media_file_token: &media_token,
-      maybe_batch_token: maybe_batch_token.as_ref(),
-      mysql_executor: &mut *transaction,
-      phantom: Default::default(),
-    }).await.map_err(|err| {
-      warn!("Error marking job as successfully done for request_id {}: {:?}", request_id, err);
-      CommonWebError::from_anyhow_error(err)
-    })?;
-    transaction.commit().await?;
   } else {
     warn!("No media token found in payload for request_id {} / job {:?}", request_id, job.job_token);
   }
@@ -211,4 +201,29 @@ pub async fn handle_successful_fal_webhook(
   ).await;
 
   Ok(SimpleGenericJsonSuccess::wrapped(true))
+}
+
+/// Publish the result only while the job is eligible for terminal settlement.
+pub(crate) async fn finish_fal_job_success(
+  mysql_connection: &mut PoolConnection<MySql>,
+  job_token: &InferenceJobToken,
+  media_file_token: &MediaFileToken,
+  maybe_batch_token: Option<&BatchGenerationToken>,
+) -> Result<bool, CommonWebError> {
+  // The failure path holds the same job lock while applying the refund.
+  let mut transaction = mysql_connection.begin().await?;
+  let status = select_inference_job_status_for_update(&mut *transaction, job_token).await?;
+  if !status.is_some_and(is_in_flight) {
+    return Ok(false);
+  }
+
+  mark_fal_generic_inference_job_successfully_done(MarkJobArgs {
+    job_token,
+    media_file_token,
+    maybe_batch_token,
+    mysql_executor: &mut *transaction,
+    phantom: Default::default(),
+  }).await.map_err(CommonWebError::from_anyhow_error)?;
+  transaction.commit().await?;
+  Ok(true)
 }
