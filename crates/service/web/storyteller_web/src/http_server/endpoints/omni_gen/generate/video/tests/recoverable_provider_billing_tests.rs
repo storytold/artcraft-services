@@ -277,42 +277,52 @@ async fn fal_success_does_not_publish_any_media_when_a_batch_insert_fails() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
-async fn fal_image_batch_is_published_once_and_a_late_failure_does_not_refund_it() {
+async fn fal_image_and_audio_success_publish_once_and_keep_the_charge() {
   let harness = TestHarness::create().await;
-  let user = harness.create_funded_user(STARTING_BALANCE).await;
-  let job_token = InferenceJobToken::generate();
-  let external_id = uuid_v4_like();
-  let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
-  register_test_fal_job(&harness, &user, &job_token, &external_id, FalCategory::ImageGeneration, CommonModelType::Flux3p1Image, Some(&debit)).await;
-  let body = serde_json::json!({
-    "status": "OK",
-    "request_id": external_id,
-    "gateway_request_id": external_id,
-    "payload": {
-      "images": [
-        {"url": "https://fal-fixture.invalid/one.png", "content_type": "image/png"},
-        {"url": "https://fal-fixture.invalid/two.png", "content_type": "image/png"}
-      ]
-    }
-  }).to_string();
-  let HydratedWebhookContents::Success(success) = hydrate_webhook_contents(&parse_raw_webhook_payload(&body).unwrap()) else {
-    panic!("valid fal image batch must parse as a success");
-  };
   let png = Bytes::from(BASE64_STANDARD.decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoYGAAAAGEAIH5/mWIAAAAAElFTkSuQmCC",
   ).unwrap());
-  let mut connection = harness.pool.acquire().await.unwrap();
-  FIXTURE_MEDIA_DOWNLOAD.scope(
-    Box::new(move |url| url.starts_with("https://fal-fixture.invalid/").then(|| png.clone())),
-    handle_successful_fal_webhook(&harness.server_state, &mut connection, &external_id, &success, &body, &harness.server_state.pager),
-  ).await.unwrap();
-  // The replay must exit before attempting to download either file again.
-  handle_successful_fal_webhook(&harness.server_state, &mut connection, &external_id, &success, &body, &harness.server_state.pager).await.unwrap();
-  drop(connection);
-  deliver_duplicate_failures(&harness, &external_id).await;
-  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
-  assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, 2);
-  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 50);
+  let wav = Bytes::from_static(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../test_data/audio/wav/smrpg_correct.wav")));
+  let image = serde_json::json!({"url": "https://fal-fixture.invalid/one.png", "content_type": "image/png"});
+  let cases = [
+    (FalCategory::ImageGeneration, CommonModelType::Flux3p1Image, serde_json::json!({"image": image.clone()}), png.clone(), 1),
+    (FalCategory::ImageGeneration, CommonModelType::Flux3p1Image, serde_json::json!({
+      "images": [image, {"url": "https://fal-fixture.invalid/two.png", "content_type": "image/png"}]
+    }), png, 2),
+    (FalCategory::AudioGeneration, CommonModelType::SeedAudio1p0, serde_json::json!({
+      "audio": {"url": "https://fal-fixture.invalid/audio.wav", "content_type": "audio/wav"}
+    }), wav, 1),
+  ];
+
+  for (category, model, payload, fixture, expected_count) in cases {
+    let user = harness.create_funded_user(STARTING_BALANCE).await;
+    let job_token = InferenceJobToken::generate();
+    let external_id = uuid_v4_like();
+    let debit = debit_for_test_job(&harness, &user, &job_token, 50).await;
+    register_test_fal_job(&harness, &user, &job_token, &external_id, category, model, Some(&debit)).await;
+    let body = serde_json::json!({
+      "status": "OK",
+      "request_id": external_id,
+      "gateway_request_id": external_id,
+      "payload": payload,
+    }).to_string();
+    let HydratedWebhookContents::Success(success) = hydrate_webhook_contents(&parse_raw_webhook_payload(&body).unwrap()) else {
+      panic!("valid fal payload must parse as a success");
+    };
+    let mut connection = harness.pool.acquire().await.unwrap();
+    FIXTURE_MEDIA_DOWNLOAD.scope(
+      Box::new(move |url| url.starts_with("https://fal-fixture.invalid/").then(|| fixture.clone())),
+      handle_successful_fal_webhook(&harness.server_state, &mut connection, &external_id, &success, &body, &harness.server_state.pager),
+    ).await.unwrap();
+    // The replay must exit before attempting another download.
+    handle_successful_fal_webhook(&harness.server_state, &mut connection, &external_id, &success, &body, &harness.server_state.pager).await.unwrap();
+    drop(connection);
+
+    deliver_duplicate_failures(&harness, &external_id).await;
+    assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
+    assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, expected_count);
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 50);
+  }
 }
 
 #[actix_web::test]

@@ -166,18 +166,28 @@ mod uploader_integration_tests {
   use bucket_paths::legacy::typified_paths::public::media_files::bucket_file_path::MediaFileBucketPath;
   use enums::by_table::media_files::media_file_class::MediaFileClass;
   use enums::by_table::media_files::media_file_type::MediaFileType;
+  use enums::common::job_status_plus::JobStatusPlus;
   use enums::common::visibility::Visibility;
+  use fal_client::webhook_payload::hydrate_webhook_contents::hydrate_webhook_contents;
+  use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::HydratedWebhookContents;
+  use fal_client::webhook_payload::parse_raw_webhook_payload::parse_raw_webhook_payload;
   use hashing::sha256::sha256_hash_bytes::sha256_hash_bytes;
   use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
   use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue::{insert_generic_inference_job_for_fal_queue, FalCategory, InsertGenericInferenceForFalArgs};
+  use mysql_queries::queries::generic_inference::job::list_media_files_by_source_job::{
+    list_media_files_by_source_job, ListMediaFilesBySourceJobArgs,
+  };
+  use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
   use mysql_queries::queries::media_files::get::get_media_file::get_media_file;
   use mysql_queries::queries::media_files::get::get_media_file_storage_metadata::{get_media_file_storage_metadata, GetMediaFileStorageMetadataArgs};
   use tokens::tokens::generic_inference_jobs::InferenceJobToken;
+  use tokens::tokens::users::UserToken;
   use zip::write::FileOptions;
   use zip::ZipWriter;
 
-  use super::{prepare_mesh_file, UploadMeshFileArgs};
+  use super::{prepare_mesh_file, FalJobDetails, UploadMeshFileArgs};
   use crate::http_server::endpoints::omni_gen::generate::video::tests::support::TestHarness;
+  use crate::http_server::endpoints::webhooks::fal::{finish_fal_job_success, handle_successful_fal_webhook};
 
   const OBJ_BYTES: &[u8] = b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
 
@@ -186,18 +196,7 @@ mod uploader_integration_tests {
   async fn zip_obj_upload_stores_raw_obj_and_consistent_metadata() {
     let harness = TestHarness::create().await;
 
-    // Insert a real Fal job so the uploaded media row uses a valid source job.
-    let generated_job_token = InferenceJobToken::generate();
-    let external_job_id = format!("mesh-upload-e2e-{}", generated_job_token.as_str());
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).expect("system clock").as_nanos() as u64;
-    static NEXT_ID: AtomicU64 = AtomicU64::new(0);
-    let idempotency_token = format!("{:016x}{:016x}", now, NEXT_ID.fetch_add(1, Ordering::Relaxed));
-
-    let mut connection = harness.pool.acquire().await.expect("acquire test database connection");
-    insert_generic_inference_job_for_fal_queue(InsertGenericInferenceForFalArgs { uuid_idempotency_token: &idempotency_token, maybe_external_third_party_id: &external_job_id, fal_category: FalCategory::ObjectGeneration, maybe_model_type: None, maybe_inference_args: None, maybe_prompt_token: None, maybe_creator_user_token: None, maybe_avt_token: None, creator_ip_address: "127.0.0.1", creator_set_visibility: Visibility::Public, maybe_platform_type: None, mysql_executor: &mut *connection, phantom: PhantomData }).await.expect("insert test Fal job");
-    drop(connection);
-
-    let job = get_inference_job_by_fal_id(&external_job_id, &harness.pool).await.expect("read test Fal job").expect("test Fal job exists");
+    let job = register_mesh_job(&harness, None).await;
 
     let zip_bytes = make_obj_package();
     let source_url = serve_bytes_once(zip_bytes.clone());
@@ -205,7 +204,7 @@ mod uploader_integration_tests {
     // Deliberately supply misleading non-ZIP hints: ZIP magic must win.
     let prepared = prepare_mesh_file(UploadMeshFileArgs { mesh_url: &source_url, maybe_content_type: Some("model/obj"), maybe_file_name: Some("model.obj"), maybe_batch_token: None, job: &job, server_state: &harness.server_state }).await.unwrap_or_else(|err| panic!("mesh upload failed: {:?}", err));
     let mut connection = harness.pool.acquire().await.expect("acquire settlement connection");
-    let published = crate::http_server::endpoints::webhooks::fal::finish_fal_job_success(
+    let published = finish_fal_job_success(
       &mut connection, &job.job_token, &[prepared], None,
     ).await.expect("settle mesh output").expect("job could settle");
     let media_token = &published[0];
@@ -229,6 +228,89 @@ mod uploader_integration_tests {
 
     assert_eq!(stored_bytes, OBJ_BYTES, "bucket must contain raw OBJ, not ZIP bytes");
     assert_ne!(stored_bytes, zip_bytes);
+  }
+
+  #[tokio::test]
+  #[cfg_attr(feature = "skip_database_tests", ignore)]
+  async fn object_webhooks_publish_their_result_sets_once() {
+    let harness = TestHarness::create().await;
+    let user = harness.create_funded_user(0).await;
+    let glb = b"glTF\x02\0\0\0\x30\0\0\0\x1c\0\0\0JSON{\"asset\":{\"version\":\"2.0\"}} ";
+    let ply = b"ply\nformat ascii 1.0\nelement vertex 0\nend_header\n";
+    let cases = [
+      (serde_json::json!({
+        "model_glb": {"url": serve_bytes_once(glb.to_vec()), "content_type": "model/gltf-binary"},
+        "model_glb_pbr": {"url": serve_bytes_once(glb.to_vec()), "content_type": "model/gltf-binary"}
+      }), MediaFileClass::Mesh, MediaFileType::Glb, 2),
+      (serde_json::json!({
+        "model_mesh": {"url": serve_bytes_once(ply.to_vec()), "file_name": "result.ply"}
+      }), MediaFileClass::Splat, MediaFileType::Ply, 1),
+      (serde_json::json!({
+        "model_obj": {"url": serve_bytes_once(OBJ_BYTES.to_vec()), "file_name": "result.obj"}
+      }), MediaFileClass::Mesh, MediaFileType::Obj, 1),
+      (serde_json::json!({
+        "result_files": [
+          {"url": serve_bytes_once(OBJ_BYTES.to_vec()), "file_name": "first.obj"},
+          {"url": serve_bytes_once(OBJ_BYTES.to_vec()), "file_name": "second.obj"}
+        ]
+      }), MediaFileClass::Mesh, MediaFileType::Obj, 2),
+    ];
+
+    for (payload, media_class, media_type, expected_count) in cases {
+      let job = register_mesh_job(&harness, Some(&user.user_token)).await;
+      let external_id = &job.external_third_party_id;
+      let body = serde_json::json!({
+        "status": "OK",
+        "request_id": external_id,
+        "gateway_request_id": external_id,
+        "payload": payload,
+      }).to_string();
+      let HydratedWebhookContents::Success(success) = hydrate_webhook_contents(&parse_raw_webhook_payload(&body).unwrap()) else {
+        panic!("valid object payload must parse as a success");
+      };
+      let mut connection = harness.pool.acquire().await.unwrap();
+      for _ in 0..2 {
+        handle_successful_fal_webhook(&harness.server_state, &mut connection, external_id, &success, &body, &harness.server_state.pager).await.unwrap();
+      }
+      drop(connection);
+
+      assert_eq!(get_inference_job_status_value(&harness.pool, &job.job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
+      let files = list_media_files_by_source_job(ListMediaFilesBySourceJobArgs {
+        job_token: &job.job_token,
+        creator_user_token: &user.user_token,
+        mysql_executor: &harness.pool,
+        phantom: PhantomData,
+      }).await.unwrap();
+      assert_eq!(files.len(), expected_count);
+      assert!(files.iter().all(|file| file.media_class == media_class && file.media_type == media_type));
+      if expected_count > 1 {
+        assert!(files[0].maybe_batch_token.is_some());
+        assert!(files.iter().all(|file| file.maybe_batch_token == files[0].maybe_batch_token));
+      }
+    }
+  }
+
+  async fn register_mesh_job(harness: &TestHarness, maybe_user_token: Option<&UserToken>) -> FalJobDetails {
+    let external_id = format!("mesh-upload-e2e-{}", InferenceJobToken::generate().as_str());
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).expect("system clock").as_nanos() as u64;
+    static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+    let idempotency_token = format!("{:016x}{:016x}", now, NEXT_ID.fetch_add(1, Ordering::Relaxed));
+    insert_generic_inference_job_for_fal_queue(InsertGenericInferenceForFalArgs {
+      uuid_idempotency_token: &idempotency_token,
+      maybe_external_third_party_id: &external_id,
+      fal_category: FalCategory::ObjectGeneration,
+      maybe_model_type: None,
+      maybe_inference_args: None,
+      maybe_creator_user_token: maybe_user_token,
+      maybe_avt_token: None,
+      maybe_prompt_token: None,
+      creator_ip_address: "127.0.0.1",
+      creator_set_visibility: Visibility::Public,
+      maybe_platform_type: None,
+      mysql_executor: &harness.pool,
+      phantom: PhantomData,
+    }).await.expect("insert test fal job");
+    get_inference_job_by_fal_id(&external_id, &harness.pool).await.expect("read test fal job").expect("test fal job exists")
   }
 
   fn make_obj_package() -> Vec<u8> {
