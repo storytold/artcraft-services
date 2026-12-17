@@ -356,6 +356,7 @@ pub async fn omni_gen_audio_generate_handler(
 
         let token = insert_fal_job(InsertFalJobArgs {
           external_job_id: external_id,
+          maybe_wallet_ledger_entry_token: pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref(),
           shared: SharedJobArgs {
             apriori_job_token: &pipeline_result.billing.apriori_job_token,
             idempotency_token: &idempotency_token,

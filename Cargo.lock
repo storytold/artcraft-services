@@ -3219,11 +3219,14 @@ name = "fal_client"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "errors",
  "file_to_base64_url",
  "futures 0.3.32",
+ "hex",
  "log",
  "reqwest 0.12.23",
+ "ring",
  "serde",
  "serde_json",
  "strum",

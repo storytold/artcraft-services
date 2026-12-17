@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use actix_web::test::TestRequest;
-use actix_web::web::{Data, Json};
+use actix_web::web::{Bytes, Data, Json};
 use actix_web::ResponseError;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{
   EstimateFields, HappyWanOperation,
@@ -15,14 +15,21 @@ use enums::by_table::media_files::media_file_class::MediaFileClass;
 use enums::by_table::media_files::media_file_origin_category::MediaFileOriginCategory;
 use enums::by_table::media_files::media_file_type::MediaFileType;
 use enums::common::generation::common_image_model::CommonImageModel;
+use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::visibility::Visibility;
-use fal_client::polling::poll_job_status::poll_job_status::{FalJobStatus, PollJobStatusResponse};
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
+use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue::FalCategory;
+use mysql_queries::queries::generic_inference::api_providers::fal::insert_generic_inference_job_for_fal_queue_with_apriori_job_token::{
+  insert_generic_inference_job_for_fal_queue_with_apriori_job_token, InsertGenericInferenceForFalWithAprioriJobTokenArgs,
+};
+use mysql_queries::queries::generic_inference::api_providers::fal::mark_fal_generic_inference_job_successfully_done::{
+  mark_fal_generic_inference_job_successfully_done, MarkJobArgs,
+};
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
@@ -33,7 +40,9 @@ use mysql_testing::fixtures::media_files::create_probeable_test_video_media_file
 use mysql_testing::fixtures::users::TestUser;
 use tokio::sync::Barrier;
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
+use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 
+use crate::billing::wallets::attempt_wallet_deduction::attempt_wallet_deduction_else_common_web_error;
 use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::omni_api::generate::image::omni_api_image_generate_handler::omni_api_image_generate_handler;
@@ -45,7 +54,8 @@ use crate::http_server::endpoints::omni_gen::generate::image::omni_gen_image_gen
 use crate::http_server::endpoints::omni_gen::generate::image::pipeline_result::ImagePipelineResult;
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 
-use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook_with_status;
+use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::fal_webhook_handler;
+use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook;
 use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 use super::support::{
@@ -71,6 +81,83 @@ async fn recoverable_provider_billing_happy_wan_omni_api() {
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_muse_video_2() {
   exercise_billing(ProviderRoute::MuseVideo2, Surface::OmniGen, 46).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn recoverable_provider_billing_fal_rejects_unsigned_and_late_failures() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let api_key = harness.create_api_key(&user).await;
+  let external_id = uuid_v4_like();
+  let job = generate(&ProviderRoute::MuseVideo2, Surface::OmniGen, &harness, &user, &api_key, &format!("accept:{external_id}")).await.unwrap();
+  let body = serde_json::json!({
+    "status": "ERROR",
+    "request_id": external_id,
+    "gateway_request_id": external_id,
+  }).to_string();
+
+  let rejection = fal_webhook_handler(
+    TestRequest::post().to_http_request(), Bytes::from(body), Data::new(harness.server_state.clone()),
+  ).await.err().expect("unsigned callback must be rejected");
+  assert_eq!(rejection.status_code().as_u16(), 401);
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::Pending));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+
+  let video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 4_000).await.unwrap();
+  mark_fal_generic_inference_job_successfully_done(MarkJobArgs {
+    job_token: &job,
+    media_file_token: &video,
+    maybe_batch_token: None,
+    mysql_executor: &harness.pool,
+    phantom: Default::default(),
+  }).await.unwrap();
+  deliver_duplicate_failures(&harness, &external_id).await;
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn recoverable_provider_billing_fal_finds_legacy_debit_by_job_token() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let job_token = InferenceJobToken::generate();
+  let external_id = uuid_v4_like();
+  let cost = 132;
+  let mut connection = harness.pool.acquire().await.unwrap();
+  let debit = attempt_wallet_deduction_else_common_web_error(
+    &user.user_token, Some(job_token.as_str()), cost, &mut connection,
+  ).await.unwrap();
+  // Use the legacy registration path, which didn't store the debit on the job.
+  insert_generic_inference_job_for_fal_queue_with_apriori_job_token(InsertGenericInferenceForFalWithAprioriJobTokenArgs {
+    uuid_idempotency_token: &uuid_v4_like(),
+    apriori_job_token: &job_token,
+    maybe_external_third_party_id: &external_id,
+    fal_category: FalCategory::VideoGeneration,
+    maybe_model_type: Some(CommonModelType::HappyWanPrime),
+    maybe_inference_args: None,
+    maybe_prompt_token: None,
+    maybe_creator_user_token: Some(&user.user_token),
+    maybe_avt_token: None,
+    creator_ip_address: "127.0.0.1",
+    creator_set_visibility: Visibility::Private,
+    maybe_platform_type: None,
+    maybe_cost_estimates: None,
+    starting_job_status_override: None,
+    maybe_debug_log_event_token: None,
+    maybe_frontend_failure_category: None,
+    maybe_failure_reason: None,
+    mysql_executor: &mut *connection,
+    phantom: Default::default(),
+  }).await.unwrap();
+  drop(connection);
+
+  let job = get_inference_job_by_fal_id(&external_id, &harness.pool).await.unwrap().unwrap();
+  assert!(job.maybe_wallet_ledger_entry_token.is_none());
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - cost);
+  deliver_duplicate_failures(&harness, &external_id).await;
+  assert_fal_refund(&harness, &user, &job_token, &debit.ledger_entry_token).await;
 }
 
 #[actix_web::test]
@@ -167,15 +254,20 @@ async fn happy_wan_prime_reference_uses_fal_and_quotes_the_measured_input_rate()
   assert_eq!(quote.cost_in_credits, Some(132));
 
   let api_key = harness.create_api_key(&user).await;
-  harness.post_generate_via_api_key(&api_key, request).await.unwrap();
+  let generated = harness.post_generate_via_api_key(&api_key, request).await.unwrap();
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 132);
-  let traffic = stub_traffic().lock().unwrap();
-  let params = traffic.happy_wan_prime_requests.iter()
-    .find(|params| params["prompt"].as_str() == Some(prompt.as_str())).unwrap();
-  assert_eq!(params["resolution"], "720p");
-  let references = params["reference_video_urls"].as_array().unwrap();
-  assert_eq!(references.len(), 1);
-  assert!(references[0].as_str().unwrap().contains("dur5250ms"));
+  {
+    let traffic = stub_traffic().lock().unwrap();
+    let params = traffic.happy_wan_prime_requests.iter()
+      .find(|params| params["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    assert_eq!(params["resolution"], "720p");
+    let references = params["reference_video_urls"].as_array().unwrap();
+    assert_eq!(references.len(), 1);
+    assert!(references[0].as_str().unwrap().contains("dur5250ms"));
+  }
+
+  let external_id = prompt.strip_prefix("accept:").unwrap();
+  exercise_fal_failure(&harness, &user, external_id, &generated.inference_job_token, 132).await;
 }
 
 #[actix_web::test]
@@ -588,79 +680,32 @@ async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
     .await.is_err());
   transaction.rollback().await.unwrap();
 
-  let fal_app = match route {
-    ProviderRoute::NanoBanana(CommonImageModel::NanoBanana2p1) => Some("google/nano-banana-2.1"),
-    ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3) => Some("google/nano-banana-3"),
-    ProviderRoute::MuseVideo2 => Some("meta/muse-video-2"),
-    _ => None,
-  };
-  if let Some(app) = fal_app {
-    exercise_fal_failure(&harness, &user, app, &external_id, &registered_job, cost).await;
+  if matches!(route, ProviderRoute::MuseVideo2 | ProviderRoute::NanoBanana(_)) {
+    exercise_fal_failure(&harness, &user, &external_id, &registered_job, cost).await;
   }
 }
 
 async fn exercise_fal_failure(
   harness: &TestHarness,
   user: &TestUser,
-  app: &str,
   external_id: &str,
   job_token: &InferenceJobToken,
   cost: u64,
 ) {
   let job = get_inference_job_by_fal_id(external_id, &harness.pool).await.unwrap().unwrap();
   let debit = job.maybe_wallet_ledger_entry_token.expect("Fal job references its wallet debit");
-  let url = format!("https://queue.fal.run/{app}/requests/{external_id}/status");
-  let error = ErrorData {
-    message: Some(format!("Generation failed! {}", "é".repeat(300))),
-    error_type: None,
-  };
-
-  let status = |status, reported_failure, request_id: &str| PollJobStatusResponse {
-    status,
-    reported_failure,
-    request_id: Some(request_id.to_owned()),
-    response_url: None,
-    maybe_queue_position: None,
-    maybe_inference_time: None,
-    raw_body: String::new(),
-  };
-
-  let check_in_progress = handle_failed_fal_webhook_with_status(
-    &harness.server_state, external_id, &error, None, "{}",
-    async |_| Ok(status(FalJobStatus::InProgress, false, external_id)),
-  ).await;
-  assert!(check_in_progress.is_err());
-
-  let wrong_request_id = uuid_v4_like();
-  let check_wrong_request = handle_failed_fal_webhook_with_status(
-    &harness.server_state, external_id, &error, None, "{}",
-    async |_| Ok(status(FalJobStatus::Completed, true, &wrong_request_id)),
-  ).await;
-  assert!(check_wrong_request.is_err());
-
-  handle_failed_fal_webhook_with_status(
-    &harness.server_state, external_id, &error, None, "{}",
-    async |_| Ok(status(FalJobStatus::Completed, false, external_id)),
-  ).await.unwrap();
   assert_eq!(harness.wallet_balance(user).await, STARTING_BALANCE - cost);
   assert_eq!(get_inference_job_status_value(&harness.pool, job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+  deliver_duplicate_failures(harness, external_id).await;
+  assert_fal_refund(harness, user, job_token, &debit).await;
+}
 
-  let barrier = Barrier::new(2);
-  let provider_failed = async |status_url: &str| {
-    assert_eq!(status_url, url);
-    barrier.wait().await;
-    Ok(status(FalJobStatus::Completed, true, external_id))
-  };
-  let (first, duplicate) = tokio::join!(
-    handle_failed_fal_webhook_with_status(&harness.server_state, external_id, &error, None, "{}", provider_failed),
-    handle_failed_fal_webhook_with_status(&harness.server_state, external_id, &error, None, "{}", provider_failed),
-  );
-  assert!(first.is_ok());
-  assert!(duplicate.is_ok());
-  handle_failed_fal_webhook_with_status(
-    &harness.server_state, external_id, &error, None, "{}",
-    async |_| panic!("a settled job skips the fal status lookup"),
-  ).await.unwrap();
+async fn assert_fal_refund(
+  harness: &TestHarness,
+  user: &TestUser,
+  job_token: &InferenceJobToken,
+  debit: &WalletLedgerEntryToken,
+) {
   assert_eq!(harness.wallet_balance(user).await, STARTING_BALANCE);
   assert_eq!(get_inference_job_status_value(&harness.pool, job_token).await.unwrap(), Some(JobStatusPlus::CompleteFailure));
 
@@ -668,6 +713,22 @@ async fn exercise_fal_failure(
   let original = ledger.iter().find(|entry| entry.maybe_entity_ref.as_deref() == Some(job_token.as_str())).unwrap();
   assert!(original.is_refunded);
   assert_eq!(ledger.iter().filter(|entry| entry.maybe_entity_ref.as_deref() == Some(debit.as_str())).count(), 1);
+}
+
+async fn deliver_duplicate_failures(harness: &TestHarness, external_id: &str) {
+  let error = ErrorData {
+    message: Some(format!("Generation failed! {}", "é".repeat(300))),
+    error_type: None,
+  };
+  let barrier = Barrier::new(2);
+  let deliver = || async {
+    barrier.wait().await;
+    handle_failed_fal_webhook(&harness.server_state, external_id, &error, None, "{}").await
+  };
+  let (first, duplicate) = tokio::join!(deliver(), deliver());
+  first.unwrap();
+  duplicate.unwrap();
+  handle_failed_fal_webhook(&harness.server_state, external_id, &error, None, "{}").await.unwrap();
 }
 
 fn enable_happy_wan(harness: &mut TestHarness) {

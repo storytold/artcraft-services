@@ -8,12 +8,15 @@ use log::{info, warn};
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id_from_connection;
 use mysql_queries::queries::generic_inference::api_providers::fal::mark_fal_generic_inference_job_successfully_done::{mark_fal_generic_inference_job_successfully_done, MarkJobArgs};
+use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use pager::client::pager::Pager;
+use sqlx::Acquire;
 use sqlx::pool::PoolConnection;
 use sqlx::MySql;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics::maybe_record_sora_fal_job_completion;
 use crate::state::server_state::ServerState;
+use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::is_in_flight;
 
 use super::process_audio_payload::process_audio_payload;
 use super::process_image_payload::process_image_payload;
@@ -49,6 +52,10 @@ pub async fn handle_successful_fal_webhook(
       return Err(CommonWebError::from_anyhow_error(err));
     }
   };
+
+  if !is_in_flight(job.status) {
+    return Ok(SimpleGenericJsonSuccess::wrapped(true));
+  }
 
   info!("Fal webhook job record for request_id {}: {:?}", request_id, job);
 
@@ -171,16 +178,24 @@ pub async fn handle_successful_fal_webhook(
 
   if let Some(media_token) = maybe_media_token {
     info!("Media file token for request_id {}: {:?}", request_id, media_token);
+    // The failure path holds the same job lock while applying the refund.
+    let mut transaction = mysql_connection.begin().await?;
+    let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
+    if !status.is_some_and(is_in_flight) {
+      return Ok(SimpleGenericJsonSuccess::wrapped(true));
+    }
+
     mark_fal_generic_inference_job_successfully_done(MarkJobArgs {
       job_token: &job.job_token,
       media_file_token: &media_token,
       maybe_batch_token: maybe_batch_token.as_ref(),
-      mysql_executor: &mut **mysql_connection,
+      mysql_executor: &mut *transaction,
       phantom: Default::default(),
     }).await.map_err(|err| {
       warn!("Error marking job as successfully done for request_id {}: {:?}", request_id, err);
       CommonWebError::from_anyhow_error(err)
     })?;
+    transaction.commit().await?;
   } else {
     warn!("No media token found in payload for request_id {} / job {:?}", request_id, job.job_token);
   }
