@@ -1,3 +1,4 @@
+use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -58,14 +59,20 @@ async fn reconcile_batch(
   }).await?;
   // Visit older pages as well as newer jobs, including when some requests wait in fal's queue.
   *after_id = jobs.last().map_or(0, |job| job.id);
-  reconcile_candidates(redis, jobs, async |job| reconcile_job(server_state, job).await).await
+  reconcile_candidates(redis, jobs, |job| async move {
+    reconcile_job(server_state, &job).await
+  }).await
 }
 
-async fn reconcile_candidates(
+async fn reconcile_candidates<F, Fut>(
   redis: &Client,
   jobs: Vec<StalledMuseVideoJob>,
-  reconcile: impl AsyncFn(&StalledMuseVideoJob) -> Result<(), CommonWebError>,
-) -> Result<(), CommonWebError> {
+  reconcile: F,
+) -> Result<(), CommonWebError>
+where
+  F: Fn(StalledMuseVideoJob) -> Fut + Send + Sync,
+  Fut: Future<Output = Result<(), CommonWebError>> + Send,
+{
   if jobs.is_empty() {
     return Ok(());
   }
@@ -76,8 +83,9 @@ async fn reconcile_candidates(
     .map_err(CommonWebError::from_error)?;
   let reconcile = &reconcile;
   stream::iter(claimed).for_each_concurrent(MAX_CONCURRENT_POLLS, |job| async move {
-    if let Err(error) = reconcile(&job).await {
-      warn!("Muse Video 2 result recovery could not process job {}: {:?}", job.job_token, error);
+    let job_token = job.job_token.clone();
+    if let Err(error) = reconcile(job).await {
+      warn!("Muse Video 2 result recovery could not process job {}: {:?}", job_token, error);
     }
   }).await;
   Ok(())
@@ -231,9 +239,9 @@ mod tests {
       }
     });
 
-    let checked = Mutex::new(Vec::new());
-    let process = async |job: &StalledMuseVideoJob| {
-      checked.lock().unwrap().push(job.request_id.clone());
+    let checked = &Mutex::new(Vec::new());
+    let process = |job: StalledMuseVideoJob| async move {
+      checked.lock().unwrap().push(job.request_id);
       Err(CommonWebError::server_error_with_message("retryable provider error"))
     };
 
