@@ -140,10 +140,33 @@ mod tests {
     let mut claims = BTreeMap::new();
     claims.insert("foo", "yes");
 
-    let jwt = signer.claims_to_jwt(&claims).unwrap();
-    let mut tampered = jwt.clone();
-    tampered.replace_range(0..1, "x");
+    let mut forged_claims = BTreeMap::new();
+    forged_claims.insert("foo", "no");
 
+    let jwt = signer.claims_to_jwt(&claims).unwrap();
+    let forged_jwt = signer.claims_to_jwt(&forged_claims).unwrap();
+
+    // Keep the original (valid) header and signature, but swap in a different, well-formed
+    // payload, so decoding gets as far as the signature check and fails there.
+    let jwt_parts: Vec<&str> = jwt.split('.').collect();
+    let forged_parts: Vec<&str> = forged_jwt.split('.').collect();
+    let tampered = format!("{}.{}.{}", jwt_parts[0], forged_parts[1], jwt_parts[2]);
+
+    assert_ne!(jwt, tampered);
     assert!(signer.jwt_to_claims(&tampered).is_err());
+  }
+
+  #[test]
+  fn test_rejects_token_signed_with_other_secret() {
+    let signer = JwtSigner::new("secret").unwrap();
+    let other_signer = JwtSigner::new("other-secret").unwrap();
+
+    let mut claims = BTreeMap::new();
+    claims.insert("foo", "yes");
+
+    let jwt = other_signer.claims_to_jwt(&claims).unwrap();
+
+    assert!(other_signer.jwt_to_claims(&jwt).is_ok());
+    assert!(signer.jwt_to_claims(&jwt).is_err());
   }
 }
