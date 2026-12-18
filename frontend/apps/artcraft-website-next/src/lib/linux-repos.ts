@@ -1,5 +1,5 @@
 import { ARTCRAFT_STUDIO_RELEASE, artcraftStudioDownloads } from "./artcraft-studio";
-import { createHash } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import {
@@ -335,6 +335,11 @@ export function retryAfterDelayMs(value: string | null, now = Date.now()): numbe
   return Number.isFinite(delay) ? Math.min(Math.max(delay, 0), 15_000) : 0;
 }
 
+/** Exponential backoff with up to 500 ms of jitter, never shorter than the server's Retry-After. */
+export function retryBackoffMs(attempt: number, retryAfterMs = 0): number {
+  return Math.max(retryAfterMs, 500 * (2 ** (attempt - 1)) + randomInt(500));
+}
+
 async function getShaSums(repo: string, version: string, tagOverride?: string): Promise<Map<string, string>> {
   const tag = tagOverride ?? `${repo === "artcraft" ? "artcraft-v" : "v"}${version}`;
   const key = `${repo}:${tag}`;
@@ -370,8 +375,7 @@ async function getShaSums(repo: string, version: string, tagOverride?: string): 
         if (!retryable || attempt === attempts) {
           throw lastError;
         }
-        const backoffMs = Math.max(retryAfterMs, 500 * (2 ** (attempt - 1)) + Math.floor(Math.random() * 500));
-        await new Promise((resolve) => setTimeout(resolve, backoffMs));
+        await new Promise((resolve) => setTimeout(resolve, retryBackoffMs(attempt, retryAfterMs)));
       }
       throw lastError;
     })();

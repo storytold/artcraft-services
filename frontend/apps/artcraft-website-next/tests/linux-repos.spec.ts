@@ -17,6 +17,7 @@ import {
   getLinuxRepoApps,
   resetLinuxRepoCachesForTests,
   retryAfterDelayMs,
+  retryBackoffMs,
   resolvePackageDownloadUrl,
   withholdUnsignedPackages,
   RPM_REPO_TIMESTAMP,
@@ -72,6 +73,18 @@ test("Retry-After supports delay-seconds and HTTP dates with a bounded delay", (
   expect(retryAfterDelayMs(new Date(now - 10_000).toUTCString(), now)).toBe(0);
   expect(retryAfterDelayMs("invalid", now)).toBe(0);
   expect(retryAfterDelayMs(null, now)).toBe(0);
+});
+
+test("retryBackoffMs grows exponentially with bounded jitter and honors Retry-After", () => {
+  for (let i = 0; i < 50; i += 1) {
+    const first = retryBackoffMs(1);
+    expect(first).toBeGreaterThanOrEqual(500);
+    expect(first).toBeLessThan(1_000);
+    const third = retryBackoffMs(3);
+    expect(third).toBeGreaterThanOrEqual(2_000);
+    expect(third).toBeLessThan(2_500);
+  }
+  expect(retryBackoffMs(1, 10_000)).toBe(10_000);
 });
 
 test.describe("Linux Package Repositories (APT, RPM & Pacman)", () => {
