@@ -127,6 +127,8 @@ macro_rules! define_generation_model_type {
         Seedance2p5 = "seedance_2p5",
         Seedance2p5Flash = "seedance_2p5_flash",
         Seedance2p5Ultra = "seedance_2p5_u",
+        Seedance2p6 = "seedance_2p6",
+        Seedance2p6Flash = "seedance_2p6_flash",
         Sora2 = "sora_2",
         Sora2Pro = "sora_2_pro",
         Veo2 = "veo_2",

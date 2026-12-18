@@ -268,7 +268,8 @@ jobs:
             pkg rquery -r ArtCraft '%n %v' | sort > actual-pkgs
             diff -u expected-pkgs actual-pkgs
             while read -r name version; do
-              pkg install -y "$name"
+              # An upstream FreeBSD package can have the same name and a newer version.
+              pkg install -y "$name-$version"
               test "$(pkg query '%v %R' "$name")" = "$version ArtCraft"
               pkg check -ds "$name"
             done < expected-pkgs

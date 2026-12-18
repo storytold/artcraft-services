@@ -537,6 +537,9 @@ export default function CreateVideo() {
   );
   const magi2Keyframes =
     selectedModel?.model === "magi_2" && !isReferenceMode && referenceImages.length > 0;
+  const isSeedance26 = selectedModel?.model === "seedance_2p6" ||
+    selectedModel?.model === "seedance_2p6_flash";
+  const seedance26Keyframes = isSeedance26 && !isReferenceMode && referenceImages.length > 0;
   const aspectRatioOptions = useMemo(() => {
     const options = selectedModel?.aspect_ratio_options ?? [];
     return magi2Keyframes && endFrameImage
@@ -549,8 +552,9 @@ export default function CreateVideo() {
       aspectRatioOptions,
       selectedModel?.aspect_ratio_default,
     ) ?? ui.selectedSize;
+  const generationAspectRatio = seedance26Keyframes ? undefined : selectedSize;
   const hasSizeOptions =
-    aspectRatioOptions.length > 0 && (!magi2Keyframes || !!endFrameImage);
+    aspectRatioOptions.length > 0 && !seedance26Keyframes && (!magi2Keyframes || !!endFrameImage);
   const needsImage =
     !!selectedModel?.starting_keyframe_required && referenceImages.length === 0;
 
@@ -617,23 +621,27 @@ export default function CreateVideo() {
       ? Math.round(referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000)
       : undefined;
 
-  let museInputError: string | undefined;
+  let videoInputError: string | undefined;
   if (videoTransformOperation) {
     if (referenceVideos.length === 0) {
-      museInputError = "Add a source video to get started.";
+      videoInputError = "Add a source video to get started.";
     } else if (referenceVideos.some((video) => !Number.isFinite(video.duration) || video.duration < 4)) {
-      museInputError = "Each source video must be at least 4 seconds.";
+      videoInputError = "Each source video must be at least 4 seconds.";
     } else if (referenceVideos.length > maxVideoRefs) {
-      museInputError = `Use at most ${maxVideoRefs} source videos.`;
+      videoInputError = `Use at most ${maxVideoRefs} source videos.`;
     } else if (videoTransformOperation === "edit" && (totalInputVideoDurationMillis ?? 0) > 30_000) {
-      museInputError = "Source videos for editing must total 30 seconds or less.";
+      videoInputError = "Source videos for editing must total 30 seconds or less.";
+    }
+  } else if (isSeedance26 && isReferenceMode) {
+    if ([...referenceVideos, ...referenceAudios].some(({ duration }) => duration > 0 && duration < 2)) {
+      videoInputError = "Each Seedance 2.6 reference video or audio clip must be at least 2 seconds.";
     }
   }
 
   const estimatedCredits = useVideoCostEstimate({
-    model: museInputError ? "" : (selectedModel?.model ?? ""),
+    model: videoInputError ? "" : (selectedModel?.model ?? ""),
     videoTransformOperation,
-    aspectRatio: selectedSize,
+    aspectRatio: generationAspectRatio,
     resolution,
     bitrate,
     duration: effectiveDuration,
@@ -1402,8 +1410,8 @@ export default function CreateVideo() {
       openSignupCta();
       return;
     }
-    if (museInputError) {
-      toast.error(museInputError);
+    if (videoInputError) {
+      toast.error(videoInputError);
       return;
     }
     if (needsImage) {
@@ -1521,7 +1529,7 @@ export default function CreateVideo() {
       prompt: prompt.trim(),
       model: selectedModel.model,
       numVideos,
-      aspectRatio: selectedSize,
+      aspectRatio: generationAspectRatio,
       duration: effectiveDuration,
       resolution: hasResolutionOptions
         ? (resolution ?? selectedModel.resolution_default ?? undefined)
@@ -1558,7 +1566,7 @@ export default function CreateVideo() {
     openSignupCta,
     prompt,
     needsImage,
-    museInputError,
+    videoInputError,
     isReferenceMode,
     inputMode,
     supportsVideoRefs,
@@ -1566,7 +1574,7 @@ export default function CreateVideo() {
     selectedModel,
     maxPromptLength,
     promptExceedsLimit,
-    selectedSize,
+    generationAspectRatio,
     numVideos,
     effectiveDuration,
     seedanceDraft,
@@ -1635,13 +1643,13 @@ export default function CreateVideo() {
       mentionItems={mentionItems.length > 0 ? mentionItems : undefined}
       onMentionSelect={handleMentionSelect}
       mentionSelections={mentionSelections}
-      disabled={museInputError ? true : undefined}
-      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage && !museInputError && !promptExceedsLimit}
+      disabled={videoInputError ? true : undefined}
+      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage && !videoInputError && !promptExceedsLimit}
       banner={
-        requiresImageInput || museInputError ? (
+        requiresImageInput || videoInputError ? (
           <div className="flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
             <InfoIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-            <span>{museInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
+            <span>{videoInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
           </div>
         ) : undefined
       }
@@ -1880,10 +1888,10 @@ export default function CreateVideo() {
               </span>
             </div>
           )} */}
-          {(requiresImageInput || museInputError) && (
+          {(requiresImageInput || videoInputError) && (
             <div className="mb-2 flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
               <InfoIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-              <span>{museInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
+              <span>{videoInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
             </div>
           )}
           <PromptBox
@@ -1891,7 +1899,7 @@ export default function CreateVideo() {
             onPromptChange={setPrompt}
             onSubmit={handleGenerate}
             isSubmitting={isGenerating}
-            disabled={museInputError ? true : undefined}
+            disabled={videoInputError ? true : undefined}
             credits={estimatedCredits}
             maxPromptLength={maxPromptLength}
             promptLength={promptLength}
