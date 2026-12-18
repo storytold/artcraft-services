@@ -78,6 +78,11 @@ pub async fn create_test_user(pool: &MySqlPool) -> anyhow::Result<TestUser> {
   })
 }
 
+pub async fn set_test_email_verification(pool: &MySqlPool, user: &UserToken, confirmed: bool, synthetic: bool) {
+  sqlx::query("UPDATE users SET email_confirmed = ?, email_is_synthetic = ? WHERE token = ?")
+    .bind(confirmed).bind(synthetic).bind(user.as_str()).execute(pool).await.expect("set fixture email verification");
+}
+
 /// Bcrypt hash of [`TEST_USER_PASSWORD`] at minimum cost, computed once.
 /// (Tests authenticate via session rows, not passwords, but the column
 /// requires a well-formed 60-byte bcrypt hash.)

@@ -167,28 +167,11 @@ pub async fn search_session_media_files_handler(
     server_state: web::Data<Arc<ServerState>>
 ) -> Result<Json<SearchMediaFilesSuccessResponse>, CommonWebError>
 {
-  // NB(bt,2024-07-01): This isn't great. Though we HMAC our cookies, this could
-  // result in bad situations where we don't invalidate sessions, etc. We're only
-  // doing this to prevent the database round trip on a fast "lookup" API.
-  let session_result = server_state
-      .session_cookie_manager
-      .decode_session_payload_from_request(&http_request);
-
-  let session = match session_result {
-    Ok(Some(session)) => session,
-    Ok(None) => {
-      return Err(CommonWebError::NotAuthorized);
-    },
-    Err(err) => {
-      warn!("Session decode error: {:?}", err);
-      return Err(CommonWebError::from_error(err));
-    }
-  };
-
-  let user_token = match session.maybe_user_token {
-    Some(user_token) => UserToken::new_from_str(&user_token),
-    None => return Err(CommonWebError::NotAuthorized),
-  };
+  let session = server_state.session_checker
+    .maybe_get_session_light(&http_request, &server_state.mysql_pool)
+    .await.map_err(CommonWebError::from_error)?
+    .ok_or(CommonWebError::NotAuthorized)?;
+  let user_token = UserToken::new(session.user_token);
 
   let mut maybe_filter_media_types = get_scoped_media_types(query.filter_media_type.as_deref());
   let mut maybe_filter_media_classes  = get_scoped_media_classes(query.filter_media_classes.as_deref());

@@ -49,6 +49,9 @@ use crate::http_server::middleware::metrics_middleware::metrics_middleware::Metr
 use crate::http_server::middleware::pushback_filter_middleware::PushbackFilter;
 use crate::http_server::middleware::trace_id_middleware::trace_id_middleware::TraceIdMiddleware;
 use crate::http_server::routes::add_routes::add_routes;
+use crate::http_server::endpoints::internal::craft_identity::{CraftIdentityCutoverConfig, CraftIdentityMailConfig, CraftIdentityProofConfig};
+use crate::http_server::endpoints::login_challenges::craft_identity::{require_live_desktop_session, CraftIdentityDesktopConfig};
+use crate::http_server::middleware::craft_identity_web::{require_live_web_session, CraftIdentityWebConfig};
 use crate::http_server::web_utils::handle_multipart_error::handle_multipart_error;
 use crate::startup::build_dependencies::setup_dependencies;
 use crate::startup::setup_disabled_endpoints::read_disabled_endpoints;
@@ -208,6 +211,11 @@ pub async fn serve(
   }
 
   let server_state_arc = web::Data::new(Arc::new(server_state));
+  let maybe_craft_identity_proof = CraftIdentityProofConfig::from_env()?.map(web::Data::new);
+  let maybe_craft_identity_cutover = CraftIdentityCutoverConfig::from_env()?.map(web::Data::new);
+  let maybe_craft_identity_mail = CraftIdentityMailConfig::from_env()?.map(web::Data::new);
+  let maybe_craft_identity_web = CraftIdentityWebConfig::from_env()?.map(web::Data::new);
+  let maybe_craft_identity_desktop = CraftIdentityDesktopConfig::from_env()?.map(web::Data::new);
 
   let disabled_endpoints = read_disabled_endpoints();
 
@@ -229,6 +237,18 @@ pub async fn serve(
       server_state_arc.session_checker.clone(),
       server_state_arc.redis_ttl_cache.clone(),
     ));
+
+    let maybe_approval_origin = maybe_craft_identity_desktop.as_ref()
+      .map(|desktop| desktop.verification_page.origin().ascii_serialization());
+    let maybe_identity_web_origin = maybe_craft_identity_web.as_ref().map(|web| web.origin().to_owned());
+    let cors = build_cors_config(server_environment).allowed_origin_fn(move |origin, request| {
+      let path = request.uri.path();
+      let actual = origin.to_str().ok();
+      (matches!(path, "/v1/login_challenges/review" | "/v1/login_challenges/decide")
+        && actual.zip(maybe_approval_origin.as_deref()).is_some_and(|(actual, expected)| actual == expected))
+      || (path.starts_with("/v1/") && !path.starts_with("/v1/internal/")
+        && actual.zip(maybe_identity_web_origin.as_deref()).is_some_and(|(actual, expected)| actual == expected))
+    });
 
     // NB: app_data being clone()'d below should all be safe (dependencies included)
     let app = App::new()
@@ -259,7 +279,9 @@ pub async fn serve(
             .error_handler(handle_multipart_error)
       )
       .wrap(MetricsMiddleware::new(metrics_collector.clone()))
-      .wrap(build_cors_config(server_environment))
+      .wrap(middleware::from_fn(require_live_desktop_session))
+      .wrap(middleware::from_fn(require_live_web_session))
+      .wrap(cors)
       .wrap(shared_array_buffer_cors())
       .wrap(DefaultHeaders::new()
         .header("X-Backend-Hostname", &hostname)
@@ -289,6 +311,26 @@ pub async fn serve(
       // before any other middleware or handler executes.
       .wrap(TraceIdMiddleware);
 
+    let app = match &maybe_craft_identity_proof {
+      Some(proof) => app.app_data(proof.clone()),
+      None => app,
+    };
+    let app = match &maybe_craft_identity_cutover {
+      Some(cutover) => app.app_data(cutover.clone()),
+      None => app,
+    };
+    let app = match &maybe_craft_identity_mail {
+      Some(mail) => app.app_data(mail.clone()),
+      None => app,
+    };
+    let app = match &maybe_craft_identity_desktop {
+      Some(desktop) => app.app_data(desktop.clone()),
+      None => app,
+    };
+    let app = match &maybe_craft_identity_web {
+      Some(web) => app.app_data(web.clone()),
+      None => app,
+    };
     add_routes(app, server_environment)
   })
   .bind(&bind_address)

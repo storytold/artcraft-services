@@ -32,6 +32,8 @@ pub struct SessionUserInfo {
   pub display_name: String,
   pub email_gravatar_hash: String,
   
+  /// The active web sign-in is managed by ArtCraft ID.
+  pub uses_artcraft_id: bool,
   pub onboarding: SessionOnboardingState,
 
   // TODO(bt,2024-03-30): Remove legacy feature flag

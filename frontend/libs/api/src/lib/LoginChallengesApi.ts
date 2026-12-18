@@ -25,16 +25,20 @@ export interface LoginChallengeReview extends LoginChallengeResult {
 }
 
 export class LoginChallengesApi extends ApiManager {
+  constructor(private readonly sameOriginApproval = false) {
+    super();
+  }
+
   create(): Promise<LoginChallenge> {
     return this.request("create", {});
   }
 
   review(approvalToken: string): Promise<LoginChallengeReview> {
-    return this.request("review", { approval_token: approvalToken });
+    return this.request("review", { approval_token: approvalToken }, this.sameOriginApproval);
   }
 
   decide(approvalToken: string, approve: boolean): Promise<LoginChallengeResult> {
-    return this.request("decide", { approval_token: approvalToken, approve });
+    return this.request("decide", { approval_token: approvalToken, approve }, this.sameOriginApproval);
   }
 
   poll(deviceToken: string): Promise<LoginChallengeResult> {
@@ -48,8 +52,9 @@ export class LoginChallengesApi extends ApiManager {
     storeSignedSession(result.maybe_signed_session);
   }
 
-  private request<T>(action: string, body: Record<string, unknown>): Promise<T> {
-    return this.fetch(`${this.getApiSchemeAndHost()}/v1/login_challenges/${action}`, {
+  private request<T>(action: string, body: Record<string, unknown>, sameOrigin = false): Promise<T> {
+    const origin = sameOrigin ? "" : this.getApiSchemeAndHost();
+    return this.fetch(`${origin}/v1/login_challenges/${action}`, {
       method: "POST", body,
     });
   }

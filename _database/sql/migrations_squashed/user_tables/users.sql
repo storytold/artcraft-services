@@ -101,6 +101,9 @@ CREATE TABLE users (
   -- Incremented with every update to the password.
   password_version INT UNSIGNED NOT NULL DEFAULT 0,
 
+  -- ArtCraft ID owns credential changes after a successful proof cutover.
+  craft_identity_legacy_credentials_fenced BOOLEAN NOT NULL DEFAULT FALSE,
+
   -- Users signing up from SSO do not have a password at time of account creation.
   -- Users signing up with eager stripe checkout flow do not have a password at time of creation
   is_without_password BOOLEAN NOT NULL DEFAULT false,

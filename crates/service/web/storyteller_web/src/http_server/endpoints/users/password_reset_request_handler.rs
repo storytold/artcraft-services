@@ -18,11 +18,12 @@ use mysql_queries::queries::email_sender_jobs::insert_email_sender_job::{insert_
 use mysql_queries::queries::users::user::get::lookup_user_for_login_by_email::lookup_user_for_login_by_email;
 use mysql_queries::queries::users::user::get::lookup_user_for_login_by_username::lookup_user_for_login_by_username;
 use mysql_queries::queries::users::user::get::lookup_user_for_login_result::UserRecordForLogin;
-use mysql_queries::queries::users::user_password_resets::create_password_reset_request::create_password_reset;
+use mysql_queries::queries::users::user_password_resets::create_password_reset_request::{create_password_reset, CreatePasswordResetArgs};
 use server_environment::ServerEnvironment;
 use crate::email::send_password_reset_email::{send_password_reset_email, SendPasswordResetEmailArgs};
 use crate::http_server::requests::get_request_domain_branding::{get_request_domain_branding, DomainBranding};
 use crate::state::server_state::ServerState;
+use crate::http_server::middleware::craft_identity_web::CraftIdentityWebConfig;
 
 /// Caps detached reset tasks so a slow database or mail provider can't pile them up without bound.
 const MAX_CONCURRENT_RESET_TASKS: usize = 64;
@@ -125,6 +126,7 @@ pub async fn password_reset_request_handler(
         }
     };
 
+    let identity = http_request.app_data::<web::Data<CraftIdentityWebConfig>>().cloned();
     let ip_address = get_request_ip(&http_request);
     let domain_branding = get_request_domain_branding(&http_request)
         .unwrap_or(DomainBranding::GetArtCraft);
@@ -134,6 +136,11 @@ pub async fn password_reset_request_handler(
 
     actix_web::rt::spawn(async move {
         let _permit = permit; // released when the task ends, even on panic
+        if let Some(config) = identity {
+            if config.identity.require_unlinked(user.token.as_str()).await.is_err() {
+                return;
+            }
+        }
         let result = issue_password_reset(
             user, ip_address, &mysql_pool, &server_state, server_environment, domain_branding).await;
         if let Err(err) = result {
@@ -154,16 +161,19 @@ async fn issue_password_reset(
 ) -> Result<(), PasswordResetRequestedErrorResponse> {
     let secret_key = crockford_entropy_lower(32);
 
-    // TODO(bt,2023-11-15): Handle banned users, they shouldn't be able to do this
-
-    // TODO(bt,2023-11-15): AVT cookie
-    //let maybe_avt_token = server_state.avt_cookie_manager.get_avt_token_from_request(&http_request);
-
-    create_password_reset(mysql_pool, &user, &ip_address, secret_key.clone()).await
-        .map_err(|err| {
-            log::error!("Error creating password reset: {err}");
-            PasswordResetRequestedRequestError::Internal
-        })?;
+    let created = create_password_reset(CreatePasswordResetArgs {
+        user_token: &user.token,
+        password_version: user.password_version,
+        ip_address: &ip_address,
+        secret_key: &secret_key,
+        mysql_executor: mysql_pool,
+    }).await.map_err(|err| {
+        log::error!("Error creating password reset: {err}");
+        PasswordResetRequestedRequestError::Internal
+    })?;
+    if !created {
+        return Ok(());
+    }
 
     let uuid_idempotency_token = generate_random_uuid();
 

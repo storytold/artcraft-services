@@ -130,6 +130,11 @@ async fn authenticate_by_web_session<'c, E>(
 ) -> Result<ApiOrWebSession, CommonWebError>
   where E: 'c + Executor<'c, Database = MySql>
 {
+  if let Some(record) = session_checker.craft_identity_web_user(http_request) {
+    let maybe_avt_token = avt_cookie_manager.get_avt_token_from_request(http_request);
+    return into_session_rejecting_banned(record, SessionType::WebSession, maybe_avt_token);
+  }
+
   let maybe_session_token = session_checker
       .get_session_token(http_request)
       .map_err(|err| {

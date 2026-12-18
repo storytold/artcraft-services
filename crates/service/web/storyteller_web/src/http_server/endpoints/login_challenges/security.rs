@@ -3,7 +3,7 @@ use std::net::IpAddr;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use actix_web::HttpRequest;
+use actix_web::{web::Data, HttpRequest};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use domains::artcraft::{ARTCRAFT_WEBAPP, ARTCRAFT_WEBAPP_NEW, ARTCRAFT_WEBSITE, ARTCRAFT_WEBSITE_WWW};
@@ -15,6 +15,7 @@ use rand::{
 use sha2::{Digest, Sha256};
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use super::craft_identity::CraftIdentityDesktopConfig;
 
 const CODE_ALPHABET: &[u8] = b"BCDFGHJKLMNPQRSTVWXZ";
 const APPROVAL_ORIGINS: &[&str] = &[
@@ -59,6 +60,10 @@ pub fn new_confirmation_code() -> Result<String, CommonWebError> {
 /// plus Origin validation prevent ambient cookies from granting cross-site consent.
 pub fn require_approval_origin(request: &HttpRequest) -> Result<(), CommonWebError> {
   let origin = request.headers().get("Origin").and_then(|v| v.to_str().ok()).ok_or(CommonWebError::Forbidden)?;
+  if request.app_data::<Data<CraftIdentityDesktopConfig>>()
+    .is_some_and(|config| origin == config.verification_page.origin().ascii_serialization()) {
+    return Ok(());
+  }
   if APPROVAL_ORIGINS.contains(&origin) {
     return Ok(());
   }

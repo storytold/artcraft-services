@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\nINSERT INTO user_sessions (token, user_token, ip_address_creation, maybe_creation_type, maybe_craft_session_digest, expires_at)\nSELECT ?, token, ?, ?, ?, COALESCE(?, NOW() + INTERVAL 1 YEAR) FROM users\nWHERE token = ? AND is_banned = FALSE AND user_deleted_at IS NULL AND mod_deleted_at IS NULL\n  AND (? IS NULL OR is_temporary = FALSE)\nFOR UPDATE\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "512ec262afdd786fafc279029ad10d08985adbe3f628f8810e80a988744e57b0"
+}

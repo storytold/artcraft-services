@@ -31,9 +31,35 @@ beforeEach(() => {
     return response({ success: true, status: body.approve ? "approved" : "failed", maybe_failure_type: body.approve ? null : "user_declined" });
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe("webapp login approval integration", () => {
+  it("reviews and approves on the ArtCraft origin with a shared cookie and no legacy session", async () => {
+    vi.stubEnv("VITE_ARTCRAFT_ID_DESKTOP_APPROVAL", "true");
+    auth.loggedIn = false;
+    renderPage();
+    expect(await screen.findByText("google_user")).toBeTruthy();
+    expect(transport.mock.calls[0][0]).toBe("/v1/login_challenges/review");
+    fireEvent.click(screen.getByRole("button", { name: "Approve desktop login" }));
+    await screen.findByText(/Desktop login approved/);
+    expect(transport.mock.calls[1][0]).toBe("/v1/login_challenges/decide");
+    expect(localStorage.getItem("artcraft_signed_session")).toBeNull();
+  });
+
+  it("offers both same-tab sign-in choices when approval needs an account", async () => {
+    vi.stubEnv("VITE_ARTCRAFT_ID_DESKTOP_APPROVAL", "true");
+    auth.loggedIn = false;
+    transport.mockResolvedValueOnce(response({}, 401));
+    renderPage();
+    expect((await screen.findByRole("link", { name: "Continue with ArtCraft ID" })).getAttribute("href")).toBe("/auth/craft?continue=desktop");
+    expect(screen.getByRole("link", { name: "Use my existing ArtCraft sign-in" }).getAttribute("href")).toBe("/login?from=%2Flogin%2Fdesktop");
+    expect(sessionStorage.getItem("artcraft_pending_desktop_approval")).toBe(APPROVAL_TOKEN);
+    expect(window.location.hash).toBe("");
+  });
+
   it("shows the code and IP, then approves with one explicit button click", async () => {
     renderPage();
     expect(await screen.findByText("google_user")).toBeTruthy();
@@ -160,6 +186,6 @@ function LoginLocation() {
   return <p>{location.pathname}{location.search}</p>;
 }
 
-function response(body: unknown) {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+function response(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }

@@ -4,6 +4,7 @@ import { Input } from "@storyteller/ui-input";
 import { LoaderCircleIcon } from "lucide-react";
 import { UsersApi, type UserInfo } from "@storyteller/api";
 import { refreshSession, updateSessionUser } from "../../lib/session";
+import { artCraftIdHref } from "../../lib/login-bridge-context";
 import { toast } from "../toast/toast";
 
 const USERNAME_REGEX = /^[A-Za-z0-9_-]+$/;
@@ -35,20 +36,44 @@ export function AccountSection({ user, passwordNotSet }: AccountSectionProps) {
         onClose={close}
       />
       <hr className="border-ui-panel-border" />
-      <EmailForm
-        user={user}
-        isEditing={editing === "email"}
-        onOpen={() => requestOpen("email")}
-        onClose={close}
-      />
-      <hr className="border-ui-panel-border" />
-      <PasswordForm
-        user={user}
-        passwordNotSet={passwordNotSet}
-        isEditing={editing === "password"}
-        onOpen={() => requestOpen("password")}
-        onClose={close}
-      />
+      {user.uses_artcraft_id ? (
+        <section className="space-y-2">
+          <h3 className="text-sm font-medium text-white">ArtCraft ID</h3>
+          <p className="text-sm text-white/60">Link another sign-in method or manage your credentials.</p>
+          <a href={artCraftIdHref()} className="inline-flex text-sm font-medium text-white underline underline-offset-4">
+            Manage ArtCraft ID
+          </a>
+        </section>
+      ) : (
+        <>
+          {import.meta.env.VITE_ARTCRAFT_ID_WEB === "true" && (
+            <>
+              <section className="space-y-2">
+                <h3 className="text-sm font-medium text-white">ArtCraft ID</h3>
+                <p className="text-sm text-white/60">Connect this profile to sign in across Craft apps with ArtCraft ID.</p>
+                <a href={artCraftIdHref(undefined, "connect")} className="inline-flex text-sm font-medium text-white underline underline-offset-4">
+                  Connect your existing ArtCraft profile
+                </a>
+              </section>
+              <hr className="border-ui-panel-border" />
+            </>
+          )}
+          <EmailForm
+            user={user}
+            isEditing={editing === "email"}
+            onOpen={() => requestOpen("email")}
+            onClose={close}
+          />
+          <hr className="border-ui-panel-border" />
+          <PasswordForm
+            user={user}
+            passwordNotSet={passwordNotSet}
+            isEditing={editing === "password"}
+            onOpen={() => requestOpen("password")}
+            onClose={close}
+          />
+        </>
+      )}
     </div>
   );
 }
@@ -69,7 +94,8 @@ function UsernameForm({ user, isEditing, onOpen, onClose }: SectionFormProps) {
 
   const trimmed = value.trim();
   const isDirty = trimmed !== initial.trim();
-  const canSubmit = isDirty && trimmed.length > 0 && currentPassword.length > 0;
+  const needsNativePassword = !user.uses_artcraft_id;
+  const canSubmit = isDirty && trimmed.length > 0 && (!needsNativePassword || currentPassword.length > 0);
 
   const reset = () => {
     setValue(initial);
@@ -100,7 +126,7 @@ function UsernameForm({ user, isEditing, onOpen, onClose }: SectionFormProps) {
       handleClose();
       return;
     }
-    if (currentPassword.length === 0) {
+    if (needsNativePassword && currentPassword.length === 0) {
       setError("Enter your current password.");
       return;
     }
@@ -108,15 +134,17 @@ function UsernameForm({ user, isEditing, onOpen, onClose }: SectionFormProps) {
     setSubmitting(true);
     const usersApi = new UsersApi();
 
-    const verify = await usersApi.Login({
-      usernameOrEmail: user.username,
-      password: currentPassword,
-    });
+    if (needsNativePassword) {
+      const verify = await usersApi.Login({
+        usernameOrEmail: user.username,
+        password: currentPassword,
+      });
 
-    if (!verify.success) {
-      setSubmitting(false);
-      setError("Current password is incorrect.");
-      return;
+      if (!verify.success) {
+        setSubmitting(false);
+        setError("Current password is incorrect.");
+        return;
+      }
     }
 
     const response = await usersApi.EditUsername({ displayName: trimmed });
@@ -140,7 +168,7 @@ function UsernameForm({ user, isEditing, onOpen, onClose }: SectionFormProps) {
   return (
     <SectionShell
       title="Username"
-      collapsedDescription="Your display name and the handle you sign in with."
+      collapsedDescription={needsNativePassword ? "Your display name and sign-in handle." : "Your display name and public handle."}
       editingDescription={`${USERNAME_MIN} to ${USERNAME_MAX} characters. Letters, numbers, underscores, and hyphens only.`}
       currentLabel="Current"
       currentValue={initial || "Not set"}
@@ -158,14 +186,16 @@ function UsernameForm({ user, isEditing, onOpen, onClose }: SectionFormProps) {
           autoFocus
           inputClassName="w-full bg-ui-controls border border-white/15 focus:border-white/40 rounded-[3px] px-3 py-2 text-sm text-white placeholder-white/30 outline-none"
         />
-        <Input
-          type="password"
-          value={currentPassword}
-          onChange={(e) => setCurrentPassword(e.target.value)}
-          placeholder="Confirm password"
-          autoComplete="current-password"
-          inputClassName="w-full bg-ui-controls border border-white/15 focus:border-white/40 rounded-[3px] px-3 py-2 text-sm text-white placeholder-white/30 outline-none"
-        />
+        {needsNativePassword && (
+          <Input
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="Confirm password"
+            autoComplete="current-password"
+            inputClassName="w-full bg-ui-controls border border-white/15 focus:border-white/40 rounded-[3px] px-3 py-2 text-sm text-white placeholder-white/30 outline-none"
+          />
+        )}
         {error && <FormError message={error} />}
         <FormActions
           onCancel={handleClose}

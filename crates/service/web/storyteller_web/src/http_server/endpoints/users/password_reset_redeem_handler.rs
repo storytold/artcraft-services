@@ -16,6 +16,9 @@ use sqlx::MySqlPool;
 use strum_macros::Display;
 use tokens::tokens::user_sessions::UserSessionToken;
 
+use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::http_server::middleware::craft_identity_web::require_legacy_account;
+
 #[derive(Deserialize)]
 pub struct PasswordResetRedemptionRequest {
     reset_token: String,
@@ -142,6 +145,12 @@ pub async fn password_reset_redeem_handler(
             return Err(PasswordResetRedemptionError::InvalidRedemption.into());
         }
     };
+
+    require_legacy_account(&http_request, transaction_and_state.reset_state.user_token.as_str())
+        .await.map_err(|err| match err {
+            CommonWebError::NotAuthorized => PasswordResetRedemptionError::InvalidRedemption,
+            _ => PasswordResetRedemptionError::Internal,
+        })?;
 
     let ip_address = get_request_ip(&http_request);
 

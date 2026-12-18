@@ -34,24 +34,14 @@ pub async fn insert_google_sign_in_account<'e, 't>(
   let query = sqlx::query!(
       r#"
 INSERT INTO google_sign_in_accounts
-SET
-  token = ?,
-  subject = ?,
-
-  maybe_user_token = ?,
-
-  email_address = ?,
-  is_email_verified = ?,
-
-  maybe_locale = ?,
-
-  maybe_name = ?,
-  maybe_given_name = ?,
-  maybe_family_name = ?,
-
-  ip_address_creation = ?,
-  ip_address_update = ?
-        "#,
+  (token, subject, maybe_user_token, email_address, is_email_verified,
+   maybe_locale, maybe_name, maybe_given_name, maybe_family_name, ip_address_creation, ip_address_update)
+SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+FROM DUAL
+WHERE ? IS NULL OR EXISTS (
+  SELECT 1 FROM users WHERE token = ? AND NOT craft_identity_legacy_credentials_fenced FOR SHARE
+)
+      "#,
     token.as_str(),
     args.subject,
     args.maybe_user_token.map(|t| t.as_str()),
@@ -63,9 +53,12 @@ SET
     args.maybe_family_name,
     args.creator_ip_address,
     args.creator_ip_address,
+    args.maybe_user_token.map(|t| t.as_str()),
+    args.maybe_user_token.map(|t| t.as_str()),
   );
 
-  let _r = query.execute(&mut **args.transaction).await?;
+  let result = query.execute(&mut **args.transaction).await?;
+  anyhow::ensure!(result.rows_affected() == 1, "legacy Google credential writes are blocked");
 
   Ok(token)
 }

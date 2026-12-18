@@ -107,7 +107,31 @@ pub async fn get_user_session_by_token<'e, 'c : 'e, E>(
 ) -> Result<Option<SessionUserRecord>, sqlx::Error>
   where E: 'e + Executor<'c, Database = MySql>
 {
-  // NB: Lookup failure is Err(RowNotFound).
+  get_user_session(GetUserSessionArgs {
+    mysql_executor,
+    lookup: UserSessionLookup::NativeSession(session_token),
+  }).await
+}
+
+pub enum UserSessionLookup<'a> {
+  NativeSession(&'a str),
+  VerifiedCraftIdentity(&'a UserToken),
+}
+
+pub struct GetUserSessionArgs<'a, E> {
+  pub mysql_executor: E,
+  pub lookup: UserSessionLookup<'a>,
+}
+
+pub async fn get_user_session<'e, 'c: 'e, E>(
+  args: GetUserSessionArgs<'_, E>,
+) -> Result<Option<SessionUserRecord>, sqlx::Error>
+where E: 'e + Executor<'c, Database = MySql>
+{
+  let (session_token, craft_user_token) = match args.lookup {
+    UserSessionLookup::NativeSession(token) => (Some(token), None),
+    UserSessionLookup::VerifiedCraftIdentity(user) => (None, Some(user.as_str())),
+  };
   let maybe_user_record = sqlx::query_as!(
       SessionUserRawDbRecord,
         r#"
@@ -163,20 +187,22 @@ SELECT
     user_roles.can_delete_users
 
 FROM users
-LEFT OUTER JOIN user_sessions
-    ON users.token = user_sessions.user_token
 LEFT OUTER JOIN user_roles
     ON users.user_role_slug = user_roles.slug
-WHERE user_sessions.token = ?
-    AND user_sessions.deleted_at IS NULL
-    AND user_sessions.expires_at > NOW()
+WHERE users.token = COALESCE(
+      (SELECT user_token FROM user_sessions WHERE token = ? AND deleted_at IS NULL AND expires_at > NOW()),
+      ?
+    )
     AND users.user_deleted_at IS NULL
     AND users.mod_deleted_at IS NULL
+    AND (? IS NULL OR (users.is_banned = FALSE AND users.is_temporary = FALSE))
         "#,
         session_token,
+        craft_user_token,
+        craft_user_token,
     )
-      .fetch_one(mysql_executor)
-      .await; // TODO: This will return error if it doesn't exist
+      .fetch_one(args.mysql_executor)
+      .await;
 
   match maybe_user_record {
     Ok(raw_user_record) => {
@@ -235,7 +261,7 @@ WHERE user_sessions.token = ?
       Ok(Some(result_user_record))
     },
     Err(sqlx::Error::RowNotFound) => {
-      warn!("Valid cookie; invalid session: {}", session_token);
+      warn!("No eligible user for the presented session");
       Ok(None)
     },
     Err(err) => {

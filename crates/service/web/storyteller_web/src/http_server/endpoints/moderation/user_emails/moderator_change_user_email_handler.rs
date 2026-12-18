@@ -116,6 +116,9 @@ pub async fn moderator_change_user_email_handler(
     transactor: Transactor::for_transaction(&mut transaction),
   }).await {
     Ok(()) => {}
+    Err(UpdateEmailError::CredentialOwnerChanged) => {
+      return Err(crate::http_server::middleware::craft_identity_web::legacy_credentials_managed());
+    }
     Err(UpdateEmailError::EmailIsTaken) => {
       return Err(CommonWebError::BadInputWithSimpleMessage(
         "email address is already in use".to_string(),

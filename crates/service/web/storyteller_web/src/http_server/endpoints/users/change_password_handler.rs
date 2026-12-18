@@ -11,6 +11,7 @@ use log::warn;
 use artcraft_api_defs::users::change_password::{ChangePasswordRequest, ChangePasswordResponse};
 use crate::http_server::validations::validate_passwords::validate_passwords;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::http_server::middleware::craft_identity_web::{require_legacy_account, legacy_credentials_managed};
 use crate::http_server::user_lookup::user_session::require_user_session_extended::require_user_session_extended;
 use crate::state::server_state::ServerState;
 use http_server_common::request::get_request_ip::get_request_ip;
@@ -63,6 +64,11 @@ pub async fn change_password_handler(
     return Err(CommonWebError::NotAuthorized);
   }
 
+  require_legacy_account(&http_request, &user_session.user_token).await.map_err(|err| match err {
+    CommonWebError::NotAuthorized => legacy_credentials_managed(),
+    _ => err,
+  })?;
+
   let password_hash = match bcrypt_hash_password(password.to_string()) {
     Ok(hash) => hash,
     Err(err) => {
@@ -81,7 +87,8 @@ pub async fn change_password_handler(
   }).await;
 
   match result {
-    Ok(()) => {},
+    Ok(true) => {},
+    Ok(false) => return Err(legacy_credentials_managed()),
     Err(err) => {
       warn!("Error updating password: {:?}", err);
       return Err(CommonWebError::from_anyhow_error(err));

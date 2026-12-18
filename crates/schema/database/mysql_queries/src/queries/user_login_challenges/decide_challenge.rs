@@ -7,6 +7,7 @@ pub struct DecideChallengeArgs<'a, T> {
   pub user_token: &'a str,
   pub ip_address: &'a str,
   pub approve: bool,
+  pub maybe_craft_session_digest: Option<&'a [u8]>,
   pub mysql_executor: T,
 }
 
@@ -21,7 +22,7 @@ where
     r#"
 UPDATE user_login_challenges SET status = ?, maybe_deciding_user_token = ?,
   maybe_ip_address_decision = ?, maybe_decided_at = NOW(), maybe_failure_type = ?,
-  maybe_ip_address_failure = ?, maybe_failed_at = IF(?, NULL, NOW())
+  maybe_ip_address_failure = ?, maybe_failed_at = IF(?, NULL, NOW()), maybe_craft_session_digest = ?
 WHERE id = ? AND status = ? AND expires_at > NOW()
 "#,
     status.to_str(),
@@ -30,6 +31,7 @@ WHERE id = ? AND status = ? AND expires_at > NOW()
     failure.map(|value| value.to_str()),
     failure_ip,
     args.approve,
+    args.maybe_craft_session_digest,
     args.challenge_id,
     UserLoginChallengeStatus::Pending.to_str()
   )

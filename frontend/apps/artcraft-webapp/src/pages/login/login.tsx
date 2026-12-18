@@ -14,13 +14,16 @@ import {
 import Seo from "../../components/seo";
 import { refreshSession } from "../../lib/session";
 import { hasActiveSubscription } from "../../lib/billing";
-import { authContinuationUrl, LOGIN_BRIDGE_PATH, safeAuthReturnPath } from "../../lib/login-bridge-context";
+import { artCraftIdHref, authContinuationUrl, LOGIN_BRIDGE_PATH, safeAuthReturnPath } from "../../lib/login-bridge-context";
 
 const Login = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const fromParam = searchParams.get("from");
   const redirectTo = safeAuthReturnPath(fromParam);
+  const useArtCraftId = import.meta.env.VITE_ARTCRAFT_ID_WEB === "true";
+  const sharedTarget = redirectTo === LOGIN_BRIDGE_PATH
+    && import.meta.env.VITE_ARTCRAFT_ID_DESKTOP_APPROVAL === "true" ? "desktop" : "artcraft";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -77,6 +80,19 @@ const Login = () => {
         description="Login to your ArtCraft account."
       />
       <AuthHeader title={<>Welcome <span className="font-serif-italic">back.</span></>} subtitle="Log in to your creative workspace." />
+
+      {useArtCraftId && (
+        <div className="mb-6 space-y-3 border-b border-white/15 pb-5">
+          <a className="block w-full border border-white/25 px-4 py-2.5 text-center font-medium hover:border-white/60"
+            href={artCraftIdHref(sharedTarget)}>
+            Continue with ArtCraft ID
+          </a>
+          <a className="block text-center text-sm font-medium text-white underline underline-offset-4"
+            href={artCraftIdHref(sharedTarget, "connect")}>
+            Connect your existing ArtCraft profile
+          </a>
+        </div>
+      )}
 
       <form
         className="space-y-4"

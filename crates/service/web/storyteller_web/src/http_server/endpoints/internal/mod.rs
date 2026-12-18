@@ -3,3 +3,4 @@
 //! never consumer credentials.
 
 pub mod minimax_jobs;
+pub mod craft_identity;

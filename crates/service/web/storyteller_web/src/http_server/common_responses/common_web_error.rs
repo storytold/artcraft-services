@@ -70,6 +70,9 @@ pub enum CommonWebError {
   /// 429 Too Many Requests - user is sending too many requests and is being rate limited.
   TooManyRequests,
 
+  /// 503 Service Unavailable.
+  ServiceUnavailable,
+
   /// Uncaught errors are always 500 Internal Server Error.
   /// The user will never see the error cause or message, but our
   /// middleware will handle alerting, logging, etc.
@@ -177,6 +180,7 @@ impl Display for CommonWebError {
       Self::ContentPolicyRejected => write!(f, "Content policy rejected"),
       Self::ContentPolicyRejectedWithMessage(msg) => write!(f, "Content policy rejected: {}", msg),
       Self::TooManyRequests => write!(f, "Too many requests"),
+      Self::ServiceUnavailable => write!(f, "Service unavailable"),
       Self::UncaughtServerError(err) => write!(f, "Server error: {}", err),
       Self::UncaughtServerErrorWithInternalMessage { internal_message, error } => {
         write!(f, "Server error: {}: {}", internal_message, error)
@@ -202,6 +206,7 @@ impl std::fmt::Debug for CommonWebError {
       Self::ContentPolicyRejected => write!(f, "ContentPolicyRejected"),
       Self::ContentPolicyRejectedWithMessage(msg) => write!(f, "ContentPolicyRejectedWithMessage({:?})", msg),
       Self::TooManyRequests => write!(f, "TooManyRequests"),
+      Self::ServiceUnavailable => write!(f, "ServiceUnavailable"),
       Self::UncaughtServerError(err) => write!(f, "UncaughtServerError({:?})", err),
       Self::UncaughtServerErrorWithInternalMessage { internal_message, error } => {
         write!(f, "UncaughtServerErrorWithInternalMessage({:?}, {:?})", internal_message, error)
@@ -234,6 +239,7 @@ impl ResponseError for CommonWebError {
       Self::ContentPolicyRejected => StatusCode::FORBIDDEN,
       Self::ContentPolicyRejectedWithMessage(_) => StatusCode::FORBIDDEN,
       Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
+      Self::ServiceUnavailable => StatusCode::SERVICE_UNAVAILABLE,
       Self::UncaughtServerError(_) => StatusCode::INTERNAL_SERVER_ERROR,
       Self::UncaughtServerErrorWithInternalMessage { .. } => StatusCode::INTERNAL_SERVER_ERROR,
     }

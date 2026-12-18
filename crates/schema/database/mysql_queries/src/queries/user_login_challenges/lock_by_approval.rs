@@ -19,6 +19,7 @@ where
     LoginChallenge,
     r#"
 SELECT id, confirmation_code, status AS `status: UserLoginChallengeStatus`, maybe_deciding_user_token, maybe_redeemed_user_session_id,
+  maybe_craft_session_digest AS `maybe_craft_session_digest: Vec<u8>`,
   maybe_failure_type AS `maybe_failure_type: UserLoginChallengeFailureType`, ip_address_creation, expires_at
 FROM user_login_challenges WHERE approval_token_sha256 = ? FOR UPDATE
 "#,

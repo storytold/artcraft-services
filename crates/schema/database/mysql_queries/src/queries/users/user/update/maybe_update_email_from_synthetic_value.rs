@@ -88,14 +88,18 @@ SET
   email_confirmed = false,
   email_confirmed_by_google = false,
   email_is_synthetic = false,
+  password_version = password_version + 1,
   version = version + 1
 WHERE
   token = ?
+  AND email_address = ? AND email_is_synthetic
+  AND NOT craft_identity_legacy_credentials_fenced
 LIMIT 1
         "#,
     update_email,
     args.email_gravatar_hash,
     args.user_token.as_str(),
+    record.email_address,
   );
 
   args.mysql_connection.execute(query).await?;

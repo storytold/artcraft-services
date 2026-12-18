@@ -18,7 +18,7 @@ pub async fn check_claims(
         CommonWebError::from_anyhow_error(e)
       })?;
 
-  let verification_options = Some(build_options());
+  let verification_options = Some(build_options(google_sign_in_cert.client_id()));
 
   let claims = match decode_and_verify_token_claims(&keys, &request.google_credential, verification_options) {
     Ok(claims) => claims,
@@ -32,7 +32,7 @@ pub async fn check_claims(
             CommonWebError::from_anyhow_error(e)
           })?;
 
-      let verification_options = Some(build_options());
+      let verification_options = Some(build_options(google_sign_in_cert.client_id()));
 
       let claims = decode_and_verify_token_claims(&keys, &request.google_credential, verification_options)
           .map_err(|e| {
@@ -49,16 +49,13 @@ pub async fn check_claims(
   Ok(claims)
 }
 
-// TODO(bt,2024-09-22): Make this configurable via env vars.
-fn build_options() -> VerificationOptions {
+fn build_options(client_id: &str) -> VerificationOptions {
   VerificationOptions {
     allowed_issuers: Some(HashSet::from([
       "https://accounts.google.com".to_string(),
       "accounts.google.com".to_string(),
     ])),
-    allowed_audiences: Some(HashSet::from([
-      "788843034237-uqcg8tbgofrcf1to37e1bqphd924jaf6.apps.googleusercontent.com".to_string(),
-    ])),
+    allowed_audiences: Some(HashSet::from([client_id.to_owned()])),
     ..Default::default()
   }
 }

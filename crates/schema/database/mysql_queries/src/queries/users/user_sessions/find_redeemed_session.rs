@@ -21,6 +21,7 @@ SELECT s.id, s.token, s.user_token, u.username FROM user_sessions s JOIN users u
 WHERE s.id = ? AND s.user_token = ? AND s.maybe_creation_type = ?
   AND s.deleted_at IS NULL AND s.expires_at > NOW() AND s.maybe_impersonation_user_token IS NULL
   AND u.is_banned = FALSE AND u.user_deleted_at IS NULL AND u.mod_deleted_at IS NULL
+  AND (s.maybe_craft_session_digest IS NULL OR u.is_temporary = FALSE)
 "#,
     args.session_id,
     args.user_token,

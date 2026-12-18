@@ -1,0 +1,36 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT username, password_version FROM users\nWHERE token = ? AND is_banned = FALSE AND is_temporary = FALSE\n  AND user_deleted_at IS NULL AND mod_deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "username",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 80
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "password_version",
+        "type_info": {
+          "type": "Long",
+          "flags": "NOT_NULL | UNSIGNED",
+          "char_set": 63,
+          "max_size": 10
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "807d6b4010ae675a057157185979ec734513ad2567aa533949f366e7aee84175"
+}

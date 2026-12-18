@@ -34,6 +34,8 @@ CREATE TABLE user_login_challenges (
   -- The authenticated web user who approved OR declined. NULL until a decision.
   -- On approval this becomes the immutable owner of the session to be minted.
   maybe_deciding_user_token VARCHAR(32) DEFAULT NULL,
+  -- Digest of the approving ArtCraft ID session handle, scoped to ArtCraft.
+  maybe_craft_session_digest BINARY(32) DEFAULT NULL,
 
   -- Set atomically with status=redeemed and session insertion, under a row lock.
   -- Numeric reference avoids copying a session credential into this audit table.
