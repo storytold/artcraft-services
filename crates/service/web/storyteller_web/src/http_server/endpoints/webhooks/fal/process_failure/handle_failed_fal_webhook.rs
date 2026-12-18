@@ -153,7 +153,7 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
   );
 
   let needs_terminal_state_lock = maybe_refund.is_some()
-    || job.maybe_model_type == Some(InferenceModelType::SeedAudio1p5);
+    || matches!(job.maybe_model_type, Some(InferenceModelType::MuseVideo2 | InferenceModelType::SeedAudio1p5));
   if needs_terminal_state_lock {
     let mut transaction = mysql_connection.begin().await?;
     let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
