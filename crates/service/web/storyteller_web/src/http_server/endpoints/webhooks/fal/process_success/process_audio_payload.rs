@@ -12,18 +12,16 @@ use hashing::sha256::sha256_hash_bytes::sha256_hash_bytes;
 use log::{info, warn};
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::FalJobDetails;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
-use tokens::tokens::media_files::MediaFileToken;
 
 const PREFIX : Option<&str> = Some("artcraft_");
 
 /// Process an `audio` payload (e.g. Seed Audio 1.0 speech results): download
-/// the file, upload it to the public bucket, and insert an audio media file
-/// record.
-pub async fn process_audio_payload(
+/// the file and upload it to the public bucket before settlement.
+pub async fn prepare_audio_payload(
   audio_data: &AudioData,
   job: &FalJobDetails,
   server_state: &ServerState,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<MediaFileInsertBuilder, CommonWebError> {
   prepare_media_file(
     audio_data.url.as_deref(),
     audio_data.content_type.as_deref(),
@@ -31,10 +29,7 @@ pub async fn process_audio_payload(
     MediaFileClass::Audio,
     job,
     server_state,
-  ).await?
-    .insert_pool(&server_state.mysql_pool)
-    .await
-    .map_err(CommonWebError::from_error)
+  ).await
 }
 
 pub(super) async fn prepare_media_file(

@@ -21,11 +21,11 @@ use ffmpeg_utils::ffprobe::ffprobe_get_info::ffprobe_get_info;
 
 const PREFIX : Option<&str> = Some("artcraft_");
 
-pub async fn process_video_payload(
+pub async fn prepare_video_payload(
   video_data: &VideoData,
   job: &FalJobDetails,
   server_state: &ServerState,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<(MediaFileInsertBuilder, MediaFileBucketPath), CommonWebError> {
   let video_url = video_data.url
       .as_deref()
       .ok_or_else(|| {
@@ -126,7 +126,7 @@ pub async fn process_video_payload(
         CommonWebError::from_anyhow_error(e)
       })?;
 
-  let media_token = MediaFileInsertBuilder::new()
+  let media = MediaFileInsertBuilder::new()
       .checksum_sha2(&file_hash)
       .creator_ip_address(&job.creator_ip_address)
       .file_size_bytes(file_size_bytes as u64)
@@ -143,16 +143,15 @@ pub async fn process_video_payload(
       .media_file_origin_category(MediaFileOriginCategory::Inference)
       .media_file_type(media_file_type)
       .mime_type(mime_type)
-      .public_bucket_directory_hash(&public_upload_path)
-      .insert_pool(&server_state.mysql_pool)
-      .await
-      .map_err(|e| {
-        warn!("Failed to insert video media file record: {:?}", e);
-        CommonWebError::from_error(e)
-      })?;
+      .public_bucket_directory_hash(&public_upload_path);
+  Ok((media, public_upload_path))
+}
 
-  info!("Video media file uploaded with token: {}", media_token);
-
+pub(super) async fn schedule_video_thumbnail(
+  server_state: &ServerState,
+  public_upload_path: &MediaFileBucketPath,
+  media_token: &MediaFileToken,
+) {
   let thumbnail_task_result =
       ThumbnailTaskBuilder::new_for_source_mimetype(ThumbnailTaskInputMimeType::MP4)
           .with_bucket(server_state.public_bucket_client.bucket_name().as_str())
@@ -166,6 +165,4 @@ pub async fn process_video_payload(
     // Fail open
     error!("Failed to create some/all thumbnail tasks: {:?}", err);
   }
-
-  Ok(media_token)
 }

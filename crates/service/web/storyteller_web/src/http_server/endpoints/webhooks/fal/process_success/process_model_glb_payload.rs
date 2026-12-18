@@ -1,11 +1,11 @@
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::webhooks::fal::process_success::attach_cover_image::{attach_cover_image, AttachCoverImageArgs};
-use crate::http_server::endpoints::webhooks::fal::process_success::attach_prompt_imageref_cover::try_to_attach_prompt_imageref_cover;
-use crate::http_server::endpoints::webhooks::fal::process_success::process_model_mesh_payload::{upload_mesh_file, UploadMeshFileArgs};
+use crate::http_server::endpoints::webhooks::fal::process_success::process_model_mesh_payload::{prepare_mesh_file, UploadMeshFileArgs};
 use crate::state::server_state::ServerState;
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::{ModelGlbData, ModelUrlsData, ThumbnailData};
 use log::{info, warn};
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::FalJobDetails;
+use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
 use pager::client::pager::Pager;
 use pager::notification::notification_details_builder::NotificationDetailsBuilder;
 use pager::notification::notification_urgency::NotificationUrgency;
@@ -70,15 +70,14 @@ use tokens::tokens::media_files::MediaFileToken;
 /// only distinct files are uploaded. All GLBs become mesh media files; when
 /// more than one is uploaded they share a batch generation token, with the
 /// standard GLB as the primary media file.
-pub async fn process_model_glb_payload(
+pub async fn prepare_model_glb_payload(
   model_glb_data: &ModelGlbData,
   maybe_model_glb_pbr_data: Option<&ModelGlbData>,
   maybe_model_urls_data: Option<&ModelUrlsData>,
-  maybe_thumbnail_data: Option<&ThumbnailData>,
   job: &FalJobDetails,
   server_state: &ServerState,
   pager: &Pager,
-) -> Result<(MediaFileToken, Option<BatchGenerationToken>), CommonWebError> {
+) -> Result<(Vec<MediaFileInsertBuilder>, Option<BatchGenerationToken>), CommonWebError> {
   let mesh_url = model_glb_data.url
       .as_deref()
       .ok_or_else(|| {
@@ -119,7 +118,7 @@ pub async fn process_model_glb_payload(
   let maybe_batch_token = (!secondary_glbs.is_empty())
       .then(BatchGenerationToken::generate);
 
-  let media_token = upload_mesh_file(UploadMeshFileArgs {
+  let primary = prepare_mesh_file(UploadMeshFileArgs {
     mesh_url,
     maybe_content_type: model_glb_data.content_type.as_deref(),
     maybe_file_name: model_glb_data.file_name.as_deref(),
@@ -128,7 +127,7 @@ pub async fn process_model_glb_payload(
     server_state,
   }).await?;
 
-  info!("Glb media file uploaded with token: {}", media_token);
+  let mut media_files = vec![primary];
 
   // Upload the secondary GLBs into the same batch. NB: Fail open — the
   // primary GLB is already uploaded, so page ourselves instead of failing
@@ -141,31 +140,16 @@ pub async fn process_model_glb_payload(
       server_state,
     ).await;
 
-    if let Err(err) = result {
-      warn!("Failed to upload {} GLB variant: {:?}", label, err);
-      page_about_secondary_glb_failure(label, err, job, pager);
+    match result {
+      Ok(media) => media_files.push(media),
+      Err(err) => {
+        warn!("Failed to upload {} GLB variant: {:?}", label, err);
+        page_about_secondary_glb_failure(label, err, job, pager);
+      }
     }
   }
 
-  if let Some(thumbnail_data) = maybe_thumbnail_data {
-    let result = try_to_attach_thumbnail(
-      thumbnail_data,
-      job,
-      server_state,
-      &media_token,
-    ).await;
-
-    // NB: Fail open
-    if let Err(err) = result {
-      warn!("Could not attach thumbnail as cover image to media file: {:?}", err);
-    }
-  } else {
-    // No thumbnail in the payload (e.g. Hunyuan 3D 2.0 / 2.1): fall back to
-    // the prompt's imageref as the cover image.
-    try_to_attach_prompt_imageref_cover(job, server_state, &media_token).await;
-  }
-
-  Ok((media_token, maybe_batch_token))
+  Ok((media_files, maybe_batch_token))
 }
 
 async fn upload_secondary_glb(
@@ -173,7 +157,7 @@ async fn upload_secondary_glb(
   maybe_batch_token: Option<&BatchGenerationToken>,
   job: &FalJobDetails,
   server_state: &ServerState,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<MediaFileInsertBuilder, CommonWebError> {
   let glb_url = glb_data.url
       .as_deref()
       .ok_or_else(|| {
@@ -181,21 +165,17 @@ async fn upload_secondary_glb(
         CommonWebError::server_error_with_message("no `url` in secondary glb payload")
       })?;
 
-  let media_token = upload_mesh_file(UploadMeshFileArgs {
+  prepare_mesh_file(UploadMeshFileArgs {
     mesh_url: glb_url,
     maybe_content_type: glb_data.content_type.as_deref(),
     maybe_file_name: glb_data.file_name.as_deref(),
     maybe_batch_token,
     job,
     server_state,
-  }).await?;
-
-  info!("Secondary glb media file uploaded with token: {}", media_token);
-
-  Ok(media_token)
+  }).await
 }
 
-async fn try_to_attach_thumbnail(
+pub(super) async fn try_to_attach_thumbnail(
   thumbnail_data: &ThumbnailData,
   job: &FalJobDetails,
   server_state: &ServerState,
@@ -224,7 +204,7 @@ fn page_about_secondary_glb_failure(label: &str, err: CommonWebError, job: &FalJ
   let notification = NotificationDetailsBuilder::from_boxed_error(err.into())
       .set_title(format!("Failure to download {} GLB variant from FAL webhook", label))
       .set_description(Some(format!(
-        "We uploaded the primary GLB and marked the job as a success, \
+        "The primary GLB was prepared for settlement, \
         but the {} variant failed and the user may need assistance.\n\
         **Internal Job Token**: {}\n\
         **Fal ID**: {}\n",

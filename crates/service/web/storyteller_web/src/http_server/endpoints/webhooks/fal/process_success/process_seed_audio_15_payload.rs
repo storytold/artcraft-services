@@ -72,6 +72,7 @@ pub(super) async fn process_seed_audio_15_payload(
   let mut transaction = connection.begin().await?;
   let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
   if !status.is_some_and(can_complete) {
+    transaction.rollback().await?;
     return Ok(());
   }
 
