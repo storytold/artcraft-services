@@ -23,7 +23,7 @@ errors = { path = "../errors" }
 workspace-build-acceleration = { version = "0.1", path = "../../workspace-build-acceleration" }
 
 # External
-sqlx = { version = "0.9.0", features = [ "mysql", "runtime-tokio", "tls-rustls", "chrono" ] }
+sqlx = { version = "0.9.0", features = [ "mysql", "mysql-rsa", "runtime-tokio", "tls-rustls", "chrono" ] }
 
 [dev-dependencies]
 # None yet

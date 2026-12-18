@@ -30,7 +30,7 @@ serde = { workspace = true }
 serde_derive = { workspace = true }
 
 # MySql Database
-sqlx = { version = "0.9.0", default-features = false, features = [ "mysql", "runtime-tokio", "tls-rustls", "chrono" ] }
+sqlx = { version = "0.9.0", default-features = false, features = [ "mysql", "mysql-rsa", "runtime-tokio", "tls-rustls", "chrono" ] }
 sqlx-core = { version = "0.9.0", features = ["_tls-rustls"] }
 
 [dev-dependencies]

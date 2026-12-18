@@ -36,7 +36,9 @@ log = "0.4.14"
 
 # Bigger pieces
 tokio = { version = "1.38.0", features = ["macros", "time"] }
-sqlx = { version = "0.9.0", features = [ "mysql", "runtime-tokio", "tls-rustls", "chrono" ] }
+sqlx = { version = "0.9.0", features = [ "mysql", "mysql-rsa", "runtime-tokio", "tls-rustls", "chrono" ] }
+# rustls 0.23 needs an explicit crypto provider (graph has both ring + aws-lc-rs).
+rustls = { version = "0.23", features = ["ring"] }
 
 # Serialization
 serde = "1.0.125"

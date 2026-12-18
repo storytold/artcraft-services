@@ -37,6 +37,11 @@ TODO:
 async fn main() -> AnyhowResult<()> {
   println!("db-cleanup: hard or soft delete database records");
 
+  // rustls 0.23 needs a process-wide crypto provider before sqlx builds a CA verifier
+  // (`ssl-mode=verify_ca`). The dependency graph enables both ring and aws-lc-rs, so
+  // rustls will not pick one itself. (`Err` = already installed.)
+  let _ = rustls::crypto::ring::default_provider().install_default();
+
   init_all_with_default_logging(None);
 
   // NB: This secrets file differs from the rest because we might want to delete from production.

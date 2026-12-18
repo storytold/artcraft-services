@@ -57,43 +57,24 @@ pub async fn reorder_twitch_event_rules(
 //    ip_address_last_update=VALUES(ip_address_last_update)
 //        "#, query_inner);
 
-  let rule_tokens = rule_token_to_order_map.iter()
-      .map(|(token, _position)|  {
-        format!("'{}'", token)
-      })
-      .collect::<Vec<String>>()
-      .join(", ");
+  // Fix an iteration order so the placeholders and their bound values line up.
+  let rules = rule_token_to_order_map.iter().collect::<Vec<(&String, &u32)>>();
 
-  let query_inner_positions = rule_token_to_order_map.iter()
-      .map(|(token, position)|  {
-        format!("when token = '{}' then '{}'", token.as_str(), position)
-      })
-      .collect::<Vec<String>>()
-      .join("\n");
+  // NB: This, unfortunately, cannot be statically checked. The SQL text only depends on
+  // the number of rules; every token, position, and IP address is a bound parameter.
+  let query_sql = build_reorder_query(rules.len());
+  let mut query = sqlx::query(sqlx::AssertSqlSafe(query_sql));
 
-  let query_inner_ip_addresses = rule_token_to_order_map.iter()
-      .map(|(token, _position)|  {
-        format!("when token = '{}' then '{}'", token.as_str(), ip_address_update)
-      })
-      .collect::<Vec<String>>()
-      .join("\n");
-
-  let query = format!(r#"
-UPDATE twitch_event_rules
-SET
-    user_specified_rule_order = (case
-       {}
-    end),
-    ip_address_last_update = (case
-       {}
-    end)
-    WHERE user_token = '{}'
-    AND deleted_at IS NULL
-    AND token IN ({})
-  "#, query_inner_positions, query_inner_ip_addresses, user_token, rule_tokens);
-
-  // NB: This, unfortunately, cannot be statically checked.
-  let query = sqlx::query(sqlx::AssertSqlSafe(query.as_str()));
+  for (token, position) in rules.iter() {
+    query = query.bind(token.as_str()).bind(**position);
+  }
+  for (token, _position) in rules.iter() {
+    query = query.bind(token.as_str()).bind(ip_address_update);
+  }
+  query = query.bind(user_token);
+  for (token, _position) in rules.iter() {
+    query = query.bind(token.as_str());
+  }
 
   let result = query.execute(mysql_pool).await;
 
@@ -103,9 +84,39 @@ SET
   }
 }
 
+/// Build the UPDATE for `rule_count` rules. Bind order: (token, position) per rule,
+/// (token, ip address) per rule, the user token, then each rule token.
+fn build_reorder_query(rule_count: usize) -> String {
+  let case_arms = vec!["when token = ? then ?"; rule_count].join("\n       ");
+  let token_placeholders = vec!["?"; rule_count].join(", ");
+
+  format!(r#"
+UPDATE twitch_event_rules
+SET
+    user_specified_rule_order = (case
+       {case_arms}
+    end),
+    ip_address_last_update = (case
+       {case_arms}
+    end)
+    WHERE user_token = ?
+    AND deleted_at IS NULL
+    AND token IN ({token_placeholders})
+  "#)
+}
+
 #[cfg(test)]
 mod tests {
-  use crate::queries::twitch::twitch_event_rules::reorder_twitch_event_rules::check_token_safety;
+  use crate::queries::twitch::twitch_event_rules::reorder_twitch_event_rules::{build_reorder_query, check_token_safety};
+
+  #[test]
+  fn reorder_query_binds_every_value() {
+    let sql = build_reorder_query(3);
+    // 2 per rule for each CASE, 1 for the user token, 1 per rule for the IN list.
+    assert_eq!(sql.matches('?').count(), 3 * 2 + 3 * 2 + 1 + 3);
+    assert!(!sql.contains('\''));
+    assert!(sql.contains("token IN (?, ?, ?)"));
+  }
 
   #[test]
   fn safe_tokens() {
