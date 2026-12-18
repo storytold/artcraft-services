@@ -117,7 +117,8 @@ async fn muse_video_queue_recovery_and_late_callback_save_one_video() {
     )
   };
 
-  let malformed = webhook(serde_json::json!({})).await.unwrap_err();
+  let malformed = webhook(serde_json::json!({})).await.err()
+    .expect("success callback without a video must be rejected");
   assert_eq!(malformed.status_code().as_u16(), 500);
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
 
