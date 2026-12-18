@@ -183,6 +183,17 @@ FROM final-container as final
 ARG GIT_SHA
 RUN echo -n ${GIT_SHA} > GIT_SHA
 
+# The final-container apt layer above can be served from the build cache, which
+# would keep an older libssl3. This layer follows the per-commit GIT_SHA, so it
+# rebuilds on every publish and brings libssl3 up to the current Jammy update.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y \
+        --only-upgrade \
+        --no-install-recommends \
+        libssl3 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy all the binaries (except those that need a GPU):
 COPY --from=builder /tmp/target/release/storyteller-web /
 COPY --from=builder /tmp/target/release/seedance2-pro-job /
