@@ -1,5 +1,5 @@
 /// <reference types='vitest' />
-import { pipeline } from 'node:stream/promises';
+import { once } from 'node:events';
 import type { ReadableStream } from 'node:stream/web';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -129,13 +129,18 @@ function cdnProxyPlugin() {
           res.setHeader('content-security-policy', "sandbox; default-src 'none'");
           res.setHeader('x-content-type-options', 'nosniff');
           res.setHeader('content-disposition', 'attachment');
+          // Not stream.pipeline: it destroys `res` when the upstream body
+          // fails, so a failure before the first chunk could not become a
+          // 502 below. Headers are only committed by the first write.
           if (upstream.body) {
-            await pipeline(upstream.body as ReadableStream<Uint8Array>, res, {
-              signal: controller.signal,
-            });
-          } else {
-            res.end();
+            for await (const chunk of upstream.body as ReadableStream<Uint8Array>) {
+              if (!res.write(chunk)) {
+                // Rejects on abort (timeout or client close) or a response error.
+                await once(res, 'drain', { signal: controller.signal });
+              }
+            }
           }
+          res.end();
         } catch (error) {
           if (res.destroyed || res.writableEnded) return;
           if (res.headersSent) {
