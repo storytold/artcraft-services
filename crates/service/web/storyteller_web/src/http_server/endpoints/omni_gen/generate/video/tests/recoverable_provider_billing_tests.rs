@@ -276,28 +276,7 @@ async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() 
   let harness = TestHarness::create().await;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
 
-  let mut refs = Vec::new();
-  for (class, file_type, mime, extension, prefix) in [
-    (MediaFileClass::Image, MediaFileType::Png, "image/png", ".png", MAGI_2_REFERENCE_IMAGE_PREFIX),
-    (MediaFileClass::Video, MediaFileType::Video, "video/mp4", ".mp4", "dur3000ms"),
-    (MediaFileClass::Audio, MediaFileType::Audio, "audio/wav", ".wav", HAPPY_WAN_REFERENCE_AUDIO_PREFIX),
-  ] {
-    refs.push(MediaFileInsertBuilder::new()
-      .creator_user(&user.user_token)
-      .creator_ip_address("127.0.0.1")
-      .creator_set_visibility(Visibility::Private)
-      .media_file_class(class)
-      .media_file_type(file_type)
-      .is_user_upload(true)
-      .is_intermediate_system_file(false)
-      .media_file_origin_category(MediaFileOriginCategory::Upload)
-      .mime_type(mime)
-      .file_size_bytes(9_600)
-      .checksum_sha2(&"0".repeat(64))
-      .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(Some(prefix), Some(extension)))
-      .insert_pool(&harness.pool)
-      .await.unwrap());
-  }
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, HAPPY_WAN_REFERENCE_AUDIO_PREFIX).await;
   let mut request = base_generate_request(CommonVideoModel::Magi2);
   request.reference_image_media_tokens = Some(vec![refs[0].clone()]);
   request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
@@ -336,6 +315,151 @@ async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() 
   request.idempotency_token = Some(uuid_v4_like());
   assert!(harness.post_generate(&user, request).await.is_err());
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+}
+
+async fn create_kinovi_mixed_references(
+  pool: &sqlx::MySqlPool,
+  user_token: &tokens::tokens::users::UserToken,
+  audio_prefix: &str,
+) -> Vec<tokens::tokens::media_files::MediaFileToken> {
+  let mut refs = Vec::new();
+  for (class, file_type, mime, extension, prefix) in [
+    (MediaFileClass::Image, MediaFileType::Png, "image/png", ".png", MAGI_2_REFERENCE_IMAGE_PREFIX),
+    (MediaFileClass::Video, MediaFileType::Video, "video/mp4", ".mp4", "dur3000ms"),
+    (MediaFileClass::Audio, MediaFileType::Audio, "audio/wav", ".wav", audio_prefix),
+  ] {
+    refs.push(MediaFileInsertBuilder::new()
+      .creator_user(user_token)
+      .creator_ip_address("127.0.0.1")
+      .creator_set_visibility(Visibility::Private)
+      .media_file_class(class)
+      .media_file_type(file_type)
+      .is_user_upload(true)
+      .is_intermediate_system_file(false)
+      .media_file_origin_category(MediaFileOriginCategory::Upload)
+      .mime_type(mime)
+      .file_size_bytes(9_600)
+      .checksum_sha2(&"0".repeat(64))
+      .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(Some(prefix), Some(extension)))
+      .insert_pool(pool)
+      .await.unwrap());
+  }
+  refs
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission() {
+  assert_seedance_2p6_reference_billing(
+    CommonVideoModel::Seedance2p6, "seedance26-video-generation", "seedance2-6-ref-to-video", 149,
+  ).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn seedance_2p6_flash_uses_its_own_reference_rate_and_kinovi_workflow() {
+  assert_seedance_2p6_reference_billing(
+    CommonVideoModel::Seedance2p6Flash, "seedance26-flash-video-generation", "seedance2-6-flash-ref-to-video", 95,
+  ).await;
+}
+
+async fn assert_seedance_2p6_reference_billing(
+  model: CommonVideoModel,
+  business_type: &str,
+  provider_model: &str,
+  measured_cost: u64,
+) {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, HAPPY_WAN_REFERENCE_AUDIO_PREFIX).await;
+  let mut request = base_generate_request(model);
+  request.reference_image_media_tokens = Some(vec![refs[0].clone()]);
+  request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
+  request.reference_audio_media_tokens = Some(vec![refs[2].clone()]);
+  request.generate_audio = Some(false);
+
+  let quote = FIXTURE_MEDIA_DOWNLOAD.scope(
+    harness.media_download_fixture(),
+    omni_gen_video_cost_handler(
+      harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+    ),
+  ).await.unwrap();
+  assert_eq!(quote.cost_in_credits, Some(measured_cost));
+  assert_eq!(quote.failures_are_refunded, Some(true));
+
+  request.estimate_only = Some(EstimateFields {
+    total_input_video_duration_millis: Some(3_000),
+    ..Default::default()
+  });
+  let hinted_quote = omni_gen_video_cost_handler(
+    harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await.unwrap();
+  assert_eq!(hinted_quote.cost_in_credits, Some(measured_cost));
+
+  // A shorter duration supplied in the request must never lower the actual charge.
+  request.estimate_only.as_mut().unwrap().total_input_video_duration_millis = Some(1_000);
+  let prompt = format!("accept:{}", uuid_v4_like());
+  request.prompt = Some(prompt.clone());
+  let accepted = harness.post_generate(&user, request.clone()).await.unwrap();
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - measured_cost);
+  assert_eq!(
+    get_inference_job_status_value(&harness.pool, &accepted.inference_job_token).await.unwrap(),
+    Some(JobStatusPlus::Pending),
+  );
+  {
+    let traffic = stub_traffic().lock().unwrap();
+    let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
+      .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    assert_eq!(task["businessType"], business_type);
+    let params = &task["apiParams"];
+    assert_eq!(params["model"], provider_model);
+    assert_eq!(params["duration"], "5s");
+    assert_eq!(params["generate_audio"], false);
+    let fixture_origin = &harness.stub_kinovi_base_url;
+    for (key, extension) in [("imageUrls", ".png"), ("videoUrls", ".mp4"), ("audioUrls", ".wav")] {
+      let urls = params[key].as_array().unwrap();
+      assert_eq!(urls.len(), 1);
+      let url = urls[0].as_str().unwrap();
+      assert!(url.starts_with(fixture_origin) && url.ends_with(extension), "{url}");
+    }
+  }
+
+  request.prompt = Some("reject Seedance 2.6 fixture".to_owned());
+  request.idempotency_token = Some(uuid_v4_like());
+  assert!(harness.post_generate(&user, request).await.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - measured_cost);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn seedance_2p6_rejects_short_reference_media_before_charging() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, "dur1900ms").await;
+  let short_video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 1_900).await.unwrap();
+
+  for model in [CommonVideoModel::Seedance2p6, CommonVideoModel::Seedance2p6Flash] {
+    for (video, audio, kind) in [
+      (Some(short_video.clone()), None, "video"),
+      (Some(refs[1].clone()), Some(refs[2].clone()), "audio"),
+    ] {
+      let mut request = base_generate_request(model);
+      let prompt = format!("accept:{}", uuid_v4_like());
+      request.prompt = Some(prompt.clone());
+      request.reference_video_media_tokens = video.map(|token| vec![token]);
+      request.reference_audio_media_tokens = audio.map(|token| vec![token]);
+
+      let error = harness.post_generate(&user, request).await.err().expect("short reference should be rejected");
+      assert!(matches!(error, CommonWebError::BadInputWithSimpleMessage(ref message)
+        if message.contains(&format!("reference {kind} clip must be at least 2 seconds"))));
+      assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+      let traffic = stub_traffic().lock().unwrap();
+      assert!(traffic.workflows.iter().all(|payload| {
+        payload["0"]["json"]["apiParams"]["prompt"].as_str() != Some(prompt.as_str())
+      }));
+    }
+  }
+  assert!(harness.ledger_entries(&user).await.iter().all(|entry| entry.credits_delta >= 0));
 }
 
 #[actix_web::test]

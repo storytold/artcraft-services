@@ -1,9 +1,9 @@
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 
 use crate::api::{
-  audio_list_ref::AudioListRef, character_list_ref::CharacterListRef, image_list_ref::ImageListRef,
+  character_list_ref::CharacterListRef,
   router_aspect_ratio::RouterAspectRatio, router_resolution::RouterResolution,
-  router_video_output_format::RouterVideoOutputFormat, video_list_ref::VideoListRef,
+  router_video_output_format::RouterVideoOutputFormat,
 };
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
@@ -43,21 +43,7 @@ impl Magi2Settings {
       return Err(invalid("Use image, video, or audio references for MAGI-2"));
     }
 
-    let images = match &builder.reference_images {
-      Some(ImageListRef::MediaFileTokens(tokens)) => tokens.len(),
-      Some(ImageListRef::Urls(urls)) => urls.len(),
-      None => 0,
-    };
-    let videos = match &builder.reference_videos {
-      Some(VideoListRef::MediaFileTokens(tokens)) => tokens.len(),
-      Some(VideoListRef::Urls(urls)) => urls.len(),
-      None => 0,
-    };
-    let audio = match &builder.reference_audio {
-      Some(AudioListRef::MediaFileTokens(tokens)) => tokens.len(),
-      Some(AudioListRef::Urls(urls)) => urls.len(),
-      None => 0,
-    };
+    let (images, videos, audio) = builder.reference_counts();
     if images > usize::from(MAX_REFERENCE_IMAGES)
       || videos > usize::from(MAX_REFERENCE_VIDEOS)
       || audio > usize::from(MAX_REFERENCE_AUDIO)

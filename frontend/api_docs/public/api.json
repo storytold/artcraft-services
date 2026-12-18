@@ -11636,7 +11636,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 5 includes Muse Video 2.\nVersion 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
+            "description": "Version 6 includes Seedance 2.6 and Seedance 2.6 Flash.\nVersion 5 includes Muse Video 2.\nVersion 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
             "required": false,
             "schema": {
               "type": [
@@ -17929,6 +17929,8 @@
           "seedance_2p5",
           "seedance_2p5_flash",
           "seedance_2p5_u",
+          "seedance_2p6",
+          "seedance_2p6_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",
@@ -18072,6 +18074,8 @@
           "seedance_2p5",
           "seedance_2p5_flash",
           "seedance_2p5_u",
+          "seedance_2p6",
+          "seedance_2p6_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",

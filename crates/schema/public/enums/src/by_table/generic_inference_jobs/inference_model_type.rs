@@ -172,6 +172,8 @@ impl InferenceModelType {
       CommonModelType::Seedance2p5 => Self::Seedance2p5,
       CommonModelType::Seedance2p5Flash => Self::Seedance2p5Flash,
       CommonModelType::Seedance2p5Ultra => Self::Seedance2p5Ultra,
+      CommonModelType::Seedance2p6 => Self::Seedance2p6,
+      CommonModelType::Seedance2p6Flash => Self::Seedance2p6Flash,
       CommonModelType::Sora2 => Self::Sora2,
       CommonModelType::Sora2Pro => Self::Sora2Pro,
       CommonModelType::Veo2 => Self::Veo2,
@@ -331,6 +333,8 @@ mod tests {
       assert_serialization(InferenceModelType::Seedance2p5, "seedance_2p5");
       assert_serialization(InferenceModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(InferenceModelType::Seedance2p5Ultra, "seedance_2p5_u");
+      assert_serialization(InferenceModelType::Seedance2p6, "seedance_2p6");
+      assert_serialization(InferenceModelType::Seedance2p6Flash, "seedance_2p6_flash");
       assert_serialization(InferenceModelType::Sora2, "sora_2");
       assert_serialization(InferenceModelType::Sora2Pro, "sora_2_pro");
       assert_serialization(InferenceModelType::Veo2, "veo_2");
@@ -477,6 +481,8 @@ mod tests {
       assert_eq!(InferenceModelType::Seedance2p5.to_str(), "seedance_2p5");
       assert_eq!(InferenceModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(InferenceModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
+      assert_eq!(InferenceModelType::Seedance2p6.to_str(), "seedance_2p6");
+      assert_eq!(InferenceModelType::Seedance2p6Flash.to_str(), "seedance_2p6_flash");
       assert_eq!(InferenceModelType::Sora2.to_str(), "sora_2");
       assert_eq!(InferenceModelType::Sora2Pro.to_str(), "sora_2_pro");
       assert_eq!(InferenceModelType::Veo2.to_str(), "veo_2");
@@ -625,6 +631,8 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("seedance_2p5").unwrap(), InferenceModelType::Seedance2p5);
       assert_eq!(InferenceModelType::from_str("seedance_2p5_flash").unwrap(), InferenceModelType::Seedance2p5Flash);
       assert_eq!(InferenceModelType::from_str("seedance_2p5_u").unwrap(), InferenceModelType::Seedance2p5Ultra);
+      assert_eq!(InferenceModelType::from_str("seedance_2p6").unwrap(), InferenceModelType::Seedance2p6);
+      assert_eq!(InferenceModelType::from_str("seedance_2p6_flash").unwrap(), InferenceModelType::Seedance2p6Flash);
       assert_eq!(InferenceModelType::from_str("sora_2").unwrap(), InferenceModelType::Sora2);
       assert_eq!(InferenceModelType::from_str("sora_2_pro").unwrap(), InferenceModelType::Sora2Pro);
       assert_eq!(InferenceModelType::from_str("veo_2").unwrap(), InferenceModelType::Veo2);
