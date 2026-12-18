@@ -2,6 +2,7 @@ use std::io::Write;
 use std::path::Path;
 use std::str::FromStr;
 
+use anyhow::Context;
 use errors::AnyhowResult;
 use ffprobe::FfProbe;
 use tempfile::NamedTempFile;
@@ -40,24 +41,30 @@ pub fn ffprobe_get_info(
   video_path: impl AsRef<Path>
 ) -> AnyhowResult<VideoInfo>
 {
-  let result = ffprobe::ffprobe(video_path)?;
-  Ok(info_from_probe(result))
+  Ok(info_from_probe(ffprobe::ffprobe(video_path)?).unwrap_or_default())
 }
 
 /// Probe downloaded/uploaded bytes without changing their container or audio.
 /// A seekable temporary file lets ffprobe inspect MOV metadata at the end of the file.
 pub fn ffprobe_get_info_from_bytes(bytes: &[u8]) -> AnyhowResult<VideoInfo> {
-  let mut file = NamedTempFile::new()?;
-  file.write_all(bytes)?;
-  ffprobe_get_info(file.path())
+  Ok(probe_video_bytes(bytes)?.unwrap_or_default())
 }
 
-fn info_from_probe(result: FfProbe) -> VideoInfo {
-  let Some(stream) = result.streams.iter().find(|stream| {
+/// Require a video stream other than attached artwork before saving a video result.
+pub fn ffprobe_require_video_from_bytes(bytes: &[u8]) -> AnyhowResult<VideoInfo> {
+  probe_video_bytes(bytes)?.context("No video stream found")
+}
+
+fn probe_video_bytes(bytes: &[u8]) -> AnyhowResult<Option<VideoInfo>> {
+  let mut file = NamedTempFile::new()?;
+  file.write_all(bytes)?;
+  Ok(info_from_probe(ffprobe::ffprobe(file.path())?))
+}
+
+fn info_from_probe(result: FfProbe) -> Option<VideoInfo> {
+  let stream = result.streams.iter().find(|stream| {
     stream.codec_type.as_deref() == Some("video") && stream.disposition.attached_pic == 0
-  }) else {
-    return VideoInfo::default();
-  };
+  })?;
 
   // MOV files can carry duration only at the container level. Keep dimensions
   // even when the stream-level duration is absent.
@@ -75,7 +82,7 @@ fn info_from_probe(result: FfProbe) -> VideoInfo {
       .filter(|fps| fps.is_finite() && *fps > 0.0)
       .map(|fps| VideoFrameRate { fps, fps_original: rate.to_string() }));
 
-  VideoInfo { dimensions, duration, frame_rate }
+  Some(VideoInfo { dimensions, duration, frame_rate })
 }
 
 fn parse_seconds(ffprobe_seconds: &str) -> AnyhowResult<u32> {
@@ -107,7 +114,7 @@ fn parse_fps(ffprobe_fps: &str) -> AnyhowResult<f32> {
 pub mod tests {
   use test_utils::test_file_path::test_file_path;
 
-  use super::{ffprobe_get_info, parse_seconds};
+  use super::{ffprobe_get_info, ffprobe_get_info_from_bytes, ffprobe_require_video_from_bytes, parse_seconds};
 
   #[test]
   pub fn test_decode_mp4() {
@@ -125,8 +132,48 @@ pub mod tests {
     assert_eq!(info.frame_rate.unwrap().fps, 30.0);
   }
 
+  mod require_video {
+    use super::*;
+    use super::super::info_from_probe;
+    use ffprobe::{FfProbe, Stream};
+    use std::fs;
+
+    #[test]
+    fn accepts_mp4_video() {
+      let path = test_file_path("test_data/video/mp4/golden_sun_garoh.mp4").unwrap();
+      assert!(ffprobe_require_video_from_bytes(&fs::read(path).unwrap()).is_ok());
+    }
+
+    #[test]
+    fn rejects_audio_only_container() {
+      let path = test_file_path("test_data/audio/m4a/super_mario_bros_lost_life.m4a").unwrap();
+      let bytes = fs::read(path).unwrap();
+      assert!(ffprobe_get_info_from_bytes(&bytes).is_ok());
+      assert!(ffprobe_require_video_from_bytes(&bytes).is_err());
+    }
+
+    #[test]
+    fn rejects_unreadable_video() {
+      assert!(ffprobe_require_video_from_bytes(b"not a video file").is_err());
+    }
+
+    #[test]
+    fn excludes_attached_artwork_and_allows_missing_optional_metadata() {
+      let mut stream = Stream { codec_type: Some("video".into()), ..Default::default() };
+      stream.disposition.attached_pic = 1;
+      let artwork = FfProbe { streams: vec![stream.clone()], ..Default::default() };
+      assert!(info_from_probe(artwork).is_none());
+
+      stream.disposition.attached_pic = 0;
+      let video = FfProbe { streams: vec![stream], ..Default::default() };
+      let info = info_from_probe(video).expect("video stream should be accepted");
+      assert!(info.dimensions.is_none());
+      assert!(info.duration.is_none());
+    }
+  }
+
   mod quicktime {
-    use super::super::{ffprobe_get_info_from_bytes, info_from_probe};
+    use super::super::{ffprobe_require_video_from_bytes, info_from_probe};
     use ffprobe::{FfProbe, Format, Stream};
     use std::process::Command;
     use tempdir::TempDir;
@@ -144,7 +191,7 @@ pub mod tests {
           ..Default::default()
         }],
         format: Format { duration: Some("1.250".into()), ..Default::default() },
-      });
+      }).unwrap();
       let dimensions = info.dimensions.unwrap();
       assert_eq!((dimensions.width, dimensions.height), (320, 180));
       assert_eq!(info.duration.unwrap().millis, 1250);
@@ -164,7 +211,7 @@ pub mod tests {
       ]).arg(&path).output().unwrap();
       assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
       let bytes = std::fs::read(&path).unwrap();
-      let info = ffprobe_get_info_from_bytes(&bytes).unwrap();
+      let info = ffprobe_require_video_from_bytes(&bytes).unwrap();
       let dimensions = info.dimensions.unwrap();
       assert_eq!((dimensions.width, dimensions.height), (160, 90));
       assert_eq!(info.duration.unwrap().millis, 1000);

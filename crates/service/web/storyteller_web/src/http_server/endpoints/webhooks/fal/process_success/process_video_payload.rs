@@ -12,12 +12,13 @@ use hashing::sha256::sha256_hash_bytes::sha256_hash_bytes;
 use log::{error, info, warn};
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::FalJobDetails;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
-use std::io::Write;
-use tempfile::NamedTempFile;
 use enums::common::generation_provider::GenerationProvider;
 use thumbnail_generator::task_client::thumbnail_task::{ThumbnailTaskBuilder, ThumbnailTaskInputMimeType};
 use tokens::tokens::media_files::MediaFileToken;
-use ffmpeg_utils::ffprobe::ffprobe_get_info::ffprobe_get_info;
+use ffmpeg_utils::ffprobe::ffprobe_get_info::ffprobe_require_video_from_bytes;
+
+#[cfg(test)]
+mod tests;
 
 const PREFIX : Option<&str> = Some("artcraft_");
 
@@ -82,35 +83,20 @@ pub async fn process_video_payload(
 
   let extension_with_period = metadata.file_extension.extension_with_period();
 
+  let video_info = ffprobe_require_video_from_bytes(&file_bytes).map_err(|err| {
+    warn!("Could not verify a video stream for Fal job {:?}: {}", job.job_token, err);
+    CommonWebError::server_error_with_message("Could not verify generated video")
+  })?;
+  let maybe_duration_millis = video_info.duration.map(|duration| u64::from(duration.millis));
+  let maybe_frame_width = video_info.dimensions.as_ref().map(|dims| dims.width as u32);
+  let maybe_frame_height = video_info.dimensions.as_ref().map(|dims| dims.height as u32);
+
   let file_size_bytes = file_bytes.len();
   let file_hash = sha256_hash_bytes(&file_bytes)
       .map_err(|e| {
         warn!("Failed to hash video bytes: {:?}", e);
         CommonWebError::from_anyhow_error(e)
       })?;
-
-  let mut maybe_duration_millis = None;
-  let mut maybe_frame_width = None;
-  let mut maybe_frame_height = None;
-
-  if let Ok(mut file) = NamedTempFile::new() {
-    // NB: Fallible
-    let _r = file.write_all(&file_bytes);
-
-    if let Ok(video_info) = ffprobe_get_info(&file.path()) {
-      maybe_duration_millis = video_info.duration
-          .as_ref()
-          .map(|duration| duration.millis as u64);
-
-      maybe_frame_width = video_info.dimensions
-          .as_ref()
-          .map(|ref dims| dims.width as u32);
-
-      maybe_frame_height = video_info.dimensions
-          .as_ref()
-          .map(|dims| dims.height as u32);
-    }
-  }
 
   let public_upload_path = MediaFileBucketPath::generate_new(PREFIX, Some(&extension_with_period));
 
