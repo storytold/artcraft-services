@@ -196,6 +196,8 @@ pub(crate) async fn finish_fal_job_success(
   let mut transaction = mysql_connection.begin().await?;
   let status = select_inference_job_status_for_update(&mut *transaction, job_token).await?;
   if !status.is_some_and(is_in_flight) {
+    // Release the lock before returning to a caller that still holds the connection.
+    transaction.rollback().await?;
     return Ok(None);
   }
 
@@ -205,6 +207,7 @@ pub(crate) async fn finish_fal_job_success(
     media_tokens.push(token);
   }
   let Some(media_file_token) = media_tokens.first() else {
+    transaction.rollback().await?;
     return Ok(None);
   };
   mark_fal_generic_inference_job_successfully_done(MarkJobArgs {

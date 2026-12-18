@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use actix_web::test::TestRequest;
 use actix_web::web::{Bytes, Data, Json};
@@ -28,6 +29,7 @@ use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::{ErrorData
 use fal_client::webhook_payload::parse_raw_webhook_payload::parse_raw_webhook_payload;
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
 use mysql_queries::queries::generic_inference::job::list_media_files_by_source_job::{list_media_files_by_source_job, ListMediaFilesBySourceJobArgs};
+use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
@@ -271,6 +273,15 @@ async fn fal_success_does_not_publish_any_media_when_a_batch_insert_fails() {
   let late_batch = [prepared_fal_video_fixture(&job_token, &user)];
   let mut connection = harness.pool.acquire().await.unwrap();
   assert!(finish_fal_job_success(&mut connection, &job_token, &late_batch, None).await.unwrap().is_none());
+
+  // The caller still holds its connection while another delivery locks the job.
+  let mut retry_transaction = harness.pool.begin().await.unwrap();
+  let status = tokio::time::timeout(
+    Duration::from_secs(5),
+    select_inference_job_status_for_update(&mut *retry_transaction, &job_token),
+  ).await.expect("late success must release the row lock before returning").unwrap();
+  assert_eq!(status, Some(JobStatusPlus::CompleteFailure));
+  retry_transaction.rollback().await.unwrap();
   drop(connection);
   assert_eq!(count_published_fal_outputs(&harness, &user, &job_token).await, 0);
 }

@@ -105,6 +105,7 @@ pub(crate) async fn handle_failed_fal_webhook(
   let mut transaction = mysql_connection.begin().await?;
   let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
   if !status.is_some_and(is_in_flight) {
+    transaction.rollback().await?;
     return Ok(SimpleGenericJsonSuccess::wrapped(true));
   }
 
