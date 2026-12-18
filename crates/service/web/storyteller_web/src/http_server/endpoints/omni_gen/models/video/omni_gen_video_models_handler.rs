@@ -145,6 +145,9 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
   if version.unwrap_or(1) < 5 {
     remove_models(&mut response, &[CommonVideoModel::MuseVideo2]);
   }
+  if version.unwrap_or(1) < 6 {
+    remove_models(&mut response, &[CommonVideoModel::Seedance2p6]);
+  }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
     remove_models(&mut response, &[CommonVideoModel::Kling4p0]);
@@ -243,6 +246,29 @@ mod tests {
         assert_eq!(model.video_transform_operations, Some(vec![
           VideoTransformOperation::Edit, VideoTransformOperation::Continue,
         ]));
+      }
+    }
+  }
+
+  #[test]
+  fn seedance_2p6_catalog_advertises_keyframes_and_omni_reference() {
+    for version in [None, Some(5), Some(6)] {
+      let catalog = video_models_for_catalog_version(version);
+      let is_seedance = |model| model == CommonVideoModel::Seedance2p6;
+      let model = catalog.models.iter().find(|item| is_seedance(item.model));
+      let listed = catalog.providers.iter().flat_map(|provider| &provider.models)
+        .any(|item| is_seedance(item.model));
+      assert_eq!(model.is_some(), version == Some(6));
+      assert_eq!(listed, version == Some(6));
+      if let Some(model) = model {
+        assert_eq!(model.text_to_video_supported, Some(true));
+        assert_eq!(model.starting_keyframe_supported, Some(true));
+        assert_eq!(model.ending_keyframe_supported, Some(true));
+        assert_eq!(model.image_references_supported, Some(true));
+        assert_eq!(model.video_references_supported, Some(true));
+        assert_eq!(model.audio_references_supported, Some(true));
+        assert_eq!(model.show_generate_with_sound_toggle, Some(true));
+        assert_eq!(model.batch_size_options.as_deref(), Some(&[1][..]));
       }
     }
   }

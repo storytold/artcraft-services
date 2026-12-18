@@ -537,6 +537,8 @@ export default function CreateVideo() {
   );
   const magi2Keyframes =
     selectedModel?.model === "magi_2" && !isReferenceMode && referenceImages.length > 0;
+  const seedance26Keyframes =
+    selectedModel?.model === "seedance_2p6" && !isReferenceMode && referenceImages.length > 0;
   const aspectRatioOptions = useMemo(() => {
     const options = selectedModel?.aspect_ratio_options ?? [];
     return magi2Keyframes && endFrameImage
@@ -550,7 +552,7 @@ export default function CreateVideo() {
       selectedModel?.aspect_ratio_default,
     ) ?? ui.selectedSize;
   const hasSizeOptions =
-    aspectRatioOptions.length > 0 && (!magi2Keyframes || !!endFrameImage);
+    aspectRatioOptions.length > 0 && !seedance26Keyframes && (!magi2Keyframes || !!endFrameImage);
   const needsImage =
     !!selectedModel?.starting_keyframe_required && referenceImages.length === 0;
 

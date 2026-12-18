@@ -19,6 +19,7 @@ const DEFAULT_VIDEO_MODEL : CommonVideoModel = CommonVideoModel::Seedance2p0;
 pub struct OmniGenVideoModelsQuery {
   /// Which provider's models to list. Defaults to "artcraft" if absent.
   pub provider: Option<OmniGenVideoModelsProvider>,
+  /// Version 6 includes Seedance 2.6.
   /// Version 5 includes Muse Video 2.
   /// Version 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.
   pub catalog_version: Option<u16>,

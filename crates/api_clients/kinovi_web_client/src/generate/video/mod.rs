@@ -16,3 +16,4 @@ pub mod wan_3p0;
 
 #[cfg(test)]
 mod wan_3p0_tests;
+pub mod generate_seedance_2p6;

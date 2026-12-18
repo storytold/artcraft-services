@@ -69,6 +69,9 @@ use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::ins
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::video::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use artcraft_router::api::router_resolution::RouterResolution;
+use artcraft_router::generate::generate_video::providers::seedance_2p6::{
+  set_measured_seedance_2p6_video_durations, validate_seedance_2p6_inputs,
+};
 use mysql_queries::payloads::generic_inference_args::generic_inference_args::{
   GenericInferenceArgs, PolymorphicInferenceArgs, SeedanceDraftArgs,
 };
@@ -156,6 +159,7 @@ pub async fn run_authenticated_video_generation(
     router_builder.resolution = Some(RouterResolution::FourEightyP);
   }
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
+  let is_seedance_2p6 = request.model == Some(CommonVideoModel::Seedance2p6);
   let has_kling_references = if is_kling {
     let (images, videos) = validate_kling_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -163,9 +167,13 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = is_muse || is_happy_wan || has_kling_references
+  let recover_submission_charge = is_seedance_2p6 || is_muse || is_happy_wan || has_kling_references
     || matches!(request.model, Some(CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
     || seedance_draft.is_some();
+  if is_seedance_2p6 {
+    validate_seedance_2p6_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
   if is_muse {
     validate_muse_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -234,7 +242,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
 
-  if is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -246,11 +254,14 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       ).await?;
 
       // Downloads + ffprobe are slow — release the pool slot across them,
-      // then re-acquire for billing. Seedance uses a billing fallback for
-      // unmeasurable files. Wan and HappyWan require a successful measurement.
+      // then re-acquire for billing. Seedance 2.6, Wan, and HappyWan
+      // require a successful measurement.
       drop(mysql_connection);
       let probed = download_and_probe_reference_videos(&video_sources).await;
-      if is_muse {
+      if is_seedance_2p6 {
+        set_measured_seedance_2p6_video_durations(&mut router_builder, &probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if is_muse {
         set_measured_muse_video_durations(&mut router_builder, &probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
       } else if is_wan {

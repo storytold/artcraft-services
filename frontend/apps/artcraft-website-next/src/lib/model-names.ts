@@ -87,6 +87,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   happy_wan_1p0: "HappyWan 1.0 (Wan 4.0)",
   happy_wan_prime: "HappyWan Prime",
   magi_2: "MAGI-2",
+  seedance_2p6: "Seedance 2.6",
   muse_video_2: "Muse Video 2",
   qwen_edit_2511_angles: "Qwen Edit 2511 Angles",
 

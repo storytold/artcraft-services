@@ -500,7 +500,7 @@ fn spawn_stub_server() -> String {
             let payload: Value = serde_json::from_slice(request_body).unwrap_or_default();
             let request = &payload["0"]["json"];
             let requires_fixture_id = matches!(request["businessType"].as_str(),
-              Some("happywan-video-generation" | "magi-2-generation"));
+              Some("happywan-video-generation" | "magi-2-generation" | "seedance26-video-generation"));
             let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
             stub_traffic().lock().unwrap().workflows.push(payload);
             if requires_fixture_id && fixture_job.is_none() {

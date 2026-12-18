@@ -101,7 +101,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     RouterVideoModel::Seedance2p0BytePlusUltraMini => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5Preview => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Flash => RouterProvider::KinoviWeb,
-    RouterVideoModel::Seedance2p5Ultra => RouterProvider::KinoviWeb,
+    RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Seedance2p6 => RouterProvider::KinoviWeb,
     RouterVideoModel::GrokImagineVideo => RouterProvider::GrokApi,
     RouterVideoModel::GrokImagineVideo1p5 => RouterProvider::GrokApi,
     _ => RouterProvider::Fal,
