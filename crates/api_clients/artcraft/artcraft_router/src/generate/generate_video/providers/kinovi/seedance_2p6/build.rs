@@ -33,7 +33,8 @@ pub fn build_kinovi_seedance_2p6(builder: GenerateVideoRequestBuilder) -> Result
 mod tests {
   use super::*;
   use crate::api::{
-    audio_list_ref::AudioListRef, router_provider::RouterProvider, router_video_model::RouterVideoModel,
+    audio_list_ref::AudioListRef, image_list_ref::ImageListRef, router_provider::RouterProvider,
+    router_resolution::RouterResolution, router_video_model::RouterVideoModel, video_list_ref::VideoListRef,
   };
 
   #[test]
@@ -56,6 +57,43 @@ mod tests {
       video_batch_count: Some(2),
       ..builder
     }.build2().is_err());
+  }
+
+  #[test]
+  fn flash_enforces_its_resolution_and_reference_limits() {
+    let flash = GenerateVideoRequestBuilder {
+      model: RouterVideoModel::Seedance2p6Flash,
+      provider: RouterProvider::KinoviWeb,
+      reference_images: Some(ImageListRef::Urls(vec!["https://example.com/image.png".to_owned(); 10])),
+      reference_videos: Some(VideoListRef::Urls(vec!["https://example.com/video.mp4".to_owned(); 5])),
+      reference_audio: Some(AudioListRef::Urls(vec!["https://example.com/track.wav".to_owned(); 5])),
+      ..Default::default()
+    };
+    assert!(flash.clone().build2().is_ok());
+    for builder in [
+      GenerateVideoRequestBuilder {
+        resolution: Some(RouterResolution::FourK),
+        ..flash.clone()
+      },
+      GenerateVideoRequestBuilder {
+        reference_images: Some(ImageListRef::Urls(vec!["https://example.com/image.png".to_owned(); 11])),
+        ..flash.clone()
+      },
+      GenerateVideoRequestBuilder {
+        reference_videos: Some(VideoListRef::Urls(vec!["https://example.com/video.mp4".to_owned(); 6])),
+        ..flash.clone()
+      },
+      GenerateVideoRequestBuilder {
+        reference_audio: Some(AudioListRef::Urls(vec!["https://example.com/track.wav".to_owned(); 6])),
+        ..flash
+      },
+    ] {
+      assert!(builder.clone().build2().is_err());
+      assert!(GenerateVideoRequestBuilder {
+        model: RouterVideoModel::Seedance2p6,
+        ..builder
+      }.build2().is_ok());
+    }
   }
 
   #[test]

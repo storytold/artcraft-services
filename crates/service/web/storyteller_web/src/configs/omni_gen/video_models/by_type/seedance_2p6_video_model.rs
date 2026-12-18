@@ -1,6 +1,7 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
 use artcraft_router::generate::generate_video::providers::seedance_2p6::{
-  DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MAX_REFERENCE_AUDIO,
+  DEFAULT_DURATION_SECONDS, FLASH_MAX_REFERENCE_AUDIO, FLASH_MAX_REFERENCE_IMAGES,
+  FLASH_MAX_REFERENCE_VIDEOS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MAX_REFERENCE_AUDIO,
   MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEO_DURATION_SECONDS, MAX_REFERENCE_VIDEOS, MIN_DURATION_SECONDS,
 };
 use enums::common::generation::{
@@ -49,5 +50,18 @@ pub fn seedance_2p6_video_model() -> OmniGenVideoModelDetails {
     duration_seconds_max: Some(MAX_DURATION_SECONDS),
     duration_seconds_default: Some(DEFAULT_DURATION_SECONDS),
     ..Default::default()
+  }
+}
+
+pub fn seedance_2p6_flash_video_model() -> OmniGenVideoModelDetails {
+  OmniGenVideoModelDetails {
+    model: CommonVideoModel::Seedance2p6Flash,
+    full_name: Some("Seedance 2.6 Flash".to_owned()),
+    extra_info: Some("Generate up to 1080p video at lower cost with optional sound, first and last frames, or mixed references.".to_owned()),
+    image_references_max: Some(FLASH_MAX_REFERENCE_IMAGES),
+    video_references_max: Some(FLASH_MAX_REFERENCE_VIDEOS),
+    audio_references_max: Some(FLASH_MAX_REFERENCE_AUDIO),
+    resolution_options: Some(vec![CommonResolution::SevenTwentyP, CommonResolution::TenEightyP]),
+    ..seedance_2p6_video_model()
   }
 }

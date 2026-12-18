@@ -109,6 +109,8 @@ pub enum RouterVideoModel {
   Seedance2p5Ultra,
   #[serde(rename = "seedance_2p6")]
   Seedance2p6,
+  #[serde(rename = "seedance_2p6_flash")]
+  Seedance2p6Flash,
 
   #[serde(rename = "happy_horse_1p0")]
   HappyHorse1p0,
@@ -194,6 +196,7 @@ mod tests {
     assert_serde_round_trip(RouterVideoModel::Seedance2p5Flash, "seedance_2p5_flash");
     assert_serde_round_trip(RouterVideoModel::Seedance2p5Ultra, "seedance_2p5_u");
     assert_serde_round_trip(RouterVideoModel::Seedance2p6, "seedance_2p6");
+    assert_serde_round_trip(RouterVideoModel::Seedance2p6Flash, "seedance_2p6_flash");
   }
 
   #[test]

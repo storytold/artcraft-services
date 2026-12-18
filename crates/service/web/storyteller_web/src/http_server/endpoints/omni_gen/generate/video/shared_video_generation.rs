@@ -159,7 +159,7 @@ pub async fn run_authenticated_video_generation(
     router_builder.resolution = Some(RouterResolution::FourEightyP);
   }
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
-  let is_seedance_2p6 = request.model == Some(CommonVideoModel::Seedance2p6);
+  let is_seedance_2p6 = matches!(request.model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
   let has_kling_references = if is_kling {
     let (images, videos) = validate_kling_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;

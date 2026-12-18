@@ -538,7 +538,8 @@ export default function CreateVideo() {
   const magi2Keyframes =
     selectedModel?.model === "magi_2" && !isReferenceMode && referenceImages.length > 0;
   const seedance26Keyframes =
-    selectedModel?.model === "seedance_2p6" && !isReferenceMode && referenceImages.length > 0;
+    (selectedModel?.model === "seedance_2p6" || selectedModel?.model === "seedance_2p6_flash") &&
+    !isReferenceMode && referenceImages.length > 0;
   const aspectRatioOptions = useMemo(() => {
     const options = selectedModel?.aspect_ratio_options ?? [];
     return magi2Keyframes && endFrameImage

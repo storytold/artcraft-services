@@ -131,6 +131,8 @@ pub enum CommonVideoModel {
   Seedance2p5Ultra,
   #[serde(rename = "seedance_2p6")]
   Seedance2p6,
+  #[serde(rename = "seedance_2p6_flash")]
+  Seedance2p6Flash,
 
   #[serde(rename = "sora_2")]
   Sora2,
@@ -218,6 +220,7 @@ impl CommonVideoModel {
       Self::Seedance2p5Flash => CommonModelType::Seedance2p5Flash,
       Self::Seedance2p5Ultra => CommonModelType::Seedance2p5Ultra,
       Self::Seedance2p6 => CommonModelType::Seedance2p6,
+      Self::Seedance2p6Flash => CommonModelType::Seedance2p6Flash,
       Self::Sora2 => CommonModelType::Sora2,
       Self::Sora2Pro => CommonModelType::Sora2Pro,
       Self::Veo2 => CommonModelType::Veo2,
@@ -283,6 +286,7 @@ mod tests {
     assert_serialization(CommonVideoModel::Seedance2p5Flash, "seedance_2p5_flash");
     assert_serialization(CommonVideoModel::Seedance2p5Ultra, "seedance_2p5_u");
     assert_serialization(CommonVideoModel::Seedance2p6, "seedance_2p6");
+    assert_serialization(CommonVideoModel::Seedance2p6Flash, "seedance_2p6_flash");
     assert_serialization(CommonVideoModel::Sora2, "sora_2");
     assert_serialization(CommonVideoModel::Sora2Pro, "sora_2_pro");
     assert_serialization(CommonVideoModel::Veo2, "veo_2");
@@ -341,6 +345,7 @@ mod tests {
       ("seedance_2p5_flash", CommonVideoModel::Seedance2p5Flash),
       ("seedance_2p5_u", CommonVideoModel::Seedance2p5Ultra),
       ("seedance_2p6", CommonVideoModel::Seedance2p6),
+      ("seedance_2p6_flash", CommonVideoModel::Seedance2p6Flash),
       ("sora_2", CommonVideoModel::Sora2),
       ("sora_2_pro", CommonVideoModel::Sora2Pro),
       ("veo_2", CommonVideoModel::Veo2),
@@ -406,6 +411,7 @@ mod tests {
       CommonVideoModel::Seedance2p5Flash,
       CommonVideoModel::Seedance2p5Ultra,
       CommonVideoModel::Seedance2p6,
+      CommonVideoModel::Seedance2p6Flash,
       CommonVideoModel::Sora2,
       CommonVideoModel::Sora2Pro,
       CommonVideoModel::Veo2,
@@ -470,6 +476,7 @@ mod tests {
       (CommonVideoModel::Seedance2p5Flash, CommonModelType::Seedance2p5Flash),
       (CommonVideoModel::Seedance2p5Ultra, CommonModelType::Seedance2p5Ultra),
       (CommonVideoModel::Seedance2p6, CommonModelType::Seedance2p6),
+      (CommonVideoModel::Seedance2p6Flash, CommonModelType::Seedance2p6Flash),
       (CommonVideoModel::Sora2, CommonModelType::Sora2),
       (CommonVideoModel::Sora2Pro, CommonModelType::Sora2Pro),
       (CommonVideoModel::Veo2, CommonModelType::Veo2),

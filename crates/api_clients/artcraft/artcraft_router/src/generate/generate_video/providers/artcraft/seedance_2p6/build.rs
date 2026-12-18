@@ -1,5 +1,6 @@
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
 use enums::common::generation::common_video_model::CommonVideoModel;
+use kinovi_web_client::generate::video::generate_seedance_2p6::Seedance2p6Variant;
 
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::{
@@ -26,7 +27,10 @@ fn build_seedance_2p6_inputs(
   let idempotency_token = builder.get_or_generate_idempotency_token();
   Ok(OmniGenVideoCostAndGenerateRequest {
     seedance_draft: None,
-    model: Some(CommonVideoModel::Seedance2p6),
+    model: Some(match settings.variant {
+      Seedance2p6Variant::Standard => CommonVideoModel::Seedance2p6,
+      Seedance2p6Variant::Flash => CommonVideoModel::Seedance2p6Flash,
+    }),
     idempotency_token: Some(idempotency_token),
     prompt: builder.prompt,
     start_frame_image_media_token: resolve_image_ref(builder.start_frame)?,

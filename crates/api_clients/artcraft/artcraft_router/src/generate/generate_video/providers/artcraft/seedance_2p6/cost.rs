@@ -1,4 +1,5 @@
 use enums::common::generation::common_resolution::CommonResolution;
+use kinovi_web_client::generate::video::generate_seedance_2p6::Seedance2p6Variant;
 
 use crate::generate::generate_video::{
   providers::seedance_2p6::Seedance2p6Settings,
@@ -10,10 +11,12 @@ const RETAIL_MARKUP_PERCENT: u64 = 115;
 // Kinovi Studio's published rates in $0.0001 units. When a video reference
 // is present, the reference rate applies to the combined input and output.
 fn supplier_cost_units(settings: &Seedance2p6Settings) -> u64 {
-  let (output_rate, reference_rate) = match settings.resolution {
-    CommonResolution::FourK => (10_663, 6_611),
-    CommonResolution::TenEightyP => (6_611, 3_945),
-    _ => (2_678, 1_611),
+  let (output_rate, reference_rate) = match (settings.variant, settings.resolution) {
+    (Seedance2p6Variant::Flash, CommonResolution::TenEightyP) => (4_184, 2_570),
+    (Seedance2p6Variant::Flash, _) => (1_678, 1_031),
+    (Seedance2p6Variant::Standard, CommonResolution::FourK) => (10_663, 6_611),
+    (Seedance2p6Variant::Standard, CommonResolution::TenEightyP) => (6_611, 3_945),
+    (Seedance2p6Variant::Standard, _) => (2_678, 1_611),
   };
   let seconds = u64::from(settings.duration);
   match settings.reference_video_millis {
@@ -46,7 +49,9 @@ pub(in crate::generate::generate_video::providers) fn estimate_seedance_2p6_supp
 #[cfg(test)]
 mod tests {
   use super::*;
-  use crate::api::{router_resolution::RouterResolution, video_list_ref::VideoListRef};
+  use crate::api::{
+    router_resolution::RouterResolution, router_video_model::RouterVideoModel, video_list_ref::VideoListRef,
+  };
   use crate::generate::generate_video::{
     generate_video_request_builder::GenerateVideoRequestBuilder,
     providers::seedance_2p6::set_measured_seedance_2p6_video_durations,
@@ -54,12 +59,14 @@ mod tests {
 
   #[test]
   fn bills_published_rates_for_each_resolution() {
-    for (resolution, standalone, with_video) in [
-      (RouterResolution::SevenTwentyP, 154, 278),
-      (RouterResolution::TenEightyP, 381, 681),
-      (RouterResolution::FourK, 614, 1_141),
+    for (model, resolution, standalone, with_video) in [
+      (RouterVideoModel::Seedance2p6, RouterResolution::SevenTwentyP, 154, 278),
+      (RouterVideoModel::Seedance2p6, RouterResolution::TenEightyP, 381, 681),
+      (RouterVideoModel::Seedance2p6, RouterResolution::FourK, 614, 1_141),
+      (RouterVideoModel::Seedance2p6Flash, RouterResolution::SevenTwentyP, 97, 178),
+      (RouterVideoModel::Seedance2p6Flash, RouterResolution::TenEightyP, 241, 444),
     ] {
-      let builder = GenerateVideoRequestBuilder { resolution: Some(resolution), ..Default::default() };
+      let builder = GenerateVideoRequestBuilder { model, resolution: Some(resolution), ..Default::default() };
       let settings = Seedance2p6Settings::from_builder(&builder).unwrap();
       assert_eq!(estimate_seedance_2p6_cost(&settings).cost_in_credits, Some(standalone));
 

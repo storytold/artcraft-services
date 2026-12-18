@@ -145,6 +145,7 @@ impl CommonModelType {
       Self::Seedance2p5Flash => CommonModelClass::Video,
       Self::Seedance2p5Ultra => CommonModelClass::Video,
       Self::Seedance2p6 => CommonModelClass::Video,
+      Self::Seedance2p6Flash => CommonModelClass::Video,
       Self::Sora2 => CommonModelClass::Video,
       Self::Sora2Pro => CommonModelClass::Video,
       Self::Veo2 => CommonModelClass::Video,
@@ -290,6 +291,7 @@ mod tests {
       assert_serialization(CommonModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(CommonModelType::Seedance2p5Ultra, "seedance_2p5_u");
       assert_serialization(CommonModelType::Seedance2p6, "seedance_2p6");
+      assert_serialization(CommonModelType::Seedance2p6Flash, "seedance_2p6_flash");
       assert_serialization(CommonModelType::Sora2, "sora_2");
       assert_serialization(CommonModelType::Sora2Pro, "sora_2_pro");
       assert_serialization(CommonModelType::Veo2, "veo_2");
@@ -420,6 +422,7 @@ mod tests {
       assert_eq!(CommonModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(CommonModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
       assert_eq!(CommonModelType::Seedance2p6.to_str(), "seedance_2p6");
+      assert_eq!(CommonModelType::Seedance2p6Flash.to_str(), "seedance_2p6_flash");
       assert_eq!(CommonModelType::Sora2.to_str(), "sora_2");
       assert_eq!(CommonModelType::Sora2Pro.to_str(), "sora_2_pro");
       assert_eq!(CommonModelType::Veo2.to_str(), "veo_2");
@@ -552,6 +555,7 @@ mod tests {
       assert_eq!(CommonModelType::from_str("seedance_2p5_flash").unwrap(), CommonModelType::Seedance2p5Flash);
       assert_eq!(CommonModelType::from_str("seedance_2p5_u").unwrap(), CommonModelType::Seedance2p5Ultra);
       assert_eq!(CommonModelType::from_str("seedance_2p6").unwrap(), CommonModelType::Seedance2p6);
+      assert_eq!(CommonModelType::from_str("seedance_2p6_flash").unwrap(), CommonModelType::Seedance2p6Flash);
       assert_eq!(CommonModelType::from_str("sora_2").unwrap(), CommonModelType::Sora2);
       assert_eq!(CommonModelType::from_str("sora_2_pro").unwrap(), CommonModelType::Sora2Pro);
       assert_eq!(CommonModelType::from_str("veo_2").unwrap(), CommonModelType::Veo2);
@@ -597,7 +601,7 @@ mod tests {
     #[test]
     fn all_variants() {
       let mut variants = CommonModelType::all_variants();
-      assert_eq!(variants.len(), 124);
+      assert_eq!(variants.len(), 125);
       // Image models
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Dev));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Schnell));
@@ -688,6 +692,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Flash));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Ultra));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p6));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p6Flash));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2Pro));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Veo2));

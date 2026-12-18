@@ -53,7 +53,7 @@ pub fn hydrate_to_router_request(
     .transpose()?;
 
   let output_format = match model {
-    RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Seedance2p6 | RouterVideoModel::Magi2 =>
+    RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash | RouterVideoModel::Magi2 =>
       Some(request.maybe_output_format.unwrap_or(CommonVideoOutputFormat::Mp4)),
     RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime => request.maybe_output_format,
     _ => None,

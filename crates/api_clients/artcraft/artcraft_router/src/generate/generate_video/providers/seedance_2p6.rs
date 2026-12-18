@@ -3,10 +3,12 @@ use enums::common::generation::{
   common_resolution::CommonResolution, common_video_output_format::CommonVideoOutputFormat,
 };
 
+use kinovi_web_client::generate::video::generate_seedance_2p6::Seedance2p6Variant;
+
 use crate::api::{
-  audio_list_ref::AudioListRef, character_list_ref::CharacterListRef, image_list_ref::ImageListRef,
+  character_list_ref::CharacterListRef,
   router_aspect_ratio::RouterAspectRatio, router_bitrate::RouterBitrate, router_resolution::RouterResolution,
-  router_video_output_format::RouterVideoOutputFormat, video_list_ref::VideoListRef,
+  router_video_model::RouterVideoModel, router_video_output_format::RouterVideoOutputFormat,
 };
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
@@ -18,6 +20,9 @@ pub const MAX_PROMPT_CHARS: u16 = 30_000;
 pub const MAX_REFERENCE_IMAGES: u16 = 30;
 pub const MAX_REFERENCE_VIDEOS: u16 = 10;
 pub const MAX_REFERENCE_AUDIO: u16 = 10;
+pub const FLASH_MAX_REFERENCE_IMAGES: u16 = 10;
+pub const FLASH_MAX_REFERENCE_VIDEOS: u16 = 5;
+pub const FLASH_MAX_REFERENCE_AUDIO: u16 = 5;
 pub const MAX_REFERENCE_VIDEO_DURATION_SECONDS: u16 = 30;
 // Studio allows a small tolerance for the container duration reported by a probe.
 const MAX_REFERENCE_VIDEO_MILLIS: u64 = 30_200;
@@ -25,6 +30,7 @@ const UNMEASURED_REFERENCE_VIDEO_MILLIS: u64 = 15_000;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Seedance2p6Settings {
+  pub(crate) variant: Seedance2p6Variant,
   pub(crate) duration: u16,
   pub(crate) generate_audio: bool,
   pub(crate) aspect_ratio: CommonAspectRatio,
@@ -44,38 +50,33 @@ impl Seedance2p6Settings {
     if !matches!(builder.video_batch_count, None | Some(1)) {
       return Err(invalid("Seedance 2.6 supports one video per request"));
     }
-    let resolution = match builder.resolution {
-      None | Some(RouterResolution::SevenTwentyP) => CommonResolution::SevenTwentyP,
-      Some(RouterResolution::TenEightyP) => CommonResolution::TenEightyP,
-      Some(RouterResolution::FourK) => CommonResolution::FourK,
+    let variant = match builder.model {
+      RouterVideoModel::Seedance2p6Flash => Seedance2p6Variant::Flash,
+      _ => Seedance2p6Variant::Standard,
+    };
+    let resolution = match (builder.resolution, variant) {
+      (None | Some(RouterResolution::SevenTwentyP), _) => CommonResolution::SevenTwentyP,
+      (Some(RouterResolution::TenEightyP), _) => CommonResolution::TenEightyP,
+      (Some(RouterResolution::FourK), Seedance2p6Variant::Standard) => CommonResolution::FourK,
+      (_, Seedance2p6Variant::Flash) => return Err(invalid("Seedance 2.6 Flash supports 720p and 1080p output")),
       _ => return Err(invalid("Seedance 2.6 supports 720p, 1080p, and 4K output")),
     };
     if matches!(&builder.reference_character_tokens, Some(CharacterListRef::CharacterTokens(tokens)) if !tokens.is_empty()) {
       return Err(invalid("Use image, video, or audio references for Seedance 2.6"));
     }
 
-    let images = match &builder.reference_images {
-      Some(ImageListRef::MediaFileTokens(tokens)) => tokens.len(),
-      Some(ImageListRef::Urls(urls)) => urls.len(),
-      None => 0,
+    let (images, videos, audio) = builder.reference_counts();
+    let (max_images, max_videos, max_audio) = match variant {
+      Seedance2p6Variant::Flash => (FLASH_MAX_REFERENCE_IMAGES, FLASH_MAX_REFERENCE_VIDEOS, FLASH_MAX_REFERENCE_AUDIO),
+      Seedance2p6Variant::Standard => (MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEOS, MAX_REFERENCE_AUDIO),
     };
-    let videos = match &builder.reference_videos {
-      Some(VideoListRef::MediaFileTokens(tokens)) => tokens.len(),
-      Some(VideoListRef::Urls(urls)) => urls.len(),
-      None => 0,
-    };
-    let audio = match &builder.reference_audio {
-      Some(AudioListRef::MediaFileTokens(tokens)) => tokens.len(),
-      Some(AudioListRef::Urls(urls)) => urls.len(),
-      None => 0,
-    };
-    if images > usize::from(MAX_REFERENCE_IMAGES)
-      || videos > usize::from(MAX_REFERENCE_VIDEOS)
-      || audio > usize::from(MAX_REFERENCE_AUDIO)
-    {
-      return Err(invalid("Seedance 2.6 supports up to 30 images, 10 videos, and 10 audio clips"));
+    if images > usize::from(max_images) || videos > usize::from(max_videos) || audio > usize::from(max_audio) {
+      return Err(invalid(&format!(
+        "Use up to {max_images} images, {max_videos} videos, and {max_audio} audio clips",
+      )));
     }
-    if has_keyframes && (images + videos + audio > 0) {
+    let has_references = images > 0 || videos > 0 || audio > 0;
+    if has_keyframes && has_references {
       return Err(invalid("Choose Start/End or Omni Reference for Seedance 2.6"));
     }
 
@@ -107,6 +108,7 @@ impl Seedance2p6Settings {
     };
 
     Ok(Self {
+      variant,
       duration,
       generate_audio: builder.generate_audio.unwrap_or(true),
       aspect_ratio,
@@ -119,7 +121,7 @@ impl Seedance2p6Settings {
         Some(RouterVideoOutputFormat::Mov) => CommonVideoOutputFormat::Mov,
         _ => CommonVideoOutputFormat::Mp4,
       },
-      has_references: images + videos + audio > 0,
+      has_references,
       reference_video_millis,
     })
   }

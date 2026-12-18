@@ -103,6 +103,7 @@ export const getModelDisplayName = (
     seedance_2p5_flash: "Seedance 2.5 Flash",
     seedance_2p5_preview: "Seedance 2.5 Preview",
     seedance_2p6: "Seedance 2.6",
+    seedance_2p6_flash: "Seedance 2.6 Flash",
     // Seedance — dot-normalized aliases
     seedance_1_0_lite: "Seedance 1.0 Lite",
     // Anonymous preview aliases the backend used pre-announce

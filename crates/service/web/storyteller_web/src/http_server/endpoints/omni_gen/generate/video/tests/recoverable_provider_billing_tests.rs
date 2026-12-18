@@ -349,10 +349,29 @@ async fn create_kinovi_mixed_references(
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission() {
+  assert_seedance_2p6_reference_billing(
+    CommonVideoModel::Seedance2p6, "seedance26-video-generation", "seedance2-6-ref-to-video", 149,
+  ).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn seedance_2p6_flash_uses_its_own_reference_rate_and_kinovi_workflow() {
+  assert_seedance_2p6_reference_billing(
+    CommonVideoModel::Seedance2p6Flash, "seedance26-flash-video-generation", "seedance2-6-flash-ref-to-video", 95,
+  ).await;
+}
+
+async fn assert_seedance_2p6_reference_billing(
+  model: CommonVideoModel,
+  business_type: &str,
+  provider_model: &str,
+  measured_cost: u64,
+) {
   let harness = TestHarness::create().await;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
   let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token).await;
-  let mut request = base_generate_request(CommonVideoModel::Seedance2p6);
+  let mut request = base_generate_request(model);
   request.reference_image_media_tokens = Some(vec![refs[0].clone()]);
   request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
   request.reference_audio_media_tokens = Some(vec![refs[2].clone()]);
@@ -364,8 +383,7 @@ async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission
       harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
     ),
   ).await.unwrap();
-  const MEASURED_COST: u64 = 149;
-  assert_eq!(quote.cost_in_credits, Some(MEASURED_COST));
+  assert_eq!(quote.cost_in_credits, Some(measured_cost));
   assert_eq!(quote.failures_are_refunded, Some(true));
 
   request.estimate_only = Some(EstimateFields {
@@ -375,14 +393,14 @@ async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission
   let hinted_quote = omni_gen_video_cost_handler(
     harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
   ).await.unwrap();
-  assert_eq!(hinted_quote.cost_in_credits, Some(MEASURED_COST));
+  assert_eq!(hinted_quote.cost_in_credits, Some(measured_cost));
 
   // A shorter duration supplied in the request must never lower the actual charge.
   request.estimate_only.as_mut().unwrap().total_input_video_duration_millis = Some(1_000);
   let prompt = format!("accept:{}", uuid_v4_like());
   request.prompt = Some(prompt.clone());
   let accepted = harness.post_generate(&user, request.clone()).await.unwrap();
-  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - MEASURED_COST);
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - measured_cost);
   assert_eq!(
     get_inference_job_status_value(&harness.pool, &accepted.inference_job_token).await.unwrap(),
     Some(JobStatusPlus::Pending),
@@ -391,9 +409,9 @@ async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission
     let traffic = stub_traffic().lock().unwrap();
     let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
       .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
-    assert_eq!(task["businessType"], "seedance26-video-generation");
+    assert_eq!(task["businessType"], business_type);
     let params = &task["apiParams"];
-    assert_eq!(params["model"], "seedance2-6-ref-to-video");
+    assert_eq!(params["model"], provider_model);
     assert_eq!(params["duration"], "5s");
     assert_eq!(params["generate_audio"], false);
     let fixture_origin = &harness.stub_kinovi_base_url;
@@ -408,7 +426,7 @@ async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission
   request.prompt = Some("reject Seedance 2.6 fixture".to_owned());
   request.idempotency_token = Some(uuid_v4_like());
   assert!(harness.post_generate(&user, request).await.is_err());
-  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - MEASURED_COST);
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - measured_cost);
 }
 
 #[actix_web::test]

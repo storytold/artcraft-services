@@ -146,7 +146,7 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
     remove_models(&mut response, &[CommonVideoModel::MuseVideo2]);
   }
   if version.unwrap_or(1) < 6 {
-    remove_models(&mut response, &[CommonVideoModel::Seedance2p6]);
+    remove_models(&mut response, &[CommonVideoModel::Seedance2p6, CommonVideoModel::Seedance2p6Flash]);
   }
   if version.unwrap_or(1) < 2 {
     // Older Tauri builds can display unknown IDs but reject them at submission.
@@ -252,23 +252,32 @@ mod tests {
 
   #[test]
   fn seedance_2p6_catalog_advertises_keyframes_and_omni_reference() {
-    for version in [None, Some(5), Some(6)] {
-      let catalog = video_models_for_catalog_version(version);
-      let is_seedance = |model| model == CommonVideoModel::Seedance2p6;
-      let model = catalog.models.iter().find(|item| is_seedance(item.model));
-      let listed = catalog.providers.iter().flat_map(|provider| &provider.models)
-        .any(|item| is_seedance(item.model));
-      assert_eq!(model.is_some(), version == Some(6));
-      assert_eq!(listed, version == Some(6));
-      if let Some(model) = model {
-        assert_eq!(model.text_to_video_supported, Some(true));
-        assert_eq!(model.starting_keyframe_supported, Some(true));
-        assert_eq!(model.ending_keyframe_supported, Some(true));
-        assert_eq!(model.image_references_supported, Some(true));
-        assert_eq!(model.video_references_supported, Some(true));
-        assert_eq!(model.audio_references_supported, Some(true));
-        assert_eq!(model.show_generate_with_sound_toggle, Some(true));
-        assert_eq!(model.batch_size_options.as_deref(), Some(&[1][..]));
+    for (expected_model, expected_images, expected_clips, expected_resolutions) in [
+      (CommonVideoModel::Seedance2p6, 30, 10, 3),
+      (CommonVideoModel::Seedance2p6Flash, 10, 5, 2),
+    ] {
+      for version in [None, Some(5), Some(6)] {
+        let catalog = video_models_for_catalog_version(version);
+        let is_seedance = |model| model == expected_model;
+        let model = catalog.models.iter().find(|item| is_seedance(item.model));
+        let listed = catalog.providers.iter().flat_map(|provider| &provider.models)
+          .any(|item| is_seedance(item.model));
+        assert_eq!(model.is_some(), version == Some(6));
+        assert_eq!(listed, version == Some(6));
+        if let Some(model) = model {
+          assert_eq!(model.text_to_video_supported, Some(true));
+          assert_eq!(model.starting_keyframe_supported, Some(true));
+          assert_eq!(model.ending_keyframe_supported, Some(true));
+          assert_eq!(model.image_references_supported, Some(true));
+          assert_eq!(model.video_references_supported, Some(true));
+          assert_eq!(model.audio_references_supported, Some(true));
+          assert_eq!(model.show_generate_with_sound_toggle, Some(true));
+          assert_eq!(model.batch_size_options.as_deref(), Some(&[1][..]));
+          assert_eq!(model.image_references_max, Some(expected_images));
+          assert_eq!(model.video_references_max, Some(expected_clips));
+          assert_eq!(model.audio_references_max, Some(expected_clips));
+          assert_eq!(model.resolution_options.as_ref().unwrap().len(), expected_resolutions);
+        }
       }
     }
   }

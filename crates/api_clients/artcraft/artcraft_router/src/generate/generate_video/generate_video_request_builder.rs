@@ -204,6 +204,25 @@ impl Default for GenerateVideoRequestBuilder {
 
 impl GenerateVideoRequestBuilder {
 
+  pub(crate) fn reference_counts(&self) -> (usize, usize, usize) {
+    let images = match &self.reference_images {
+      Some(ImageListRef::MediaFileTokens(tokens)) => tokens.len(),
+      Some(ImageListRef::Urls(urls)) => urls.len(),
+      None => 0,
+    };
+    let videos = match &self.reference_videos {
+      Some(VideoListRef::MediaFileTokens(tokens)) => tokens.len(),
+      Some(VideoListRef::Urls(urls)) => urls.len(),
+      None => 0,
+    };
+    let audio = match &self.reference_audio {
+      Some(AudioListRef::MediaFileTokens(tokens)) => tokens.len(),
+      Some(AudioListRef::Urls(urls)) => urls.len(),
+      None => 0,
+    };
+    (images, videos, audio)
+  }
+
   pub fn build2(self) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
     match (self.provider, self.model) {
       (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::Kling4p0) => build_kling_4p0(self),
@@ -212,9 +231,9 @@ impl GenerateVideoRequestBuilder {
       | (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::HappyWanPrime) => build_happy_wan_1p0(self),
       (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::MuseVideo2) => build_muse_video_2(self),
       (RouterProvider::Artcraft, RouterVideoModel::Magi2) => build_artcraft_magi_2(self),
-      (RouterProvider::Artcraft, RouterVideoModel::Seedance2p6) => build_artcraft_seedance_2p6(self),
+      (RouterProvider::Artcraft, RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash) => build_artcraft_seedance_2p6(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Magi2) => build_kinovi_magi_2(self),
-      (RouterProvider::KinoviWeb, RouterVideoModel::Seedance2p6) => build_kinovi_seedance_2p6(self),
+      (RouterProvider::KinoviWeb, RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash) => build_kinovi_seedance_2p6(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo) => build_artcraft_grok_imagine_video(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo1p5) => build_artcraft_grok_imagine_video_1p5(self),
       (RouterProvider::Artcraft, RouterVideoModel::Flux3) => build_artcraft_flux_3(self),

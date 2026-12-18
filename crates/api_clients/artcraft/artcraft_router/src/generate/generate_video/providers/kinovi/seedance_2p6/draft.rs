@@ -62,6 +62,7 @@ impl KinoviSeedance2p6Draft {
 
     Ok(KinoviSeedance2p6Request {
       request: GenerateSeedance2p6Request {
+        variant: self.settings.variant,
         prompt: self.prompt,
         aspect_ratio: self.settings.provider_aspect_ratio(),
         duration_seconds: self.settings.duration,

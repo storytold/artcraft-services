@@ -15,6 +15,7 @@ export enum CommonVideoModel {
   HappyWan1p0 = "happy_wan_1p0",
   Magi2 = "magi_2",
   Seedance2p6 = "seedance_2p6",
+  Seedance2p6Flash = "seedance_2p6_flash",
   MuseVideo2 = "muse_video_2",
   Seedance10Lite = "seedance_1p0_lite",
   Seedance1p5Pro = "seedance_1p5_pro",

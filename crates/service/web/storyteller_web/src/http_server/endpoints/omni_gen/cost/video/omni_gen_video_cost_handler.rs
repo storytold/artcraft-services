@@ -59,7 +59,7 @@ pub async fn omni_gen_video_cost_handler(
   let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
-  let is_seedance_2p6 = request.model == Some(CommonVideoModel::Seedance2p6);
+  let is_seedance_2p6 = matches!(request.model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
   if request.model == Some(CommonVideoModel::HappyWan1p0)
     && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
   {
@@ -193,7 +193,7 @@ async fn probe_reference_videos(
 ) -> Result<Option<ProbedReferenceVideos>, CommonWebError> {
   let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_muse = model == Some(CommonVideoModel::MuseVideo2);
-  let is_seedance_2p6 = model == Some(CommonVideoModel::Seedance2p6);
+  let is_seedance_2p6 = matches!(model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
   let requires_measurement = is_seedance_2p6 || is_happy_wan || is_muse || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
