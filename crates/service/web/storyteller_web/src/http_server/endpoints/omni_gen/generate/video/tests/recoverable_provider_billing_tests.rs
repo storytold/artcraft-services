@@ -20,6 +20,8 @@ use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::visibility::Visibility;
+use fal_client::error::api_generic_error::FalGenericApiError;
+use fal_client::error::fal_error_plus::FalErrorPlus;
 use fal_client::polling::poll_job_response::poll_job_response::PollJobResponse;
 use fal_client::polling::poll_job_status::poll_job_status::{FalJobStatus, PollJobStatusResponse};
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
@@ -130,18 +132,32 @@ async fn muse_video_queue_recovery_and_late_callback_save_one_video() {
     Box::new(move |requested: &str| (requested == url).then(|| data.clone()))
       as Box<dyn Fn(&str) -> Option<bytes::Bytes> + Send + Sync>
   };
+  let completed = async |_: &str| Ok(PollJobStatusResponse {
+    status: FalJobStatus::Completed,
+    reported_failure: false,
+    request_id: Some(external_id.clone()),
+    response_url: None,
+    maybe_queue_position: None,
+    maybe_inference_time: None,
+    raw_body: String::new(),
+  });
+  let expired = reconcile_job_with_provider(
+    &harness.server_state,
+    &candidate,
+    completed,
+    async |_| Err(FalErrorPlus::ApiGeneric(FalGenericApiError::UncategorizedBadResponseWithStatusAndBody {
+      status_code: reqwest::StatusCode::NOT_FOUND,
+      body: String::new(),
+    })),
+  ).await;
+  assert!(expired.is_err());
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+
   let recover = reconcile_job_with_provider(
     &harness.server_state,
     &candidate,
-    async |_| Ok(PollJobStatusResponse {
-      status: FalJobStatus::Completed,
-      reported_failure: false,
-      request_id: Some(external_id.clone()),
-      response_url: None,
-      maybe_queue_position: None,
-      maybe_inference_time: None,
-      raw_body: String::new(),
-    }),
+    completed,
     async |_| Ok(PollJobResponse {
       payload: payload.clone(),
       raw_body: payload.to_string(),
