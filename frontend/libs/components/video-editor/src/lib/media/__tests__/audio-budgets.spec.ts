@@ -8,6 +8,7 @@ import {
 import {
   getRenderableClipDuration,
   MAX_RETIMED_CLIP_SECONDS,
+  renderRetimedBuffer,
 } from "../../retime/audio-stretch";
 import {
   buildAudioGainAutomation,
@@ -117,6 +118,39 @@ describe("getRenderableClipDuration", () => {
     expect(
       getRenderableClipDuration({ sourceDuration: 5, trimStart: 9, clipDuration: 3 }),
     ).toBe(0);
+  });
+
+  test("returns 0 for an invalid source duration or trim start", () => {
+    for (const sourceDuration of [Number.NaN, Infinity, -5, 0]) {
+      expect(
+        getRenderableClipDuration({ sourceDuration, trimStart: 0, clipDuration: 3 }),
+      ).toBe(0);
+    }
+    for (const trimStart of [Number.NaN, Infinity, -1]) {
+      expect(
+        getRenderableClipDuration({ sourceDuration: 5, trimStart, clipDuration: 3 }),
+      ).toBe(0);
+    }
+  });
+});
+
+describe("renderRetimedBuffer", () => {
+  test("renders a non-empty silent buffer for an exhausted clip", async () => {
+    const audioContext = { ...fakeContext, sampleRate: 100 } as unknown as AudioContext;
+    const sourceBuffer = fakeBuffer([new Float32Array(500).fill(1)], 100);
+
+    for (const maintainPitch of [false, true]) {
+      const rendered = await renderRetimedBuffer({
+        audioContext,
+        sourceBuffer,
+        trimStart: 9,
+        clipDuration: 3,
+        retime: { rate: 2 },
+        maintainPitch,
+      });
+      expect(rendered.length).toBe(1);
+      expect(Array.from(rendered.getChannelData(0))).toEqual([0]);
+    }
   });
 });
 
