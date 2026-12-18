@@ -23,9 +23,10 @@ pub const MAX_REFERENCE_AUDIO: u16 = 10;
 pub const FLASH_MAX_REFERENCE_IMAGES: u16 = 10;
 pub const FLASH_MAX_REFERENCE_VIDEOS: u16 = 5;
 pub const FLASH_MAX_REFERENCE_AUDIO: u16 = 5;
-pub const MAX_REFERENCE_VIDEO_DURATION_SECONDS: u16 = 30;
-// Studio allows a small tolerance for the container duration reported by a probe.
-const MAX_REFERENCE_VIDEO_MILLIS: u64 = 30_200;
+pub const MAX_REFERENCE_DURATION_SECONDS: u16 = 30;
+const MIN_REFERENCE_CLIP_MILLIS: u64 = 2_000;
+// Studio allows 200ms of container timing tolerance for audio and video.
+const MAX_REFERENCE_DURATION_MILLIS: u64 = 30_200;
 const UNMEASURED_REFERENCE_VIDEO_MILLIS: u64 = 15_000;
 
 #[derive(Clone, Debug)]
@@ -87,21 +88,22 @@ impl Seedance2p6Settings {
     if builder.prompt.as_ref().is_some_and(|prompt| prompt.encode_utf16().count() > usize::from(MAX_PROMPT_CHARS)) {
       return Err(invalid("Seedance 2.6 prompts must be 30,000 characters or fewer"));
     }
-    let aspect_ratio = match builder.aspect_ratio {
-      _ if has_keyframes => CommonAspectRatio::WideSixteenByNine,
-      None | Some(RouterAspectRatio::Wide | RouterAspectRatio::WideSixteenByNine) => CommonAspectRatio::WideSixteenByNine,
-      Some(RouterAspectRatio::Tall | RouterAspectRatio::TallNineBySixteen) => CommonAspectRatio::TallNineBySixteen,
-      Some(RouterAspectRatio::Square) => CommonAspectRatio::Square,
-      Some(RouterAspectRatio::WideFourByThree) => CommonAspectRatio::WideFourByThree,
-      Some(RouterAspectRatio::TallThreeByFour) => CommonAspectRatio::TallThreeByFour,
-      Some(RouterAspectRatio::WideTwentyOneByNine) => CommonAspectRatio::WideTwentyOneByNine,
+    let aspect_ratio = match (has_keyframes, builder.aspect_ratio) {
+      (true, None | Some(RouterAspectRatio::Auto)) => CommonAspectRatio::Auto,
+      (true, _) => return Err(invalid("Seedance 2.6 keyframe video uses the aspect ratio of the first frame")),
+      (false, None | Some(RouterAspectRatio::Wide | RouterAspectRatio::WideSixteenByNine)) => CommonAspectRatio::WideSixteenByNine,
+      (false, Some(RouterAspectRatio::Tall | RouterAspectRatio::TallNineBySixteen)) => CommonAspectRatio::TallNineBySixteen,
+      (false, Some(RouterAspectRatio::Square)) => CommonAspectRatio::Square,
+      (false, Some(RouterAspectRatio::WideFourByThree)) => CommonAspectRatio::WideFourByThree,
+      (false, Some(RouterAspectRatio::TallThreeByFour)) => CommonAspectRatio::TallThreeByFour,
+      (false, Some(RouterAspectRatio::WideTwentyOneByNine)) => CommonAspectRatio::WideTwentyOneByNine,
       _ => return Err(invalid("Unsupported aspect ratio for this Seedance 2.6 mode")),
     };
     let reference_video_millis = if videos > 0 {
       let millis = builder.total_reference_video_input_millis
         .or_else(|| builder.total_reference_video_input_seconds.map(|seconds| u64::from(seconds) * 1_000))
         .unwrap_or(UNMEASURED_REFERENCE_VIDEO_MILLIS);
-      validate_reference_video_millis(millis)?;
+      validate_reference_duration(millis, "video")?;
       Some(millis)
     } else {
       None
@@ -128,6 +130,7 @@ impl Seedance2p6Settings {
 
   pub(crate) fn provider_aspect_ratio(&self) -> &'static str {
     match self.aspect_ratio {
+      CommonAspectRatio::Auto => "adaptive",
       CommonAspectRatio::Square => "1:1",
       CommonAspectRatio::TallNineBySixteen => "9:16",
       CommonAspectRatio::WideFourByThree => "4:3",
@@ -146,23 +149,120 @@ pub fn set_measured_seedance_2p6_video_durations(
   builder: &mut GenerateVideoRequestBuilder,
   durations_millis: &[Option<u64>],
 ) -> Result<(), ArtcraftRouterError> {
-  let millis = durations_millis.iter().try_fold(0_u64, |total, duration| -> Result<u64, ArtcraftRouterError> {
-    let duration = duration.filter(|duration| *duration > 0)
-      .ok_or_else(|| invalid("Could not measure a Seedance 2.6 reference video"))?;
-    Ok(total.saturating_add(duration))
-  })?;
-  validate_reference_video_millis(millis)?;
+  let millis = measured_reference_duration(durations_millis, "video")?;
   builder.total_reference_video_input_millis = Some(millis);
   Ok(())
 }
 
-fn validate_reference_video_millis(millis: u64) -> Result<(), ArtcraftRouterError> {
-  if millis == 0 || millis > MAX_REFERENCE_VIDEO_MILLIS {
-    return Err(invalid("Seedance 2.6 reference videos must have a positive duration and total at most 30 seconds"));
+pub fn validate_measured_seedance_2p6_audio_durations(durations_millis: &[Option<u64>]) -> Result<(), ArtcraftRouterError> {
+  measured_reference_duration(durations_millis, "audio").map(|_| ())
+}
+
+fn measured_reference_duration(
+  durations_millis: &[Option<u64>],
+  media_kind: &str,
+) -> Result<u64, ArtcraftRouterError> {
+  let millis = durations_millis.iter().try_fold(0_u64, |total, duration| -> Result<u64, ArtcraftRouterError> {
+    let duration = duration
+      .ok_or_else(|| invalid(&format!("Could not measure a Seedance 2.6 reference {media_kind} clip")))?;
+    if duration < MIN_REFERENCE_CLIP_MILLIS {
+      return Err(invalid(&format!("Each Seedance 2.6 reference {media_kind} clip must be at least 2 seconds")));
+    }
+    Ok(total.saturating_add(duration))
+  })?;
+  validate_reference_duration(millis, media_kind)?;
+  Ok(millis)
+}
+
+fn validate_reference_duration(millis: u64, media_kind: &str) -> Result<(), ArtcraftRouterError> {
+  if millis == 0 || millis > MAX_REFERENCE_DURATION_MILLIS {
+    return Err(invalid(&format!(
+      "Seedance 2.6 reference {media_kind} clips must have a positive duration and total at most {MAX_REFERENCE_DURATION_SECONDS} seconds",
+    )));
   }
   Ok(())
 }
 
 fn invalid(message: &str) -> ArtcraftRouterError {
   ArtcraftRouterError::InvalidInput(message.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn bounds_output_duration_resolution_and_aspect_ratio_for_both_variants() {
+    for model in [RouterVideoModel::Seedance2p6, RouterVideoModel::Seedance2p6Flash] {
+      for (seconds, valid) in [(3, false), (4, true), (30, true), (31, false)] {
+        let builder = GenerateVideoRequestBuilder { model, duration_seconds: Some(seconds), ..Default::default() };
+        assert_eq!(Seedance2p6Settings::from_builder(&builder).is_ok(), valid);
+      }
+      for (resolution, valid) in [
+        (RouterResolution::FourEightyP, false),
+        (RouterResolution::SevenTwentyP, true),
+        (RouterResolution::TenEightyP, true),
+        (RouterResolution::FourK, matches!(model, RouterVideoModel::Seedance2p6)),
+      ] {
+        let builder = GenerateVideoRequestBuilder { model, resolution: Some(resolution), ..Default::default() };
+        assert_eq!(Seedance2p6Settings::from_builder(&builder).is_ok(), valid);
+      }
+      for (ratio, expected) in [
+        (RouterAspectRatio::WideSixteenByNine, "16:9"),
+        (RouterAspectRatio::TallNineBySixteen, "9:16"),
+        (RouterAspectRatio::Square, "1:1"),
+        (RouterAspectRatio::WideFourByThree, "4:3"),
+        (RouterAspectRatio::TallThreeByFour, "3:4"),
+        (RouterAspectRatio::WideTwentyOneByNine, "21:9"),
+      ] {
+        let builder = GenerateVideoRequestBuilder { model, aspect_ratio: Some(ratio), ..Default::default() };
+        assert_eq!(Seedance2p6Settings::from_builder(&builder).unwrap().provider_aspect_ratio(), expected);
+      }
+      let builder = GenerateVideoRequestBuilder {
+        model,
+        aspect_ratio: Some(RouterAspectRatio::WideThreeByTwo),
+        ..Default::default()
+      };
+      assert!(Seedance2p6Settings::from_builder(&builder).is_err());
+    }
+  }
+
+  #[test]
+  fn keyframe_requests_only_accept_the_source_aspect_ratio() {
+    use crate::api::image_ref::ImageRef;
+
+    for model in [RouterVideoModel::Seedance2p6, RouterVideoModel::Seedance2p6Flash] {
+      for (aspect_ratio, expected) in [
+        (None, true),
+        (Some(RouterAspectRatio::Auto), true),
+        (Some(RouterAspectRatio::WideSixteenByNine), false),
+      ] {
+        let builder = GenerateVideoRequestBuilder {
+          model,
+          aspect_ratio,
+          start_frame: Some(ImageRef::Url("https://example.com/frame.png".to_owned())),
+          ..Default::default()
+        };
+        let settings = Seedance2p6Settings::from_builder(&builder);
+        if expected {
+          assert_eq!(settings.unwrap().aspect_ratio, CommonAspectRatio::Auto);
+        } else {
+          assert!(settings.is_err());
+        }
+      }
+    }
+  }
+
+  #[test]
+  fn measures_audio_clip_bounds_without_using_a_billing_fallback() {
+    for (clips, valid) in [
+      ([Some(2_000), Some(2_000)], true),
+      ([Some(15_000), Some(15_200)], true),
+      ([Some(1_999), Some(2_000)], false),
+      ([None, Some(2_000)], false),
+      ([Some(15_001), Some(15_200)], false),
+    ] {
+      assert_eq!(validate_measured_seedance_2p6_audio_durations(&clips).is_ok(), valid);
+    }
+  }
 }

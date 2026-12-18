@@ -52,7 +52,7 @@ use crate::billing::wallets::recover_generation_charge::require_charge_for_job_r
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::GenerationDebugLogContext;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
-  download_and_probe_reference_videos, fetch_reference_video_sources, ProbedReferenceVideos,
+  download_and_probe_reference_media, fetch_reference_video_sources, ProbedReferenceMedia, ReferenceMediaKind, ReferenceMediaSource,
 };
 use crate::http_server::endpoints::omni_gen::generate::video::first_party_minimax_h3::enqueue_first_party_minimax_h3_job::{
   enqueue_first_party_minimax_h3_job, first_party_minimax_h3_model, EnqueueFirstPartyMinimaxH3JobArgs,
@@ -70,7 +70,8 @@ use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::sha
 use crate::http_server::endpoints::omni_gen::generate::video::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use artcraft_router::api::router_resolution::RouterResolution;
 use artcraft_router::generate::generate_video::providers::seedance_2p6::{
-  set_measured_seedance_2p6_video_durations, validate_seedance_2p6_inputs,
+  set_measured_seedance_2p6_video_durations, validate_measured_seedance_2p6_audio_durations,
+  validate_seedance_2p6_inputs,
 };
 use mysql_queries::payloads::generic_inference_args::generic_inference_args::{
   GenericInferenceArgs, PolymorphicInferenceArgs, SeedanceDraftArgs,
@@ -240,7 +241,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // reference video is downloaded and ffprobed; the downloaded files are
   // kept and handed to the pipeline so the Kinovi upload reuses them
   // instead of downloading the same bytes twice.
-  let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
+  let mut maybe_probed_reference_videos: Option<ProbedReferenceMedia> = None;
 
   if is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
@@ -257,7 +258,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       // then re-acquire for billing. Seedance 2.6, Wan, and HappyWan
       // require a successful measurement.
       drop(mysql_connection);
-      let probed = download_and_probe_reference_videos(&video_sources).await;
+      let probed = download_and_probe_reference_media(&video_sources, ReferenceMediaKind::Video).await;
       if is_seedance_2p6 {
         set_measured_seedance_2p6_video_durations(&mut router_builder, &probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -286,6 +287,33 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       maybe_probed_reference_videos = Some(probed);
     }
   }
+
+  // Validate Seedance 2.6 audio before billing, and reuse the probed files for Kinovi upload.
+  let mut maybe_probed_reference_audio = None;
+  if is_seedance_2p6 {
+    if let Some(audio_tokens) = request.reference_audio_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
+      let sources = audio_tokens.iter().map(|token| {
+        let cdn_url = media_file_to_url_map.as_ref().and_then(|urls| urls.get(token))
+          .ok_or_else(|| CommonWebError::BadInputWithSimpleMessage("Reference audio could not be resolved".to_owned()))?;
+        Ok(ReferenceMediaSource { media_token: token.clone(), cdn_url: cdn_url.clone() })
+      }).collect::<Result<Vec<_>, CommonWebError>>()?;
+
+      drop(mysql_connection);
+      let probed = download_and_probe_reference_media(&sources, ReferenceMediaKind::Audio).await;
+      validate_measured_seedance_2p6_audio_durations(&probed.durations_millis)
+        .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      mysql_connection = server_state.mysql_pool.acquire().await?;
+      maybe_probed_reference_audio = Some(probed);
+    }
+  }
+  let predownloaded_media_paths = if maybe_probed_reference_audio.is_some() || maybe_probed_reference_videos.is_some() {
+    Some([maybe_probed_reference_videos.as_ref(), maybe_probed_reference_audio.as_ref()]
+      .into_iter().flatten().flat_map(|probed| probed.local_paths_by_url())
+      .map(|(url, path)| (url.clone(), path.clone()))
+      .collect())
+  } else {
+    None
+  };
 
   // ==================== PIPELINE DISPATCH ==================== //
 
@@ -369,7 +397,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     kinovi_character_id_map: &kinovi_character_id_map,
     kinovi_account,
     debug_log_context: &debug_log_context,
-    predownloaded_media_paths: maybe_probed_reference_videos.as_ref().map(|probed| probed.local_paths_by_url()),
+    predownloaded_media_paths: predownloaded_media_paths.as_ref(),
     mysql_connection,
   }).await;
 

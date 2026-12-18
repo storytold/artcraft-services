@@ -88,16 +88,16 @@ mod tests {
       ..Default::default()
     };
     for (durations, credits) in [
-      ([Some(1_250), Some(1_249)], 130),
-      ([Some(1_250), Some(1_250)], 149),
+      ([Some(2_250), Some(2_249)], 167),
+      ([Some(2_250), Some(2_250)], 186),
     ] {
       set_measured_seedance_2p6_video_durations(&mut builder, &durations).unwrap();
       let settings = Seedance2p6Settings::from_builder(&builder).unwrap();
       assert_eq!(estimate_seedance_2p6_cost(&settings).cost_in_credits, Some(credits));
     }
     for durations in [
-      [Some(500), None],
-      [Some(500), Some(0)],
+      [Some(2_000), None],
+      [Some(2_000), Some(1_999)],
       [Some(15_101), Some(15_100)],
     ] {
       assert!(set_measured_seedance_2p6_video_durations(&mut builder, &durations).is_err());

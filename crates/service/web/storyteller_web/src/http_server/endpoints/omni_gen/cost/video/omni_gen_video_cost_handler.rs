@@ -28,7 +28,7 @@ use tokens::tokens::media_files::MediaFileToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
-  download_and_probe_reference_videos, fetch_reference_video_sources, ProbedReferenceVideos,
+  download_and_probe_reference_media, fetch_reference_video_sources, ProbedReferenceMedia, ReferenceMediaKind,
 };
 use crate::http_server::endpoints::omni_gen::shared_utils::map_router_cost_error::map_router_cost_error;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::hydrate_router_request::hydrate_to_router_request;
@@ -190,7 +190,7 @@ async fn probe_reference_videos(
   server_state: &ServerState,
   video_tokens: &[MediaFileToken],
   model: Option<CommonVideoModel>,
-) -> Result<Option<ProbedReferenceVideos>, CommonWebError> {
+) -> Result<Option<ProbedReferenceMedia>, CommonWebError> {
   let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_muse = model == Some(CommonVideoModel::MuseVideo2);
   let is_seedance_2p6 = matches!(model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
@@ -244,7 +244,7 @@ async fn probe_reference_videos(
     }
   };
 
-  Ok(Some(download_and_probe_reference_videos(&video_sources).await))
+  Ok(Some(download_and_probe_reference_media(&video_sources, ReferenceMediaKind::Video).await))
 }
 
 #[cfg(test)]

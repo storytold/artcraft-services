@@ -252,9 +252,17 @@ mod tests {
 
   #[test]
   fn seedance_2p6_catalog_advertises_keyframes_and_omni_reference() {
+    use enums::common::generation::{
+      common_aspect_ratio::CommonAspectRatio as Ratio, common_resolution::CommonResolution as Resolution,
+    };
+
+    let fixed_ratios = [
+      Ratio::WideSixteenByNine, Ratio::TallNineBySixteen, Ratio::Square,
+      Ratio::WideFourByThree, Ratio::TallThreeByFour, Ratio::WideTwentyOneByNine,
+    ];
     for (expected_model, expected_images, expected_clips, expected_resolutions) in [
-      (CommonVideoModel::Seedance2p6, 30, 10, 3),
-      (CommonVideoModel::Seedance2p6Flash, 10, 5, 2),
+      (CommonVideoModel::Seedance2p6, 30, 10, vec![Resolution::SevenTwentyP, Resolution::TenEightyP, Resolution::FourK]),
+      (CommonVideoModel::Seedance2p6Flash, 10, 5, vec![Resolution::SevenTwentyP, Resolution::TenEightyP]),
     ] {
       for version in [None, Some(5), Some(6)] {
         let catalog = video_models_for_catalog_version(version);
@@ -276,7 +284,12 @@ mod tests {
           assert_eq!(model.image_references_max, Some(expected_images));
           assert_eq!(model.video_references_max, Some(expected_clips));
           assert_eq!(model.audio_references_max, Some(expected_clips));
-          assert_eq!(model.resolution_options.as_ref().unwrap().len(), expected_resolutions);
+          assert_eq!(model.video_references_max_total_duration_seconds, Some(30));
+          assert_eq!(model.audio_references_max_total_duration_seconds, Some(30));
+          assert_eq!(model.duration_seconds_min, Some(4));
+          assert_eq!(model.duration_seconds_max, Some(30));
+          assert_eq!(model.aspect_ratio_options.as_deref(), Some(fixed_ratios.as_slice()));
+          assert_eq!(model.resolution_options.as_deref(), Some(expected_resolutions.as_slice()));
         }
       }
     }

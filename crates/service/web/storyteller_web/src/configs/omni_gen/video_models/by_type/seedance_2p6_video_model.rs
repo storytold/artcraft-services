@@ -2,7 +2,7 @@ use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoMode
 use artcraft_router::generate::generate_video::providers::seedance_2p6::{
   DEFAULT_DURATION_SECONDS, FLASH_MAX_REFERENCE_AUDIO, FLASH_MAX_REFERENCE_IMAGES,
   FLASH_MAX_REFERENCE_VIDEOS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MAX_REFERENCE_AUDIO,
-  MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEO_DURATION_SECONDS, MAX_REFERENCE_VIDEOS, MIN_DURATION_SECONDS,
+  MAX_REFERENCE_IMAGES, MAX_REFERENCE_DURATION_SECONDS, MAX_REFERENCE_VIDEOS, MIN_DURATION_SECONDS,
 };
 use enums::common::generation::{
   common_aspect_ratio::CommonAspectRatio, common_bitrate::CommonBitrate,
@@ -24,10 +24,10 @@ pub fn seedance_2p6_video_model() -> OmniGenVideoModelDetails {
     image_references_max: Some(MAX_REFERENCE_IMAGES),
     video_references_supported: Some(true),
     video_references_max: Some(MAX_REFERENCE_VIDEOS),
-    video_references_max_total_duration_seconds: Some(MAX_REFERENCE_VIDEO_DURATION_SECONDS),
+    video_references_max_total_duration_seconds: Some(MAX_REFERENCE_DURATION_SECONDS),
     audio_references_supported: Some(true),
     audio_references_max: Some(MAX_REFERENCE_AUDIO),
-    audio_references_max_total_duration_seconds: Some(30),
+    audio_references_max_total_duration_seconds: Some(MAX_REFERENCE_DURATION_SECONDS),
     show_generate_with_sound_toggle: Some(true),
     aspect_ratio_options: Some(vec![
       CommonAspectRatio::WideSixteenByNine,
