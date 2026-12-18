@@ -21,7 +21,7 @@ use super::process_images_payload::process_images_payload;
 use super::process_model_glb_payload::process_model_glb_payload;
 use super::process_model_mesh_payload::{process_model_mesh_payload, process_model_obj_payload};
 use super::process_result_files_payload::process_result_files_payload;
-use super::process_video_payload::process_video_payload;
+use super::process_video_payload::{process_muse_video_payload, process_video_payload};
 use super::process_seed_audio_15_payload::process_seed_audio_15_payload;
 
 pub async fn handle_successful_fal_webhook(
@@ -71,6 +71,12 @@ pub async fn handle_successful_fal_webhook(
 
   if job.maybe_model_type == Some(InferenceModelType::SeedAudio1p5) {
     process_seed_audio_15_payload(success_data, &job, server_state, mysql_connection).await?;
+    return Ok(SimpleGenericJsonSuccess::wrapped(true));
+  }
+
+  if job.maybe_model_type == Some(InferenceModelType::MuseVideo2) {
+    let maybe_video = success_data.extracted_contents.as_ref().and_then(|contents| contents.video.as_ref());
+    process_muse_video_payload(maybe_video, &job, server_state, mysql_connection).await?;
     return Ok(SimpleGenericJsonSuccess::wrapped(true));
   }
 
