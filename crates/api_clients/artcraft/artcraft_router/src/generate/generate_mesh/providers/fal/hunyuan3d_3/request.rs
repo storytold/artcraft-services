@@ -46,27 +46,14 @@ where
 {
   let outbound: Arc<dyn Debug + Send + Sync> = Arc::new(request.clone());
 
-  let payload = if let Some(webhook_url) = &client.webhook_url {
-    let response = request.send_webhook_request(&client.api_key, webhook_url).await?;
-    FalMeshResponsePayload {
-      request_id: response.request_id,
-      gateway_request_id: response.gateway_request_id,
-      maybe_status_url: None,
-      maybe_response_url: None,
-      maybe_outbound_request: Some(outbound),
-    }
-  } else {
-    let response = request.send_queue_request(&client.api_key).await?;
-    FalMeshResponsePayload {
-      request_id: Some(response.request_id),
-      gateway_request_id: None,
-      maybe_status_url: Some(response.status_url),
-      maybe_response_url: Some(response.response_url),
-      maybe_outbound_request: Some(outbound),
-    }
-  };
-
-  Ok(GenerateMeshResponse::Fal(payload))
+  let response = client.submit(R::ENDPOINT, &request.to_raw_request()?).await?;
+  Ok(GenerateMeshResponse::Fal(FalMeshResponsePayload {
+    request_id: response.request_id,
+    gateway_request_id: response.gateway_request_id,
+    maybe_status_url: response.status_url,
+    maybe_response_url: response.response_url,
+    maybe_outbound_request: Some(outbound),
+  }))
 }
 
 #[cfg(test)]
