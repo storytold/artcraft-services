@@ -38,6 +38,7 @@ use mysql_queries::queries::wallets::generation_charge_recovery::list_due_genera
   list_due_generation_charges, GenerationChargeRecovery, ListDueGenerationChargesArgs,
 };
 use mysql_queries::queries::wallets::refund::refund_unregistered_generation_charge::refund_unregistered_generation_charge;
+use mysql_testing::fixtures::inference_jobs::backdate_inference_job;
 use mysql_testing::fixtures::media_files::create_probeable_test_video_media_file;
 use mysql_testing::fixtures::users::TestUser;
 use tokio::sync::Barrier;
@@ -101,8 +102,7 @@ async fn muse_video_queue_recovery_and_late_callback_save_one_video() {
     }).await.unwrap()
   };
   assert!(!list_candidates().await.iter().any(|job| job.job_token == job_token));
-  sqlx::query("UPDATE generic_inference_jobs SET created_at = NOW() - INTERVAL 3 MINUTE WHERE token = ?")
-    .bind(job_token.as_str()).execute(&harness.pool).await.unwrap();
+  backdate_inference_job(&harness.pool, &job_token, 3).await.unwrap();
   let candidate = list_candidates().await.into_iter().find(|job| job.job_token == job_token).unwrap();
   assert_eq!(candidate.request_id, external_id);
 
