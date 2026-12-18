@@ -142,6 +142,17 @@ async fn muse_video_queue_recovery_and_late_callback_save_one_video() {
     maybe_inference_time: None,
     raw_body: String::new(),
   });
+  reconcile_job_with_provider(
+    &harness.server_state,
+    &candidate,
+    async |url| {
+      let mut status = completed(url).await?;
+      status.status = FalJobStatus::InProgress;
+      Ok(status)
+    },
+    async |_| panic!("a running Muse request has no result to fetch"),
+  ).await.unwrap();
+
   let expired = reconcile_job_with_provider(
     &harness.server_state,
     &candidate,
@@ -171,6 +182,10 @@ async fn muse_video_queue_recovery_and_late_callback_save_one_video() {
   );
   recovered.unwrap();
   callback.unwrap();
+  FIXTURE_MEDIA_DOWNLOAD.scope(
+    Box::new(|_| panic!("a settled Muse job must skip video download")),
+    webhook(payload),
+  ).await.unwrap();
 
   assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
   assert!(!list_candidates().await.iter().any(|job| job.job_token == job_token));

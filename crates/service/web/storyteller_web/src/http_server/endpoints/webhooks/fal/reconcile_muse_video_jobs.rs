@@ -58,6 +58,14 @@ async fn reconcile_batch(
   }).await?;
   // Visit older pages as well as newer jobs, including when some requests wait in fal's queue.
   *after_id = jobs.last().map_or(0, |job| job.id);
+  reconcile_candidates(redis, jobs, async |job| reconcile_job(server_state, job).await).await
+}
+
+async fn reconcile_candidates(
+  redis: &Client,
+  jobs: Vec<StalledMuseVideoJob>,
+  reconcile: impl AsyncFn(&StalledMuseVideoJob) -> Result<(), CommonWebError>,
+) -> Result<(), CommonWebError> {
   if jobs.is_empty() {
     return Ok(());
   }
@@ -66,8 +74,9 @@ async fn reconcile_batch(
   let claimed = timeout(QUEUE_TIMEOUT, claim_polls(redis, jobs))
     .await.map_err(CommonWebError::from_error)?
     .map_err(CommonWebError::from_error)?;
+  let reconcile = &reconcile;
   stream::iter(claimed).for_each_concurrent(MAX_CONCURRENT_POLLS, |job| async move {
-    if let Err(error) = reconcile_job(server_state, &job).await {
+    if let Err(error) = reconcile(&job).await {
       warn!("Muse Video 2 result recovery could not process job {}: {:?}", job.job_token, error);
     }
   }).await;
@@ -178,7 +187,62 @@ fn muse_queue_urls(request_id: &str) -> Result<(Url, Url), CommonWebError> {
 
 #[cfg(test)]
 mod tests {
+  use std::sync::Mutex;
+
+  use redis::{ConnectionInfo, ProtocolVersion, RedisConnectionInfo};
+  use tokio::io::{AsyncReadExt, AsyncWriteExt};
+  use tokio::net::TcpListener;
+  use tokens::tokens::generic_inference_jobs::InferenceJobToken;
+
   use super::*;
+
+  #[tokio::test]
+  async fn a_muse_sweep_only_checks_jobs_it_claimed() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let settings = RedisConnectionInfo::default()
+      .set_protocol(ProtocolVersion::RESP2)
+      .set_skip_set_lib_name();
+    let connection: ConnectionInfo = format!("redis://{address}").parse().unwrap();
+    let redis = Client::open(connection.set_redis_settings(settings)).unwrap();
+
+    let unclaimed = InferenceJobToken::generate();
+    let claimed = InferenceJobToken::generate();
+    let candidates = || vec![
+      StalledMuseVideoJob { id: 1, job_token: unclaimed.clone(), request_id: "other-replica".into() },
+      StalledMuseVideoJob { id: 2, job_token: claimed.clone(), request_id: "this-replica".into() },
+    ];
+
+    let mut pipeline = redis::pipe();
+    for token in [&unclaimed, &claimed] {
+      pipeline.cmd("SET").arg(format!("artcraft:fal:muse-video-2:reconcile:{token}"))
+        .arg("1").arg("NX").arg("EX").arg(180);
+    }
+    let expected = pipeline.get_packed_pipeline();
+    let redis_stub = tokio::spawn(async move {
+      // The first replica already claimed the first job. Once the test runner
+      // claims the second job too, neither job is eligible for the next scan.
+      for replies in [b"$-1\r\n+OK\r\n".as_slice(), b"$-1\r\n$-1\r\n".as_slice()] {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut actual = vec![0; expected.len()];
+        stream.read_exact(&mut actual).await.unwrap();
+        assert_eq!(actual, expected);
+        stream.write_all(replies).await.unwrap();
+      }
+    });
+
+    let checked = Mutex::new(Vec::new());
+    let process = async |job: &StalledMuseVideoJob| {
+      checked.lock().unwrap().push(job.request_id.clone());
+      Err(CommonWebError::server_error_with_message("retryable provider error"))
+    };
+
+    reconcile_candidates(&redis, Vec::new(), process).await.unwrap();
+    reconcile_candidates(&redis, candidates(), process).await.unwrap();
+    reconcile_candidates(&redis, candidates(), process).await.unwrap();
+    assert_eq!(*checked.lock().unwrap(), ["this-replica"]);
+    redis_stub.await.unwrap();
+  }
 
   #[test]
   fn recovery_requires_matching_terminal_status() {
