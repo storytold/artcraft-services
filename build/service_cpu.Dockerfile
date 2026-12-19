@@ -184,9 +184,12 @@ ARG GIT_SHA
 RUN echo -n ${GIT_SHA} > GIT_SHA
 
 # The final-container apt layer above can be served from the build cache, which
-# would keep an older libssl3. This layer follows the per-commit GIT_SHA, so it
-# rebuilds on every publish and brings libssl3 up to the current Jammy update.
-RUN apt-get update \
+# would keep an older libssl3. PUBLISH_ID is unique to each publish run and
+# attempt (reruns of the same commit included), so this layer never comes from
+# the cache and always brings libssl3 up to the current Jammy update.
+ARG PUBLISH_ID
+RUN echo "publish ${PUBLISH_ID}" \
+    && apt-get update \
     && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y \
         --only-upgrade \
         --no-install-recommends \

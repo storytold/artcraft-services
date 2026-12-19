@@ -67,7 +67,9 @@ jobs:
         docker.io/storytold/artcraft-services
       platforms: '[{"platform":"linux/amd64","runner":"github-ubuntu-64core"},{"platform":"linux/arm64","runner":"ubuntu-26.04-arm"}]'
       dockerfile: build/service_cpu.Dockerfile
-      build-args: GIT_SHA=${{ github.sha }}
+      build-args: |
+        GIT_SHA=${{ github.sha }}
+        PUBLISH_ID=${{ github.run_id }}-${{ github.run_attempt }}
       free-disk: true
       cache-from: type=gha
       cache-to: type=gha,mode=max
