@@ -239,10 +239,13 @@ fn completed_outcome(
 
 fn muse_result_rejection(error: &FalErrorPlus) -> Option<ErrorData> {
   let FalErrorPlus::ApiGeneric(FalGenericApiError::UncategorizedBadResponseWithStatusAndBody {
-    status_code: reqwest::StatusCode::UNPROCESSABLE_ENTITY, body,
+    status_code, body,
   }) = error else {
     return None;
   };
+  if status_code.as_u16() != 422 {
+    return None;
+  }
   // fal's terminal input error is structured. Unrelated errors and proxy responses are retried.
   // Never persist the provider's raw detail here because it may contain uploaded media URLs.
   let body: Value = serde_json::from_str(body).ok()?;
