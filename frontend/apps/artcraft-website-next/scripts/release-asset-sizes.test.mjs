@@ -21,19 +21,21 @@ name = "PhotoCraft"
 repo = "${REPO}"
 `;
 
-test("collectAssetSizes keeps named assets with a positive size, sorted by name", () => {
+test("collectAssetSizes keeps named assets with a digest and positive size, sorted by name", () => {
   const sizes = collectAssetSizes([
-    { name: MSI, size: 2000 },
-    { name: DMG, size: 1000 },
-    { name: "empty.zip", size: 0 },
-    { name: "fraction.zip", size: 1.5 },
-    { name: "text.zip", size: "3000" },
-    { name: "", size: 10 },
+    { name: MSI, size: 2000, digest: `sha256:${HASH_B}` },
+    { name: DMG, size: 1000, digest: `sha256:${HASH_A}` },
+    { name: "missing.zip", size: 99 },
+    { name: "invalid.zip", size: 99, digest: "sha256:invalid" },
+    { name: "empty.zip", digest: `sha256:${HASH_A}`, size: 0 },
+    { name: "fraction.zip", digest: `sha256:${HASH_A}`, size: 1.5 },
+    { name: "text.zip", digest: `sha256:${HASH_A}`, size: "3000" },
+    { name: "", digest: `sha256:${HASH_A}`, size: 10 },
     { size: 10 },
     null,
   ]);
-  assert.deepEqual(Object.entries(sizes), [[DMG, 1000], [MSI, 2000]]);
-  assert.equal(collectAssetSizes([{ name: "empty.zip", size: 0 }]), null);
+  assert.deepEqual(Object.entries(sizes), [[DMG, { size: 1000, sha256: HASH_A }], [MSI, { size: 2000, sha256: HASH_B }]]);
+  assert.equal(collectAssetSizes([{ name: "empty.zip", digest: `sha256:${HASH_A}`, size: 0 }]), null);
   assert.equal(collectAssetSizes(undefined), null);
 });
 
@@ -45,8 +47,8 @@ test("applyRecordedSizes adds matching sizes and leaves everything else unchange
     { name: "toString", sha256: HASH_A },
   ];
   const sized = applyRecordedSizes(assets, {
-    [DMG]: 1000,
-    [MSI]: 0,
+    [DMG]: { size: 1000, sha256: HASH_A },
+    [MSI]: { size: 0, sha256: HASH_B },
     "SHA256SUMS.txt": 999,
     "not-in-the-checksum-list.zip": 5000,
   });
@@ -56,7 +58,7 @@ test("applyRecordedSizes adds matching sizes and leaves everything else unchange
     { name: "SHA256SUMS.txt", sha256: HASH_A, size_bytes: 150 },
     { name: "toString", sha256: HASH_A },
   ]);
-  for (const unusable of [undefined, null, [], "sizes", 7]) {
+  for (const unusable of [undefined, null, [], "sizes", 7, { [DMG]: 1000 }, { [MSI]: { size: 123 } }]) {
     assert.deepEqual(applyRecordedSizes(assets, unusable), assets);
   }
 });
@@ -108,8 +110,12 @@ test("the generated catalog emits recorded sizes and omits unknown ones", async 
     generatedAt: "2026-12-05T10:00:00.000Z",
     fetchImpl: fakeFetch,
     targets: [
-      // Stable: the installer has a record, the disk image does not, and one record has no asset.
-      { ...target, channel: "stable", prerelease: false, recordedSizes: { [MSI]: 2000, "renamed-installer.msi": 5000 } },
+      // Stable: the installer has a record, the disk image was replaced under its old name, and one record has no asset.
+      { ...target, channel: "stable", prerelease: false, recordedSizes: collectAssetSizes([
+        { name: MSI, size: 2000, digest: `sha256:${HASH_B}` },
+        { name: DMG, size: 3000, digest: `sha256:${HASH_B}` },
+        { name: "renamed-installer.msi", size: 5000, digest: `sha256:${HASH_A}` },
+      ]) },
       // Prerelease: no record at all.
       { ...target, channel: "prerelease", prerelease: true },
     ],
@@ -122,6 +128,7 @@ test("the generated catalog emits recorded sizes and omits unknown ones", async 
 
   assert.match(assetBlock(stable, MSI), /^size_bytes = 2000$/m);
   assert.doesNotMatch(assetBlock(stable, DMG), /size_bytes/);
+  assert.ok(assetBlock(stable, DMG).includes(HASH_A));
   assert.match(assetBlock(stable, "SHA256SUMS.txt"), new RegExp(`^size_bytes = ${Buffer.byteLength(SUMS)}$`, "m"));
   assert.doesNotMatch(output, /renamed-installer/);
   assert.doesNotMatch(output, /size_bytes = 0\b/);
