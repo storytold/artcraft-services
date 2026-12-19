@@ -285,6 +285,35 @@ mod tests {
 
   use super::*;
 
+  #[test]
+  fn muse_video_classifies_only_structured_result_rejections() {
+    let rejection = |status_code, body: &str| FalErrorPlus::ApiGeneric(
+      FalGenericApiError::UncategorizedBadResponseWithStatusAndBody {
+        status_code,
+        body: body.to_string(),
+      },
+    );
+    let oversized_video = r#"{"detail":[{"loc":["body","video_url"],"type":"file_too_large","input":"https://example.invalid/private"}]}"#;
+    let error = muse_result_rejection(&rejection(reqwest::StatusCode::UNPROCESSABLE_ENTITY, oversized_video)).unwrap();
+    assert_eq!(error.error_type, Some(WebhookErrorType::FileTooLarge));
+    assert_eq!(error.message.as_deref(), Some("A Muse Video 2 input file exceeds fal's size limit."));
+    assert!(muse_result_rejection(&rejection(reqwest::StatusCode::SERVICE_UNAVAILABLE, oversized_video)).is_none());
+
+    let invalid_prompt = r#"{"detail":[{"loc":["body","prompt"],"type":"value_error","input":"private prompt"}]}"#;
+    let error = muse_result_rejection(&rejection(reqwest::StatusCode::UNPROCESSABLE_ENTITY, invalid_prompt)).unwrap();
+    assert_eq!(error.error_type, Some(WebhookErrorType::ValueError));
+    assert_eq!(error.message.as_deref(), Some("Muse Video 2 inputs were rejected by fal."));
+
+    for invalid in [
+      "<gateway error>",
+      r#"{"detail":[{"loc":["query"],"type":"value_error"}]}"#,
+      r#"{"detail":[{"loc":["body"],"type":""}]}"#,
+    ] {
+      assert!(muse_result_rejection(&rejection(reqwest::StatusCode::UNPROCESSABLE_ENTITY, invalid)).is_none());
+    }
+    assert!(muse_result_rejection(&FalErrorPlus::InvalidPollingUrl("invalid URL".to_string())).is_none());
+  }
+
   #[tokio::test]
   async fn a_muse_sweep_only_checks_jobs_it_claimed() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

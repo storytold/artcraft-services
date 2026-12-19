@@ -81,7 +81,7 @@ fn validate_size(size: u64, label: &str) -> Result<(), CommonWebError> {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use tokio::io::{AsyncReadExt, AsyncWriteExt};
+  use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
   use tokio::net::TcpListener;
 
   #[tokio::test]
@@ -89,22 +89,47 @@ mod tests {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/reference.png", listener.local_addr().unwrap());
     let server = tokio::spawn(async move {
-      for length in [Some(0), None, Some(MAX_IMAGE_BYTES), Some(MAX_IMAGE_BYTES + 1)] {
-        let (mut stream, _) = listener.accept().await.unwrap();
-        let mut request = [0; 1024];
-        let read = stream.read(&mut request).await.unwrap();
-        assert!(request[..read].starts_with(b"HEAD /reference.png "));
+      for (status, length) in [
+        ("200 OK", Some(0)), ("200 OK", None), ("404 Not Found", Some(12)),
+        ("200 OK", Some(MAX_IMAGE_BYTES)), ("200 OK", Some(MAX_IMAGE_BYTES + 1)),
+      ] {
+        let (stream, _) = listener.accept().await.unwrap();
+        let mut stream = BufReader::new(stream);
+        let mut line = String::new();
+        stream.read_line(&mut line).await.unwrap();
+        assert!(line.starts_with("HEAD /reference.png "));
+        loop {
+          line.clear();
+          assert!(stream.read_line(&mut line).await.unwrap() > 0);
+          if line == "\r\n" {
+            break;
+          }
+        }
         let length = length.map(|value| format!("Content-Length: {value}\r\n")).unwrap_or_default();
-        let response = format!("HTTP/1.1 200 OK\r\n{length}Connection: close\r\n\r\n");
-        stream.write_all(response.as_bytes()).await.unwrap();
+        let response = format!("HTTP/1.1 {status}\r\n{length}Connection: close\r\n\r\n");
+        stream.get_mut().write_all(response.as_bytes()).await.unwrap();
       }
     });
 
-    let client = Client::builder().timeout(STORAGE_TIMEOUT).build().unwrap();
-    assert_eq!(object_size(&client, &url).await, None);
-    assert_eq!(object_size(&client, &url).await, None);
-    assert_eq!(object_size(&client, &url).await, Some(MAX_IMAGE_BYTES));
-    assert_eq!(object_size(&client, &url).await, Some(MAX_IMAGE_BYTES + 1));
+    let token = MediaFileToken::generate();
+    let media = MediaFilesAsCdnUrlListAndMap {
+      ordered_url_list: vec![url.clone()],
+      token_to_url_map: [(token.clone(), url)].into(),
+      metadata_by_token: Default::default(),
+    };
+    let references = [token.clone()];
+    for _ in 0..3 {
+      let error = validate_muse_image_sizes(None, &references, &media).await.unwrap_err();
+      assert!(matches!(error, CommonWebError::BadInputWithSimpleMessage(message)
+        if message.contains("Reference image 1") && message.contains("no verifiable file size")));
+    }
+    // The same object referenced twice needs only one successful storage check.
+    validate_muse_image_sizes(Some(&token), &references, &media).await.unwrap();
+    let error = validate_muse_image_sizes(Some(&token), &[], &media).await.unwrap_err();
+    assert!(matches!(error, CommonWebError::BadInputWithSimpleMessage(message)
+      if message.contains("first frame") && message.contains("20 MiB")));
+    let missing = MediaFileToken::generate();
+    assert!(validate_muse_image_sizes(Some(&missing), &[], &media).await.is_err());
     server.await.unwrap();
   }
 }

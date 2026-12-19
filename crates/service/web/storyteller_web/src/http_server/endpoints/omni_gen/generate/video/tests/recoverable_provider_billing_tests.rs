@@ -60,7 +60,7 @@ use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::Kinov
 use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::fal_webhook_handler;
 use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook_with_status;
 use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::{
-  load_muse_video_job_for_replay, reconcile_job_with_provider,
+  load_muse_video_job_for_replay, reconcile_job_with_provider, reconcile_muse_video_job_by_token,
 };
 use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
@@ -204,8 +204,14 @@ async fn muse_video_verified_queue_422_refunds_exactly_once_with_duplicate_callb
 
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
   assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteFailure));
+  reconcile_muse_video_job_by_token(&harness.server_state, &job_token).await.unwrap();
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+  let unknown = InferenceJobToken::generate();
+  assert!(matches!(
+    reconcile_muse_video_job_by_token(&harness.server_state, &unknown).await,
+    Err(CommonWebError::NotFound),
+  ));
   let ledger = harness.ledger_entries(&user).await;
-  assert!(load_muse_video_job_for_replay(&harness.server_state, &job_token).await.unwrap().is_none());
   let original = ledger.iter().find(|entry| entry.maybe_entity_ref.as_deref() == Some(job_token.as_str())).unwrap();
   assert!(original.is_refunded);
   assert_eq!(ledger.iter().filter(|entry| entry.maybe_entity_ref.as_deref() == Some(debit.as_str())).count(), 1);
