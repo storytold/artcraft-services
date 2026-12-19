@@ -18,9 +18,11 @@ WORKDIR /
 # Install ffmpeg because rust's (symphonia, mp4 crate, etc.) all fail to decode video metadata
 # Install rsync to copy files to other containers
 # Install vim for debugging
+# Install OpenSSL runtime libraries for the target architecture via apt.
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y \
         ffmpeg \
+        libssl3 \
         rsync \
         vim \
         --no-install-recommends \
@@ -181,6 +183,20 @@ FROM final-container as final
 ARG GIT_SHA
 RUN echo -n ${GIT_SHA} > GIT_SHA
 
+# The final-container apt layer above can be served from the build cache, which
+# would keep an older libssl3. PUBLISH_ID is unique to each publish run and
+# attempt (reruns of the same commit included), so this layer never comes from
+# the cache and always brings libssl3 up to the current Jammy update.
+ARG PUBLISH_ID
+RUN echo "publish ${PUBLISH_ID}" \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y \
+        --only-upgrade \
+        --no-install-recommends \
+        libssl3 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy all the binaries (except those that need a GPU):
 COPY --from=builder /tmp/target/release/storyteller-web /
 COPY --from=builder /tmp/target/release/seedance2-pro-job /
@@ -202,10 +218,9 @@ COPY --from=builder /tmp/target/release/user-spend-analytics-job /
 # SSL certs are required for crypto
 COPY --from=builder /etc/ssl /etc/ssl
 
-# NB(bt,2023-11-28): These still seem essential even after switching to rustls
-# Required dynamically linked libraries
-COPY --from=builder /usr/lib/x86_64-linux-gnu/libssl.*             /lib/x86_64-linux-gnu/
-COPY --from=builder /usr/lib/x86_64-linux-gnu/libcrypto.*          /lib/x86_64-linux-gnu/
+# The final-container stage installs libssl3 from Ubuntu Jammy, just as the
+# builder's libssl-dev depends on libssl3. Apt selects the architecture's
+# multiarch library directory and lets the dynamic loader resolve the libraries.
 
 # Container includes
 COPY includes/ /includes
