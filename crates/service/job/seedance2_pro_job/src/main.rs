@@ -74,6 +74,10 @@ const LOOP_SHUTDOWN_GRACE: Duration = Duration::from_secs(30);
 
 #[tokio::main]
 async fn main() -> AnyhowResult<()> {
+  // rustls 0.23 needs a process-wide crypto provider before sqlx builds a CA verifier
+  // (`ssl-mode=verify_ca`). The dependency graph enables both ring and aws-lc-rs, so
+  // rustls will not pick one itself. (`Err` = already installed.)
+  let _ = rustls::crypto::ring::default_provider().install_default();
 
   let container_environment = bootstrap(BootstrapArgs {
     app_name: "seedance2-pro-job",
