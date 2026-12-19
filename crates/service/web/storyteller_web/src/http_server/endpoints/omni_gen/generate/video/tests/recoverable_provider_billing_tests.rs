@@ -20,15 +20,25 @@ use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_video_output_format::CommonVideoOutputFormat;
 use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::visibility::Visibility;
+use fal_client::error::api_generic_error::FalGenericApiError;
+use fal_client::error::fal_error_plus::FalErrorPlus;
+use fal_client::polling::poll_job_response::poll_job_response::PollJobResponse;
 use fal_client::polling::poll_job_status::poll_job_status::{FalJobStatus, PollJobStatusResponse};
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
+use mysql_queries::queries::generic_inference::api_providers::fal::list_stalled_muse_video_jobs::{
+  list_stalled_muse_video_jobs, ListStalledMuseVideoJobsArgs, StalledMuseVideoJob,
+};
+use mysql_queries::queries::generic_inference::job::list_media_files_by_source_job::{
+  list_media_files_by_source_job, ListMediaFilesBySourceJobArgs,
+};
 use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
 use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::{
   list_due_generation_charges, GenerationChargeRecovery, ListDueGenerationChargesArgs,
 };
 use mysql_queries::queries::wallets::refund::refund_unregistered_generation_charge::refund_unregistered_generation_charge;
+use mysql_testing::fixtures::inference_jobs::backdate_inference_job;
 use mysql_testing::fixtures::media_files::create_probeable_test_video_media_file;
 use mysql_testing::fixtures::users::TestUser;
 use tokio::sync::Barrier;
@@ -45,7 +55,9 @@ use crate::http_server::endpoints::omni_gen::generate::image::omni_gen_image_gen
 use crate::http_server::endpoints::omni_gen::generate::image::pipeline_result::ImagePipelineResult;
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 
+use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::fal_webhook_handler;
 use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook_with_status;
+use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::reconcile_job_with_provider;
 use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 use super::support::{
@@ -71,6 +83,121 @@ async fn recoverable_provider_billing_happy_wan_omni_api() {
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_muse_video_2() {
   exercise_billing(ProviderRoute::MuseVideo2, Surface::OmniGen, 46).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn muse_video_queue_recovery_and_late_callback_save_one_video() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let external_id = uuid_v4_like();
+  let mut request = base_generate_request(CommonVideoModel::MuseVideo2);
+  request.prompt = Some(format!("accept:{external_id}"));
+  let job_token = harness.post_generate(&user, request).await.unwrap().inference_job_token;
+
+  let list_candidates = async || {
+    list_stalled_muse_video_jobs(ListStalledMuseVideoJobsArgs {
+      after_id: 0,
+      mysql_executor: &harness.pool,
+    }).await.unwrap()
+  };
+  assert!(!list_candidates().await.iter().any(|job| job.job_token == job_token));
+  backdate_inference_job(&harness.pool, &job_token, 3).await.unwrap();
+  let candidate = list_candidates().await.into_iter().find(|job| job.job_token == job_token).unwrap();
+  assert_eq!(candidate.request_id, external_id);
+
+  let webhook = |payload: serde_json::Value| {
+    let body = serde_json::json!({
+      "request_id": external_id, "gateway_request_id": external_id, "status": "OK", "payload": payload,
+    });
+    fal_webhook_handler(
+      TestRequest::post().uri("/v1/webhooks/fal").to_http_request(),
+      body.to_string().into(),
+      Data::new(harness.server_state.clone()),
+    )
+  };
+
+  let malformed = webhook(serde_json::json!({})).await.err()
+    .expect("success callback without a video must be rejected");
+  assert_eq!(malformed.status_code().as_u16(), 500);
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+
+  let url = "https://v3b.fal.media/files/test/muse-video.mp4";
+  let payload = serde_json::json!({ "video": { "url": url, "content_type": "video/mp4" } });
+  let data = bytes::Bytes::from_static(include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"), "/../../../../frontend/apps/artcraft-website-next/tests/fixtures/clip.mp4",
+  )));
+
+  let download = || {
+    let data = data.clone();
+    Box::new(move |requested: &str| (requested == url).then(|| data.clone()))
+      as Box<dyn Fn(&str) -> Option<bytes::Bytes> + Send + Sync>
+  };
+  let completed = async |_: &str| Ok(PollJobStatusResponse {
+    status: FalJobStatus::Completed,
+    reported_failure: false,
+    request_id: Some(external_id.clone()),
+    response_url: None,
+    maybe_queue_position: None,
+    maybe_inference_time: None,
+    raw_body: String::new(),
+  });
+  reconcile_job_with_provider(
+    &harness.server_state,
+    &candidate,
+    async |url| {
+      let mut status = completed(url).await?;
+      status.status = FalJobStatus::InProgress;
+      Ok(status)
+    },
+    async |_| panic!("a running Muse request has no result to fetch"),
+  ).await.unwrap();
+
+  let expired = reconcile_job_with_provider(
+    &harness.server_state,
+    &candidate,
+    completed,
+    async |_| Err(FalErrorPlus::ApiGeneric(FalGenericApiError::UncategorizedBadResponseWithStatusAndBody {
+      status_code: reqwest::StatusCode::NOT_FOUND,
+      body: String::new(),
+    })),
+  ).await;
+  assert!(expired.is_err());
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+
+  let recover = reconcile_job_with_provider(
+    &harness.server_state,
+    &candidate,
+    completed,
+    async |_| Ok(PollJobResponse {
+      payload: payload.clone(),
+      raw_body: payload.to_string(),
+      extracted_contents: None,
+    }),
+  );
+  let (recovered, callback) = tokio::join!(
+    FIXTURE_MEDIA_DOWNLOAD.scope(download(), recover),
+    FIXTURE_MEDIA_DOWNLOAD.scope(download(), webhook(payload.clone())),
+  );
+  recovered.unwrap();
+  callback.unwrap();
+  FIXTURE_MEDIA_DOWNLOAD.scope(
+    Box::new(|_| panic!("a settled Muse job must skip video download")),
+    webhook(payload),
+  ).await.unwrap();
+
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteSuccess));
+  assert!(!list_candidates().await.iter().any(|job| job.job_token == job_token));
+  let output = list_media_files_by_source_job(ListMediaFilesBySourceJobArgs {
+    job_token: &job_token,
+    creator_user_token: &user.user_token,
+    mysql_executor: &harness.pool,
+    phantom: Default::default(),
+  }).await.unwrap();
+  assert_eq!(output.len(), 1);
+  assert_eq!(output[0].media_class, MediaFileClass::Video);
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
 }
 
 #[actix_web::test]
@@ -775,12 +902,28 @@ async fn exercise_fal_failure(
     barrier.wait().await;
     Ok(status(FalJobStatus::Completed, true, external_id))
   };
-  let (first, duplicate) = tokio::join!(
-    handle_failed_fal_webhook_with_status(&harness.server_state, external_id, &error, None, "{}", provider_failed),
-    handle_failed_fal_webhook_with_status(&harness.server_state, external_id, &error, None, "{}", provider_failed),
+  let callback = handle_failed_fal_webhook_with_status(
+    &harness.server_state, external_id, &error, None, "{}", provider_failed,
   );
-  assert!(first.is_ok());
-  assert!(duplicate.is_ok());
+  let duplicate = async {
+    if app == "meta/muse-video-2" {
+      let candidate = StalledMuseVideoJob {
+        id: 0,
+        job_token: job_token.clone(),
+        request_id: external_id.to_string(),
+      };
+      reconcile_job_with_provider(&harness.server_state, &candidate, provider_failed,
+        async |_| panic!("failed jobs have no video to fetch"),
+      ).await
+    } else {
+      handle_failed_fal_webhook_with_status(
+        &harness.server_state, external_id, &error, None, "{}", provider_failed,
+      ).await.map(|_| ())
+    }
+  };
+  let (first, duplicate) = tokio::join!(callback, duplicate);
+  first.unwrap();
+  duplicate.unwrap();
   handle_failed_fal_webhook_with_status(
     &harness.server_state, external_id, &error, None, "{}",
     async |_| panic!("a settled job skips the fal status lookup"),
