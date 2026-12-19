@@ -18,16 +18,22 @@ import {
   type CraftDesktopPlatform,
 } from "@/lib/crafting-app-releases";
 import type { CraftDownload } from "@/lib/crafting-apps";
+import {
+  alternateMacosDownload,
+  splitMacosPair,
+  macosArchLabel,
+  orderedMacosPrimaryDownloads,
+  pickDownload,
+  resolveMacosArchitecture,
+  type ArchitectureClientHints,
+  type DetectedDesktop,
+  type MacosArchitecture,
+} from "@/lib/macos-arch";
 
 // OS-aware downloads for /apps/<slug>, modeled on the ArtCraft /download
 // page. Detection runs after mount (no user agent on the server), so the
 // first paint treats every platform equally and "Your system" arrives with
 // hydration. Phones, tablets and Chromebooks keep the neutral layout.
-
-type DetectedDesktop = {
-  platform: CraftDesktopPlatform;
-  arch?: CraftDownload["arch"];
-};
 
 const PLATFORM_ICONS: Record<CraftDesktopPlatform, ReactNode> = {
   macOS: <AppleIcon aria-hidden className="h-5 w-5" />,
@@ -58,9 +64,12 @@ export function AppPlatformDownloads({
         const files = downloads.filter((download) => download.group === platform);
         const detectedDownload = detected?.platform === platform && pickDownload(files, detected);
         const isDetected = !!detectedDownload;
-        const main = detectedDownload || pickDownload(files, { platform });
+        const main = detectedDownload || pickDownload(files, { platform }) || files.find((file) => platform === "macOS" && file.recommended && file.fileName.endsWith(".dmg"));
         if (!main) return null;
-        const others = files.filter((download) => download !== main);
+        const primaryDownloads =
+          platform === "macOS" ? orderedMacosPrimaryDownloads(files, main) : [main];
+        const hasSplitMac = primaryDownloads.length > 1;
+        const others = files.filter((download) => !primaryDownloads.includes(download));
 
         return (
           <article key={platform} data-reveal className="flex min-w-0 flex-col bg-bg">
@@ -85,14 +94,27 @@ export function AppPlatformDownloads({
               </div>
               <p className="mt-5 text-sm text-ink">{main.label}</p>
               <p className="mt-1 text-sm text-muted">{main.description}</p>
-              <Button
-                href={main.href}
-                variant={isDetected ? "primary" : "secondary"}
-                className="mt-6 w-full whitespace-normal text-center"
-              >
-                <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
-                Standalone for {platform}
-              </Button>
+              {primaryDownloads.map((download, idx) => {
+                const isPrimaryButton = isDetected && download === main;
+                const buttonLabel =
+                  hasSplitMac && (download.arch === "aarch64" || download.arch === "x86_64")
+                    ? `Standalone for macOS (${macosArchLabel(download.arch)})`
+                    : `Standalone for ${platform}`;
+                return (
+                  <Button
+                    key={download.href}
+                    href={download.href}
+                    variant={isPrimaryButton ? "primary" : "secondary"}
+                    className={twMerge(
+                      idx === 0 ? "mt-6" : "mt-2.5",
+                      "w-full whitespace-normal text-center",
+                    )}
+                  >
+                    <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
+                    {buttonLabel}
+                  </Button>
+                );
+              })}
               {platform === "FreeBSD" && (
                 <Link href="/freebsd" className="hud-label mt-4 text-muted hover:text-ink">FreeBSD package repository →</Link>
               )}
@@ -165,10 +187,17 @@ export function AppHeroDownloadButton({
 }) {
   const detected = useDetectedDesktop();
   const mine = detected && pickDownload(recommended, detected);
+  const altMac = alternateMacosDownload(recommended, mine ?? undefined);
+  const mineLabel =
+    mine && altMac && (mine.arch === "aarch64" || mine.arch === "x86_64")
+      ? `Download for macOS (${macosArchLabel(mine.arch)})`
+      : mine
+        ? `Download for ${mine.group}`
+        : `Download ${name}`;
   return (
     <Button href={mine ? mine.href : "#get-it"} size="lg">
       <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
-      {mine ? `Download for ${mine.group}` : `Download ${name}`}
+      {mineLabel}
     </Button>
   );
 }
@@ -255,6 +284,8 @@ export function LauncherDownloadButton({
 
   const hasLinuxMenu = isLinux && linuxOptions.length > 0 && !!activeDownload;
   const shown = hasLinuxMenu ? activeDownload : mine;
+  const altMac = alternateMacosDownload(recommended, shown ?? undefined);
+  const macInstallers = splitMacosPair(recommended);
   const isPrimary = variant === "primary";
 
   const button = hasLinuxMenu ? (
@@ -351,6 +382,13 @@ export function LauncherDownloadButton({
         </div>
       )}
     </div>
+  ) : detected?.platform === "macOS" && !mine && macInstallers ? (
+    macInstallers.map((installer) => (
+      <Button key={installer.href} href={installer.href} size={size} variant={variant} className={fullWidth ? "w-full" : undefined}>
+        <ArrowDownToLineIcon aria-hidden className="h-4 w-4" />
+        Download Launcher ({installer.arch === "aarch64" ? "Apple Silicon" : "Intel"})
+      </Button>
+    ))
   ) : (
     <Button
       href={mine ? mine.href : fallbackHref}
@@ -402,6 +440,19 @@ export function LauncherDownloadButton({
             " "
           )}
         </span>
+        {macInstallers && (
+          <span aria-hidden={!altMac} className="min-h-10 text-sm sm:min-h-5">
+            {altMac && (altMac.arch === "x86_64" || altMac.arch === "aarch64") ? (
+              <a href={altMac.href} className="text-muted underline hover:text-ink">
+                {altMac.arch === "x86_64"
+                  ? "Intel Mac? Download the Intel build"
+                  : "Apple Silicon Mac? Download the Apple Silicon build"}
+              </a>
+            ) : (
+              " "
+            )}
+          </span>
+        )}
         <AllLauncherDownloadsLink />
       </div>
     </div>
@@ -457,18 +508,6 @@ export function useDetectedDesktop(): DetectedDesktop | null {
   return detected;
 }
 
-/** The platform's first recommended file, or one matching the CPU if any. */
-function pickDownload(
-  downloads: CraftDownload[],
-  { platform, arch }: DetectedDesktop,
-): CraftDownload | undefined {
-  const candidates = downloads.filter(
-    (download) => download.group === platform && download.recommended,
-  );
-  const matching = candidates.find((download) => arch && download.arch === arch);
-  return platform === "FreeBSD" && arch ? matching : matching ?? candidates[0];
-}
-
 async function detectDesktop(): Promise<DetectedDesktop | null> {
   const ua = navigator.userAgent;
   if (/Android|iPhone|iPad|iPod|Mobile|CrOS/i.test(ua)) return null;
@@ -483,12 +522,17 @@ async function detectDesktop(): Promise<DetectedDesktop | null> {
   if (/Windows/i.test(ua)) return { platform: "Windows" };
   if (/Macintosh|Mac OS X/i.test(ua)) {
     // iPadOS Safari reports itself as a Mac; touch support gives it away.
-    return navigator.maxTouchPoints > 1 ? null : { platform: "macOS" };
+    if (navigator.maxTouchPoints > 1) return null;
+    return { platform: "macOS", arch: await detectMacosArchitecture() };
   }
   if (/Linux/i.test(ua)) {
     return { platform: "Linux", arch: await detectArchitecture(ua) };
   }
   return null;
+}
+
+async function detectMacosArchitecture(): Promise<MacosArchitecture | undefined> {
+  return resolveMacosArchitecture(await architectureClientHints(["architecture"]));
 }
 
 type DesktopArchitecture = "x86_64" | "aarch64" | "riscv64";
@@ -497,7 +541,7 @@ async function detectArchitecture(ua: string): Promise<DesktopArchitecture> {
   // Explicit non-x86 UAs remain useful even when hints are blocked.
   const explicit = nonX86Architecture(ua);
   if (explicit) return explicit;
-  const hints = await architectureHints();
+  const hints = await architectureClientHints(["architecture", "bitness"]);
   const hinted = hints?.architecture ?? "";
   const architecture = hints?.bitness === "64" ? `${hinted}64` : hinted;
   return nonX86Architecture(architecture) ?? "x86_64";
@@ -509,16 +553,18 @@ function nonX86Architecture(value: string): DesktopArchitecture | undefined {
   return undefined;
 }
 
-async function architectureHints(): Promise<{ architecture?: string; bitness?: string } | undefined> {
+async function architectureClientHints(
+  hints: ("architecture" | "bitness")[],
+): Promise<ArchitectureClientHints | undefined> {
   const clientHints = (navigator as Navigator & {
     userAgentData?: {
-      getHighEntropyValues: (hints: string[]) => Promise<{ architecture?: string; bitness?: string }>;
+      getHighEntropyValues?: (hints: string[]) => Promise<ArchitectureClientHints>;
     };
   }).userAgentData;
   try {
-    return await clientHints?.getHighEntropyValues(["architecture", "bitness"]);
+    return await clientHints?.getHighEntropyValues?.(hints);
   } catch {
-    // Browsers may reject hints. The all-downloads link remains available.
+    // Browsers may reject hints. Alternate architecture links remain available.
     return undefined;
   }
 }
