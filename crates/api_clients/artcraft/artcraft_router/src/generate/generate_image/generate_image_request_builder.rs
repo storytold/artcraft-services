@@ -26,6 +26,7 @@ use crate::generate::generate_image::providers::artcraft::nano_banana::build::bu
 use crate::generate::generate_image::providers::artcraft::nano_banana_2::build::build_artcraft_nano_banana_2;
 use crate::generate::generate_image::providers::fal::nano_banana_2p1_and_3::build_nano_banana_2p1_or_3;
 use crate::generate::generate_image::providers::fal::flux_3p1_image::build_flux_3p1_image;
+use crate::generate::generate_image::providers::fal::muse_image_2::build_muse_image_2;
 use crate::generate::generate_image::providers::artcraft::nano_banana_pro::build::build_artcraft_nano_banana_pro;
 use crate::generate::generate_image::providers::artcraft::qwen_edit_2511_angles::build::build_artcraft_qwen_edit_2511_angles;
 use crate::generate::generate_image::providers::artcraft::seedream_4::build::build_artcraft_seedream_4;
@@ -132,6 +133,7 @@ impl GenerateImageRequestBuilder {
       (RouterProvider::Artcraft, RouterImageModel::GptImage2p5Sunburst) => build_artcraft_gpt_image_2p5_sunburst(self),
       (RouterProvider::Artcraft, RouterImageModel::NanoBanana) => build_artcraft_nano_banana(self),
       (RouterProvider::Artcraft, RouterImageModel::NanoBanana2) => build_artcraft_nano_banana_2(self),
+      (RouterProvider::Artcraft | RouterProvider::Fal, RouterImageModel::MuseImage2) => build_muse_image_2(self),
       (RouterProvider::Artcraft | RouterProvider::Fal, RouterImageModel::NanoBanana2p1 | RouterImageModel::NanoBanana3) => {
         build_nano_banana_2p1_or_3(self)
       }

@@ -48,6 +48,7 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
   magi_2: "1080p video with synchronized audio and Omni Reference",
   seedance_2p6: "Up to 4K with synchronized audio and Omni Reference",
   seedance_2p6_flash: "Faster 1080p video with synchronized audio and Omni Reference",
+  muse_image_2: "Text to image and editing with up to 10 reference images",
   muse_video_2: "720p video with audio, Omni Reference, editing, and continuation",
   sora_2: "Realistic video with synced audio",
   sora_2_pro: "Sora's highest-fidelity tier",
