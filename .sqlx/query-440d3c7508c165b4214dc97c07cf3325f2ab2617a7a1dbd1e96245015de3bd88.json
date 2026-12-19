@@ -1,0 +1,47 @@
+{
+  "db_name": "MySQL",
+  "query": "\nSELECT\n  id,\n  token as `job_token: InferenceJobToken`,\n  maybe_external_third_party_id as `request_id!`\nFROM generic_inference_jobs\nWHERE maybe_external_third_party = ?\n  AND maybe_model_type = ?\n  AND status IN (?, ?, ?)\n  AND maybe_external_third_party_id IS NOT NULL\n  AND created_at BETWEEN NOW() - INTERVAL 1 DAY AND NOW() - INTERVAL 2 MINUTE\n  AND id > ?\nORDER BY id\nLIMIT 64\n    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": {
+          "type": "LongLong",
+          "flags": "NOT_NULL | PRIMARY_KEY | AUTO_INCREMENT",
+          "char_set": 63,
+          "max_size": 20
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "job_token: InferenceJobToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 128
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "request_id!",
+        "type_info": {
+          "type": "VarString",
+          "flags": "MULTIPLE_KEY | BINARY",
+          "char_set": 224,
+          "max_size": 256
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "440d3c7508c165b4214dc97c07cf3325f2ab2617a7a1dbd1e96245015de3bd88"
+}

@@ -10,9 +10,11 @@ use artcraft_router::generate::generate_audio::audio_generation_draft_or_request
 use artcraft_router::generate::generate_audio::generate_audio_request_builder::GenerateAudioRequestBuilder;
 use artcraft_router::generate::generate_audio::generate_audio_response::GenerateAudioResponse;
 use mysql_queries::queries::generic_inference::common::job_cost_estimates::JobCostEstimates;
+use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::GenerationChargeRecovery;
 use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::users::UserToken;
 
+use crate::billing::wallets::recover_generation_charge::refund_failed_generation_submission;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoint_helpers::refund_wallet_after_api_failure::refund_wallet_after_api_failure;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::{
@@ -20,7 +22,7 @@ use crate::http_server::endpoints::generate::common::generation_debug_logs::{
 };
 use crate::http_server::endpoints::omni_gen::generate::audio::helpers::pipeline_result::PipelineResult;
 use crate::http_server::endpoints::omni_gen::generate::audio::helpers::resolve_media_tokens_to_urls::resolve_media_tokens_to_urls;
-use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet;
+use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet_for_registration;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::build_router_client::build_router_client;
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 use crate::http_server::endpoints::omni_gen::shared_utils::map_kinovi_web_router_error::map_router_error_to_web_error;
@@ -56,12 +58,13 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   let router_builder = router_builder.clone();
 
+  let recover_failed_registration = matches!(router_builder.model, RouterAudioModel::SeedAudio1p5);
   let provider = match router_builder.model {
     RouterAudioModel::SunoMusic => RouterProvider::KinoviWeb,
     RouterAudioModel::SunoRemix => RouterProvider::KinoviWeb,
     RouterAudioModel::SunoSounds => RouterProvider::KinoviWeb,
     RouterAudioModel::SunoSample => RouterProvider::KinoviWeb,
-    RouterAudioModel::SeedAudio1p0 => RouterProvider::Fal,
+    RouterAudioModel::SeedAudio1p0 | RouterAudioModel::SeedAudio1p5 => RouterProvider::Fal,
   };
 
   // 1. Build execution request
@@ -126,7 +129,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   info!("v2 audio estimated cost: {} credits (estimates: {:?})", cost, cost_estimates);
 
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
-  let billing = bill_wallet(user_token, cost, &mut mysql_connection).await?;
+  let billing = bill_wallet_for_registration(user_token, cost, recover_failed_registration, &mut mysql_connection).await?;
 
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
@@ -157,7 +160,14 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   // 5. On failure, refund wallet for Kinovi requests.
   if let Err(ref err) = result {
-    if matches!(provider, RouterProvider::KinoviWeb) {
+    if recover_failed_registration {
+      if let Some(ledger_entry_token) = &billing.maybe_wallet_ledger_entry_token {
+        refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
+          job_token: billing.apriori_job_token.clone(),
+          ledger_entry_token: ledger_entry_token.clone(),
+        }).await;
+      }
+    } else if matches!(provider, RouterProvider::KinoviWeb) {
       if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
         warn!("Kinovi v2 audio generation failed, issuing refund for {}: {:?}", ledger_entry_token.as_str(), err);
 

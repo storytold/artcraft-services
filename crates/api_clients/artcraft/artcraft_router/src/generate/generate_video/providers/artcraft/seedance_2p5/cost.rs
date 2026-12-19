@@ -1,5 +1,7 @@
 use enums::common::generation::common_resolution::CommonResolution;
+use enums::common::generation::common_video_model::CommonVideoModel;
 
+use crate::generate::generate_video::providers::kinovi::seedance_2p5::cost::flash_supplier_cost;
 use crate::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 use crate::generate::generate_video::providers::artcraft::seedance_common::seedance_2p5_usd_cents;
 use crate::generate::generate_video::providers::artcraft::seedance_2p5::request::ArtcraftSeedance2p5RequestState;
@@ -10,6 +12,7 @@ use crate::generate::generate_video::providers::artcraft::seedance_2p5::request:
 /// per-second rate). The TOTAL input duration clamps to the 4..=30 second
 /// billing range. Batch count multiplies the total before rounding.
 pub struct ArtcraftSeedance2p5CostState {
+  pub is_flash: bool,
   pub resolution: CommonResolution,
   pub duration_seconds: u16,
   pub batch_count: u16,
@@ -28,6 +31,7 @@ impl ArtcraftSeedance2p5CostState {
       .is_some_and(|tokens| !tokens.is_empty());
 
     Self {
+      is_flash: request.request.model == Some(CommonVideoModel::Seedance2p5Flash),
       resolution,
       duration_seconds,
       batch_count: request.request.video_batch_count.unwrap_or(1),
@@ -42,13 +46,23 @@ impl ArtcraftSeedance2p5CostState {
     // function.
     let maybe_total_input_seconds = self.maybe_total_input_seconds;
 
-    let usd_cents = seedance_2p5_usd_cents(
-      self.resolution,
-      self.duration_seconds,
-      self.batch_count,
-      self.has_video_references,
-      maybe_total_input_seconds,
-    );
+    let usd_cents = if self.is_flash {
+      let supplier = flash_supplier_cost(
+        self.resolution == CommonResolution::FourEightyP,
+        self.duration_seconds,
+        self.has_video_references,
+        maybe_total_input_seconds,
+      );
+      (supplier.usd_cents_fractional * 1.15).ceil() as u64
+    } else {
+      seedance_2p5_usd_cents(
+        self.resolution,
+        self.duration_seconds,
+        self.batch_count,
+        self.has_video_references,
+        maybe_total_input_seconds,
+      )
+    };
 
     // ArtCraft credits: 100 credits = $1.00, so credits = cents.
     VideoGenerationCostEstimate {
@@ -73,6 +87,29 @@ mod tests {
   use crate::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 
   use tokens::tokens::media_files::MediaFileToken;
+
+  #[test]
+  fn flash_quotes_the_same_native_resolution_and_markup_as_execution() {
+    for (resolution, supplier_cents, retail_credits) in [
+      (RouterResolution::FourEightyP, 36, 42),
+      (RouterResolution::SevenTwentyP, 81, 93),
+      (RouterResolution::TenEightyP, 81, 93),
+    ] {
+      for (provider, expected) in [
+        (RouterProvider::Artcraft, retail_credits),
+        (RouterProvider::KinoviWeb, supplier_cents),
+      ] {
+        let estimate = GenerateVideoRequestBuilder {
+          provider,
+          model: RouterVideoModel::Seedance2p5Flash,
+          resolution: Some(resolution),
+          duration_seconds: Some(5),
+          ..Default::default()
+        }.build2().unwrap().estimate_cost().unwrap();
+        assert_eq!(estimate.cost_in_usd_cents, Some(expected));
+      }
+    }
+  }
 
   mod pricing_without_video_references {
     use super::*;

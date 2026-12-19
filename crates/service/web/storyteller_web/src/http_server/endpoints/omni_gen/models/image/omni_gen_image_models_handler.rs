@@ -30,7 +30,9 @@ pub async fn omni_gen_image_models_handler(
 fn image_models_for_catalog_version(version: Option<u16>) -> OmniGenImageModelsResponse {
   let mut response = (*OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS).clone();
   if version.unwrap_or(1) < 3 {
-    let available = |model| !matches!(model, CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3);
+    let available = |model| !matches!(model,
+      CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3 | CommonImageModel::Flux3p1Image
+    );
     response.models.retain(|details| available(details.model));
     for provider in &mut response.providers {
       provider.models.retain(|details| available(details.model));
@@ -54,10 +56,14 @@ mod tests {
   use super::*;
 
   #[test]
-  fn nano_banana_2p1_and_3_require_catalog_v3() {
+  fn new_image_models_require_catalog_v3() {
     for (version, expected) in [(None, false), (Some(2), false), (Some(3), true)] {
       let catalog = image_models_for_catalog_version(version);
-      for model in [CommonImageModel::NanoBanana2p1, CommonImageModel::NanoBanana3] {
+      for model in [
+        CommonImageModel::NanoBanana2p1,
+        CommonImageModel::NanoBanana3,
+        CommonImageModel::Flux3p1Image,
+      ] {
         let details = catalog.models.iter().find(|item| item.model == model);
         assert_eq!(details.is_some(), expected);
         if let Some(details) = details {

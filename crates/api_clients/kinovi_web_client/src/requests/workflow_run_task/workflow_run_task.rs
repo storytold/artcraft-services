@@ -358,6 +358,64 @@ pub async fn workflow_run_task(args: WorkflowRunTaskArgs<'_>) -> Result<Workflow
   send_run_task_request(args.session, args.host_override, &request_body).await
 }
 
+pub(crate) async fn workflow_run_seedance_flash(
+  args: WorkflowRunTaskArgs<'_>,
+) -> Result<WorkflowRunTaskResponse, KinoviWebError> {
+  workflow_run_task_custom(WorkflowRunTaskCustomArgs {
+    business_type: "seedance25-flash-video-generation",
+    api_params: build_seedance_flash_params(args.request),
+    session: args.session,
+    host_override: args.host_override,
+  }).await
+}
+
+fn build_seedance_flash_params(request: WorkflowRunTaskRequest) -> SeedanceFlashParams {
+  let duration = request.duration_seconds;
+  let params = build_batch_request(request).zero.json.api_params;
+  let mode = if params.mode == Some("keyframe") {
+    "keyframe"
+  } else if params.image_urls.is_some() || params.video_urls.is_some() || params.audio_urls.is_some() {
+    "reference"
+  } else {
+    "normal"
+  };
+  SeedanceFlashParams {
+    model: "seedance2-5-flash",
+    prompt: params.prompt,
+    mode,
+    duration,
+    output_resolution: params.output_resolution.unwrap_or("720p"),
+    aspect_ratio: params.aspect_ratio,
+    image_urls: params.image_urls,
+    video_urls: params.video_urls,
+    audio_urls: params.audio_urls,
+    generate_audio: params.maybe_generate_audio.unwrap_or(true),
+    omni_reference_task_type: (mode == "reference").then_some("reference"),
+  }
+}
+
+pub(crate) async fn workflow_run_seedance_draft(
+  args: WorkflowRunTaskArgs<'_>,
+) -> Result<WorkflowRunTaskResponse, KinoviWebError> {
+  let body = build_seedance_draft_request(args.request);
+  send_run_task_request(args.session, args.host_override, &body).await
+}
+
+fn build_seedance_draft_request(request: WorkflowRunTaskRequest) -> BatchRequest {
+  let duration = request.duration_seconds;
+  let mut body = build_batch_request(request);
+  let params = &mut body.zero.json.api_params;
+  params.draft = Some(true);
+  params.output_resolution = Some("480p");
+  params.duration = WorkflowDuration::Seconds(duration);
+  if params.image_urls.is_none() && params.video_urls.is_none() && params.audio_urls.is_none() {
+    params.mode = None;
+    params.content_mode = None;
+    params.face_blur_mode = None;
+  }
+  body
+}
+
 /// Run a `workflow.runTask` call whose `apiParams` shape differs from the
 /// standard video request — e.g. the Suno audio models, which carry their own
 /// parameter sets. The caller provides the tRPC `businessType` and a
@@ -596,12 +654,13 @@ fn build_batch_request(req: WorkflowRunTaskRequest) -> BatchRequest {
       json: BatchRequestJson {
         business_type: req.model_type.business_type(),
         api_params: ApiParams {
+          draft: None,
           prompt: req.prompt,
           resolution,
           aspect_ratio,
-          content_mode: "normal",
+          content_mode: Some("normal"),
           model: req.model_type.as_api_str(),
-          duration,
+          duration: WorkflowDuration::Formatted(duration),
           mode,
           happyhorse_mode,
           output_resolution,
@@ -666,12 +725,13 @@ mod tests {
 
     fn base_api_params(bitrate_mode: Option<&'static str>) -> ApiParams {
       ApiParams {
+        draft: None,
         prompt: "a corgi".to_string(),
         resolution: Some("16:9".to_string()),
         aspect_ratio: None,
-        content_mode: "normal",
+        content_mode: Some("normal"),
         model: "seedance-20",
-        duration: "5s".to_string(),
+        duration: WorkflowDuration::Formatted("5s".to_string()),
         mode: Some("keyframe"),
         happyhorse_mode: None,
         output_resolution: None,
@@ -719,12 +779,13 @@ mod tests {
 
     fn base_api_params(output_resolution: Option<&'static str>) -> ApiParams {
       ApiParams {
+        draft: None,
         prompt: "a corgi".to_string(),
         resolution: Some("16:9".to_string()),
         aspect_ratio: None,
-        content_mode: "normal",
+        content_mode: Some("normal"),
         model: "seedance-20",
-        duration: "5s".to_string(),
+        duration: WorkflowDuration::Formatted("5s".to_string()),
         mode: Some("reference"),
         happyhorse_mode: None,
         output_resolution,
@@ -1076,6 +1137,38 @@ mod tests {
         maybe_output_format: None,
         maybe_generate_audio: None,
       }
+    }
+
+    #[test]
+    fn draft_uses_the_text_only_payload_accepted_by_kinovi() {
+      let body = build_seedance_draft_request(base_request("Paper boat on a pond", 4));
+      let body = serde_json::to_value(body).unwrap();
+      assert_eq!(body["0"]["json"]["apiParams"], serde_json::json!({
+        "model": "seedance2-5",
+        "prompt": "Paper boat on a pond",
+        "duration": 4,
+        "aspectRatio": "16:9",
+        "outputResolution": "480p",
+        "draft": true,
+      }));
+    }
+
+    #[test]
+    fn flash_sends_video_references_at_the_selected_resolution() {
+      let mut request = base_request("Match the motion in @video1", 4);
+      request.reference_video_urls = Some(vec!["https://static.kinovi.ai/ref.mp4".to_string()]);
+      let params = serde_json::to_value(build_seedance_flash_params(request)).unwrap();
+      assert_eq!(params, serde_json::json!({
+        "model": "seedance2-5-flash",
+        "prompt": "Match the motion in @video1",
+        "mode": "reference",
+        "duration": 4,
+        "aspectRatio": "16:9",
+        "outputResolution": "480p",
+        "generate_audio": true,
+        "omni_reference_task_type": "reference",
+        "videoUrls": ["https://static.kinovi.ai/ref.mp4"],
+      }));
     }
 
     #[test]

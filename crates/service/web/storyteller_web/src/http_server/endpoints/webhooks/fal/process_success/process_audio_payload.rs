@@ -24,18 +24,34 @@ pub async fn process_audio_payload(
   job: &FalJobDetails,
   server_state: &ServerState,
 ) -> Result<MediaFileToken, CommonWebError> {
-  let audio_url = audio_data.url
-      .as_deref()
-      .ok_or_else(|| {
-        warn!("No `url` in audio payload");
-        CommonWebError::server_error_with_message("no `url` in audio payload")
-      })?;
+  prepare_media_file(
+    audio_data.url.as_deref(),
+    audio_data.content_type.as_deref(),
+    audio_data.duration,
+    MediaFileClass::Audio,
+    job,
+    server_state,
+  ).await?
+    .insert_pool(&server_state.mysql_pool)
+    .await
+    .map_err(CommonWebError::from_error)
+}
+
+pub(super) async fn prepare_media_file(
+  url: Option<&str>,
+  content_type: Option<&str>,
+  duration_seconds: Option<f64>,
+  media_class: MediaFileClass,
+  job: &FalJobDetails,
+  server_state: &ServerState,
+) -> Result<MediaFileInsertBuilder, CommonWebError> {
+  let url = url.ok_or_else(|| CommonWebError::server_error_with_message("missing fal output URL"))?;
 
   // Download with a retry if the first attempt returns suspiciously few bytes.
-  let mut file_bytes = http_download_url_to_bytes(audio_url)
+  let mut file_bytes = http_download_url_to_bytes(url)
       .await
       .map_err(|err| {
-        warn!("Failed to download audio from {}: {:?}", audio_url, err);
+        warn!("Failed to download media from {}: {:?}", url, err);
         CommonWebError::from_error(err)
       })?;
 
@@ -43,32 +59,32 @@ pub async fn process_audio_payload(
     warn!(
       "Downloaded only {} bytes from {} — retrying once",
       file_bytes.len(),
-      audio_url,
+      url,
     );
-    file_bytes = http_download_url_to_bytes(audio_url)
+    file_bytes = http_download_url_to_bytes(url)
         .await
         .map_err(|err| {
-          warn!("Failed to download audio on retry from {}: {:?}", audio_url, err);
+          warn!("Failed to download media on retry from {}: {:?}", url, err);
           CommonWebError::from_error(err)
         })?;
   }
 
   // Resolve mime type: magic bytes first, fal content_type as fallback.
-  let metadata = resolve_file_metadata(&file_bytes, audio_data.content_type.as_deref())
+  let metadata = resolve_file_metadata(&file_bytes, content_type)
       .ok_or_else(|| {
         warn!(
-          "Could not determine file type for audio (bytes: {}, fal content_type: {:?})",
+          "Could not determine file type for media (bytes: {}, fal content_type: {:?})",
           file_bytes.len(),
-          audio_data.content_type,
+          content_type,
         );
         CommonWebError::server_error_with_message(
-          &format!("Could not determine file type for audio (bytes: {}, fal content_type: {:?})",
-            file_bytes.len(), audio_data.content_type))
+          &format!("Could not determine file type for media (bytes: {}, fal content_type: {:?})",
+            file_bytes.len(), content_type))
       })?;
 
   let mime_type = metadata.mime_type.as_str();
 
-  info!("Mime type of audio: {}, source: {:?}", mime_type, metadata.source);
+  info!("Mime type of media: {}, source: {:?}", mime_type, metadata.source);
 
   let media_file_type = MediaFileType::try_from_mime_type(mime_type)
       .ok_or_else(|| {
@@ -82,12 +98,12 @@ pub async fn process_audio_payload(
   let file_size_bytes = file_bytes.len();
   let file_hash = sha256_hash_bytes(&file_bytes)
       .map_err(|err| {
-        warn!("Failed to hash audio bytes: {:?}", err);
+        warn!("Failed to hash media bytes: {:?}", err);
         CommonWebError::from_anyhow_error(err)
       })?;
 
   // Fal reports the duration in (fractional) seconds.
-  let maybe_duration_millis = audio_data.duration
+  let maybe_duration_millis = duration_seconds
       .map(|seconds| (seconds * 1000.0) as u64);
 
   let public_upload_path = MediaFileBucketPath::generate_new(PREFIX, Some(&extension_with_period));
@@ -100,11 +116,11 @@ pub async fn process_audio_payload(
     &mime_type)
       .await
       .map_err(|err| {
-        warn!("Failed to upload audio to bucket: {:?}", err);
+        warn!("Failed to upload media to bucket: {:?}", err);
         CommonWebError::from_anyhow_error(err)
       })?;
 
-  let media_token = MediaFileInsertBuilder::new()
+  Ok(MediaFileInsertBuilder::new()
       .checksum_sha2(&file_hash)
       .creator_ip_address(&job.creator_ip_address)
       .file_size_bytes(file_size_bytes as u64)
@@ -115,19 +131,9 @@ pub async fn process_audio_payload(
       .maybe_prompt_token(job.maybe_prompt_token.as_ref())
       .maybe_source_job_token(Some(&job.job_token))
       .maybe_platform_type(job.maybe_platform_type)
-      .media_file_class(MediaFileClass::Audio)
+      .media_file_class(media_class)
       .media_file_origin_category(MediaFileOriginCategory::Inference)
       .media_file_type(media_file_type)
       .mime_type(mime_type)
-      .public_bucket_directory_hash(&public_upload_path)
-      .insert_pool(&server_state.mysql_pool)
-      .await
-      .map_err(|err| {
-        warn!("Failed to insert audio media file record: {:?}", err);
-        CommonWebError::from_error(err)
-      })?;
-
-  info!("Audio media file uploaded with token: {}", media_token);
-
-  Ok(media_token)
+      .public_bucket_directory_hash(&public_upload_path))
 }

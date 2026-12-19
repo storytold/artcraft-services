@@ -45,6 +45,10 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
   seedance_1p5_pro: "Keyframes with synced audio",
   happy_horse_1p0: "Expressive motion from a frame",
   happy_wan_1p0: "Up to 45 seconds with synchronized audio",
+  magi_2: "1080p video with synchronized audio and Omni Reference",
+  seedance_2p6: "Up to 4K with synchronized audio and Omni Reference",
+  seedance_2p6_flash: "Faster 1080p video with synchronized audio and Omni Reference",
+  muse_video_2: "720p video with audio, Omni Reference, editing, and continuation",
   sora_2: "Realistic video with synced audio",
   sora_2_pro: "Sora's highest-fidelity tier",
   veo_2: "Coherent, high-quality motion",
@@ -76,6 +80,7 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
   suno_sounds: "Sound effects with beat control",
   suno_sample: "Build a song from a sample",
   seed_audio_1p0: "Sound generation with fine tuning",
+  seed_audio_1p5: "Generate audio, dub and translate video, or separate stems",
 };
 
 const MODEL_INFOS: Record<string, string> = {

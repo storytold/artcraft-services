@@ -37,7 +37,7 @@ export default function TutorialsPage() {
         lede="Learn tips, tricks, and workflows for ArtCraft."
       />
 
-      <SectionShell id="articles">
+      <SectionShell id="articles" className="z-[2]">
         <SectionEyebrow index="02" label="Library" annotation="Filter by editor" />
         <TutorialGrid items={items} />
       </SectionShell>

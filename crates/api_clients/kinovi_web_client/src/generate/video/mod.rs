@@ -1,5 +1,6 @@
 pub mod generate_happy_horse_1p0;
 pub mod generate_happy_wan_1p0;
+pub mod generate_magi_2;
 pub mod generate_seedance_2p0;
 pub mod generate_seedance_2p0_fast;
 pub mod generate_seedance_2p0_mini;
@@ -15,3 +16,4 @@ pub mod wan_3p0;
 
 #[cfg(test)]
 mod wan_3p0_tests;
+pub mod generate_seedance_2p6;

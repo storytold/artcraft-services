@@ -44,3 +44,108 @@ describe("enqueueVideoGeneration output format", () => {
     }));
   });
 });
+
+describe("MAGI-2 Omni Reference", () => {
+  it("sends all three reference types together without keyframes", async () => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_magi",
+    });
+    await enqueueVideoGeneration({
+      model: "magi_2",
+      prompt: "Use the character from Image 1 with motion from Video 1 and Audio 1.",
+      referenceImageMediaTokens: ["image_1", "image_2"],
+      referenceVideoMediaTokens: ["video_1"],
+      referenceAudioMediaTokens: ["audio_1"],
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model: "magi_2",
+      start_frame_image_media_token: null,
+      end_frame_image_media_token: null,
+      reference_image_media_tokens: ["image_1", "image_2"],
+      reference_video_media_tokens: ["video_1"],
+      reference_audio_media_tokens: ["audio_1"],
+    }));
+  });
+});
+
+describe("enqueueVideoGeneration Seedance Draft", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_video",
+    });
+  });
+
+  it("sends draft mode with the original reference inputs", async () => {
+    await enqueueVideoGeneration({
+      model: "seedance_2p5",
+      prompt: "Match the movement in @Video1",
+      resolution: "four_eighty_p",
+      referenceVideoMediaTokens: ["m_ref"],
+      referenceAudioMediaTokens: ["m_audio"],
+      seedanceDraft: { operation: "preview" },
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      resolution: "four_eighty_p",
+      reference_video_media_tokens: ["m_ref"],
+      reference_audio_media_tokens: ["m_audio"],
+      seedance_draft: { operation: "preview" },
+    }));
+  });
+
+  it("finishes the selected draft without submitting a new prompt", async () => {
+    await enqueueVideoGeneration({
+      model: "seedance_2p5",
+      resolution: "four_k",
+      seedanceDraft: { operation: "finish", media_token: "m_draft" },
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      prompt: undefined,
+      resolution: "four_k",
+      seedance_draft: { operation: "finish", media_token: "m_draft" },
+    }));
+  });
+});
+
+describe("Muse Video 2", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_muse",
+    });
+  });
+
+  it.each(["edit", "continue"] as const)("sends the %s operation with its source clips", async (operation) => {
+    await enqueueVideoGeneration({
+      model: "muse_video_2",
+      prompt: "Keep the same character",
+      videoTransformOperation: operation,
+      referenceVideoMediaTokens: ["media_source"],
+      referenceImageMediaTokens: ["media_reference"],
+      referenceAudioMediaTokens: ["media_audio"],
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      video_transform_operation: operation,
+      reference_video_media_tokens: ["media_source"],
+      reference_image_media_tokens: ["media_reference"],
+      reference_audio_media_tokens: ["media_audio"],
+      start_frame_image_media_token: null,
+    }));
+  });
+
+  it("sends Omni references without a video operation", async () => {
+    await enqueueVideoGeneration({
+      model: "muse_video_2",
+      referenceImageMediaTokens: ["media_reference"],
+      referenceAudioMediaTokens: ["media_audio"],
+    });
+    const [request] = generateVideo.mock.lastCall!;
+    expect(request).toMatchObject({
+      reference_image_media_tokens: ["media_reference"],
+      reference_audio_media_tokens: ["media_audio"],
+      reference_video_media_tokens: null,
+    });
+    expect(request).not.toHaveProperty("video_transform_operation");
+  });
+});

@@ -1,4 +1,5 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_image_models::{OmniGenImageModelDetails, OmniGenImageModelProviderDetails, OmniGenImageModelsResponse, OmniGenImageProviderModelDetails};
+use artcraft_router::generate::generate_image::providers::fal::flux_3p1_image::MAX_REFERENCE_IMAGES as FLUX_MAX_REFERENCE_IMAGES;
 use artcraft_router::generate::generate_image::providers::fal::nano_banana_2p1_and_3::MAX_REFERENCE_IMAGES;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_image_model::CommonImageModel;
@@ -8,7 +9,7 @@ use enums::common::generation_provider::GenerationProvider;
 use once_cell::sync::Lazy;
 use enums::common::generation::common_quality::CommonQuality;
 
-const NANO_BANANA_ASPECT_RATIOS: [CommonAspectRatio; 11] = [
+const STANDARD_IMAGE_ASPECT_RATIOS: [CommonAspectRatio; 11] = [
   CommonAspectRatio::Auto,
   CommonAspectRatio::WideTwentyOneByNine,
   CommonAspectRatio::WideSixteenByNine,
@@ -72,6 +73,24 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
     batch_size_min: Some(1),
     batch_size_max: Some(4),
     batch_size_default: Some(4),
+    ..Default::default()
+  });
+
+  models.push(OmniGenImageModelDetails {
+    model: CommonImageModel::Flux3p1Image,
+    model_creator: Some(ModelCreator::BlackForestLabs),
+    full_name: Some("FLUX 3.1 Image".to_owned()),
+    text_prompt_supported: Some(true),
+    image_refs_supported: Some(true),
+    image_refs_max: Some(u16::from(FLUX_MAX_REFERENCE_IMAGES)),
+    image_edit_supported: Some(true),
+    aspect_ratio_options: Some(STANDARD_IMAGE_ASPECT_RATIOS.to_vec()),
+    aspect_ratio_default: Some(CommonAspectRatio::Auto),
+    resolution_options: Some(vec![CommonResolution::OneK, CommonResolution::TwoK, CommonResolution::FourK]),
+    resolution_default: Some(CommonResolution::OneK),
+    batch_size_min: Some(1),
+    batch_size_max: Some(1),
+    batch_size_default: Some(1),
     ..Default::default()
   });
 
@@ -232,7 +251,7 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
     full_name: Some("Nano Banana 2".to_string()),
     text_prompt_supported: Some(true),
     image_refs_supported: Some(true),
-    aspect_ratio_options: Some(NANO_BANANA_ASPECT_RATIOS.to_vec()),
+    aspect_ratio_options: Some(STANDARD_IMAGE_ASPECT_RATIOS.to_vec()),
     aspect_ratio_default: Some(CommonAspectRatio::Square),
     aspect_ratio_default_when_editing: Some(CommonAspectRatio::Auto),
     resolution_options: Some(vec![
@@ -260,7 +279,7 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
       image_refs_supported: Some(true),
       image_edit_supported: Some(true),
       image_refs_max: Some(MAX_REFERENCE_IMAGES as u16),
-      aspect_ratio_options: Some(NANO_BANANA_ASPECT_RATIOS.to_vec()),
+      aspect_ratio_options: Some(STANDARD_IMAGE_ASPECT_RATIOS.to_vec()),
       aspect_ratio_default: Some(CommonAspectRatio::Square),
       aspect_ratio_default_when_editing: Some(CommonAspectRatio::Auto),
       resolution_options: Some(vec![
@@ -282,7 +301,7 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
     full_name: Some("Nano Banana Pro".to_string()),
     text_prompt_supported: Some(true),
     image_refs_supported: Some(true),
-    aspect_ratio_options: Some(NANO_BANANA_ASPECT_RATIOS.to_vec()),
+    aspect_ratio_options: Some(STANDARD_IMAGE_ASPECT_RATIOS.to_vec()),
     aspect_ratio_default: Some(CommonAspectRatio::Square),
     aspect_ratio_default_when_editing: Some(CommonAspectRatio::Auto),
     resolution_options: Some(vec![
@@ -670,6 +689,10 @@ fn build_omni_gen_image_model_providers() -> Vec<OmniGenImageModelProviderDetail
       },
       OmniGenImageProviderModelDetails {
         model: CommonImageModel::Flux1Schnell,
+        overrides: None,
+      },
+      OmniGenImageProviderModelDetails {
+        model: CommonImageModel::Flux3p1Image,
         overrides: None,
       },
       OmniGenImageProviderModelDetails {

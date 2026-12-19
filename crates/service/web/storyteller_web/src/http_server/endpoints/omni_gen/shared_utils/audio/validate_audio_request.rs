@@ -1,4 +1,12 @@
-use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_audio_cost_and_generate_request::OmniGenAudioCostAndGenerateRequest;
+use std::collections::HashMap;
+
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_audio_cost_and_generate_request::{OmniGenAudioCostAndGenerateRequest, SeedAudio15Mode};
+use artcraft_router::generate::generate_audio::providers::seed_audio_1p5::TARGET_LANGUAGES;
+use enums::by_table::media_files::media_file_class::MediaFileClass;
+use enums::by_table::media_files::media_file_type::MediaFileType;
+use tokens::tokens::media_files::MediaFileToken;
+
+use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::ReferenceMediaMetadata;
 use enums::common::generation::common_audio_model::CommonAudioModel;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
@@ -23,6 +31,11 @@ pub fn validate_audio_request(
 
   let audio_reference_count = request.audio_media_tokens.as_ref().map_or(0, |t| t.len());
   let image_reference_count = request.image_media_tokens.as_ref().map_or(0, |t| t.len());
+
+  if model != CommonAudioModel::SeedAudio1p5
+      && (request.seed_audio_mode.is_some() || request.video_media_token.is_some() || request.target_language.is_some()) {
+    return Err(bad_input("Seed Audio modes require Seed Audio 1.5.".to_string()));
+  }
 
   match model {
     CommonAudioModel::SunoMusic | CommonAudioModel::SunoSounds => {
@@ -49,6 +62,10 @@ pub fn validate_audio_request(
         )));
       }
     }
+    CommonAudioModel::SeedAudio1p5 => {
+      validate_seed_audio_15_request(request, audio_reference_count, image_reference_count)?;
+      validate_seed_audio_output_controls(request)?;
+    }
     CommonAudioModel::SeedAudio1p0 => {
       if audio_reference_count > SEED_AUDIO_MAX_AUDIO_REFERENCES {
         return Err(bad_input(format!(
@@ -70,6 +87,80 @@ pub fn validate_audio_request(
   }
 
   Ok(())
+}
+
+fn validate_seed_audio_15_request(
+  request: &OmniGenAudioCostAndGenerateRequest,
+  audio_count: usize,
+  image_count: usize,
+) -> Result<(), CommonWebError> {
+  use SeedAudio15Mode::*;
+
+  let mode = request.seed_audio_mode.unwrap_or_default();
+  let needs_video = matches!(mode, VideoDubbing | VideoTranslation);
+  if request.video_media_token.is_some() != needs_video {
+    return Err(bad_input(if needs_video {
+      "Select a source video."
+    } else {
+      "This mode does not accept a video."
+    }.to_string()));
+  }
+  if matches!(mode, TextToAudio | VideoDubbing) && request.prompt.as_deref().is_none_or(|p| p.trim().is_empty()) {
+    return Err(bad_input("Enter the text you want Seed Audio to perform.".to_string()));
+  }
+  if mode == VideoTranslation && !request.target_language.as_deref().is_some_and(|language| TARGET_LANGUAGES.contains(&language)) {
+    return Err(bad_input("Select a supported target language.".to_string()));
+  }
+  let valid_references = match mode {
+    TextToAudio => audio_count <= 6 && image_count <= 1 && (audio_count == 0 || image_count == 0),
+    VideoDubbing => audio_count <= 6 && image_count == 0,
+    VideoTranslation => audio_count == 0 && image_count == 0,
+    StemSeparation => audio_count == 1 && image_count == 0,
+  };
+  if !valid_references {
+    return Err(bad_input("The audio or image references do not match the selected Seed Audio mode.".to_string()));
+  }
+  Ok(())
+}
+
+/// Validate media types and lengths from server-side upload or generation metadata.
+pub fn validate_seed_audio_15_media(
+  request: &OmniGenAudioCostAndGenerateRequest,
+  media: &HashMap<MediaFileToken, ReferenceMediaMetadata>,
+) -> Result<Option<u64>, CommonWebError> {
+  if request.seed_audio_mode != Some(SeedAudio15Mode::StemSeparation)
+      && request.audio_media_tokens.iter().flatten().any(|token| {
+        media.get(token).is_none_or(|entry| {
+          !matches!(entry.media_type, MediaFileType::Mp3 | MediaFileType::Wav)
+            || entry.maybe_duration_millis.is_some_and(|ms| !(2_000..=30_000).contains(&ms))
+        })
+      }) {
+    return Err(bad_input("Select WAV or MP3 voice references between 2 and 30 seconds each.".to_string()));
+  }
+  if let Some(video_token) = &request.video_media_token {
+    let duration = media.get(video_token)
+      .filter(|entry| matches!(entry.media_type, MediaFileType::Mp4 | MediaFileType::Mov))
+      .and_then(|entry| entry.maybe_duration_millis)
+      .filter(|ms| (4_000..=360_000).contains(ms))
+      .ok_or_else(|| bad_input("Select an MP4 or MOV video between 4 seconds and 6 minutes.".to_string()))?;
+    return Ok(Some(duration));
+  }
+  if request.seed_audio_mode == Some(SeedAudio15Mode::StemSeparation) {
+    let duration = request.audio_media_tokens.as_ref()
+      .and_then(|tokens| tokens.first())
+      .and_then(|token| media.get(token))
+      .filter(|entry| matches!(entry.media_type, MediaFileType::Mp3 | MediaFileType::Wav))
+      .and_then(|entry| entry.maybe_duration_millis)
+      .filter(|ms| (2_000..=360_000).contains(ms))
+      .ok_or_else(|| bad_input("Select a WAV or MP3 file between 2 seconds and 6 minutes.".to_string()))?;
+    return Ok(Some(duration));
+  }
+  if request.image_media_tokens.iter().flatten().any(|token| {
+    media.get(token).is_none_or(|entry| entry.media_type.to_media_class() != MediaFileClass::Image)
+  }) {
+    return Err(bad_input("Select an image file for the reference.".to_string()));
+  }
+  Ok(None)
 }
 
 fn validate_seed_audio_output_controls(
@@ -212,6 +303,10 @@ mod tests {
       style_prompt: None,
       audio_media_tokens: None,
       image_media_tokens: None,
+      seed_audio_mode: None,
+      video_media_token: None,
+      target_language: None,
+      source_duration_millis: None,
       keep_lyrics: None,
       is_instrumental: None,
       is_loopable: None,
