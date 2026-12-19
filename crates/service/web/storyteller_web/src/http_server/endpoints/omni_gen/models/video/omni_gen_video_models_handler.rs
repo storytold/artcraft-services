@@ -45,6 +45,9 @@ pub async fn omni_gen_video_models_handler(
   if !server_state.inference_providers.happy_wan_enabled {
     remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
   }
+  if !server_state.inference_providers.seedance_2p6_flash_enabled {
+    remove_models(&mut response, &[CommonVideoModel::Seedance2p6Flash]);
+  }
 
   if !can_see_minimax(&http_request, &server_state).await? {
     remove_models(&mut response, &MINIMAX_GATED_MODELS);

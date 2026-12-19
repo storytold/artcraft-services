@@ -10,6 +10,7 @@ pub struct InferenceProviders {
   pub beeble: BeebleData,
   pub kinovi_web: KinoviWebData,
   pub happy_wan_enabled: bool,
+  pub seedance_2p6_flash_enabled: bool,
   pub openai: OpenAiData,
   pub worldlabs: WorldLabsData,
 }
@@ -92,6 +93,7 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
       cookies_byteplus_ultra: easyenv::get_env_string_required("SEEDANCE2PRO_BYTEPLUS_ULTRA_COOKIES")?,
     },
     happy_wan_enabled: easyenv::get_env_bool_or_default("HAPPYWAN_ENABLED", false),
+    seedance_2p6_flash_enabled: easyenv::get_env_bool_or_default("SEEDANCE_2P6_FLASH_ENABLED", false),
     openai: OpenAiData {
       api_key: easyenv::get_env_string_required("OPENAI_API_KEY")?,
     },

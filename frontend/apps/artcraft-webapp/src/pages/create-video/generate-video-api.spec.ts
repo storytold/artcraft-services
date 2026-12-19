@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getGenerateWithSound, useCreateVideoStore } from "./create-video-store";
 import { enqueueVideoGeneration } from "./generate-video-api";
 
 const { generateVideo } = vi.hoisted(() => ({ generateVideo: vi.fn() }));
@@ -10,6 +11,54 @@ vi.mock("@storyteller/api", () => ({
   JobsApi: class {},
   HttpApiError: class extends Error {},
 }));
+
+describe("HappyWan output sound", () => {
+  const models = ["happy_wan_1p0", "happy_wan_prime"];
+
+  beforeEach(async () => {
+    useCreateVideoStore.getState().resetAccountState();
+    localStorage.setItem("artcraft-video-batches", JSON.stringify({
+      state: { ui: { generateWithSound: false } },
+      version: 2,
+    }));
+    await useCreateVideoStore.persist.rehydrate();
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_video",
+    });
+  });
+
+  it.each(models)("%s sends audio on for an existing composer draft", async (model) => {
+    const { ui } = useCreateVideoStore.getState();
+    await enqueueVideoGeneration({
+      model,
+      prompt: "A clock ticking in a kitchen",
+      generateAudio: getGenerateWithSound(ui, model),
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model,
+      generate_audio: true,
+    }));
+    expect(getGenerateWithSound(ui, "veo_3p1")).toBe(false);
+  });
+
+  it.each(models)("%s retains an explicit sound-off choice after reload", async (model) => {
+    useCreateVideoStore.getState().setGenerateWithSound(model, false);
+    await useCreateVideoStore.persist.rehydrate();
+    const { ui } = useCreateVideoStore.getState();
+    await enqueueVideoGeneration({
+      model,
+      prompt: "A clock ticking in a kitchen",
+      generateAudio: getGenerateWithSound(ui, model),
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model,
+      generate_audio: false,
+    }));
+    const otherModel = models.find((candidate) => candidate !== model);
+    expect(getGenerateWithSound(ui, otherModel)).toBe(true);
+  });
+});
 
 describe("enqueueVideoGeneration output format", () => {
   beforeEach(() => {

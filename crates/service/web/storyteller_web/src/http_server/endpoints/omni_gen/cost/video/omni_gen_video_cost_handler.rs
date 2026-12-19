@@ -66,6 +66,12 @@ pub async fn omni_gen_video_cost_handler(
     return Err(CommonWebError::NotFound);
   }
 
+  if request.model == Some(CommonVideoModel::Seedance2p6Flash)
+    && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.seedance_2p6_flash_enabled)
+  {
+    return Err(CommonWebError::NotFound);
+  }
+
   let seedance_draft = validate_seedance_draft(&request)?;
   if let Some(SeedanceDraftInput::Finish { media_token, resolution }) = &seedance_draft {
     let state = maybe_server_state.as_ref().ok_or(CommonWebError::NotAuthorized)?;

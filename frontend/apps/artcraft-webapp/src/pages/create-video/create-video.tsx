@@ -49,7 +49,7 @@ import {
   CreateMediaPageShell,
 } from "../../components/generation-gallery";
 import { Lightbox } from "../../components/lightbox/lightbox";
-import { useCreateVideoStore } from "./create-video-store";
+import { getGenerateWithSound, useCreateVideoStore } from "./create-video-store";
 import {
   enqueueVideoGeneration,
   startVideoPolling,
@@ -301,6 +301,7 @@ export default function CreateVideo() {
   // UI state
   const ui = useCreateVideoStore((s) => s.ui);
   const setUi = useCreateVideoStore((s) => s.setUi);
+  const setGenerateWithSound = useCreateVideoStore((s) => s.setGenerateWithSound);
 
   const selectedModel = useMemo((): OmniGenVideoModelInfo | undefined => {
     if (!apiModels.length) return undefined;
@@ -366,7 +367,9 @@ export default function CreateVideo() {
     selectedModel?.output_format_options,
     selectedModel?.output_format_default,
   );
-  const generateWithSound = ui.generateWithSound;
+  const generateWithSound = getGenerateWithSound(ui, selectedModel?.model);
+  const toggleGenerateWithSound = () =>
+    setGenerateWithSound(selectedModel?.model, !generateWithSound);
   const numVideos = seedanceDraft ? 1 : resolveModelCount(
     ui.numVideos,
     selectedModel?.batch_size_options,
@@ -920,11 +923,14 @@ export default function CreateVideo() {
       ...(payload.durationSeconds != null
         ? { duration: payload.durationSeconds }
         : {}),
-      ...(payload.generateWithSound != null
-        ? { generateWithSound: payload.generateWithSound }
-        : {}),
     });
-  }, [pendingRecreate, setUi]);
+    if (payload.generateWithSound != null) {
+      setGenerateWithSound(
+        payload.modelId ?? useCreateVideoStore.getState().ui.selectedModelId,
+        payload.generateWithSound,
+      );
+    }
+  }, [pendingRecreate, setUi, setGenerateWithSound]);
 
   // Consume reference images sent from the library ("Send to prompt").
   // Waits for the model list so the merge applies the real per-model cap —
@@ -1731,7 +1737,7 @@ export default function CreateVideo() {
                 icon={AudioLinesIcon}
                 activeIcon={AudioLinesIcon}
                 label={generateWithSound ? "On" : "Off"}
-                onClick={() => setUi({ generateWithSound: !generateWithSound })}
+                onClick={toggleGenerateWithSound}
               />
             </div>
           )}
@@ -2106,9 +2112,7 @@ export default function CreateVideo() {
                       isActive={generateWithSound}
                       icon={AudioLinesIcon}
                       activeIcon={AudioLinesIcon}
-                      onClick={() =>
-                        setUi({ generateWithSound: !generateWithSound })
-                      }
+                      onClick={toggleGenerateWithSound}
                       className={
                         generateWithSound
                           ? "bg-white/10 hover:bg-white/15 border-white/40"

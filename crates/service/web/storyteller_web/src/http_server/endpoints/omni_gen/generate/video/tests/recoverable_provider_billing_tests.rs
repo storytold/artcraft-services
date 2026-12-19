@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
 use actix_web::test::TestRequest;
-use actix_web::web::{Data, Json};
+use actix_web::web::{Data, Json, Query};
 use actix_web::ResponseError;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{
   EstimateFields, HappyWanOperation,
 };
+use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelsQuery;
 use artcraft_api_keys::ArtcraftApiKey;
 use artcraft_router::generate::generate_image::generate_image_response::{
   FalImageResponsePayload, GenerateImageResponse, KinoviWebImageResponsePayload,
@@ -53,6 +54,7 @@ use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::ins
 use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::image::omni_gen_image_generate_handler::omni_gen_image_generate_handler;
 use crate::http_server::endpoints::omni_gen::generate::image::pipeline_result::ImagePipelineResult;
+use crate::http_server::endpoints::omni_gen::models::video::omni_gen_video_models_handler::omni_gen_video_models_handler;
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
 
 use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::fal_webhook_handler;
@@ -476,6 +478,38 @@ async fn create_kinovi_mixed_references(
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn seedance_2p6_flash_is_hidden_and_rejected_before_charging_by_default() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let key = harness.create_api_key(&user).await;
+  let catalog = omni_gen_video_models_handler(
+    TestRequest::default().to_http_request(),
+    Data::new(harness.server_state.clone()),
+    Query(OmniGenVideoModelsQuery { provider: None, catalog_version: Some(6) }),
+  ).await.unwrap();
+  assert!(catalog.models.iter().any(|item| item.model == CommonVideoModel::Seedance2p6));
+  assert!(catalog.models.iter().any(|item| item.model == CommonVideoModel::MuseVideo2));
+  assert!(!catalog.models.iter().any(|item| item.model == CommonVideoModel::Seedance2p6Flash));
+  assert!(!catalog.providers.iter().flat_map(|provider| &provider.models)
+    .any(|item| item.model == CommonVideoModel::Seedance2p6Flash));
+
+  let mut request = base_generate_request(CommonVideoModel::Seedance2p6Flash);
+  let prompt = format!("accept:{}", uuid_v4_like());
+  request.prompt = Some(prompt.clone());
+  let quote = omni_gen_video_cost_handler(
+    harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await;
+  assert!(matches!(quote, Err(CommonWebError::NotFound)));
+  assert!(matches!(harness.post_generate(&user, request.clone()).await, Err(CommonWebError::NotFound)));
+  assert!(matches!(harness.post_generate_via_api_key(&key, request).await, Err(CommonWebError::NotFound)));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+  assert!(harness.ledger_entries(&user).await.iter().all(|entry| entry.credits_delta >= 0));
+  assert!(!stub_traffic().lock().unwrap().workflows.iter()
+    .any(|payload| payload["0"]["json"]["apiParams"]["prompt"].as_str() == Some(prompt.as_str())));
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission() {
   assert_seedance_2p6_reference_billing(
     CommonVideoModel::Seedance2p6, "seedance26-video-generation", "seedance2-6-ref-to-video", 149,
@@ -496,7 +530,9 @@ async fn assert_seedance_2p6_reference_billing(
   provider_model: &str,
   measured_cost: u64,
 ) {
-  let harness = TestHarness::create().await;
+  let mut harness = TestHarness::create().await;
+  Arc::get_mut(&mut harness.server_state).unwrap().inference_providers.seedance_2p6_flash_enabled =
+    model == CommonVideoModel::Seedance2p6Flash;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
   let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, HAPPY_WAN_REFERENCE_AUDIO_PREFIX).await;
   let mut request = base_generate_request(model);
@@ -560,7 +596,8 @@ async fn assert_seedance_2p6_reference_billing(
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn seedance_2p6_rejects_short_reference_media_before_charging() {
-  let harness = TestHarness::create().await;
+  let mut harness = TestHarness::create().await;
+  Arc::get_mut(&mut harness.server_state).unwrap().inference_providers.seedance_2p6_flash_enabled = true;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
   let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, "dur1900ms").await;
   let short_video = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 1_900).await.unwrap();
