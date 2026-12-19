@@ -44,6 +44,8 @@ rand.workspace = true
 tokio = { version = "1.38.0", features = ["macros"] }
 
 sqlx = { version = "0.9.0", features = [ "mysql", "mysql-rsa", "runtime-tokio", "tls-rustls", "chrono" ] }
+# rustls 0.23 needs an explicit crypto provider (graph has both ring + aws-lc-rs).
+rustls = { version = "0.23", features = ["ring"] }
 
 elasticsearch.workspace = true
 

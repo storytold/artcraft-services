@@ -84,6 +84,10 @@ const OTEL_METER_NAME: &str = "inference-job";
 #[tokio::main]
 // #[actix_web::main]
 async fn main() -> AnyhowResult<()> {
+  // rustls 0.23 needs a process-wide crypto provider before sqlx builds a CA verifier
+  // (`ssl-mode=verify_ca`). The dependency graph enables both ring and aws-lc-rs, so
+  // rustls will not pick one itself. (`Err` = already installed.)
+  let _ = rustls::crypto::ring::default_provider().install_default();
 
   let app_name = "inference-job";
 

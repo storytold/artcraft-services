@@ -86,6 +86,11 @@ const DEFAULT_TEMP_DIR: &str = "/tmp";
 
 #[tokio::main]
 async fn main() -> AnyhowResult<()> {
+  // rustls 0.23 needs a process-wide crypto provider before sqlx builds a CA verifier
+  // (`ssl-mode=verify_ca`). The dependency graph enables both ring and aws-lc-rs, so
+  // rustls will not pick one itself. (`Err` = already installed.)
+  let _ = rustls::crypto::ring::default_provider().install_default();
+
   easyenv::init_all_with_default_logging(Some(DEFAULT_RUST_LOG));
 
   // NB: Do not check this secrets-containing dotenv file into VCS.

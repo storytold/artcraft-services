@@ -20,6 +20,11 @@ pub mod cli_args;
 
 #[tokio::main]
 pub async fn main() -> AnyhowResult<()> {
+  // rustls 0.23 needs a process-wide crypto provider before sqlx builds a CA verifier
+  // (`ssl-mode=verify_ca`). The dependency graph enables both ring and aws-lc-rs, so
+  // rustls will not pick one itself. (`Err` = already installed.)
+  let _ = rustls::crypto::ring::default_provider().install_default();
+
   easyenv::init_all_with_default_logging(Some(DEFAULT_RUST_LOG));
 
   info!("Media file upload");
