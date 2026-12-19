@@ -485,6 +485,7 @@ fn spawn_stub_server() -> String {
             }
           } else if request_line.starts_with("POST /google/nano-banana-")
             || request_line.starts_with("POST /meta/muse-video-2/text-to-video")
+            || request_line.starts_with("POST /meta/muse-video-2/image-to-video")
           {
             let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
             match provider_job_id(&payload["prompt"]) {

@@ -87,6 +87,7 @@ use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics:
 use crate::http_server::validations::validate_idempotency_token_format::validate_idempotency_token_format;
 use crate::state::server_state::ServerState;
 use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::lookup_media_files_as_cdn_url_list_and_map;
+use super::muse_image_size::validate_muse_image_sizes;
 
 /// Who is generating, as established by the calling handler's authentication.
 pub struct VideoGenerationAuth<'a> {
@@ -222,6 +223,18 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       &all_tokens,
       &crate::util::lookup::media_read_policy::scope_for_user_token(user_token, false),
     ).await?;
+    if is_muse && (request.start_frame_image_media_token.is_some()
+      || request.reference_image_media_tokens.as_ref().is_some_and(|tokens| !tokens.is_empty()))
+    {
+      // Legacy files with no recorded size may need a storage request.
+      drop(mysql_connection);
+      validate_muse_image_sizes(
+        request.start_frame_image_media_token.as_ref(),
+        request.reference_image_media_tokens.as_deref().unwrap_or_default(),
+        &resolved,
+      ).await?;
+      mysql_connection = server_state.mysql_pool.acquire().await?;
+    }
     Some(resolved.token_to_url_map)
   };
 

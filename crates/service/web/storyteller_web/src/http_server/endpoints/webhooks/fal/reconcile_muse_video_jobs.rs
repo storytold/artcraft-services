@@ -2,7 +2,10 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
+use enums::by_table::generic_inference_jobs::inference_job_external_third_party::InferenceJobExternalThirdParty;
 use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
+use enums::common::job_status_plus::JobStatusPlus;
+use fal_client::error::api_generic_error::FalGenericApiError;
 use fal_client::error::fal_error_plus::FalErrorPlus;
 use fal_client::polling::poll_job_response::poll_job_response::{poll_job_response, PollJobResponse, PollJobResponseArgs};
 use fal_client::polling::poll_job_status::poll_job_status::{poll_job_status, FalJobStatus, PollJobStatusArgs, PollJobStatusResponse};
@@ -14,15 +17,22 @@ use mysql_queries::queries::generic_inference::api_providers::fal::get_inference
 use mysql_queries::queries::generic_inference::api_providers::fal::list_stalled_muse_video_jobs::{
   list_stalled_muse_video_jobs, ListStalledMuseVideoJobsArgs, StalledMuseVideoJob,
 };
+use mysql_queries::queries::generic_inference::moderation::get_job_by_token_for_moderation::{
+  get_job_by_token_for_moderation, GetJobByTokenForModerationArgs,
+};
+use mysql_queries::queries::generic_inference::web::get_inference_job_status_value::get_inference_job_status_value;
 use redis::Client;
 use serde_json::Value;
 use shared_env_var_config::redis::env_get_redis_0_connection_string_or_default;
 use tokio::time::{sleep, timeout};
+use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use url::Url;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::state::server_state::ServerState;
-use super::process_failure::handle_failed_fal_webhook::handle_failed_fal_webhook_with_status;
+use super::process_failure::handle_failed_fal_webhook::{
+  handle_failed_fal_webhook_with_status, settle_muse_queue_rejection,
+};
 use super::process_success::process_video_payload::process_muse_video_payload;
 
 const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
@@ -46,6 +56,44 @@ pub async fn reconcile_muse_video_jobs(server_state: Arc<ServerState>) {
     }
     sleep(SWEEP_INTERVAL).await;
   }
+}
+
+/// Operator-only replay, with the same authenticated provider checks and atomic settlement as the sweep.
+pub(crate) async fn reconcile_muse_video_job_by_token(
+  server_state: &ServerState,
+  job_token: &InferenceJobToken,
+) -> Result<(), CommonWebError> {
+  if let Some(candidate) = load_muse_video_job_for_replay(server_state, job_token).await? {
+    reconcile_job(server_state, &candidate).await?;
+  }
+  let status = get_inference_job_status_value(&server_state.mysql_pool, job_token).await?;
+  info!("Muse Video 2 replay for {} ended with job status {:?}", job_token, status);
+  Ok(())
+}
+
+pub(crate) async fn load_muse_video_job_for_replay(
+  server_state: &ServerState,
+  job_token: &InferenceJobToken,
+) -> Result<Option<StalledMuseVideoJob>, CommonWebError> {
+  let row = get_job_by_token_for_moderation(GetJobByTokenForModerationArgs {
+    job_token,
+    mysql_executor: &server_state.mysql_pool,
+    phantom: Default::default(),
+  }).await?.ok_or(CommonWebError::NotFound)?;
+  if row.maybe_model_type.as_deref() != Some(InferenceModelType::MuseVideo2.to_str())
+    || row.maybe_external_third_party.as_deref() != Some(InferenceJobExternalThirdParty::Fal.to_str())
+  {
+    return Err(CommonWebError::BadInputWithSimpleMessage("The job is not a fal Muse Video 2 job.".to_string()));
+  }
+  if ![JobStatusPlus::Pending, JobStatusPlus::Started, JobStatusPlus::AttemptFailed]
+    .iter().any(|status| status.to_str() == row.status)
+  {
+    return Ok(None);
+  }
+  let request_id = row.maybe_external_third_party_id
+    .filter(|id| !id.is_empty())
+    .ok_or_else(|| CommonWebError::BadInputWithSimpleMessage("The job has no fal request ID.".to_string()))?;
+  Ok(Some(StalledMuseVideoJob { id: 0, job_token: row.token, request_id }))
 }
 
 async fn reconcile_batch(
@@ -143,9 +191,15 @@ pub(crate) async fn reconcile_job_with_provider(
       ).await?;
     }
     Some(FalOutcome::Success) => {
-      let response = timeout(QUEUE_TIMEOUT, get_result(response_url.as_str()))
+      let response = match timeout(QUEUE_TIMEOUT, get_result(response_url.as_str()))
         .await.map_err(CommonWebError::from_error)?
-        .map_err(CommonWebError::from_error)?;
+      {
+        Ok(response) => response,
+        Err(error) => {
+          let rejection = muse_result_rejection(&error).ok_or_else(|| CommonWebError::from_error(error))?;
+          return settle_muse_queue_rejection(server_state, &job.job_token, &job.request_id, &rejection).await;
+        }
+      };
       let video: VideoData = serde_json::from_value(response.payload["video"].clone())
         .map_err(CommonWebError::from_error)?;
 
@@ -181,6 +235,30 @@ fn completed_outcome(
     return Ok(None);
   }
   Ok(Some(if response.reported_failure { FalOutcome::Failure } else { FalOutcome::Success }))
+}
+
+fn muse_result_rejection(error: &FalErrorPlus) -> Option<ErrorData> {
+  let FalErrorPlus::ApiGeneric(FalGenericApiError::UncategorizedBadResponseWithStatusAndBody {
+    status_code: reqwest::StatusCode::UNPROCESSABLE_ENTITY, body,
+  }) = error else {
+    return None;
+  };
+  // fal's terminal input error is structured. Unrelated errors and proxy responses are retried.
+  // Never persist the provider's raw detail here because it may contain uploaded media URLs.
+  let body: Value = serde_json::from_str(body).ok()?;
+  let detail = body.get("detail")?.as_array()?.iter().find(|detail| {
+    detail.get("type").and_then(Value::as_str).is_some_and(|kind| !kind.is_empty())
+      && detail.get("loc").and_then(Value::as_array)
+        .and_then(|location| location.first()).and_then(Value::as_str) == Some("body")
+  })?;
+  let error_type = WebhookErrorType::from_str(detail.get("type")?.as_str()?);
+  let message = match (&error_type, detail.get("loc")?.as_array()?.get(1).and_then(Value::as_str)) {
+    (WebhookErrorType::FileTooLarge, Some("reference_image_urls" | "image_url")) =>
+      "A Muse Video 2 image exceeds the 20 MiB per-image limit.",
+    (WebhookErrorType::FileTooLarge, _) => "A Muse Video 2 input file exceeds fal's size limit.",
+    _ => "Muse Video 2 inputs were rejected by fal.",
+  };
+  Some(ErrorData { error_type: Some(error_type), message: Some(message.to_string()) })
 }
 
 fn muse_queue_urls(request_id: &str) -> Result<(Url, Url), CommonWebError> {

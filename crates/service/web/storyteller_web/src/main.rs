@@ -55,7 +55,10 @@ use crate::startup::setup_disabled_endpoints::read_disabled_endpoints;
 use crate::state::server_state::ServerState;
 use crate::threads::db_health_checker_thread::db_health_checker_thread::db_health_checker_thread;
 use crate::threads::expire_login_challenges::expire_login_challenges;
-use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::reconcile_muse_video_jobs;
+use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::{
+  reconcile_muse_video_job_by_token, reconcile_muse_video_jobs,
+};
+use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use crate::threads::poll_ip_banlist_thread::poll_ip_bans;
 use crate::threads::poll_model_token_info_thread::poll_model_token_info_thread;
 
@@ -102,6 +105,14 @@ async fn main() -> AnyhowResult<()> {
   // ==================== Setup all dependencies ==================== //
 
   let setup = setup_dependencies(&server_hostname).await?;
+  let mut args = std::env::args().skip(1);
+  if args.next().as_deref() == Some("--reconcile-muse-video-job") {
+    let token = args.next().filter(|token| token.starts_with("jinf_") && args.next().is_none())
+      .ok_or_else(|| anyhow::anyhow!("Usage: storyteller-web --reconcile-muse-video-job <jinf_token>"))?;
+    reconcile_muse_video_job_by_token(&setup.server_state, &InferenceJobToken::new_from_str(&token)).await
+      .map_err(|error| anyhow::anyhow!("Muse Video 2 replay failed for {}: {}", token, error))?;
+    return Ok(());
+  }
   let server_state = Arc::new(setup.server_state);
   let health_check_interval = setup.health_check_interval;
   let pager_worker = setup.pager_worker;

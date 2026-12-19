@@ -18,7 +18,11 @@ use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
 use http_server_common::response::response_success_helpers::SimpleGenericJsonSuccess;
 use log::{error, info, warn};
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
-use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
+use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::{
+  get_inference_job_by_fal_id, FalJobDetails,
+};
+use tokens::tokens::generic_inference_jobs::InferenceJobToken;
+use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 use mysql_queries::queries::generic_inference::job::mark_job_failed_by_token::mark_job_failed_by_token_with_executor;
 use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use mysql_queries::queries::wallets::refund::try_to_refund_ledger_entry::try_to_refund_ledger_entry;
@@ -103,6 +107,43 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
     }
   }
 
+  settle_fal_failure(
+    server_state, &job, maybe_refund.map(|(_, ledger)| ledger), error_data, maybe_top_level_error, raw_body,
+  ).await
+}
+
+/// Called after the authenticated fal queue API confirms a matching completed Muse
+/// request and rejects its result. Webhook payloads do not use this entry point.
+pub(crate) async fn settle_muse_queue_rejection(
+  server_state: &ServerState,
+  job_token: &InferenceJobToken,
+  request_id: &str,
+  error_data: &ErrorData,
+) -> Result<(), CommonWebError> {
+  let job = get_inference_job_by_fal_id(request_id, &server_state.mysql_pool).await
+    .map_err(CommonWebError::from_anyhow_error)?
+    .ok_or(CommonWebError::NotFound)?;
+  if &job.job_token != job_token || job.maybe_model_type != Some(InferenceModelType::MuseVideo2) {
+    return Err(CommonWebError::server_error_with_message("Muse Video 2 recovery job changed"));
+  }
+  if is_in_flight(job.status) {
+    settle_fal_failure(
+      server_state, &job, job.maybe_wallet_ledger_entry_token.as_ref(),
+      error_data, Some("Muse Video 2 inputs were rejected by fal"), "Verified fal queue result HTTP 422",
+    ).await?;
+  }
+  Ok(())
+}
+
+async fn settle_fal_failure(
+  server_state: &ServerState,
+  job: &FalJobDetails,
+  maybe_refund: Option<&WalletLedgerEntryToken>,
+  error_data: &ErrorData,
+  maybe_top_level_error: Option<&str>,
+  raw_body: &str,
+) -> Result<Json<SimpleGenericJsonSuccess>, CommonWebError> {
+  let request_id = &job.external_third_party_id;
   let mut mysql_connection = server_state.mysql_pool.acquire().await?;
 
   // Insert debug log for the webhook payload.
@@ -161,7 +202,7 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
       return Ok(SimpleGenericJsonSuccess::wrapped(true));
     }
 
-    if let Some((_, ledger_token)) = maybe_refund {
+    if let Some(ledger_token) = maybe_refund {
       try_to_refund_ledger_entry(ledger_token, &mut transaction).await
         .map_err(CommonWebError::from_error)?;
     }
