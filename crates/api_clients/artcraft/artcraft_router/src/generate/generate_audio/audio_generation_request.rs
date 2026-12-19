@@ -3,6 +3,7 @@ use crate::client::router_client::RouterClient;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_audio::audio_generation_cost_estimate::AudioGenerationCostEstimate;
 use crate::generate::generate_audio::generate_audio_response::GenerateAudioResponse;
+use crate::generate::generate_audio::providers::seed_audio_1p5::SeedAudio15Request;
 use crate::generate::generate_audio::providers::artcraft::seed_audio_1p0::cost::ArtcraftSeedAudio1p0CostState;
 use crate::generate::generate_audio::providers::artcraft::seed_audio_1p0::request::ArtcraftSeedAudio1p0RequestState;
 use crate::generate::generate_audio::providers::artcraft::suno_music::cost::ArtcraftSunoMusicCostState;
@@ -32,6 +33,7 @@ pub enum AudioGenerationRequest {
   ArtcraftSunoSample(ArtcraftSunoSampleRequestState),
   ArtcraftSeedAudio1p0(ArtcraftSeedAudio1p0RequestState),
   FalSeedAudio1p0(FalSeedAudio1p0RequestState),
+  SeedAudio1p5(SeedAudio15Request),
   KinoviSunoMusic(KinoviSunoMusicRequestState),
   KinoviSunoRemix(KinoviSunoRemixRequestState),
   KinoviSunoSounds(KinoviSunoSoundsRequestState),
@@ -48,6 +50,7 @@ impl AudioGenerationRequest {
       Self::ArtcraftSunoSample(_) => RouterProvider::Artcraft,
       Self::ArtcraftSeedAudio1p0(_) => RouterProvider::Artcraft,
       Self::FalSeedAudio1p0(_) => RouterProvider::Fal,
+      Self::SeedAudio1p5(request) => request.provider(),
       Self::KinoviSunoMusic(_) => RouterProvider::KinoviWeb,
       Self::KinoviSunoRemix(_) => RouterProvider::KinoviWeb,
       Self::KinoviSunoSounds(_) => RouterProvider::KinoviWeb,
@@ -64,6 +67,7 @@ impl AudioGenerationRequest {
       AudioGenerationRequest::ArtcraftSunoSample(request) => Ok(ArtcraftSunoSampleCostState::from_request(request).estimate_cost()),
       AudioGenerationRequest::ArtcraftSeedAudio1p0(request) => Ok(ArtcraftSeedAudio1p0CostState::from_request(request).estimate_cost()),
       AudioGenerationRequest::FalSeedAudio1p0(request) => Ok(FalSeedAudio1p0CostState::from_request(request).estimate_cost()),
+      AudioGenerationRequest::SeedAudio1p5(request) => Ok(request.estimate_cost()),
       AudioGenerationRequest::KinoviSunoMusic(request) => Ok(KinoviSunoMusicCostState::from_request(request).estimate_cost()),
       AudioGenerationRequest::KinoviSunoRemix(request) => Ok(KinoviSunoRemixCostState::from_request(request).estimate_cost()),
       AudioGenerationRequest::KinoviSunoSounds(request) => Ok(KinoviSunoSoundsCostState::from_request(request).estimate_cost()),
@@ -75,6 +79,7 @@ impl AudioGenerationRequest {
   /// If successful, returns the job IDs.
   pub async fn send_request(&self, client: &RouterClient) -> Result<GenerateAudioResponse, ArtcraftRouterError> {
     match self {
+      Self::SeedAudio1p5(request) => request.send(client).await,
       AudioGenerationRequest::ArtcraftSunoMusic(request) => {
         let client_ref = client.get_artcraft_client_ref()?;
         request.send(client_ref).await

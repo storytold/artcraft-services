@@ -14,16 +14,22 @@ const CHINESE_CHARACTERS_REGEX = /\p{Script=Han}/u;
 
 /**
  * Effective soft prompt-length limit for a model. Normally the model's
- * `text_prompt_max_length`, but seedance waives the limit (Infinity) when the
- * prompt contains Chinese characters: the server counts CJK characters as
- * more than one unit, so a client-side character count would false-positive.
+ * `text_prompt_max_length`. Older Seedance models use provider-specific CJK
+ * counting. The 2.6 models enforce a UTF-16 limit that matches String.length.
  */
 export const effectivePromptMaxLength = (
   modelId: string,
   modelMaxLength: number | undefined,
   prompt: string,
 ): number | undefined => {
-  if (isSeedanceVideoModelId(modelId) && CHINESE_CHARACTERS_REGEX.test(prompt)) {
+  const modelKey = normalizeModelKey(modelId);
+  const usesUtf16Limit =
+    modelKey === "seedance_2p6" || modelKey === "seedance_2p6_flash";
+  if (
+    !usesUtf16Limit &&
+    isSeedanceVideoModelId(modelKey) &&
+    CHINESE_CHARACTERS_REGEX.test(prompt)
+  ) {
     return Infinity;
   }
   return modelMaxLength;
@@ -100,7 +106,10 @@ export const getModelDisplayName = (
     seedance_2p0_bpu_fast: "Seedance 2.0 Plus Ultra Fast",
     seedance_2p0_bpu_mini: "Seedance 2.0 Plus Ultra Mini",
     seedance_2p5: "Seedance 2.5",
+    seedance_2p5_flash: "Seedance 2.5 Flash",
     seedance_2p5_preview: "Seedance 2.5 Preview",
+    seedance_2p6: "Seedance 2.6",
+    seedance_2p6_flash: "Seedance 2.6 Flash",
     // Seedance — dot-normalized aliases
     seedance_1_0_lite: "Seedance 1.0 Lite",
     // Anonymous preview aliases the backend used pre-announce
@@ -110,6 +119,10 @@ export const getModelDisplayName = (
     // Happy Horse (Alibaba wanvideo)
     happy_horse_1p0: "Happy Horse 1.0",
     happy_wan_1p0: "HappyWan 1.0 (Wan 4.0)",
+
+    // Sand AI
+    magi_2: "MAGI-2",
+    muse_video_2: "Muse Video 2",
 
     // MiniMax (Hailuo)
     minimax_h3: "MiniMax H3",
@@ -131,6 +144,7 @@ export const getModelDisplayName = (
 
     // Audio — Seed Audio (ByteDance)
     seed_audio_1p0: "Seed Audio 1.0",
+    seed_audio_1p5: "Seed Audio 1.5",
 
     // Google
     veo_2: "Google Veo 2",

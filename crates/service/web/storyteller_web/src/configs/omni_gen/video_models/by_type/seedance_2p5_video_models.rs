@@ -8,10 +8,9 @@ use enums::common::generation::model_creator::ModelCreator;
 
 /// The Seedance 2.5 family of video models.
 pub fn seedance_2p5_video_models() -> Vec<OmniGenVideoModelDetails> {
-  let mut models = Vec::new();
-
-  models.push(OmniGenVideoModelDetails {
+  let standard = OmniGenVideoModelDetails {
     model: CommonVideoModel::Seedance2p5,
+    seedance_draft_supported: Some(true),
     model_creator: Some(ModelCreator::Bytedance),
     full_name: Some("Seedance 2.5".to_string()),
     extra_info: Some("Seedance 2.5. Supports videos up to 30 seconds, start/end keyframes (adaptive aspect ratio), and image/video/audio references, with 480p/720p/1080p output. Video references bill their input seconds on top of the output duration.".to_string()),
@@ -57,7 +56,9 @@ pub fn seedance_2p5_video_models() -> Vec<OmniGenVideoModelDetails> {
     duration_seconds_max: Some(30),
     duration_seconds_default: Some(5),
     ..Default::default()
-  });
+  };
+
+  let mut models = vec![standard.clone()];
 
   models.push(OmniGenVideoModelDetails {
     model: CommonVideoModel::Seedance2p5Ultra,
@@ -155,6 +156,25 @@ pub fn seedance_2p5_video_models() -> Vec<OmniGenVideoModelDetails> {
     duration_seconds_max: Some(30),
     duration_seconds_default: Some(5),
     ..Default::default()
+  });
+
+  models.push(OmniGenVideoModelDetails {
+    model: CommonVideoModel::Seedance2p5Flash,
+    full_name: Some("Seedance 2.5 Flash".to_string()),
+    extra_info: None,
+    extra_info_short: Some("Fast 480p and 720p video".to_string()),
+    seedance_draft_supported: None,
+    image_references_max: Some(10),
+    video_references_max: Some(5),
+    audio_references_max: Some(5),
+    character_references_supported: None,
+    resolution_options: Some(vec![CommonResolution::FourEightyP, CommonResolution::SevenTwentyP]),
+    bitrate_options: None,
+    bitrate_default: None,
+    output_format_options: None,
+    output_format_default: None,
+    batch_size_options: Some(vec![1]),
+    ..standard
   });
 
   models

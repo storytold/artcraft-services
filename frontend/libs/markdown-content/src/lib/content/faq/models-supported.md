@@ -38,6 +38,8 @@ slug: models-supported
 - Kling 2.5 Turbo Pro
 - Kling 2.6 Pro
 - Kling 4.0
+- HappyWan 1.0 (Wan 4.0)
+- HappyWan Prime
 - Seedance 1.0 Lite
 - Seedance 2.0
 - Sora 2

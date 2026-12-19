@@ -156,7 +156,7 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
         </p>
       </PageHeader>
 
-      <SectionShell>
+      <SectionShell className="z-[2]">
         <figure>
           <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-2 md:px-10">
             <figcaption className="hud-label text-faint">

@@ -46,6 +46,7 @@ mod tests {
   async fn send_rejects_image_less_request_before_any_network_call() {
     let state = ArtcraftGrokImagineVideo1p5RequestState {
       request: OmniGenVideoCostAndGenerateRequest {
+        seedance_draft: None,
         idempotency_token: Some("a1b2c3d4-e5f6-7890-abcd-ef1234567890".to_string()),
         model: Some(CommonVideoModelEnum::GrokImagineVideo1p5),
         prompt: Some("a corgi running through a field".to_string()),
@@ -64,6 +65,8 @@ mod tests {
         duration_seconds: Some(5),
         video_batch_count: Some(1),
         generate_audio: None,
+        happy_wan_operation: None,
+        video_transform_operation: None,
         estimate_only: None,
       },
     };

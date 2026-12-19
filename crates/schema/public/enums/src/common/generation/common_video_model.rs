@@ -50,8 +50,15 @@ pub enum CommonVideoModel {
   #[serde(rename = "kling_4p0")]
   Kling4p0,
 
-  #[serde(rename = "happy_wan_1p0")]
+  #[serde(rename = "happy_wan_1p0", alias = "happy_wan1p0")]
   HappyWan1p0,
+
+  #[serde(rename = "happy_wan_prime")]
+  HappyWanPrime,
+  #[serde(rename = "magi_2")]
+  Magi2,
+  #[serde(rename = "muse_video_2")]
+  MuseVideo2,
 
   #[serde(rename = "happy_horse_1p0")]
   HappyHorse1p0,
@@ -118,8 +125,14 @@ pub enum CommonVideoModel {
   #[serde(rename = "seedance_2p5")]
   Seedance2p5,
 
+  #[serde(rename = "seedance_2p5_flash")]
+  Seedance2p5Flash,
   #[serde(rename = "seedance_2p5_u")]
   Seedance2p5Ultra,
+  #[serde(rename = "seedance_2p6")]
+  Seedance2p6,
+  #[serde(rename = "seedance_2p6_flash")]
+  Seedance2p6Flash,
 
   #[serde(rename = "sora_2")]
   Sora2,
@@ -180,6 +193,9 @@ impl CommonVideoModel {
       Self::Kling3p0Pro => CommonModelType::Kling3p0Pro,
       Self::Kling4p0 => CommonModelType::Kling4p0,
       Self::HappyWan1p0 => CommonModelType::HappyWan1p0,
+      Self::HappyWanPrime => CommonModelType::HappyWanPrime,
+      Self::Magi2 => CommonModelType::Magi2,
+      Self::MuseVideo2 => CommonModelType::MuseVideo2,
       Self::HappyHorse1p0 => CommonModelType::HappyHorse1p0,
       Self::Wan3p0 => CommonModelType::Wan3p0,
       Self::Wan3p0Prime => CommonModelType::Wan3p0Prime,
@@ -201,7 +217,10 @@ impl CommonVideoModel {
       Self::Seedance2p0BytePlusUltraMini => CommonModelType::Seedance2p0BytePlusUltraMini,
       Self::Seedance2p5Preview => CommonModelType::Seedance2p5Preview,
       Self::Seedance2p5 => CommonModelType::Seedance2p5,
+      Self::Seedance2p5Flash => CommonModelType::Seedance2p5Flash,
       Self::Seedance2p5Ultra => CommonModelType::Seedance2p5Ultra,
+      Self::Seedance2p6 => CommonModelType::Seedance2p6,
+      Self::Seedance2p6Flash => CommonModelType::Seedance2p6Flash,
       Self::Sora2 => CommonModelType::Sora2,
       Self::Sora2Pro => CommonModelType::Sora2Pro,
       Self::Veo2 => CommonModelType::Veo2,
@@ -240,6 +259,9 @@ mod tests {
     assert_serialization(CommonVideoModel::Kling3p0Pro, "kling_3p0_pro");
     assert_serialization(CommonVideoModel::Kling4p0, "kling_4p0");
     assert_serialization(CommonVideoModel::HappyWan1p0, "happy_wan_1p0");
+    assert_serialization(CommonVideoModel::HappyWanPrime, "happy_wan_prime");
+    assert_serialization(CommonVideoModel::Magi2, "magi_2");
+    assert_serialization(CommonVideoModel::MuseVideo2, "muse_video_2");
     assert_serialization(CommonVideoModel::HappyHorse1p0, "happy_horse_1p0");
     assert_serialization(CommonVideoModel::Wan3p0, "wan_3p0");
     assert_serialization(CommonVideoModel::Wan3p0Prime, "wan_3p0_prime");
@@ -261,7 +283,10 @@ mod tests {
     assert_serialization(CommonVideoModel::Seedance2p0BytePlusUltraMini, "seedance_2p0_bpu_mini");
     assert_serialization(CommonVideoModel::Seedance2p5Preview, "seedance_2p5_preview");
     assert_serialization(CommonVideoModel::Seedance2p5, "seedance_2p5");
+    assert_serialization(CommonVideoModel::Seedance2p5Flash, "seedance_2p5_flash");
     assert_serialization(CommonVideoModel::Seedance2p5Ultra, "seedance_2p5_u");
+    assert_serialization(CommonVideoModel::Seedance2p6, "seedance_2p6");
+    assert_serialization(CommonVideoModel::Seedance2p6Flash, "seedance_2p6_flash");
     assert_serialization(CommonVideoModel::Sora2, "sora_2");
     assert_serialization(CommonVideoModel::Sora2Pro, "sora_2_pro");
     assert_serialization(CommonVideoModel::Veo2, "veo_2");
@@ -293,6 +318,9 @@ mod tests {
       ("kling_3p0_pro", CommonVideoModel::Kling3p0Pro),
       ("kling_4p0", CommonVideoModel::Kling4p0),
       ("happy_wan_1p0", CommonVideoModel::HappyWan1p0),
+      ("happy_wan_prime", CommonVideoModel::HappyWanPrime),
+      ("magi_2", CommonVideoModel::Magi2),
+      ("muse_video_2", CommonVideoModel::MuseVideo2),
       ("happy_horse_1p0", CommonVideoModel::HappyHorse1p0),
       ("wan_3p0", CommonVideoModel::Wan3p0),
       ("wan_3p0_prime", CommonVideoModel::Wan3p0Prime),
@@ -314,7 +342,10 @@ mod tests {
       ("seedance_2p0_bpu_mini", CommonVideoModel::Seedance2p0BytePlusUltraMini),
       ("seedance_2p5_preview", CommonVideoModel::Seedance2p5Preview),
       ("seedance_2p5", CommonVideoModel::Seedance2p5),
+      ("seedance_2p5_flash", CommonVideoModel::Seedance2p5Flash),
       ("seedance_2p5_u", CommonVideoModel::Seedance2p5Ultra),
+      ("seedance_2p6", CommonVideoModel::Seedance2p6),
+      ("seedance_2p6_flash", CommonVideoModel::Seedance2p6Flash),
       ("sora_2", CommonVideoModel::Sora2),
       ("sora_2_pro", CommonVideoModel::Sora2Pro),
       ("veo_2", CommonVideoModel::Veo2),
@@ -353,6 +384,9 @@ mod tests {
       CommonVideoModel::Kling3p0Pro,
       CommonVideoModel::Kling4p0,
       CommonVideoModel::HappyWan1p0,
+      CommonVideoModel::HappyWanPrime,
+      CommonVideoModel::Magi2,
+      CommonVideoModel::MuseVideo2,
       CommonVideoModel::HappyHorse1p0,
       CommonVideoModel::Wan3p0,
       CommonVideoModel::Wan3p0Prime,
@@ -374,7 +408,10 @@ mod tests {
       CommonVideoModel::Seedance2p0BytePlusUltraMini,
       CommonVideoModel::Seedance2p5Preview,
       CommonVideoModel::Seedance2p5,
+      CommonVideoModel::Seedance2p5Flash,
       CommonVideoModel::Seedance2p5Ultra,
+      CommonVideoModel::Seedance2p6,
+      CommonVideoModel::Seedance2p6Flash,
       CommonVideoModel::Sora2,
       CommonVideoModel::Sora2Pro,
       CommonVideoModel::Veo2,
@@ -412,6 +449,9 @@ mod tests {
       (CommonVideoModel::Kling3p0Pro, CommonModelType::Kling3p0Pro),
       (CommonVideoModel::Kling4p0, CommonModelType::Kling4p0),
       (CommonVideoModel::HappyWan1p0, CommonModelType::HappyWan1p0),
+      (CommonVideoModel::HappyWanPrime, CommonModelType::HappyWanPrime),
+      (CommonVideoModel::Magi2, CommonModelType::Magi2),
+      (CommonVideoModel::MuseVideo2, CommonModelType::MuseVideo2),
       (CommonVideoModel::HappyHorse1p0, CommonModelType::HappyHorse1p0),
       (CommonVideoModel::Wan3p0, CommonModelType::Wan3p0),
       (CommonVideoModel::Wan3p0Prime, CommonModelType::Wan3p0Prime),
@@ -433,7 +473,10 @@ mod tests {
       (CommonVideoModel::Seedance2p0BytePlusUltraMini, CommonModelType::Seedance2p0BytePlusUltraMini),
       (CommonVideoModel::Seedance2p5Preview, CommonModelType::Seedance2p5Preview),
       (CommonVideoModel::Seedance2p5, CommonModelType::Seedance2p5),
+      (CommonVideoModel::Seedance2p5Flash, CommonModelType::Seedance2p5Flash),
       (CommonVideoModel::Seedance2p5Ultra, CommonModelType::Seedance2p5Ultra),
+      (CommonVideoModel::Seedance2p6, CommonModelType::Seedance2p6),
+      (CommonVideoModel::Seedance2p6Flash, CommonModelType::Seedance2p6Flash),
       (CommonVideoModel::Sora2, CommonModelType::Sora2),
       (CommonVideoModel::Sora2Pro, CommonModelType::Sora2Pro),
       (CommonVideoModel::Veo2, CommonModelType::Veo2),

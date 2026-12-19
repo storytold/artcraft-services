@@ -111,7 +111,7 @@ function SeedanceHeader() {
         }
         lede="Generate jaw-dropping AI videos with Seedance 2.0 before it's available anywhere else. Every paid plan includes video credits, so you can start creating right now."
       />
-      <SectionShell>
+      <SectionShell className="z-[2]">
         <div className="grid gap-px bg-line lg:grid-cols-[3fr_2fr]">
           <figure className="bg-bg">
             <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-2.5 md:px-8">

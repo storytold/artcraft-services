@@ -107,6 +107,7 @@ pub async fn run(state: &ArtcraftState, args: GenerateVideoArgs) -> anyhow::Resu
     .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
   let request = OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: None,
     idempotency_token: Some(idempotency_token.clone()),
     model: Some(model),
     prompt: Some(prompt),
@@ -125,6 +126,8 @@ pub async fn run(state: &ArtcraftState, args: GenerateVideoArgs) -> anyhow::Resu
     duration_seconds: Some(duration),
     video_batch_count: None,
     generate_audio: None,
+    happy_wan_operation: None,
+    video_transform_operation: None,
     estimate_only: None,
   };
 

@@ -96,6 +96,9 @@ macro_rules! define_generation_model_type {
         Kling4p0 = "kling_4p0",
 
         HappyWan1p0 = "happy_wan_1p0",
+        HappyWanPrime = "happy_wan_prime",
+        Magi2 = "magi_2",
+        MuseVideo2 = "muse_video_2",
         HappyHorse1p0 = "happy_horse_1p0",
 
         Wan3p0 = "wan_3p0",
@@ -122,7 +125,10 @@ macro_rules! define_generation_model_type {
         Seedance2p0BytePlusUltraMini = "seedance_2p0_bpu_mini",
         Seedance2p5Preview = "seedance_2p5_preview",
         Seedance2p5 = "seedance_2p5",
+        Seedance2p5Flash = "seedance_2p5_flash",
         Seedance2p5Ultra = "seedance_2p5_u",
+        Seedance2p6 = "seedance_2p6",
+        Seedance2p6Flash = "seedance_2p6_flash",
         Sora2 = "sora_2",
         Sora2Pro = "sora_2_pro",
         Veo2 = "veo_2",
@@ -140,6 +146,7 @@ macro_rules! define_generation_model_type {
         SunoSounds = "suno_sounds",
         SunoSample = "suno_sample",
         SeedAudio1p0 = "seed_audio_1p0",
+        SeedAudio1p5 = "seed_audio_1p5",
 
         PreviewModel = "preview_model",
         PreviewModelFast = "preview_model_fast",
