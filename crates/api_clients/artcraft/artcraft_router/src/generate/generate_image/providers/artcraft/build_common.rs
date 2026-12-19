@@ -53,12 +53,12 @@ pub fn build_artcraft_omni_image_request(
   })
 }
 
-/// The largest batch each Artcraft image model accepts. Seedream 5.0 Pro and
-/// Ultra accept batches of up to 8; every other model caps at 4.
+/// The largest batch each Artcraft image model accepts.
 pub fn max_batch_count(model: CommonImageModelEnum) -> u16 {
   match model {
     CommonImageModelEnum::Seedream5p0Pro | CommonImageModelEnum::Seedream5p0ProUltra => 8,
     CommonImageModelEnum::Seedream5p5 => 6,
+    CommonImageModelEnum::MuseImage2 => crate::generate::generate_image::providers::fal::muse_image_2::MAX_BATCH_COUNT,
     _ => 4,
   }
 }

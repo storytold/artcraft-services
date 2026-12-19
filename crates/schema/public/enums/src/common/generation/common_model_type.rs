@@ -80,6 +80,7 @@ impl CommonModelType {
       Self::Qwen => CommonModelClass::Image,
       Self::QwenEdit2511Angles => CommonModelClass::Image,
       Self::Gemini25Flash => CommonModelClass::Image,
+      Self::MuseImage2 => CommonModelClass::Image,
       Self::NanoBanana => CommonModelClass::Image,
       Self::NanoBanana2 => CommonModelClass::Image,
       Self::NanoBanana2p1 => CommonModelClass::Image,
@@ -601,7 +602,7 @@ mod tests {
     #[test]
     fn all_variants() {
       let mut variants = CommonModelType::all_variants();
-      assert_eq!(variants.len(), 125);
+      assert_eq!(variants.len(), 126);
       // Image models
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Dev));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Schnell));
@@ -627,6 +628,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Qwen));
       assert_eq!(variants.pop_first(), Some(CommonModelType::QwenEdit2511Angles));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Gemini25Flash));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::MuseImage2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::NanoBanana));
       assert_eq!(variants.pop_first(), Some(CommonModelType::NanoBanana2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::NanoBanana2p1));

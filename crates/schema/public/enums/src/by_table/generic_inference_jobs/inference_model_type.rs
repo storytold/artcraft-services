@@ -107,6 +107,7 @@ impl InferenceModelType {
       CommonModelType::Qwen => Self::Qwen,
       CommonModelType::QwenEdit2511Angles => Self::QwenEdit2511Angles,
       CommonModelType::Gemini25Flash => Self::Gemini25Flash,
+      CommonModelType::MuseImage2 => Self::MuseImage2,
       CommonModelType::NanoBanana => Self::NanoBanana,
       CommonModelType::NanoBanana2 => Self::NanoBanana2,
       CommonModelType::NanoBanana2p1 => Self::NanoBanana2p1,

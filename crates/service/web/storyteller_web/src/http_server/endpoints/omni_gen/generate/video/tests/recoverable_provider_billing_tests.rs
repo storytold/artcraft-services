@@ -6,6 +6,7 @@ use actix_web::ResponseError;
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{
   EstimateFields, HappyWanOperation,
 };
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_image_cost_and_generate_request::OmniGenImageCostAndGenerateRequest;
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelsQuery;
 use artcraft_api_keys::ArtcraftApiKey;
 use artcraft_router::generate::generate_image::generate_image_response::{
@@ -896,6 +897,51 @@ async fn quotes_happy_wan_when_enabled_and_nano_banana_through_fal() {
       ).await.unwrap();
       assert_eq!(quote.cost_in_credits, Some(credits));
     }
+  }
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn muse_image_2_quote_and_charge_match_for_text_and_reference_edits() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let reference = MediaFileInsertBuilder::new()
+    .creator_user(&user.user_token)
+    .creator_ip_address("127.0.0.1")
+    .creator_set_visibility(Visibility::Private)
+    .media_file_class(MediaFileClass::Image)
+    .media_file_type(MediaFileType::Png)
+    .media_file_origin_category(MediaFileOriginCategory::Upload)
+    .is_user_upload(true)
+    .is_intermediate_system_file(false)
+    .mime_type("image/png")
+    .file_size_bytes(9_600)
+    .checksum_sha2(&"0".repeat(64))
+    .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(None, Some(".png")))
+    .insert_pool(&harness.pool).await.unwrap();
+
+  for (index, media_tokens) in [Vec::new(), vec![reference]].into_iter().enumerate() {
+    let request_id = uuid_v4_like();
+    let request: OmniGenImageCostAndGenerateRequest = serde_json::from_value(serde_json::json!({
+      "model": "muse_image_2",
+      "idempotency_token": uuid_v4_like(),
+      "prompt": format!("accept:{request_id}"),
+      "image_batch_count": 2,
+      "image_media_tokens": media_tokens,
+    })).unwrap();
+    let quote = omni_gen_image_cost_handler(
+      TestRequest::default().to_http_request(), Json(request.clone()),
+    ).await.unwrap();
+    assert_eq!(quote.cost_in_credits, Some(4));
+
+    let response = omni_gen_image_generate_handler(
+      harness.authed_request(&user), Json(request), Data::new(harness.server_state.clone()),
+    ).await.unwrap();
+    let row = get_inference_job_by_fal_id(&request_id, &harness.pool).await.unwrap().unwrap();
+    assert_eq!(row.job_token, response.inference_job_token);
+    assert_eq!(row.status, JobStatusPlus::Pending);
+    assert!(row.maybe_wallet_ledger_entry_token.is_some());
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 4 * (index as u64 + 1));
   }
 }
 

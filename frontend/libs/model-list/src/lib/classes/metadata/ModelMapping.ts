@@ -122,6 +122,7 @@ export const getModelDisplayName = (
 
     // Sand AI
     magi_2: "MAGI-2",
+    muse_image_2: "Muse Image 2",
     muse_video_2: "Muse Video 2",
 
     // MiniMax (Hailuo)

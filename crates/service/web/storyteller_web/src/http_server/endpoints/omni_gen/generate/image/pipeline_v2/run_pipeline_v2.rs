@@ -61,7 +61,7 @@ pub async fn run_pipeline_v2(
     mut mysql_connection,
   } = args;
 
-  let recoverable_charge = matches!(router_builder.model, RouterImageModel::NanoBanana2p1 | RouterImageModel::NanoBanana3);
+  let recoverable_charge = matches!(router_builder.model, RouterImageModel::NanoBanana2p1 | RouterImageModel::NanoBanana3 | RouterImageModel::MuseImage2);
 
   let hydrated_builder = apply_hydrated_media_inputs(
     router_builder,
