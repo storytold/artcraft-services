@@ -15,7 +15,6 @@ use enums::by_table::media_files::media_file_type::MediaFileType;
 use enums::common::visibility::Visibility;
 use log::warn;
 use tokens::tokens::media_files::MediaFileToken;
-use tokens::tokens::users::UserToken;
 use utoipa::{IntoParams, ToSchema};
 
 use crate::http_server::common_responses::media::media_file_cover_image_details::MediaFileCoverImageDetails;
