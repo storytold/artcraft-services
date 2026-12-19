@@ -4,7 +4,7 @@ use std::time::Duration;
 use tokens::tokens::media_files::MediaFileToken;
 use wreq::header::{ACCEPT_ENCODING, CONTENT_LENGTH};
 use wreq::redirect::Policy;
-use wreq::Client;
+use wreq::{Client, StatusCode};
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::MediaFilesAsCdnUrlListAndMap;
@@ -48,7 +48,7 @@ pub(super) async fn validate_muse_image_sizes(
     let client = &client;
     async move {
       let size = match media.token_to_url_map.get(token) {
-        Some(url) => object_size(client, url).await,
+        Some(url) => object_size(client, url).await?,
         None => None,
       };
       let size = size.ok_or_else(|| CommonWebError::BadInputWithSimpleMessage(
@@ -61,12 +61,21 @@ pub(super) async fn validate_muse_image_sizes(
   Ok(())
 }
 
-async fn object_size(client: &Client, url: &str) -> Option<u64> {
-  let response = client.head(url).header(ACCEPT_ENCODING, "identity").send().await.ok()?;
-  if !response.status().is_success() {
-    return None;
+async fn object_size(client: &Client, url: &str) -> Result<Option<u64>, CommonWebError> {
+  let response = client.head(url).header(ACCEPT_ENCODING, "identity").send().await
+    .map_err(|_| storage_verification_error())?;
+  match response.status() {
+    StatusCode::NOT_FOUND | StatusCode::GONE => Ok(None),
+    status if status.is_success() => Ok(response.headers().get(CONTENT_LENGTH)
+      .and_then(|length| length.to_str().ok())
+      .and_then(|length| length.parse::<u64>().ok())
+      .filter(|size| *size > 0)),
+    _ => Err(storage_verification_error()),
   }
-  response.headers().get(CONTENT_LENGTH)?.to_str().ok()?.parse::<u64>().ok().filter(|size| *size > 0)
+}
+
+fn storage_verification_error() -> CommonWebError {
+  CommonWebError::server_error_with_message("Could not verify the Muse Video 2 image size in storage. Try again.")
 }
 
 fn validate_size(size: u64, label: &str) -> Result<(), CommonWebError> {
@@ -81,6 +90,7 @@ fn validate_size(size: u64, label: &str) -> Result<(), CommonWebError> {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use actix_web::ResponseError;
   use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
   use tokio::net::TcpListener;
 
@@ -91,6 +101,7 @@ mod tests {
     let server = tokio::spawn(async move {
       for (status, length) in [
         ("200 OK", Some(0)), ("200 OK", None), ("404 Not Found", Some(12)),
+        ("503 Service Unavailable", None),
         ("200 OK", Some(MAX_IMAGE_BYTES)), ("200 OK", Some(MAX_IMAGE_BYTES + 1)),
       ] {
         let (stream, _) = listener.accept().await.unwrap();
@@ -123,6 +134,8 @@ mod tests {
       assert!(matches!(error, CommonWebError::BadInputWithSimpleMessage(message)
         if message.contains("Reference image 1") && message.contains("no verifiable file size")));
     }
+    let unavailable = validate_muse_image_sizes(None, &references, &media).await.unwrap_err();
+    assert!(unavailable.status_code().is_server_error());
     // The same object referenced twice needs only one successful storage check.
     validate_muse_image_sizes(Some(&token), &references, &media).await.unwrap();
     let error = validate_muse_image_sizes(Some(&token), &[], &media).await.unwrap_err();
@@ -131,5 +144,7 @@ mod tests {
     let missing = MediaFileToken::generate();
     assert!(validate_muse_image_sizes(Some(&missing), &[], &media).await.is_err());
     server.await.unwrap();
+    let unreachable = validate_muse_image_sizes(None, &references, &media).await.unwrap_err();
+    assert!(unreachable.status_code().is_server_error());
   }
 }

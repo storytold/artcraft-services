@@ -113,6 +113,8 @@ pub async fn run_authenticated_video_generation(
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
   let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
+  let validate_muse_images = is_muse && (request.start_frame_image_media_token.is_some()
+    || request.reference_image_media_tokens.as_ref().is_some_and(|tokens| !tokens.is_empty()));
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   if request.model == Some(CommonVideoModel::HappyWan1p0) && !server_state.inference_providers.happy_wan_enabled {
     return Err(CommonWebError::NotFound);
@@ -148,12 +150,9 @@ pub async fn run_authenticated_video_generation(
     return Err(CommonWebError::BadInputWithSimpleMessage(reason));
   }
 
-  insert_idempotency_token(&idempotency_token, &mut *mysql_connection)
-    .await
-    .map_err(|err| {
-      error!("Error inserting idempotency token: {:?}", err);
-      CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
-    })?;
+  if !validate_muse_images {
+    reserve_video_idempotency_token(&idempotency_token, &mut mysql_connection).await?;
+  }
 
   let finish_seedance_draft = match seedance_draft {
     Some(SeedanceDraftInput::Finish { media_token, resolution }) => Some(
@@ -223,9 +222,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       &all_tokens,
       &crate::util::lookup::media_read_policy::scope_for_user_token(user_token, false),
     ).await?;
-    if is_muse && (request.start_frame_image_media_token.is_some()
-      || request.reference_image_media_tokens.as_ref().is_some_and(|tokens| !tokens.is_empty()))
-    {
+    if validate_muse_images {
       // Legacy files with no recorded size may need a storage request.
       drop(mysql_connection);
       validate_muse_image_sizes(
@@ -234,6 +231,9 @@ server_state.maybe_media_cdn_override_url.as_deref(),
         &resolved,
       ).await?;
       mysql_connection = server_state.mysql_pool.acquire().await?;
+      // Reserve the token only once the images pass preflight. Billing and submission
+      // still happen after this reservation, including when two requests race.
+      reserve_video_idempotency_token(&idempotency_token, &mut mysql_connection).await?;
     }
     Some(resolved.token_to_url_map)
   };
@@ -626,4 +626,17 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     inference_job_token: primary_job_token,
     all_job_tokens,
   }))
+}
+
+async fn reserve_video_idempotency_token(
+  token: &str,
+  mysql_connection: &mut PoolConnection<MySql>,
+) -> Result<(), CommonWebError> {
+  insert_idempotency_token(token, &mut **mysql_connection)
+    .await
+    .map_err(|error| {
+      error!("Error inserting idempotency token: {:?}", error);
+      CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
+    })?;
+  Ok(())
 }

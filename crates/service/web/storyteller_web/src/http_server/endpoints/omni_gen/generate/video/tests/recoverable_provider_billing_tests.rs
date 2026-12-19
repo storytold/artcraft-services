@@ -118,7 +118,7 @@ async fn muse_video_rejects_oversized_first_frame_and_references_before_charging
 
   let mut first_frame = base_generate_request(CommonVideoModel::MuseVideo2);
   first_frame.start_frame_image_media_token = Some(oversized.clone());
-  let rejected = harness.post_generate(&user, first_frame).await.err().expect("oversized first frame");
+  let rejected = harness.post_generate(&user, first_frame.clone()).await.err().expect("oversized first frame");
   assert!(matches!(rejected, CommonWebError::BadInputWithSimpleMessage(message) if message.contains("first frame")));
 
   let mut references = base_generate_request(CommonVideoModel::MuseVideo2);
@@ -128,12 +128,16 @@ async fn muse_video_rejects_oversized_first_frame_and_references_before_charging
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
   assert_eq!(harness.ledger_entries(&user).await.len(), starting_ledger_count);
 
-  let mut boundary = base_generate_request(CommonVideoModel::MuseVideo2);
   let request_id = uuid_v4_like();
-  boundary.prompt = Some(format!("accept:{request_id}"));
-  boundary.start_frame_image_media_token = Some(at_limit);
-  let job = harness.post_generate(&user, boundary).await.unwrap().inference_job_token;
+  first_frame.prompt = Some(format!("accept:{request_id}"));
+  first_frame.start_frame_image_media_token = Some(at_limit);
+  let job = harness.post_generate(&user, first_frame.clone()).await.unwrap().inference_job_token;
   assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::Pending));
+
+  let after_success = harness.wallet_balance(&user).await;
+  let duplicate = harness.post_generate(&user, first_frame).await.err().expect("a successful request reserves its token");
+  assert!(matches!(duplicate, CommonWebError::BadInputWithSimpleMessage(message) if message.contains("repeated idempotency token")));
+  assert_eq!(harness.wallet_balance(&user).await, after_success);
 }
 
 #[actix_web::test]
