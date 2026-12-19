@@ -9,7 +9,9 @@ use crate::errors::client_error::ClientError;
 use crate::generate::generate_image::generate_image_request_builder::GenerateImageRequestBuilder;
 use crate::generate::generate_image::image_generation_draft_or_request::ImageGenerationDraftOrRequest;
 use crate::generate::generate_image::image_generation_request::ImageGenerationRequest;
-use crate::generate::generate_image::providers::artcraft::build_common::build_artcraft_omni_image_request;
+use crate::generate::generate_image::providers::artcraft::build_common::{
+  build_artcraft_omni_image_request, plan_batch_count_with_max,
+};
 use super::request_common::{FalImageRequest, Request};
 
 pub const MAX_REFERENCE_IMAGES: u16 = 10;
@@ -21,11 +23,11 @@ const ARTCRAFT_CENTS_PER_IMAGE: u64 = 2;
 
 pub type MuseImage2Request = FalImageRequest;
 
-pub fn build_muse_image_2(builder: GenerateImageRequestBuilder) -> Result<ImageGenerationDraftOrRequest, ArtcraftRouterError> {
-  let batch = builder.image_batch_count.unwrap_or(1);
-  if !(1..=MAX_BATCH_COUNT).contains(&batch) {
-    return Err(invalid("Muse Image 2 supports 1 to 10 output images per request"));
-  }
+pub fn build_muse_image_2(mut builder: GenerateImageRequestBuilder) -> Result<ImageGenerationDraftOrRequest, ArtcraftRouterError> {
+  let batch = plan_batch_count_with_max(
+    builder.image_batch_count, builder.request_mismatch_mitigation_strategy, MAX_BATCH_COUNT,
+  )?;
+  builder.image_batch_count = Some(batch);
   let references = match &builder.image_inputs {
     Some(ImageListRef::Urls(urls)) => urls.len(),
     Some(ImageListRef::MediaFileTokens(tokens)) => tokens.len(),
@@ -94,6 +96,7 @@ fn invalid(message: &str) -> ArtcraftRouterError {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
   use crate::test_helpers::base_nano_banana_2_image_request;
 
   #[test]
@@ -141,6 +144,23 @@ mod tests {
     assert!(builder.build2().is_err());
   }
 
+  #[test]
+  fn muse_image_2_uses_the_adjusted_batch_for_pricing_and_submission() {
+    for (provider, expected_credits) in [(RouterProvider::Artcraft, 20), (RouterProvider::Fal, 10)] {
+      let mut builder = builder(provider);
+      builder.image_batch_count = Some(11);
+      builder.request_mismatch_mitigation_strategy = RequestMismatchMitigationStrategy::PayLessDowngrade;
+      let request = builder.build2().unwrap();
+      assert_eq!(request.estimate_cost().unwrap().cost_in_credits, Some(expected_credits));
+      let ImageGenerationDraftOrRequest::Request(ImageGenerationRequest::MuseImage2(request)) = request
+        else { panic!("expected Muse Image 2"); };
+      match request.request {
+        Request::Artcraft(request) => assert_eq!(request.image_batch_count, Some(10)),
+        Request::Fal { payload, .. } => assert_eq!(payload["num_images"], 10),
+      }
+    }
+  }
+
   fn builder(provider: RouterProvider) -> GenerateImageRequestBuilder {
     GenerateImageRequestBuilder {
       provider,
@@ -149,6 +169,7 @@ mod tests {
       image_batch_count: None,
       resolution: None,
       aspect_ratio: None,
+      request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::ErrorOut,
       ..base_nano_banana_2_image_request()
     }
   }
