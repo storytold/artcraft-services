@@ -18,6 +18,8 @@ import {
   resetLinuxRepoCachesForTests,
   retryAfterDelayMs,
   retryBackoffMs,
+  nextRetryDelayMs,
+  SHA_SUMS_RETRY_BUDGET_MS,
   resolvePackageDownloadUrl,
   withholdUnsignedPackages,
   RPM_REPO_TIMESTAMP,
@@ -85,6 +87,13 @@ test("retryBackoffMs grows exponentially with bounded jitter and honors Retry-Af
     expect(third).toBeLessThan(2_500);
   }
   expect(retryBackoffMs(1, 10_000)).toBe(10_000);
+});
+
+test("nextRetryDelayMs stops retrying once the wait would exceed the retry budget", () => {
+  expect(nextRetryDelayMs(1, 10_000, 0)).toBe(10_000);
+  expect(nextRetryDelayMs(2, 15_000, SHA_SUMS_RETRY_BUDGET_MS - 15_000)).toBe(15_000);
+  expect(nextRetryDelayMs(2, 15_000, SHA_SUMS_RETRY_BUDGET_MS - 14_999)).toBeUndefined();
+  expect(nextRetryDelayMs(4, 15_000, 25_000)).toBeUndefined();
 });
 
 test.describe("Linux Package Repositories (APT, RPM & Pacman)", () => {

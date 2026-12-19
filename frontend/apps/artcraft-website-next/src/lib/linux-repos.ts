@@ -340,6 +340,15 @@ export function retryBackoffMs(attempt: number, retryAfterMs = 0): number {
   return Math.max(retryAfterMs, 500 * (2 ** (attempt - 1)) + randomInt(500));
 }
 
+/** Total time a checksum fetch may spend before its last attempt starts, so a failing repository stops early. */
+export const SHA_SUMS_RETRY_BUDGET_MS = 30_000;
+
+/** The wait before the next attempt, or undefined when that wait would end past the retry budget. */
+export function nextRetryDelayMs(attempt: number, retryAfterMs: number, elapsedMs: number): number | undefined {
+  const delay = retryBackoffMs(attempt, retryAfterMs);
+  return elapsedMs + delay > SHA_SUMS_RETRY_BUDGET_MS ? undefined : delay;
+}
+
 async function getShaSums(repo: string, version: string, tagOverride?: string): Promise<Map<string, string>> {
   const tag = tagOverride ?? `${repo === "artcraft" ? "artcraft-v" : "v"}${version}`;
   const key = `${repo}:${tag}`;
@@ -348,6 +357,7 @@ async function getShaSums(repo: string, version: string, tagOverride?: string): 
     promise = (async () => {
       const url = `https://github.com/storytold/${repo}/releases/download/${encodeURIComponent(tag)}/SHA256SUMS.txt`;
       const attempts = 5;
+      const startedAt = Date.now();
       let lastError: Error = new Error(`Unable to fetch checksums for ${repo} ${tag}`);
       for (let attempt = 1; attempt <= attempts; attempt += 1) {
         let retryable = false;
@@ -372,10 +382,13 @@ async function getShaSums(repo: string, version: string, tagOverride?: string): 
           lastError = error instanceof Error ? error : lastError;
           retryable = true;
         }
-        if (!retryable || attempt === attempts) {
+        const delay = retryable && attempt < attempts
+          ? nextRetryDelayMs(attempt, retryAfterMs, Date.now() - startedAt)
+          : undefined;
+        if (delay === undefined) {
           throw lastError;
         }
-        await new Promise((resolve) => setTimeout(resolve, retryBackoffMs(attempt, retryAfterMs)));
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
       throw lastError;
     })();
