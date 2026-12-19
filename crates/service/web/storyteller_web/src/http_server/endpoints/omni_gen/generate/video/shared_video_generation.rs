@@ -117,6 +117,12 @@ pub async fn run_authenticated_video_generation(
     return Err(CommonWebError::NotFound);
   }
 
+  if request.model == Some(CommonVideoModel::Seedance2p6Flash)
+    && !server_state.inference_providers.seedance_2p6_flash_enabled
+  {
+    return Err(CommonWebError::NotFound);
+  }
+
   let seedance_draft = validate_seedance_draft(request)?;
   let is_seedance_preview = matches!(seedance_draft, Some(SeedanceDraftInput::Preview));
   let debug_log_event_token = DebugLogEventToken::generate();
