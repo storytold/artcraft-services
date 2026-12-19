@@ -35,16 +35,15 @@ async function fetchAndStoreSession(): Promise<void> {
       }),
     ]);
 
-    const loggedIn = !!(response.success && response.data?.loggedIn && response.data.user);
+    const session = response.success ? response.data : undefined;
+    const user = session?.loggedIn ? (session.user ?? undefined) : undefined;
     useSessionStore.getState().setSession({
-      user: loggedIn ? response.data!.user : undefined,
-      loggedIn,
+      user,
+      loggedIn: !!user,
       authChecked: true,
-      passwordNotSet: loggedIn
-        ? !!response.data!.onboarding?.password_not_set
-        : false,
+      passwordNotSet: !!(user && session?.onboarding?.password_not_set),
     });
-    reconcileAccountOwner(loggedIn ? response.data!.user.user_token : undefined);
+    reconcileAccountOwner(user?.user_token);
   } catch {
     // Backend unreachable or timed out — clear cache so next call retries.
     inflight = null;
