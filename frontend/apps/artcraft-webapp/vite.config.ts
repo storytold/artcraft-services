@@ -141,12 +141,22 @@ function cdnProxyPlugin() {
             }
           }
           res.end();
+          // end() can return with bytes still queued; keep the deadline (and
+          // client-close abort) active until they are flushed.
+          if (!res.writableFinished) {
+            await once(res, 'finish', { signal: controller.signal });
+          }
         } catch (error) {
-          if (res.destroyed || res.writableEnded) return;
-          if (res.headersSent) {
+          if (res.destroyed) return;
+          if (res.headersSent || res.writableEnded) {
             res.destroy();
           } else {
+            // Drop the upstream headers copied above (content-length would
+            // misframe this body, cache-control could cache the error).
+            for (const name of res.getHeaderNames()) res.removeHeader(name);
             res.statusCode = 502;
+            res.setHeader('content-type', 'text/plain; charset=utf-8');
+            res.setHeader('cache-control', 'no-store');
             res.end(`CDN proxy error: ${error}`);
           }
         } finally {
