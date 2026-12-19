@@ -59,7 +59,9 @@ use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::Kinov
 
 use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::fal_webhook_handler;
 use crate::http_server::endpoints::webhooks::fal::handle_failed_fal_webhook_with_status;
-use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::reconcile_job_with_provider;
+use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::{
+  load_muse_video_job_for_replay, reconcile_job_with_provider, reconcile_muse_video_job_by_token,
+};
 use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 use super::support::{
@@ -85,6 +87,138 @@ async fn recoverable_provider_billing_happy_wan_omni_api() {
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_muse_video_2() {
   exercise_billing(ProviderRoute::MuseVideo2, Surface::OmniGen, 46).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn muse_video_rejects_oversized_first_frame_and_references_before_charging() {
+  const LIMIT: u64 = 20 * 1024 * 1024;
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let api_key = harness.create_api_key(&user).await;
+  let create_image = async |file_size| {
+    MediaFileInsertBuilder::new()
+      .creator_user(&user.user_token)
+      .creator_ip_address("127.0.0.1")
+      .creator_set_visibility(Visibility::Private)
+      .media_file_class(MediaFileClass::Image)
+      .media_file_type(MediaFileType::Png)
+      .media_file_origin_category(MediaFileOriginCategory::Upload)
+      .is_user_upload(true)
+      .is_intermediate_system_file(false)
+      .mime_type("image/png")
+      .file_size_bytes(file_size)
+      .checksum_sha2(&"0".repeat(64))
+      .public_bucket_directory_hash(&MediaFileBucketPath::generate_new(None, Some(".png")))
+      .insert_pool(&harness.pool).await.unwrap()
+  };
+  let at_limit = create_image(LIMIT).await;
+  let oversized = create_image(LIMIT + 1).await;
+  let starting_ledger_count = harness.ledger_entries(&user).await.len();
+
+  let mut first_frame = base_generate_request(CommonVideoModel::MuseVideo2);
+  first_frame.start_frame_image_media_token = Some(oversized.clone());
+  let rejected = harness.post_generate(&user, first_frame.clone()).await.err().expect("oversized first frame");
+  assert!(matches!(rejected, CommonWebError::BadInputWithSimpleMessage(message) if message.contains("first frame")));
+
+  let mut references = base_generate_request(CommonVideoModel::MuseVideo2);
+  references.reference_image_media_tokens = Some(vec![at_limit.clone(), oversized]);
+  let rejected = harness.post_generate_via_api_key(&api_key, references).await.err().expect("oversized reference");
+  assert!(matches!(rejected, CommonWebError::BadInputWithSimpleMessage(message) if message.contains("Reference image 2")));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+  assert_eq!(harness.ledger_entries(&user).await.len(), starting_ledger_count);
+
+  let request_id = uuid_v4_like();
+  first_frame.prompt = Some(format!("accept:{request_id}"));
+  first_frame.start_frame_image_media_token = Some(at_limit);
+  let job = harness.post_generate(&user, first_frame.clone()).await.unwrap().inference_job_token;
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job).await.unwrap(), Some(JobStatusPlus::Pending));
+
+  let after_success = harness.wallet_balance(&user).await;
+  let duplicate = harness.post_generate(&user, first_frame).await.err().expect("a successful request reserves its token");
+  assert!(matches!(duplicate, CommonWebError::BadInputWithSimpleMessage(message) if message.contains("repeated idempotency token")));
+  assert_eq!(harness.wallet_balance(&user).await, after_success);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn muse_video_verified_queue_422_refunds_exactly_once_with_duplicate_callbacks() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let request_id = uuid_v4_like();
+  let mut request = base_generate_request(CommonVideoModel::MuseVideo2);
+  request.prompt = Some(format!("accept:{request_id}"));
+  let job_token = harness.post_generate(&user, request).await.unwrap().inference_job_token;
+  let debit = get_inference_job_by_fal_id(&request_id, &harness.pool).await.unwrap().unwrap()
+    .maybe_wallet_ledger_entry_token.unwrap();
+  backdate_inference_job(&harness.pool, &job_token, 25 * 60).await.unwrap();
+  let candidate = load_muse_video_job_for_replay(&harness.server_state, &job_token).await.unwrap().unwrap();
+  assert_eq!(candidate.request_id, request_id);
+
+  let status = |id: &str, reported_failure| PollJobStatusResponse {
+    status: FalJobStatus::Completed,
+    reported_failure,
+    request_id: Some(id.to_string()),
+    response_url: None,
+    maybe_queue_position: None,
+    maybe_inference_time: None,
+    raw_body: String::new(),
+  };
+  let rejection = |body: &str| FalErrorPlus::ApiGeneric(FalGenericApiError::UncategorizedBadResponseWithStatusAndBody {
+    status_code: reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+    body: body.to_string(),
+  });
+  let wrong_request = reconcile_job_with_provider(&harness.server_state, &candidate,
+    async |_| Ok(status("other-request", false)),
+    async |_| panic!("a mismatched provider request cannot establish a rejection"),
+  ).await;
+  assert!(wrong_request.is_err());
+  let unverified = reconcile_job_with_provider(&harness.server_state, &candidate,
+    async |_| Ok(status(&request_id, false)),
+    async |_| Err(rejection(r#"{"detail":"unstructured gateway error"}"#)),
+  ).await;
+  assert!(unverified.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::Pending));
+
+  let barrier = Barrier::new(3);
+  let queue = || reconcile_job_with_provider(&harness.server_state, &candidate,
+    async |_| Ok(status(&request_id, false)),
+    async |_| {
+      barrier.wait().await;
+      Err(rejection(r#"{"detail":[{"loc":["body","reference_image_urls",6],"type":"file_too_large","input":"https://example.invalid/private-image"}]}"#))
+    },
+  );
+  let error = ErrorData { message: None, error_type: None };
+  let callback = handle_failed_fal_webhook_with_status(
+    &harness.server_state, &request_id, &error, None, "{}", async |_| {
+      barrier.wait().await;
+      // Match the production case where only the result carries the rejection.
+      Ok(status(&request_id, false))
+    },
+  );
+  let (first, duplicate, callback) = tokio::join!(queue(), queue(), callback);
+  first.unwrap();
+  duplicate.unwrap();
+  callback.unwrap();
+  handle_failed_fal_webhook_with_status(
+    &harness.server_state, &request_id, &error, None, "{}",
+    async |_| panic!("a settled job skips the fal status lookup"),
+  ).await.unwrap();
+
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+  assert_eq!(get_inference_job_status_value(&harness.pool, &job_token).await.unwrap(), Some(JobStatusPlus::CompleteFailure));
+  reconcile_muse_video_job_by_token(&harness.server_state, &job_token).await.unwrap();
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+  let unknown = InferenceJobToken::generate();
+  assert!(matches!(
+    reconcile_muse_video_job_by_token(&harness.server_state, &unknown).await,
+    Err(CommonWebError::NotFound),
+  ));
+  let ledger = harness.ledger_entries(&user).await;
+  let original = ledger.iter().find(|entry| entry.maybe_entity_ref.as_deref() == Some(job_token.as_str())).unwrap();
+  assert!(original.is_refunded);
+  assert_eq!(ledger.iter().filter(|entry| entry.maybe_entity_ref.as_deref() == Some(debit.as_str())).count(), 1);
 }
 
 #[actix_web::test]

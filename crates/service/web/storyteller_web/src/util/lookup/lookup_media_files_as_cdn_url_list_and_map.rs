@@ -29,6 +29,7 @@ pub struct MediaFilesAsCdnUrlListAndMap {
 pub struct ReferenceMediaMetadata {
   pub media_type: MediaFileType,
   pub maybe_duration_millis: Option<u64>,
+  pub maybe_file_size_bytes: Option<u64>,
 }
 
 pub async fn lookup_media_files_as_cdn_url_list_and_map(
@@ -98,6 +99,7 @@ pub async fn lookup_media_files_as_cdn_url_list_and_map(
     metadata_by_token.insert(file.token.clone(), ReferenceMediaMetadata {
       media_type: file.media_type,
       maybe_duration_millis: file.maybe_duration_millis,
+      maybe_file_size_bytes: file.maybe_file_size_bytes,
     });
     let public_bucket_path = MediaFileBucketPath::from_object_hash(
       &file.public_bucket_directory_hash,
