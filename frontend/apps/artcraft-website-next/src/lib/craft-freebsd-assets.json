@@ -23,9 +23,11 @@
     "deckcraft-0.20.0-freebsd-aarch64.tar.gz",
     "deckcraft-0.20.0-freebsd-x86_64.tar.gz"
   ],
-  "designcraft@v0.22.0": [
-    "designcraft-0.22.0-freebsd-aarch64.tar.gz",
-    "designcraft-0.22.0-freebsd-x86_64.tar.gz"
+  "designcraft@v0.23.0": [
+    "designcraft-0.23.0-freebsd-aarch64.pkg",
+    "designcraft-0.23.0-freebsd-aarch64.tar.gz",
+    "designcraft-0.23.0-freebsd-x86_64.pkg",
+    "designcraft-0.23.0-freebsd-x86_64.tar.gz"
   ],
   "effectcraft@v0.26.0": [
     "effectcraft-0.26.0-freebsd-aarch64.tar.gz",
