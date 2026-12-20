@@ -29,9 +29,11 @@
     "designcraft-0.23.0-freebsd-x86_64.pkg",
     "designcraft-0.23.0-freebsd-x86_64.tar.gz"
   ],
-  "effectcraft@v0.26.0": [
-    "effectcraft-0.26.0-freebsd-aarch64.tar.gz",
-    "effectcraft-0.26.0-freebsd-x86_64.tar.gz"
+  "effectcraft@v0.27.0": [
+    "effectcraft-0.27.0-freebsd-aarch64.pkg",
+    "effectcraft-0.27.0-freebsd-aarch64.tar.gz",
+    "effectcraft-0.27.0-freebsd-x86_64.pkg",
+    "effectcraft-0.27.0-freebsd-x86_64.tar.gz"
   ],
   "figcraft@v0.21.0": [
     "figcraft-0.21.0-freebsd-aarch64.pkg",
