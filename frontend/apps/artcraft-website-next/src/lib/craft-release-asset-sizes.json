@@ -1849,6 +1849,232 @@
       "sha256": "640b93da5d6afd2d925cfc50168899fe9d0e181567b9003acf7d3774e9e7b338"
     }
   },
+  "storytold/effectcraft@v0.27.0-rc.1": {
+    "effectcraft-0.27.0-rc.1-freebsd-aarch64.pkg": {
+      "size": 82617876,
+      "sha256": "b0cee5729078fee7ddb5427b1842498ca32a154a6d1d46eb7a4abdb3a64b8464"
+    },
+    "effectcraft-0.27.0-rc.1-freebsd-aarch64.tar.gz": {
+      "size": 115632459,
+      "sha256": "d4826c647eacf4c32b651eeb83b638f409d95b042fb21c11ad49bc66c10c3e75"
+    },
+    "effectcraft-0.27.0-rc.1-freebsd-x86_64.pkg": {
+      "size": 88881624,
+      "sha256": "ad61ba982db9bd46c8238913c0421df8ecd5ca185bbd59f0e719a281db1d05d4"
+    },
+    "effectcraft-0.27.0-rc.1-freebsd-x86_64.tar.gz": {
+      "size": 123557050,
+      "sha256": "f0570b2236f9a972e24f694769a6e753fe091edab851ee49118efe188b0ae7eb"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.AppImage": {
+      "size": 100432392,
+      "sha256": "721da433e3bb50a3b801f85dcaa0cd0a4b91373ff67fbb3abc6d65cb277d1344"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.AppImage.asc": {
+      "size": 228,
+      "sha256": "95f4ee8fb751f61d90db746d6c27c6d530d0126ceca3f65b18917b14d4e8078b"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.AppImage.zsync": {
+      "size": 171904,
+      "sha256": "106dae47ffe6b4a78915f8fdb08f016b392d5a6bd13a42f1047aeacffa89f148"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "2915d206882f3c36f52ed883f53912ba2b188bf460441926507bc03aba222332"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.deb": {
+      "size": 114107874,
+      "sha256": "f174127072e066f80808e09443d14bcf5d43de3a7dc55af24469687f6cc52661"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.deb.asc": {
+      "size": 228,
+      "sha256": "8eff1831461a80b95321d6d1ced2f07e5969e5e66e1a1870ecff7d58f284943c"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.flatpak": {
+      "size": 66048032,
+      "sha256": "d45fa332aa52e66459723653b523c1ef2b6c51a21e34b7413501890bc889fc83"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.flatpak.asc": {
+      "size": 228,
+      "sha256": "fee914965e1740f9955674deff5720f4d17501702fb5c99b6a2c9bf7f29525d6"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "c0849929d67ef2bc86d1d1d5f1d1ec9c26d918187e5abffd48929cf50f028760"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.oci.sig": {
+      "size": 385,
+      "sha256": "865bdb274da87f754469872a44e0f917744fc1d53187518249ffaeea72389031"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.pkg.tar.zst": {
+      "size": 76627571,
+      "sha256": "e995b9031391c40f8e24c1fb4912ca4cbc319841ecdd549a3b2421b2df85d126"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "31c9ac179736a99e0985b8ad1fa52b993f010b6cf1d0b00eaed346ad8b9c68e7"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.rpm": {
+      "size": 112878116,
+      "sha256": "11d73933b61ce9fc42fe8eb21a13f69a27880570a93bf807a29cc23a69b217ea"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.rpm.asc": {
+      "size": 228,
+      "sha256": "967c03c716e37b643f3d8c5fbeb3fb44e824d0ef6aa92f44670f5e3e28f257cb"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.tar.gz": {
+      "size": 108998380,
+      "sha256": "5c9585877458a369aeabbff812cd1eb5b17a1bf128081f85470ebe4397e51f44"
+    },
+    "effectcraft-0.27.0-rc.1-linux-aarch64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "95299ff12b262b46a68e49626e1afff3b75a92db1d1f74a89f3d7d838ecf292f"
+    },
+    "effectcraft-0.27.0-rc.1-linux-riscv64.deb": {
+      "size": 116242176,
+      "sha256": "fb05564ffd607151a5c9da3c789543453e1eb61fe200ee52868524104d3f6bab"
+    },
+    "effectcraft-0.27.0-rc.1-linux-riscv64.deb.asc": {
+      "size": 228,
+      "sha256": "f00285d88333e99c2d3de8b20491dee26cce3fb834964b051876b8aa2fd137c1"
+    },
+    "effectcraft-0.27.0-rc.1-linux-riscv64.rpm": {
+      "size": 115841181,
+      "sha256": "dcdc0aec818246df20df2ebdbfa387cecdaefd25c2d9fe090ee6f6ded1681122"
+    },
+    "effectcraft-0.27.0-rc.1-linux-riscv64.rpm.asc": {
+      "size": 228,
+      "sha256": "41ac59823027d8b55641bfa11ca10dd45e348bbdb5298f54407033138608b4ea"
+    },
+    "effectcraft-0.27.0-rc.1-linux-riscv64.tar.gz": {
+      "size": 113851654,
+      "sha256": "eb9198072e526f8547d02da5067bb0249ec2c3b71be3ec4ef69e0cb1997242d8"
+    },
+    "effectcraft-0.27.0-rc.1-linux-riscv64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "50d31a1213e452e9ce600b368a4ec83b4412869633e37ed79517ce5f98660e14"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.AppImage": {
+      "size": 107407864,
+      "sha256": "ba01a0f6e266fc5dd0a85b60a62b015f38cf00b5f2e3cb08753d858f8427cc79"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.AppImage.asc": {
+      "size": 228,
+      "sha256": "842c55d28bb3989b7c2382b8e919452af0554a11dee9895d43a22124b45c3931"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.AppImage.zsync": {
+      "size": 183823,
+      "sha256": "e8bb4d9e6927b3cb6e82e144ea6cfcb6467a556c36b47cc68cc150bb9114471d"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "f8487dc4492123d19ca9a53ffb9e8b93731b5077162d435fb1531cc4192d9903"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.deb": {
+      "size": 119365762,
+      "sha256": "a42f4f007c3bac233b5732edff14224ce0a265e016e679a1c824cf38e00f30ad"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.deb.asc": {
+      "size": 228,
+      "sha256": "2af7b10b9ed5cbb382376203bfbb101135fb991ff67bbfff0d5134003a613044"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.flatpak": {
+      "size": 74806416,
+      "sha256": "ae50bfc84810007365b071dadb7206524ce955a483cc78a80393aa00b9c94a70"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.flatpak.asc": {
+      "size": 228,
+      "sha256": "5fef2167f5c19f9c7bb1b617d829092726610d57284cee33daf02ac755a10d79"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "0d57169b28c7a4918b61915745314daaa9ca947b3055c3f6613b8f476820f844"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.oci.sig": {
+      "size": 386,
+      "sha256": "96b901fcedd23ff9a4c49a0b1a68c51df7fc983885286d715fe4447aee636e06"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.pkg.tar.zst": {
+      "size": 81233739,
+      "sha256": "c2b32483c85b8c90635e8b11a8e49064325f087e6f2c71a782a68048bf2a0caa"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "9f4731c5bffdf8ee26d7e65ac40d7f52ce3f45d0037698d058a2d42d4c776f9c"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.rpm": {
+      "size": 118505656,
+      "sha256": "02405072a45f800e4e16735d1c6c08703bcbff1ec1c2819db636f76bc82298d7"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.rpm.asc": {
+      "size": 228,
+      "sha256": "e4248f799fc68462a2bba3aa4b650cb7f0ab7a459976141b1643fedfc78bb644"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.tar.gz": {
+      "size": 116701685,
+      "sha256": "53b393575a8900cd42c0a60726b9865ceb3fa04a53b160139db4e6374eea719d"
+    },
+    "effectcraft-0.27.0-rc.1-linux-x86_64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "e670449b25592fe740eefac576bfe524c49544c0ec7c77a8a30dd3c833647545"
+    },
+    "effectcraft-0.27.0-rc.1-macos-aarch64.dmg": {
+      "size": 112798657,
+      "sha256": "d8157a013808026a1c9196ebc4dc1abf840c39afd35bd85fe65b54272dcfdab9"
+    },
+    "effectcraft-0.27.0-rc.1-macos-universal.dmg": {
+      "size": 230938986,
+      "sha256": "c6f9e38c2a221585625a58e3dc88ce9152deddfe076c3a2da70bd82fc39f9b1a"
+    },
+    "effectcraft-0.27.0-rc.1-macos-x86_64.dmg": {
+      "size": 121856874,
+      "sha256": "ea122b32ddee5537e4980ff1e976280e098f029a56ebfeb7c549a85b04df2d9d"
+    },
+    "effectcraft-0.27.0-rc.1-windows-arm64-portable.zip": {
+      "size": 112665889,
+      "sha256": "b89793269d0d2f4348615c51341d25b2b545b2150cb7a706b9a02c255f2620bc"
+    },
+    "effectcraft-0.27.0-rc.1-windows-arm64.msi": {
+      "size": 82522112,
+      "sha256": "505127e571967f824f27bb8bf53e96e14282fed9eed328599483fa0681aecaa3"
+    },
+    "effectcraft-0.27.0-rc.1-windows-x64-portable.zip": {
+      "size": 121494606,
+      "sha256": "b8bb2f9f9ab5a52aeae908d0f1d4e28aab9632ca376aa03aea614ccf277882e6"
+    },
+    "effectcraft-0.27.0-rc.1-windows-x64.msi": {
+      "size": 92217344,
+      "sha256": "a22403b128749b3928637192238f710f75eb45884a8124f36ea73ac594db72db"
+    },
+    "effectcraft-cli-0.27.0-rc.1-macos-aarch64.zip": {
+      "size": 54083343,
+      "sha256": "25e9ced8edd3a91f9dd678249bbe53f3e9e75718621371c513cfe5e3ed891ec7"
+    },
+    "effectcraft-cli-0.27.0-rc.1-macos-universal.zip": {
+      "size": 112765945,
+      "sha256": "67b39b68b76e27cb0ac5d2f9d1ae44d9ec3b016c88afa735532456f2d1e5d70e"
+    },
+    "effectcraft-cli-0.27.0-rc.1-macos-x86_64.zip": {
+      "size": 58706124,
+      "sha256": "835592765138703b3f0b77149ae08f69027f347dbd4c6d30e73bc2799e8f68fc"
+    },
+    "effectcraft-web-0.27.0-rc.1.zip": {
+      "size": 33086438,
+      "sha256": "b11c35938ea8556e477bb63b80780eabd07051904f9119182926109255bd15b0"
+    },
+    "release-signing-key.asc": {
+      "size": 803,
+      "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
+    },
+    "SHA256SUMS.txt": {
+      "size": 6062,
+      "sha256": "767049f533240e9c2237897c2db43da121b4f0669647de6e10c8566d8660cbaf"
+    },
+    "SHA256SUMS.txt.asc": {
+      "size": 228,
+      "sha256": "a58de04b74f9816b38a18ca52c1c3bc85cfb46bf6ef2fcc31938967bd3ce6942"
+    }
+  },
   "storytold/figcraft@v0.21.0": {
     "figcraft-0.21.0-freebsd-aarch64.pkg": {
       "size": 103393188,
