@@ -205,6 +205,236 @@
       "sha256": "ec40abefcee22044755ef197f1dee0cc4a8623cdd06b6e5c4ab054599ab3c8e1"
     }
   },
+  "storytold/anicraft@v0.4.0": {
+    "anicraft-0.4.0-freebsd-aarch64.pkg": {
+      "size": 32778428,
+      "sha256": "830e962ac696173422e2f1dde1bbf2e73321b02942bdc2c3db5e3d869a5bd84d"
+    },
+    "anicraft-0.4.0-freebsd-aarch64.tar.gz": {
+      "size": 43699211,
+      "sha256": "7f7180390da34166351190d82faafaa67a1373c63dcfa77315a3ad908e8e5598"
+    },
+    "anicraft-0.4.0-freebsd-x86_64.pkg": {
+      "size": 34128136,
+      "sha256": "537fa683319ef88281404c32d4fe4459e66d4c435c761dfe3f7c27f6481d8dfc"
+    },
+    "anicraft-0.4.0-freebsd-x86_64.tar.gz": {
+      "size": 45427670,
+      "sha256": "2f286e657f023f53e343adb34360116c3e9a1b79e5bb5c95087273cfe762f6b9"
+    },
+    "anicraft-0.4.0-linux-aarch64.AppImage": {
+      "size": 35297800,
+      "sha256": "a8554ae5e046e8117a55a21e34806e4fa7ce9f2de6b6cda91195b537f6c05756"
+    },
+    "anicraft-0.4.0-linux-aarch64.AppImage.asc": {
+      "size": 228,
+      "sha256": "6d5d5ecf3350ff87de26d87cb5fdcad619a174b5a947559031736be4fc9cbb45"
+    },
+    "anicraft-0.4.0-linux-aarch64.AppImage.zsync": {
+      "size": 120897,
+      "sha256": "84af0a9a808f426fd048f7f3934f1dbeab05ae85a777b6a7c82f3cc761437645"
+    },
+    "anicraft-0.4.0-linux-aarch64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "2a05cae9149ef1f3a5a69eefbcb652d5ea5c14f7e4c9b9f70958e64389c7fc6f"
+    },
+    "anicraft-0.4.0-linux-aarch64.deb": {
+      "size": 38974556,
+      "sha256": "96e53a69f492cd30e2dd1d0002db1a76aaf5114aa3b718ffd38d556c877e64f5"
+    },
+    "anicraft-0.4.0-linux-aarch64.deb.asc": {
+      "size": 228,
+      "sha256": "ee876dce92c191fcd11a9d855463a6e157ac410ee8568175f47df3e526577a82"
+    },
+    "anicraft-0.4.0-linux-aarch64.flatpak": {
+      "size": 25343248,
+      "sha256": "ce98f7a5d7e0b4f6f802da8151dc10fb942a7e396d129788b3937ec0d5eb82f6"
+    },
+    "anicraft-0.4.0-linux-aarch64.flatpak.asc": {
+      "size": 228,
+      "sha256": "1a2003fb71bac4c01166fc9bf5e3524330567976fb752c6dbf082cc83b59fc51"
+    },
+    "anicraft-0.4.0-linux-aarch64.oci-manifest.json": {
+      "size": 493,
+      "sha256": "11062c73ec5a08a261ce9f66eee3d8109e942cf5befd31ca7dc9589bfd31a654"
+    },
+    "anicraft-0.4.0-linux-aarch64.oci.sig": {
+      "size": 380,
+      "sha256": "6a4b589a2ba89fd91cc6f5ae6cd7a48c3afb28c2c379ff1f6732aefa97e4b419"
+    },
+    "anicraft-0.4.0-linux-aarch64.pkg.tar.zst": {
+      "size": 25999181,
+      "sha256": "8a3fec81ebdeb064fdeffc07a70f2df642031f627162b1e66f95be06132d1c91"
+    },
+    "anicraft-0.4.0-linux-aarch64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "0ebca41d4cb16292815f923969a6d868dd6b3e45694a2f9c31bd14d94b9e14e6"
+    },
+    "anicraft-0.4.0-linux-aarch64.rpm": {
+      "size": 38560409,
+      "sha256": "22ef6020b5ca80cb0a961ead099271bdcb5dcaf70eee51db3e4832d4ac9f5488"
+    },
+    "anicraft-0.4.0-linux-aarch64.rpm.asc": {
+      "size": 228,
+      "sha256": "aac44b093bd17c08623396741f44334f6c09e8ee38df6d9e8753f8ab4f8da13a"
+    },
+    "anicraft-0.4.0-linux-aarch64.tar.gz": {
+      "size": 37281724,
+      "sha256": "ee2d8e92d1380aaa884ee0fffd41486e305f43e279e36aa71d3db7ee644332b3"
+    },
+    "anicraft-0.4.0-linux-aarch64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "98cae23c04f6bcc451d26a5303be7188f82dc10d1e060cfd965a74ef53faae45"
+    },
+    "anicraft-0.4.0-linux-riscv64.deb": {
+      "size": 39661592,
+      "sha256": "1e0f79c81d032c96d2e847839561f7db49d7793ab43800929422ab9dc953d684"
+    },
+    "anicraft-0.4.0-linux-riscv64.deb.asc": {
+      "size": 228,
+      "sha256": "5e4e4ac50f30af0783251f1975ce257b6df9b220b122961621e9102ce8fcba7b"
+    },
+    "anicraft-0.4.0-linux-riscv64.rpm": {
+      "size": 39546818,
+      "sha256": "d74d442e90263426788f0a9227a3d5dc0cb042297fba16ba61f988ece16c9951"
+    },
+    "anicraft-0.4.0-linux-riscv64.rpm.asc": {
+      "size": 228,
+      "sha256": "f23d1e5b19e57a4bbed5c1980d7312f70412d062067ad66256774aa22872e942"
+    },
+    "anicraft-0.4.0-linux-riscv64.tar.gz": {
+      "size": 38894379,
+      "sha256": "f626bf3e4268cac4d5a7dc7727f865328cf8caafa2ffc14d0d4de12278ded9a6"
+    },
+    "anicraft-0.4.0-linux-riscv64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "4389494f378aab826d7183464c6cbd253382c37d2843409f19e9825cfa19b3c0"
+    },
+    "anicraft-0.4.0-linux-x86_64.AppImage": {
+      "size": 37644792,
+      "sha256": "ade535c2b59b3e6ed02d7e056ebb8e5ccb7a60651f85b85a27b516c853ad13ed"
+    },
+    "anicraft-0.4.0-linux-x86_64.AppImage.asc": {
+      "size": 228,
+      "sha256": "11dc5fae58ce74baaceb1ece02695a3888c085307bb134ba0d4b34d9b48dcda4"
+    },
+    "anicraft-0.4.0-linux-x86_64.AppImage.zsync": {
+      "size": 128917,
+      "sha256": "1d0febbd39fa3622e9e6c2b91095037a9c800c6e21b9a40d740afb9536d591d2"
+    },
+    "anicraft-0.4.0-linux-x86_64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "150b6d8387322f65f5a0cd0941e0571021ef9d173cb29cd43ac327e687793116"
+    },
+    "anicraft-0.4.0-linux-x86_64.deb": {
+      "size": 40630256,
+      "sha256": "f5e71d953b0be7e24f8c8e9fbddd6e69cfe1773bbac21f1458d8ed1dc2dff82b"
+    },
+    "anicraft-0.4.0-linux-x86_64.deb.asc": {
+      "size": 228,
+      "sha256": "31d21fb71baa839cb3cdfbe64f2f3a789bb9d292ce26c4e447bd165efc6361a3"
+    },
+    "anicraft-0.4.0-linux-x86_64.flatpak": {
+      "size": 28372040,
+      "sha256": "b0dbebdedcd8fa2e10871d2032b5be143e9da7eecc816f85c86302e01092ec12"
+    },
+    "anicraft-0.4.0-linux-x86_64.flatpak.asc": {
+      "size": 228,
+      "sha256": "2a46a02db7d7a33e3cf4baba400b7d53c8751bfaabb1d52955e81d08fef32339"
+    },
+    "anicraft-0.4.0-linux-x86_64.oci-manifest.json": {
+      "size": 493,
+      "sha256": "a1095fca69af30da6d62030f9b6274b660246fe8e9d943ea2db683e9c0a56bf5"
+    },
+    "anicraft-0.4.0-linux-x86_64.oci.sig": {
+      "size": 386,
+      "sha256": "69b77de69c0b78d62cc847604aecea49226e2656861692bdf34fdda09763c2fc"
+    },
+    "anicraft-0.4.0-linux-x86_64.pkg.tar.zst": {
+      "size": 29953241,
+      "sha256": "a39c3c56866023852b00e2c6ab0bcf0af95fabe89a68891c5d4028451ef75564"
+    },
+    "anicraft-0.4.0-linux-x86_64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "033bbe57e31820ac758b6690c244240922c3ec06e65b85e8c596dd3492108eb7"
+    },
+    "anicraft-0.4.0-linux-x86_64.rpm": {
+      "size": 40356293,
+      "sha256": "c48e1ea911e8c48cee88fc6dfe9a7dd761d6b4d002ae6c6011d9d02dcb67aaba"
+    },
+    "anicraft-0.4.0-linux-x86_64.rpm.asc": {
+      "size": 228,
+      "sha256": "50d2d1be9ac61846ee65ba507b2ff2d458eeb794998858506b36d99c7c6bb202"
+    },
+    "anicraft-0.4.0-linux-x86_64.tar.gz": {
+      "size": 39726247,
+      "sha256": "ee0de58df4ac8188bc3c4db9c3b65209eed71f913b0e04486cd2cdc708625865"
+    },
+    "anicraft-0.4.0-linux-x86_64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "df2ac41860ef0fd47eaf27eb1ef79e6b44ddb987485f1de8ac4668753cb8fcc0"
+    },
+    "anicraft-0.4.0-macos-aarch64.dmg": {
+      "size": 37053735,
+      "sha256": "824b505da4e30790702cc20bdb7c3e631957f97a691a6f0ba1a3d9377655c905"
+    },
+    "anicraft-0.4.0-macos-universal.dmg": {
+      "size": 75774289,
+      "sha256": "8231f64d4dadb6420953ff19c839740efce97a445fed1eab21f03d38be9a5294"
+    },
+    "anicraft-0.4.0-macos-x86_64.dmg": {
+      "size": 39713839,
+      "sha256": "1b5ecd108a211c653bb7013e746eff87352079f9d9afe8dc33b92e2a62281b7c"
+    },
+    "anicraft-0.4.0-windows-arm64-portable.zip": {
+      "size": 37204153,
+      "sha256": "8802dc6ac11d97cda1e5590daaa432b83e388576658d9dcd41e3f49fcd591678"
+    },
+    "anicraft-0.4.0-windows-arm64-symbols.zip": {
+      "size": 4985546,
+      "sha256": "27b3cfad78bd6ff6fe42a72decd3b1e389482862c6b13b9c2c204909dd9ac2f0"
+    },
+    "anicraft-0.4.0-windows-arm64.msi": {
+      "size": 29319168,
+      "sha256": "f38d4746c132210a8fcc469c98ebcf280d9eda975369966b411c8ae93b437049"
+    },
+    "anicraft-0.4.0-windows-x64-portable.zip": {
+      "size": 40062582,
+      "sha256": "571b46ddecb9cb01fd85557c07ea6379781aff2d632aa2c66c227a808aa3c20e"
+    },
+    "anicraft-0.4.0-windows-x64-symbols.zip": {
+      "size": 5248927,
+      "sha256": "ff597e27ee5ffe376db3e7c08ab44b3eab452aca17cdeaa5c86fbb20e8f2ff22"
+    },
+    "anicraft-0.4.0-windows-x64.msi": {
+      "size": 32489472,
+      "sha256": "728d83627e4ded4b52dc123bf949410d39b5dff99802cc96fe289c80e81b4060"
+    },
+    "anicraft-cli-0.4.0-macos-aarch64.zip": {
+      "size": 12969502,
+      "sha256": "82aebfcededf82c6bbcb3524ed3b7a447b188e32977c916c15454aed6107cd75"
+    },
+    "anicraft-cli-0.4.0-macos-universal.zip": {
+      "size": 26956031,
+      "sha256": "f7c4da31a7d71d56ce8b7741ca0c0e1047c13aedaef03bb4ff67d15e0636b690"
+    },
+    "anicraft-cli-0.4.0-macos-x86_64.zip": {
+      "size": 14047648,
+      "sha256": "c39c0936feca54c78211072161faf9f4ceadd4b9d210d8bfe9e85d87131abfe2"
+    },
+    "release-signing-key.asc": {
+      "size": 803,
+      "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
+    },
+    "SHA256SUMS.txt": {
+      "size": 5708,
+      "sha256": "101521fd87659947185f9733e97d726d3e480b8e895201ee5dd24062a62cd371"
+    },
+    "SHA256SUMS.txt.asc": {
+      "size": 228,
+      "sha256": "e3a1ae4f685baa5b3ff73e92ce3eb00c736471efc9c348157f35e762798be8c1"
+    }
+  },
   "storytold/artcraft@artcraft-v0.41.1": {
     "ArtCraft_0.41.1_universal.dmg": {
       "size": 94884865,
