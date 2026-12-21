@@ -5,7 +5,6 @@ use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::{PreprocessedImageData, ThumbnailData, WebhookSuccessData};
-use futures_util::{stream, StreamExt};
 use http_server_common::response::response_success_helpers::SimpleGenericJsonSuccess;
 use log::{info, warn};
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
@@ -279,16 +278,19 @@ pub(super) async fn cleanup_unpublished_uploads(
   files: &[MediaFileInsertBuilder],
   published: Option<&[Option<MediaFileToken>]>,
 ) {
-  let paths = files.iter().enumerate()
-    .filter(|(index, _)| published.and_then(|tokens| tokens.get(*index)).is_none_or(Option::is_none))
-    .filter_map(|(_, file)| file.public_bucket_path());
-  stream::iter(paths.map(|path| async move {
+  for (index, file) in files.iter().enumerate() {
+    if published.is_some_and(|tokens| !tokens.get(index).is_some_and(Option::is_none)) {
+      continue;
+    }
+    let Some(path) = file.public_bucket_path() else {
+      continue;
+    };
     let object_key = path.get_full_object_path_str();
     match timeout(Duration::from_secs(3), server_state.public_bucket_client.delete_file(object_key)).await {
       Ok(Ok(())) => (),
       result => warn!("Could not remove unpublished fal upload {}: {:?}", object_key, result),
     }
-  })).buffer_unordered(4).collect::<Vec<_>>().await;
+  }
 }
 
 /// Publish the result only while the job is eligible for terminal settlement.
