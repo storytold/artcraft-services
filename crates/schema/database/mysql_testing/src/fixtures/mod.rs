@@ -1,3 +1,4 @@
+pub mod inference_jobs;
 pub mod mcp_sessions;
 pub mod inference_jobs;
 pub mod login_challenges;

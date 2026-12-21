@@ -468,6 +468,9 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("DELETE /test-bucket/") {
+            stub_traffic().lock().unwrap().uploads.remove(&filename);
+            ("204 No Content", "text/plain", Vec::new())
           } else if request_line.starts_with("POST /alibaba/happy-wan/prime/")
             || request_line.starts_with("POST /kling/v4/reference-to-video")
           {
@@ -483,8 +486,10 @@ fn spawn_stub_server() -> String {
               Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
               None => fixture_rejection(),
             }
-          } else if request_line.starts_with("POST /google/nano-banana-")
+          } else if request_line.starts_with("POST /meta/muse-image-2")
+            || request_line.starts_with("POST /google/nano-banana-")
             || request_line.starts_with("POST /meta/muse-video-2/text-to-video")
+            || request_line.starts_with("POST /meta/muse-video-2/image-to-video")
           {
             let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
             match provider_job_id(&payload["prompt"]) {
@@ -500,7 +505,7 @@ fn spawn_stub_server() -> String {
             let payload: Value = serde_json::from_slice(request_body).unwrap_or_default();
             let request = &payload["0"]["json"];
             let requires_fixture_id = matches!(request["businessType"].as_str(),
-              Some("happywan-video-generation" | "magi-2-generation"));
+              Some("happywan-video-generation" | "magi-2-generation" | "seedance26-video-generation" | "seedance26-flash-video-generation"));
             let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
             stub_traffic().lock().unwrap().workflows.push(payload);
             if requires_fixture_id && fixture_job.is_none() {
@@ -538,7 +543,7 @@ fn stub_media_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
     return Some(("image/png", b"image fixture".to_vec()));
   }
   if filename.starts_with(HAPPY_WAN_REFERENCE_AUDIO_PREFIX) && filename.ends_with(".wav") {
-    return Some(("audio/wav", fixture_audio_bytes()));
+    return Some(("audio/wav", fixture_audio_bytes(3_000)));
   }
   if let Some(bytes) = stub_traffic().lock().unwrap().uploads.get(filename).cloned() {
     let mime = if filename.ends_with(".mov") { "video/quicktime" } else { "video/mp4" };
@@ -546,6 +551,9 @@ fn stub_media_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
   }
   let millis = extract_fixture_duration_millis(path)
     .or_else(|| path.split('/').any(|part| part.starts_with("video_")).then_some(5_000))?;
+  if filename.ends_with(".wav") {
+    return Some(("audio/wav", fixture_audio_bytes(millis)));
+  }
   Some(("video/mp4", fixture_video_bytes(millis)))
 }
 
@@ -566,17 +574,14 @@ fn extract_fixture_duration_millis(request_line: &str) -> Option<u64> {
   rest[..end].parse().ok().filter(|millis| *millis <= MAX_FIXTURE_DURATION_MILLIS)
 }
 
-fn fixture_audio_bytes() -> Vec<u8> {
-  static WAV: OnceLock<Vec<u8>> = OnceLock::new();
-
-  WAV.get_or_init(|| {
-    let output = std::process::Command::new("ffmpeg")
-      .args(["-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "3", "-f", "wav", "pipe:1"])
-      .output()
-      .expect("ffmpeg must be installed to generate audio fixtures");
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-    output.stdout
-  }).clone()
+fn fixture_audio_bytes(duration_millis: u64) -> Vec<u8> {
+  let seconds = (duration_millis as f64 / 1_000.0).to_string();
+  let output = std::process::Command::new("ffmpeg")
+    .args(["-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", &seconds, "-f", "wav", "pipe:1"])
+    .output()
+    .expect("ffmpeg must be installed to generate audio fixtures");
+  assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+  output.stdout
 }
 
 const MAX_FIXTURE_DURATION_MILLIS: u64 = 60_000;
@@ -755,6 +760,7 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     seedance_video_bucket: None,
     inference_providers: InferenceProviders {
       happy_wan_enabled: false,
+      seedance_2p6_flash_enabled: false,
       fal: FalData {
         api_key: fal_client::creds::fal_api_key::FalApiKey::new("test".to_string()),
         webhook_url: "http://localhost/webhook".to_string(),

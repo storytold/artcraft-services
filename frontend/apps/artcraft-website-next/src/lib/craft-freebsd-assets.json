@@ -23,13 +23,17 @@
     "deckcraft-0.20.0-freebsd-aarch64.tar.gz",
     "deckcraft-0.20.0-freebsd-x86_64.tar.gz"
   ],
-  "designcraft@v0.22.0": [
-    "designcraft-0.22.0-freebsd-aarch64.tar.gz",
-    "designcraft-0.22.0-freebsd-x86_64.tar.gz"
+  "designcraft@v0.23.0": [
+    "designcraft-0.23.0-freebsd-aarch64.pkg",
+    "designcraft-0.23.0-freebsd-aarch64.tar.gz",
+    "designcraft-0.23.0-freebsd-x86_64.pkg",
+    "designcraft-0.23.0-freebsd-x86_64.tar.gz"
   ],
-  "effectcraft@v0.26.0": [
-    "effectcraft-0.26.0-freebsd-aarch64.tar.gz",
-    "effectcraft-0.26.0-freebsd-x86_64.tar.gz"
+  "effectcraft@v0.27.0": [
+    "effectcraft-0.27.0-freebsd-aarch64.pkg",
+    "effectcraft-0.27.0-freebsd-aarch64.tar.gz",
+    "effectcraft-0.27.0-freebsd-x86_64.pkg",
+    "effectcraft-0.27.0-freebsd-x86_64.tar.gz"
   ],
   "figcraft@v0.21.0": [
     "figcraft-0.21.0-freebsd-aarch64.pkg",
@@ -69,17 +73,17 @@
     "soundcraft-0.21.0-freebsd-aarch64.tar.gz",
     "soundcraft-0.21.0-freebsd-x86_64.tar.gz"
   ],
-  "texturecraft@v0.7.3": [
-    "texturecraft-0.7.3-freebsd-aarch64.pkg",
-    "texturecraft-0.7.3-freebsd-aarch64.tar.gz",
-    "texturecraft-0.7.3-freebsd-x86_64.pkg",
-    "texturecraft-0.7.3-freebsd-x86_64.tar.gz"
+  "texturecraft@v0.7.4": [
+    "texturecraft-0.7.4-freebsd-aarch64.pkg",
+    "texturecraft-0.7.4-freebsd-aarch64.tar.gz",
+    "texturecraft-0.7.4-freebsd-x86_64.pkg",
+    "texturecraft-0.7.4-freebsd-x86_64.tar.gz"
   ],
-  "vectorcraft@v0.26.0": [
-    "vectorcraft-0.26.0-freebsd-aarch64.pkg",
-    "vectorcraft-0.26.0-freebsd-aarch64.tar.gz",
-    "vectorcraft-0.26.0-freebsd-x86_64.pkg",
-    "vectorcraft-0.26.0-freebsd-x86_64.tar.gz"
+  "vectorcraft@v0.27.0": [
+    "vectorcraft-0.27.0-freebsd-aarch64.pkg",
+    "vectorcraft-0.27.0-freebsd-aarch64.tar.gz",
+    "vectorcraft-0.27.0-freebsd-x86_64.pkg",
+    "vectorcraft-0.27.0-freebsd-x86_64.tar.gz"
   ],
   "wordcraft@v0.21.0": [
     "wordcraft-0.21.0-freebsd-aarch64.pkg",

@@ -1,8 +1,11 @@
 use actix_web::web::Json;
+use std::collections::HashSet;
+use std::time::Duration;
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::{PreprocessedImageData, ThumbnailData, WebhookSuccessData};
+use futures_util::{stream, StreamExt};
 use http_server_common::response::response_success_helpers::SimpleGenericJsonSuccess;
 use log::{info, warn};
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
@@ -10,13 +13,18 @@ use mysql_queries::queries::generic_inference::api_providers::fal::get_inference
 use mysql_queries::queries::generic_inference::api_providers::fal::mark_fal_generic_inference_job_successfully_done::{mark_fal_generic_inference_job_successfully_done, MarkJobArgs};
 use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
+use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder_error::MediaFileInsertBuilderError;
 use pager::client::pager::Pager;
+use pager::notification::notification_details_builder::NotificationDetailsBuilder;
+use pager::notification::notification_urgency::NotificationUrgency;
 use sqlx::Acquire;
+use sqlx::mysql::MySqlDatabaseError;
 use sqlx::pool::PoolConnection;
 use sqlx::MySql;
 use tokens::tokens::batch_generations::BatchGenerationToken;
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::media_files::MediaFileToken;
+use tokio::time::timeout;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics::maybe_record_sora_fal_job_completion;
 use crate::state::server_state::ServerState;
@@ -29,13 +37,32 @@ use super::process_images_payload::prepare_images_payload;
 use super::process_model_glb_payload::{prepare_model_glb_payload, try_to_attach_thumbnail};
 use super::process_model_mesh_payload::{prepare_model_mesh_payload, prepare_model_obj_payload, try_to_attach_preprocessed_image};
 use super::process_result_files_payload::prepare_result_files_payload;
-use super::process_video_payload::{prepare_video_payload, schedule_video_thumbnail};
+use super::process_video_payload::{prepare_and_upload_video, schedule_video_thumbnail};
+use super::process_video_payload::process_muse_video_payload;
 use super::process_seed_audio_15_payload::process_seed_audio_15_payload;
 
 enum MeshCover<'a> {
   Thumbnail(&'a ThumbnailData),
   PreprocessedImage(&'a PreprocessedImageData),
   PromptReference,
+}
+
+#[derive(Debug)]
+pub(crate) enum FalSettlementError {
+  Unpublished(CommonWebError),
+  CommitUncertain(CommonWebError),
+}
+
+impl From<CommonWebError> for FalSettlementError {
+  fn from(error: CommonWebError) -> Self {
+    Self::Unpublished(error)
+  }
+}
+
+impl From<sqlx::Error> for FalSettlementError {
+  fn from(error: sqlx::Error) -> Self {
+    Self::Unpublished(error.into())
+  }
 }
 
 pub async fn handle_successful_fal_webhook(
@@ -92,26 +119,37 @@ pub async fn handle_successful_fal_webhook(
     return Ok(SimpleGenericJsonSuccess::wrapped(true));
   }
 
+  if job.maybe_model_type == Some(InferenceModelType::MuseVideo2) {
+    let maybe_video = success_data.extracted_contents.as_ref().and_then(|contents| contents.video.as_ref());
+    process_muse_video_payload(maybe_video, &job, server_state, mysql_connection).await?;
+    return Ok(SimpleGenericJsonSuccess::wrapped(true));
+  }
+
   // Complete network I/O before locking the job. The prepared media is not
   // visible to the user until the settlement transaction inserts its rows.
   let mut media_files = Vec::new();
+  let mut optional_outputs = HashSet::new();
   let mut maybe_batch_token = None;
   let mut maybe_video_thumbnail = None;
   let mut maybe_mesh_cover = None;
 
-  if let Some(ref extracted) = success_data.extracted_contents {
+  let preparation: Result<(), CommonWebError> = async {
+    let Some(ref extracted) = success_data.extracted_contents else {
+      return Ok(());
+    };
     if let Some(ref image_data) = extracted.image {
       media_files.push(prepare_image_payload(image_data, &job, server_state).await?);
     }
 
     if let Some(ref images_data) = extracted.images {
       let (files, batch_token) = prepare_images_payload(images_data, &job, server_state, pager).await?;
+      optional_outputs.extend(media_files.len()..media_files.len() + files.len());
       media_files.extend(files);
       maybe_batch_token = batch_token;
     }
 
     if let Some(ref video_data) = extracted.video {
-      let (media, path) = prepare_video_payload(video_data, &job, server_state).await?;
+      let (media, path) = prepare_and_upload_video(video_data, &job, server_state).await?;
       maybe_video_thumbnail = Some((media_files.len(), path));
       media_files.push(media);
     }
@@ -136,6 +174,8 @@ pub async fn handle_successful_fal_webhook(
         server_state,
         pager,
       ).await?;
+      // A failed main GLB must not make a supplementary GLB the primary result.
+      optional_outputs.extend(media_files.len() + 1..media_files.len() + files.len());
       media_files.extend(files);
       maybe_batch_token = maybe_batch_token.or(batch_token);
     } else if let Some(ref model_mesh_data) = extracted.model_mesh {
@@ -150,25 +190,46 @@ pub async fn handle_successful_fal_webhook(
       media_files.push(prepare_model_obj_payload(model_obj_data, &job, server_state).await?);
     } else if let Some(ref result_files) = extracted.result_files {
       let (files, batch_token) = prepare_result_files_payload(result_files, &job, server_state, pager).await?;
+      optional_outputs.extend(media_files.len()..media_files.len() + files.len());
       media_files.extend(files);
       maybe_batch_token = maybe_batch_token.or(batch_token);
     }
+    Ok(())
+  }.await;
+  if let Err(err) = preparation {
+    cleanup_unpublished_uploads(server_state, &media_files, None).await;
+    return Err(err);
   }
 
   if media_files.is_empty() {
     warn!("No media found in payload for request_id {} / job {:?}", request_id, job.job_token);
   } else {
-    let Some(media_tokens) = finish_fal_job_success(
-      mysql_connection, &job.job_token, &media_files, maybe_batch_token.as_ref(),
+    let Some(media_tokens) = settle_prepared_fal_media(
+      server_state, mysql_connection, &job.job_token, &media_files, maybe_batch_token.as_ref(), &optional_outputs,
     ).await? else {
       return Ok(SimpleGenericJsonSuccess::wrapped(true));
     };
     info!("Published {:?} for fal request_id {}", media_tokens, request_id);
+    let skipped_outputs = media_tokens.iter().filter(|token| token.is_none()).count();
+    if skipped_outputs > 0 {
+      let page = NotificationDetailsBuilder::from_title("Fal output batch partially published".to_string())
+        .set_description(Some(format!("Job {}; {} output(s) could not be saved.", job.job_token.as_str(), skipped_outputs)))
+        .set_third_party_id(Some(request_id.to_string()))
+        .set_urgency(Some(NotificationUrgency::Medium))
+        .build();
+      if let Err(err) = pager.enqueue_page(page) {
+        warn!("Could not page for partial fal output batch {}: {:?}", job.job_token.as_str(), err);
+      }
+    }
     if let Some((index, path)) = maybe_video_thumbnail {
-      schedule_video_thumbnail(server_state, &path, &media_tokens[index]).await;
+      if let Some(token) = &media_tokens[index] {
+        schedule_video_thumbnail(server_state, &path, token).await;
+      }
     }
     if let Some((index, cover)) = maybe_mesh_cover {
-      attach_mesh_cover(cover, &media_tokens[index], &job, server_state).await;
+      if let Some(token) = &media_tokens[index] {
+        attach_mesh_cover(cover, token, &job, server_state).await;
+      }
     }
   }
 
@@ -185,13 +246,59 @@ pub async fn handle_successful_fal_webhook(
   Ok(SimpleGenericJsonSuccess::wrapped(true))
 }
 
+pub(crate) async fn settle_prepared_fal_media(
+  server_state: &ServerState,
+  connection: &mut PoolConnection<MySql>,
+  job_token: &InferenceJobToken,
+  files: &[MediaFileInsertBuilder],
+  maybe_batch_token: Option<&BatchGenerationToken>,
+  optional_outputs: &HashSet<usize>,
+) -> Result<Option<Vec<Option<MediaFileToken>>>, CommonWebError> {
+  match finish_fal_job_success(connection, job_token, files, maybe_batch_token, optional_outputs).await {
+    Ok(published) => {
+      cleanup_unpublished_uploads(server_state, files, published.as_deref()).await;
+      Ok(published)
+    }
+    Err(FalSettlementError::Unpublished(error)) => {
+      cleanup_unpublished_uploads(server_state, files, None).await;
+      Err(error)
+    }
+    Err(FalSettlementError::CommitUncertain(error)) => {
+      // A lost COMMIT response may still mean the rows are visible. Preserve the
+      // objects and leave their keys with the job token for storage reconciliation.
+      let paths = files.iter().filter_map(MediaFileInsertBuilder::public_bucket_path)
+        .map(|path| path.get_full_object_path_str()).collect::<Vec<_>>();
+      warn!("Uncertain fal commit for {}; retaining uploads {:?}", job_token.as_str(), paths);
+      Err(error)
+    }
+  }
+}
+
+pub(super) async fn cleanup_unpublished_uploads(
+  server_state: &ServerState,
+  files: &[MediaFileInsertBuilder],
+  published: Option<&[Option<MediaFileToken>]>,
+) {
+  let paths = files.iter().enumerate()
+    .filter(|(index, _)| published.and_then(|tokens| tokens.get(*index)).is_none_or(Option::is_none))
+    .filter_map(|(_, file)| file.public_bucket_path());
+  stream::iter(paths.map(|path| async move {
+    let object_key = path.get_full_object_path_str();
+    match timeout(Duration::from_secs(3), server_state.public_bucket_client.delete_file(object_key)).await {
+      Ok(Ok(())) => (),
+      result => warn!("Could not remove unpublished fal upload {}: {:?}", object_key, result),
+    }
+  })).buffer_unordered(4).collect::<Vec<_>>().await;
+}
+
 /// Publish the result only while the job is eligible for terminal settlement.
 pub(crate) async fn finish_fal_job_success(
   mysql_connection: &mut PoolConnection<MySql>,
   job_token: &InferenceJobToken,
   media_files: &[MediaFileInsertBuilder],
   maybe_batch_token: Option<&BatchGenerationToken>,
-) -> Result<Option<Vec<MediaFileToken>>, CommonWebError> {
+  optional_outputs: &HashSet<usize>,
+) -> Result<Option<Vec<Option<MediaFileToken>>>, FalSettlementError> {
   // The failure path holds the same job lock while applying the refund.
   let mut transaction = mysql_connection.begin().await?;
   let status = select_inference_job_status_for_update(&mut *transaction, job_token).await?;
@@ -202,13 +309,31 @@ pub(crate) async fn finish_fal_job_success(
   }
 
   let mut media_tokens = Vec::with_capacity(media_files.len());
-  for media in media_files {
-    let token = media.insert_acquire(&mut transaction).await.map_err(CommonWebError::from_error)?;
-    media_tokens.push(token);
+  for (index, media) in media_files.iter().enumerate() {
+    if optional_outputs.contains(&index) {
+      let mut item = transaction.begin().await?;
+      match media.insert_acquire(&mut item).await {
+        Ok(token) => {
+          item.commit().await?;
+          media_tokens.push(Some(token));
+        }
+        Err(err) if is_item_local_insert_error(&err) => {
+          // Confirm the savepoint rollback before continuing. A deadlock or lost
+          // connection can invalidate the entire outer transaction.
+          item.rollback().await?;
+          warn!("Skipping fal output {} for job {}: {:?}", index + 1, job_token.as_str(), err);
+          media_tokens.push(None);
+        }
+        Err(err) => return Err(CommonWebError::from_error(err).into()),
+      }
+    } else {
+      let token = media.insert_acquire(&mut transaction).await.map_err(CommonWebError::from_error)?;
+      media_tokens.push(Some(token));
+    }
   }
-  let Some(media_file_token) = media_tokens.first() else {
+  let Some(media_file_token) = media_tokens.iter().flatten().next() else {
     transaction.rollback().await?;
-    return Ok(None);
+    return Err(CommonWebError::server_error_with_message("No fal output could be published").into());
   };
   mark_fal_generic_inference_job_successfully_done(MarkJobArgs {
     job_token,
@@ -217,8 +342,18 @@ pub(crate) async fn finish_fal_job_success(
     mysql_executor: &mut *transaction,
     phantom: Default::default(),
   }).await.map_err(CommonWebError::from_anyhow_error)?;
-  transaction.commit().await?;
+  transaction.commit().await.map_err(|err| FalSettlementError::CommitUncertain(err.into()))?;
   Ok(Some(media_tokens))
+}
+
+fn is_item_local_insert_error(error: &MediaFileInsertBuilderError) -> bool {
+  match error {
+    MediaFileInsertBuilderError::MissingRequiredField(_) => true,
+    MediaFileInsertBuilderError::ProbablyDatabaseError(cause) => cause.downcast_ref::<sqlx::Error>()
+      .and_then(sqlx::Error::as_database_error)
+      .and_then(|error| error.try_downcast_ref::<MySqlDatabaseError>())
+      .is_some_and(|error| matches!(error.number(), 1048 | 1062 | 1264 | 1366 | 1406 | 1452 | 3819)),
+  }
 }
 
 async fn attach_mesh_cover(

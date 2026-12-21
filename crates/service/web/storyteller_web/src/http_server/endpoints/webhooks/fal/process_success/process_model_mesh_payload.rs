@@ -205,9 +205,9 @@ mod uploader_integration_tests {
     let prepared = prepare_mesh_file(UploadMeshFileArgs { mesh_url: &source_url, maybe_content_type: Some("model/obj"), maybe_file_name: Some("model.obj"), maybe_batch_token: None, job: &job, server_state: &harness.server_state }).await.unwrap_or_else(|err| panic!("mesh upload failed: {:?}", err));
     let mut connection = harness.pool.acquire().await.expect("acquire settlement connection");
     let published = finish_fal_job_success(
-      &mut connection, &job.job_token, &[prepared], None,
+      &mut connection, &job.job_token, &[prepared], None, &Default::default(),
     ).await.expect("settle mesh output").expect("job could settle");
-    let media_token = &published[0];
+    let media_token = published[0].as_ref().expect("required mesh output was published");
     drop(connection);
 
     let media = get_media_file(media_token, true, &harness.pool).await.expect("query uploaded media row").expect("uploaded media row exists");

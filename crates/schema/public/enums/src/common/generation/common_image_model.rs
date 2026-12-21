@@ -45,6 +45,8 @@ pub enum CommonImageModel {
   Midjourney7Niji,
   #[serde(rename = "midjourney_8")]
   Midjourney8,
+  #[serde(rename = "muse_image_2")]
+  MuseImage2,
   #[serde(rename = "nano_banana")]
   NanoBanana,
   #[serde(rename = "nano_banana_2")]
@@ -94,6 +96,7 @@ impl CommonImageModel {
       Self::Midjourney7 => CommonModelType::Midjourney7,
       Self::Midjourney7Niji => CommonModelType::Midjourney7Niji,
       Self::Midjourney8 => CommonModelType::Midjourney8,
+      Self::MuseImage2 => CommonModelType::MuseImage2,
       Self::NanoBanana => CommonModelType::NanoBanana,
       Self::NanoBanana2 => CommonModelType::NanoBanana2,
       Self::NanoBanana2p1 => CommonModelType::NanoBanana2p1,
@@ -142,6 +145,7 @@ mod tests {
       assert_serialization(CommonImageModel::Midjourney8, "midjourney_8");
       assert_serialization(CommonImageModel::NanoBanana, "nano_banana");
       assert_serialization(CommonImageModel::NanoBanana2, "nano_banana_2");
+      assert_serialization(CommonImageModel::MuseImage2, "muse_image_2");
       assert_serialization(CommonImageModel::NanoBanana2p1, "nano_banana_2p1");
       assert_serialization(CommonImageModel::NanoBanana3, "nano_banana_3");
       assert_serialization(CommonImageModel::NanoBananaPro, "nano_banana_pro");
@@ -177,6 +181,7 @@ mod tests {
         (CommonImageModel::Midjourney8, CommonModelType::Midjourney8),
         (CommonImageModel::NanoBanana, CommonModelType::NanoBanana),
         (CommonImageModel::NanoBanana2, CommonModelType::NanoBanana2),
+        (CommonImageModel::MuseImage2, CommonModelType::MuseImage2),
         (CommonImageModel::NanoBanana2p1, CommonModelType::NanoBanana2p1),
         (CommonImageModel::NanoBanana3, CommonModelType::NanoBanana3),
         (CommonImageModel::NanoBananaPro, CommonModelType::NanoBananaPro),
@@ -214,7 +219,7 @@ mod tests {
     #[test]
     fn variant_count() {
       use strum::IntoEnumIterator;
-      assert_eq!(CommonImageModel::iter().len(), 30);
+      assert_eq!(CommonImageModel::iter().len(), 31);
     }
 
     #[test]

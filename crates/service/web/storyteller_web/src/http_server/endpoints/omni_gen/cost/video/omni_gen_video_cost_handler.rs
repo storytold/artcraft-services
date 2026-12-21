@@ -8,6 +8,9 @@ use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost
 use artcraft_api_defs::omni_gen::cost_response::omni_gen_video_cost_response::OmniGenVideoCostResponse;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::api::router_resolution::RouterResolution;
+use artcraft_router::generate::generate_video::providers::seedance_2p6::{
+  set_measured_seedance_2p6_video_durations, validate_seedance_2p6_inputs,
+};
 use artcraft_router::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 use artcraft_router::generate::generate_video::providers::kling_4p0::{
   measured_reference_video_input_seconds as measure_kling_references,
@@ -25,7 +28,7 @@ use tokens::tokens::media_files::MediaFileToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
-  download_and_probe_reference_videos, fetch_reference_video_sources, ProbedReferenceVideos,
+  download_and_probe_reference_media, fetch_reference_video_sources, ProbedReferenceMedia, ReferenceMediaKind,
 };
 use crate::http_server::endpoints::omni_gen::shared_utils::map_router_cost_error::map_router_cost_error;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::hydrate_router_request::hydrate_to_router_request;
@@ -56,8 +59,15 @@ pub async fn omni_gen_video_cost_handler(
   let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
+  let is_seedance_2p6 = matches!(request.model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
   if request.model == Some(CommonVideoModel::HappyWan1p0)
     && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.happy_wan_enabled)
+  {
+    return Err(CommonWebError::NotFound);
+  }
+
+  if request.model == Some(CommonVideoModel::Seedance2p6Flash)
+    && !maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.seedance_2p6_flash_enabled)
   {
     return Err(CommonWebError::NotFound);
   }
@@ -73,10 +83,8 @@ pub async fn omni_gen_video_cost_handler(
     return Ok(Json(cost_response(finish.retail_cost())));
   }
 
-  // NB: Deliberately no input validation here. The UI polls this endpoint
-  // while the user is still composing the request (no prompt typed, nothing
-  // attached), and pricing is a total function of the model and options.
-  // Bad requests are rejected by the generate endpoint.
+  // The UI polls this endpoint while composing, so it does not require a
+  // prompt or media. Validate model-specific inputs needed for the quote.
   let mut builder = hydrate_to_router_request(&request)?;
 
   if matches!(seedance_draft, Some(SeedanceDraftInput::Preview)) {
@@ -91,6 +99,9 @@ pub async fn omni_gen_video_cost_handler(
   // download + ffprobe when it's absent. Either way this only shapes the
   // QUOTE: the generate endpoint always measures the inputs itself and
   // bills from its own measurement.
+  if is_seedance_2p6 {
+    validate_seedance_2p6_inputs(&builder).map_err(map_router_cost_error)?;
+  }
   if is_muse {
     validate_muse_inputs(&builder).map_err(map_router_cost_error)?;
   }
@@ -102,13 +113,13 @@ pub async fn omni_gen_video_cost_handler(
     }
     0
   };
-  if is_muse || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_seedance_2p6 || is_muse || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     let frontend_input_millis = request.estimate_only
       .and_then(|estimate| estimate.total_input_video_duration_millis)
       .filter(|_| builder.happy_wan_transform.is_none() || video_count == 1);
 
     if let Some(millis) = frontend_input_millis {
-      if is_muse {
+      if is_seedance_2p6 || is_muse {
         builder.total_reference_video_input_millis = Some(u64::from(millis));
       } else if let Some(transform) = &mut builder.happy_wan_transform {
         transform.source_duration_millis = Some(u64::from(millis));
@@ -127,7 +138,10 @@ pub async fn omni_gen_video_cost_handler(
       if let Some(probed) = probe_reference_videos(
         &http_request, server_state, video_tokens, request.model,
       ).await? {
-        if is_muse {
+        if is_seedance_2p6 {
+          set_measured_seedance_2p6_video_durations(&mut builder, &probed.durations_millis)
+            .map_err(map_router_cost_error)?;
+        } else if is_muse {
           set_measured_muse_video_durations(&mut builder, &probed.durations_millis)
             .map_err(map_router_cost_error)?;
         } else if is_happy_wan {
@@ -182,10 +196,11 @@ async fn probe_reference_videos(
   server_state: &ServerState,
   video_tokens: &[MediaFileToken],
   model: Option<CommonVideoModel>,
-) -> Result<Option<ProbedReferenceVideos>, CommonWebError> {
+) -> Result<Option<ProbedReferenceMedia>, CommonWebError> {
   let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_muse = model == Some(CommonVideoModel::MuseVideo2);
-  let requires_measurement = is_happy_wan || is_muse || model == Some(CommonVideoModel::Kling4p0);
+  let is_seedance_2p6 = matches!(model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
+  let requires_measurement = is_seedance_2p6 || is_happy_wan || is_muse || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
     let mut mysql_connection = match server_state.mysql_pool.acquire().await {
@@ -206,7 +221,7 @@ async fn probe_reference_videos(
       .ok()
       .flatten();
 
-    let api_session = if (is_happy_wan || is_muse) && http_request.headers().contains_key(header::AUTHORIZATION) {
+    let api_session = if (is_seedance_2p6 || is_happy_wan || is_muse) && http_request.headers().contains_key(header::AUTHORIZATION) {
       Some(require_any_session_or_key(
         http_request, &server_state.session_checker, &server_state.avt_cookie_manager, &mut *mysql_connection,
       ).await?)
@@ -235,7 +250,7 @@ async fn probe_reference_videos(
     }
   };
 
-  Ok(Some(download_and_probe_reference_videos(&video_sources).await))
+  Ok(Some(download_and_probe_reference_media(&video_sources, ReferenceMediaKind::Video).await))
 }
 
 #[cfg(test)]

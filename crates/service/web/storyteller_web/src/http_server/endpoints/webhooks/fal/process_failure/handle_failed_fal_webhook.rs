@@ -1,30 +1,65 @@
+use std::time::Duration;
+
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics::maybe_record_sora_fal_job_completion;
-use crate::http_server::endpoints::webhooks::fal::fal_webhook_handler::is_in_flight;
 use crate::state::server_state::ServerState;
 use actix_web::web::Json;
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::by_table::generic_inference_jobs::frontend_failure_category::FrontendFailureCategory;
+use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
+use enums::common::job_status_plus::JobStatusPlus;
+use fal_client::error::fal_error_plus::FalErrorPlus;
+use fal_client::polling::poll_job_status::poll_job_status::{
+  poll_job_status, FalJobStatus, PollJobStatusArgs, PollJobStatusResponse,
+};
 use fal_client::webhook_payload::raw::webhook_error_type::WebhookErrorType;
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::ErrorData;
 use http_server_common::response::response_success_helpers::SimpleGenericJsonSuccess;
 use log::{error, info, warn};
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
-use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::get_inference_job_by_fal_id;
+use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::{
+  get_inference_job_by_fal_id, FalJobDetails,
+};
+use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use mysql_queries::queries::generic_inference::job::mark_job_failed_by_token::mark_job_failed_by_token_with_executor;
 use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use mysql_queries::queries::wallets::refund::try_to_refund_ledger_entry::try_to_refund_ledger_entry;
 use mysql_queries::queries::wallet_ledger_entries::find_job_debits::{find_job_debits, FindJobDebitsArgs};
+use pager::notification::notification_details_builder::NotificationDetailsBuilder;
+use pager::notification::notification_urgency::NotificationUrgency;
 use sqlx::Acquire;
+use tokio::time::timeout;
+use url::Url;
 
-/// Settle a verified fal failure callback.
-pub(crate) async fn handle_failed_fal_webhook(
+const FAL_STATUS_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Handle a FAL webhook with status ERROR.
+///
+/// Looks up the job by request_id and marks it as failed using the parsed error data.
+pub async fn handle_failed_fal_webhook(
   server_state: &ServerState,
   request_id: &str,
   error_data: &ErrorData,
   maybe_top_level_error: Option<&str>,
   raw_body: &str,
+) -> Result<Json<SimpleGenericJsonSuccess>, CommonWebError> {
+  handle_failed_fal_webhook_with_status(
+    server_state, request_id, error_data, maybe_top_level_error, raw_body,
+    async |status_url| poll_job_status(PollJobStatusArgs {
+      status_url,
+      api_key: &server_state.inference_providers.fal.api_key,
+    }).await,
+  ).await
+}
+
+pub(crate) async fn handle_failed_fal_webhook_with_status(
+  server_state: &ServerState,
+  request_id: &str,
+  error_data: &ErrorData,
+  maybe_top_level_error: Option<&str>,
+  raw_body: &str,
+  get_status: impl AsyncFnOnce(&str) -> Result<PollJobStatusResponse, FalErrorPlus>,
 ) -> Result<Json<SimpleGenericJsonSuccess>, CommonWebError> {
   info!(
     "FAL webhook ERROR for request_id {}: top_level_error={:?}, error_type={:?}, message={:?}",
@@ -51,6 +86,65 @@ pub(crate) async fn handle_failed_fal_webhook(
     return Ok(SimpleGenericJsonSuccess::wrapped(true));
   }
 
+  let maybe_refund = match (job.maybe_model_type, job.maybe_wallet_ledger_entry_token.as_ref()) {
+    (Some(InferenceModelType::NanoBanana2p1), Some(ledger_token)) => Some(("google/nano-banana-2.1", ledger_token)),
+    (Some(InferenceModelType::NanoBanana3), Some(ledger_token)) => Some(("google/nano-banana-3", ledger_token)),
+    (Some(InferenceModelType::MuseVideo2), Some(ledger_token)) => Some(("meta/muse-video-2", ledger_token)),
+    _ => None,
+  };
+
+  if let Some((app, _)) = maybe_refund {
+    // Only a failure confirmed against the provider can move credits.
+    let url = fal_status_url(app, &job.external_third_party_id)?;
+    let status = timeout(FAL_STATUS_TIMEOUT, get_status(url.as_str()))
+      .await.map_err(CommonWebError::from_error)?
+      .map_err(CommonWebError::from_error)?;
+    if status.request_id.as_deref() != Some(job.external_third_party_id.as_str())
+      || status.status != FalJobStatus::Completed
+    {
+      return Err(CommonWebError::server_error_with_message("Fal job outcome could not be confirmed"));
+    }
+    if !status.reported_failure {
+      return Ok(SimpleGenericJsonSuccess::wrapped(true));
+    }
+  }
+
+  settle_fal_failure(
+    server_state, &job, error_data, maybe_top_level_error, raw_body,
+  ).await
+}
+
+/// Called after the authenticated fal queue API confirms a matching completed Muse
+/// request and rejects its result. Webhook payloads do not use this entry point.
+pub(crate) async fn settle_muse_queue_rejection(
+  server_state: &ServerState,
+  job_token: &InferenceJobToken,
+  request_id: &str,
+  error_data: &ErrorData,
+) -> Result<(), CommonWebError> {
+  let job = get_inference_job_by_fal_id(request_id, &server_state.mysql_pool).await
+    .map_err(CommonWebError::from_anyhow_error)?
+    .ok_or(CommonWebError::NotFound)?;
+  if &job.job_token != job_token || job.maybe_model_type != Some(InferenceModelType::MuseVideo2) {
+    return Err(CommonWebError::server_error_with_message("Muse Video 2 recovery job changed"));
+  }
+  if is_in_flight(job.status) {
+    settle_fal_failure(
+      server_state, &job,
+      error_data, Some("Muse Video 2 inputs were rejected by fal"), "Verified fal queue result HTTP 422",
+    ).await?;
+  }
+  Ok(())
+}
+
+async fn settle_fal_failure(
+  server_state: &ServerState,
+  job: &FalJobDetails,
+  error_data: &ErrorData,
+  maybe_top_level_error: Option<&str>,
+  raw_body: &str,
+) -> Result<Json<SimpleGenericJsonSuccess>, CommonWebError> {
+  let request_id = &job.external_third_party_id;
   let mut mysql_connection = server_state.mysql_pool.acquire().await?;
 
   // Insert debug log for the webhook payload.
@@ -71,7 +165,7 @@ pub(crate) async fn handle_failed_fal_webhook(
   }
 
   // Build a failure reason from the error data or the top-level error string.
-  let public_failure_reason = if let Some(msg) = &error_data.message {
+  let mut public_failure_reason = if let Some(msg) = &error_data.message {
     msg.clone()
   } else if let Some(top_level) = maybe_top_level_error {
     top_level.to_string()
@@ -79,7 +173,7 @@ pub(crate) async fn handle_failed_fal_webhook(
     "Unknown FAL error".to_string()
   };
 
-  let internal_failure_reason = format!(
+  let mut internal_failure_reason = format!(
     "FAL request_id={}, top_level_error={:?}, error_type={:?}, message={:?}",
     request_id,
     maybe_top_level_error,
@@ -109,6 +203,7 @@ pub(crate) async fn handle_failed_fal_webhook(
     return Ok(SimpleGenericJsonSuccess::wrapped(true));
   }
 
+  let mut refund_review = None;
   let ledger_token = match (&job.maybe_wallet_ledger_entry_token, &job.maybe_creator_user_token) {
     (Some(token), _) => Some(token.clone()),
     (None, Some(user_token)) => {
@@ -118,9 +213,19 @@ pub(crate) async fn handle_failed_fal_webhook(
         mysql_executor: &mut *transaction,
       }).await?;
       if debits.len() > 1 {
-        return Err(CommonWebError::server_error_with_message("Fal job has more than one possible wallet debit"));
+        let candidate_tokens = debits.iter().map(|token| token.as_str()).collect::<Vec<_>>().join(", ");
+        let case = format!(
+          "Fal refund requires manual review for job {}. Multiple wallet debits match: {}. Verify the original charge before issuing a refund.",
+          job.job_token.as_str(), candidate_tokens,
+        );
+        // The moderator job view can recover the case even if pager delivery fails.
+        internal_failure_reason = format!("{} {}", case, internal_failure_reason);
+        public_failure_reason = "Generation failed. The credit refund needs manual review.".to_string();
+        refund_review = Some(case);
+        None
+      } else {
+        debits.pop()
       }
-      debits.pop()
     }
     (None, None) => None,
   };
@@ -133,6 +238,18 @@ pub(crate) async fn handle_failed_fal_webhook(
     &internal_failure_reason, Some(failure_category),
   ).await?;
   transaction.commit().await?;
+
+  if let Some(case) = refund_review {
+    warn!("{}", case);
+    let notification = NotificationDetailsBuilder::from_title("Fal refund requires manual review".to_string())
+      .set_description(Some(case))
+      .set_third_party_id(Some(request_id.to_string()))
+      .set_urgency(Some(NotificationUrgency::High))
+      .build();
+    if let Err(err) = server_state.pager.enqueue_page(notification) {
+      error!("Could not page for fal refund review on job {}: {:?}", job.job_token.as_str(), err);
+    }
+  }
 
   info!(
     "Job {} marked as failed for request_id {}.",
@@ -154,6 +271,19 @@ pub(crate) async fn handle_failed_fal_webhook(
 }
 
 // =============== Private helpers ===============
+
+fn fal_status_url(app: &str, request_id: &str) -> Result<Url, CommonWebError> {
+  let mut url = Url::parse("https://queue.fal.run").map_err(CommonWebError::from_error)?;
+  url.path_segments_mut()
+    .map_err(|_| CommonWebError::server_error_with_message("Invalid Fal queue URL"))?
+    .extend(app.split('/'))
+    .extend(["requests", request_id, "status"]);
+  Ok(url)
+}
+
+fn is_in_flight(status: JobStatusPlus) -> bool {
+  matches!(status, JobStatusPlus::Pending | JobStatusPlus::Started | JobStatusPlus::AttemptFailed)
+}
 
 /// Map a FAL WebhookErrorType (and, for generic validation errors, the
 /// human-readable message) to a frontend failure category.

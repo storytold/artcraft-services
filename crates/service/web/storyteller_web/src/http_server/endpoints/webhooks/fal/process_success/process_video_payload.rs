@@ -2,7 +2,9 @@ use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::webhooks::fal::process_success::resolve_file_metadata::resolve_file_metadata;
 use crate::state::server_state::ServerState;
 use crate::util::http_download_url_to_bytes::http_download_url_to_bytes;
+use bytes::Bytes;
 use bucket_paths::legacy::typified_paths::public::media_files::bucket_file_path::MediaFileBucketPath;
+use enums::common::job_status_plus::JobStatusPlus;
 use enums::by_table::media_files::media_file_class::MediaFileClass;
 use enums::by_table::media_files::media_file_origin_category::MediaFileOriginCategory;
 use enums::by_table::media_files::media_file_type::MediaFileType;
@@ -12,20 +14,79 @@ use hashing::sha256::sha256_hash_bytes::sha256_hash_bytes;
 use log::{error, info, warn};
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::FalJobDetails;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
+use sqlx::pool::PoolConnection;
+use sqlx::MySql;
+use std::collections::HashSet;
 use std::io::Write;
+use std::time::Duration;
+use tokio::time::timeout;
 use tempfile::NamedTempFile;
 use enums::common::generation_provider::GenerationProvider;
 use thumbnail_generator::task_client::thumbnail_task::{ThumbnailTaskBuilder, ThumbnailTaskInputMimeType};
 use tokens::tokens::media_files::MediaFileToken;
 use ffmpeg_utils::ffprobe::ffprobe_get_info::ffprobe_get_info;
 
-const PREFIX : Option<&str> = Some("artcraft_");
+use super::handle_successful_fal_webhook::settle_prepared_fal_media;
 
-pub async fn prepare_video_payload(
+const PREFIX: Option<&str> = Some("artcraft_");
+const MUSE_MEDIA_TIMEOUT: Duration = Duration::from_secs(45);
+
+struct PreparedVideo {
+  file_bytes: Bytes,
+  mime_type: String,
+  public_upload_path: MediaFileBucketPath,
+  media_file: MediaFileInsertBuilder,
+}
+
+pub(super) async fn prepare_and_upload_video(
   video_data: &VideoData,
   job: &FalJobDetails,
   server_state: &ServerState,
 ) -> Result<(MediaFileInsertBuilder, MediaFileBucketPath), CommonWebError> {
+  let video = prepare_video_payload(video_data, job).await?;
+  upload_video(&video, server_state).await?;
+  Ok((video.media_file, video.public_upload_path))
+}
+
+pub(in crate::http_server::endpoints::webhooks::fal) async fn process_muse_video_payload(
+  maybe_video: Option<&VideoData>,
+  job: &FalJobDetails,
+  server_state: &ServerState,
+  connection: &mut PoolConnection<MySql>,
+) -> Result<(), CommonWebError> {
+  if !can_complete(job.status) {
+    return Ok(());
+  }
+
+  let video = maybe_video
+    .ok_or_else(|| CommonWebError::server_error_with_message("Muse Video 2 result is missing its video"))?;
+  let video = timeout(MUSE_MEDIA_TIMEOUT, prepare_video_payload(video, job))
+    .await.map_err(CommonWebError::from_error)??;
+  if !video.mime_type.starts_with("video/") || video.file_bytes.len() <= 10 {
+    return Err(CommonWebError::server_error_with_message("Muse Video 2 result is not a video"));
+  }
+
+  timeout(MUSE_MEDIA_TIMEOUT, upload_video(&video, server_state))
+    .await.map_err(CommonWebError::from_error)??;
+  // The callback and replay share the same job lock and cleanup as other fal results.
+  if let Some(tokens) = settle_prepared_fal_media(
+    server_state, connection, &job.job_token, &[video.media_file], None, &HashSet::new(),
+  ).await? {
+    if let Some(token) = tokens.first().and_then(Option::as_ref) {
+      schedule_video_thumbnail(server_state, &video.public_upload_path, token).await;
+    }
+  }
+  Ok(())
+}
+
+fn can_complete(status: JobStatusPlus) -> bool {
+  matches!(status, JobStatusPlus::Pending | JobStatusPlus::Started | JobStatusPlus::AttemptFailed)
+}
+
+async fn prepare_video_payload(
+  video_data: &VideoData,
+  job: &FalJobDetails,
+) -> Result<PreparedVideo, CommonWebError> {
   let video_url = video_data.url
       .as_deref()
       .ok_or_else(|| {
@@ -114,19 +175,7 @@ pub async fn prepare_video_payload(
 
   let public_upload_path = MediaFileBucketPath::generate_new(PREFIX, Some(&extension_with_period));
 
-  info!("Uploading media to bucket path: {}", public_upload_path.get_full_object_path_str());
-
-  server_state.public_bucket_client.upload_file_with_content_type_process(
-    public_upload_path.get_full_object_path_str(),
-    file_bytes.as_ref(),
-    &mime_type)
-      .await
-      .map_err(|e| {
-        warn!("Failed to upload video to bucket: {:?}", e);
-        CommonWebError::from_anyhow_error(e)
-      })?;
-
-  let media = MediaFileInsertBuilder::new()
+  let media_file = MediaFileInsertBuilder::new()
       .checksum_sha2(&file_hash)
       .creator_ip_address(&job.creator_ip_address)
       .file_size_bytes(file_size_bytes as u64)
@@ -144,7 +193,28 @@ pub async fn prepare_video_payload(
       .media_file_type(media_file_type)
       .mime_type(mime_type)
       .public_bucket_directory_hash(&public_upload_path);
-  Ok((media, public_upload_path))
+
+  Ok(PreparedVideo {
+    file_bytes,
+    mime_type: metadata.mime_type,
+    public_upload_path,
+    media_file,
+  })
+}
+
+async fn upload_video(video: &PreparedVideo, server_state: &ServerState) -> Result<(), CommonWebError> {
+  info!("Uploading media to bucket path: {}", video.public_upload_path.get_full_object_path_str());
+
+  server_state.public_bucket_client.upload_file_with_content_type_process(
+    video.public_upload_path.get_full_object_path_str(),
+    video.file_bytes.as_ref(),
+    &video.mime_type)
+      .await
+      .map_err(|e| {
+        warn!("Failed to upload video to bucket: {:?}", e);
+        CommonWebError::from_anyhow_error(e)
+      })?;
+  Ok(())
 }
 
 pub(super) async fn schedule_video_thumbnail(
@@ -152,6 +222,8 @@ pub(super) async fn schedule_video_thumbnail(
   public_upload_path: &MediaFileBucketPath,
   media_token: &MediaFileToken,
 ) {
+  info!("Video media file uploaded with token: {}", media_token);
+
   let thumbnail_task_result =
       ThumbnailTaskBuilder::new_for_source_mimetype(ThumbnailTaskInputMimeType::MP4)
           .with_bucket(server_state.public_bucket_client.bucket_name().as_str())
@@ -165,4 +237,5 @@ pub(super) async fn schedule_video_thumbnail(
     // Fail open
     error!("Failed to create some/all thumbnail tasks: {:?}", err);
   }
+
 }

@@ -52,7 +52,7 @@ use crate::billing::wallets::recover_generation_charge::require_charge_for_job_r
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::GenerationDebugLogContext;
 use crate::http_server::endpoints::generate::common::probed_reference_videos::{
-  download_and_probe_reference_videos, fetch_reference_video_sources, ProbedReferenceVideos,
+  download_and_probe_reference_media, fetch_reference_video_sources, ProbedReferenceMedia, ReferenceMediaKind, ReferenceMediaSource,
 };
 use crate::http_server::endpoints::omni_gen::generate::video::first_party_minimax_h3::enqueue_first_party_minimax_h3_job::{
   enqueue_first_party_minimax_h3_job, first_party_minimax_h3_model, EnqueueFirstPartyMinimaxH3JobArgs,
@@ -69,6 +69,10 @@ use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::ins
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::generate::video::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use artcraft_router::api::router_resolution::RouterResolution;
+use artcraft_router::generate::generate_video::providers::seedance_2p6::{
+  set_measured_seedance_2p6_video_durations, validate_measured_seedance_2p6_audio_durations,
+  validate_seedance_2p6_inputs,
+};
 use mysql_queries::payloads::generic_inference_args::generic_inference_args::{
   GenericInferenceArgs, PolymorphicInferenceArgs, SeedanceDraftArgs,
 };
@@ -83,6 +87,7 @@ use crate::http_server::endpoints::omni_gen::shared_utils::sora_latency_metrics:
 use crate::http_server::validations::validate_idempotency_token_format::validate_idempotency_token_format;
 use crate::state::server_state::ServerState;
 use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::lookup_media_files_as_cdn_url_list_and_map;
+use super::muse_image_size::validate_muse_image_sizes;
 
 /// Who is generating, as established by the calling handler's authentication.
 pub struct VideoGenerationAuth<'a> {
@@ -108,8 +113,16 @@ pub async fn run_authenticated_video_generation(
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
   let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
+  let validate_muse_images = is_muse && (request.start_frame_image_media_token.is_some()
+    || request.reference_image_media_tokens.as_ref().is_some_and(|tokens| !tokens.is_empty()));
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   if request.model == Some(CommonVideoModel::HappyWan1p0) && !server_state.inference_providers.happy_wan_enabled {
+    return Err(CommonWebError::NotFound);
+  }
+
+  if request.model == Some(CommonVideoModel::Seedance2p6Flash)
+    && !server_state.inference_providers.seedance_2p6_flash_enabled
+  {
     return Err(CommonWebError::NotFound);
   }
 
@@ -137,12 +150,9 @@ pub async fn run_authenticated_video_generation(
     return Err(CommonWebError::BadInputWithSimpleMessage(reason));
   }
 
-  insert_idempotency_token(&idempotency_token, &mut *mysql_connection)
-    .await
-    .map_err(|err| {
-      error!("Error inserting idempotency token: {:?}", err);
-      CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
-    })?;
+  if !validate_muse_images {
+    reserve_video_idempotency_token(&idempotency_token, &mut mysql_connection).await?;
+  }
 
   let finish_seedance_draft = match seedance_draft {
     Some(SeedanceDraftInput::Finish { media_token, resolution }) => Some(
@@ -156,6 +166,7 @@ pub async fn run_authenticated_video_generation(
     router_builder.resolution = Some(RouterResolution::FourEightyP);
   }
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
+  let is_seedance_2p6 = matches!(request.model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
   let has_kling_references = if is_kling {
     let (images, videos) = validate_kling_reference_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -163,9 +174,13 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = is_muse || is_happy_wan || has_kling_references
+  let recover_submission_charge = is_seedance_2p6 || is_muse || is_happy_wan || has_kling_references
     || matches!(request.model, Some(CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
     || seedance_draft.is_some();
+  if is_seedance_2p6 {
+    validate_seedance_2p6_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
   if is_muse {
     validate_muse_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -207,6 +222,19 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       &all_tokens,
       &crate::util::lookup::media_read_policy::scope_for_user_token(user_token, false),
     ).await?;
+    if validate_muse_images {
+      // Legacy files with no recorded size may need a storage request.
+      drop(mysql_connection);
+      validate_muse_image_sizes(
+        request.start_frame_image_media_token.as_ref(),
+        request.reference_image_media_tokens.as_deref().unwrap_or_default(),
+        &resolved,
+      ).await?;
+      mysql_connection = server_state.mysql_pool.acquire().await?;
+      // Reserve the token only once the images pass preflight. Billing and submission
+      // still happen after this reservation, including when two requests race.
+      reserve_video_idempotency_token(&idempotency_token, &mut mysql_connection).await?;
+    }
     Some(resolved.token_to_url_map)
   };
 
@@ -232,9 +260,9 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // reference video is downloaded and ffprobed; the downloaded files are
   // kept and handed to the pipeline so the Kinovi upload reuses them
   // instead of downloading the same bytes twice.
-  let mut maybe_probed_reference_videos: Option<ProbedReferenceVideos> = None;
+  let mut maybe_probed_reference_videos: Option<ProbedReferenceMedia> = None;
 
-  if is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -246,11 +274,14 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       ).await?;
 
       // Downloads + ffprobe are slow — release the pool slot across them,
-      // then re-acquire for billing. Seedance uses a billing fallback for
-      // unmeasurable files. Wan and HappyWan require a successful measurement.
+      // then re-acquire for billing. Seedance 2.6, Wan, and HappyWan
+      // require a successful measurement.
       drop(mysql_connection);
-      let probed = download_and_probe_reference_videos(&video_sources).await;
-      if is_muse {
+      let probed = download_and_probe_reference_media(&video_sources, ReferenceMediaKind::Video).await;
+      if is_seedance_2p6 {
+        set_measured_seedance_2p6_video_durations(&mut router_builder, &probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if is_muse {
         set_measured_muse_video_durations(&mut router_builder, &probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
       } else if is_wan {
@@ -275,6 +306,33 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       maybe_probed_reference_videos = Some(probed);
     }
   }
+
+  // Validate Seedance 2.6 audio before billing, and reuse the probed files for Kinovi upload.
+  let mut maybe_probed_reference_audio = None;
+  if is_seedance_2p6 {
+    if let Some(audio_tokens) = request.reference_audio_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
+      let sources = audio_tokens.iter().map(|token| {
+        let cdn_url = media_file_to_url_map.as_ref().and_then(|urls| urls.get(token))
+          .ok_or_else(|| CommonWebError::BadInputWithSimpleMessage("Reference audio could not be resolved".to_owned()))?;
+        Ok(ReferenceMediaSource { media_token: token.clone(), cdn_url: cdn_url.clone() })
+      }).collect::<Result<Vec<_>, CommonWebError>>()?;
+
+      drop(mysql_connection);
+      let probed = download_and_probe_reference_media(&sources, ReferenceMediaKind::Audio).await;
+      validate_measured_seedance_2p6_audio_durations(&probed.durations_millis)
+        .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      mysql_connection = server_state.mysql_pool.acquire().await?;
+      maybe_probed_reference_audio = Some(probed);
+    }
+  }
+  let predownloaded_media_paths = if maybe_probed_reference_audio.is_some() || maybe_probed_reference_videos.is_some() {
+    Some([maybe_probed_reference_videos.as_ref(), maybe_probed_reference_audio.as_ref()]
+      .into_iter().flatten().flat_map(|probed| probed.local_paths_by_url())
+      .map(|(url, path)| (url.clone(), path.clone()))
+      .collect())
+  } else {
+    None
+  };
 
   // ==================== PIPELINE DISPATCH ==================== //
 
@@ -358,7 +416,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     kinovi_character_id_map: &kinovi_character_id_map,
     kinovi_account,
     debug_log_context: &debug_log_context,
-    predownloaded_media_paths: maybe_probed_reference_videos.as_ref().map(|probed| probed.local_paths_by_url()),
+    predownloaded_media_paths: predownloaded_media_paths.as_ref(),
     mysql_connection,
   }).await;
 
@@ -569,4 +627,17 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     inference_job_token: primary_job_token,
     all_job_tokens,
   }))
+}
+
+async fn reserve_video_idempotency_token(
+  token: &str,
+  mysql_connection: &mut PoolConnection<MySql>,
+) -> Result<(), CommonWebError> {
+  insert_idempotency_token(token, &mut **mysql_connection)
+    .await
+    .map_err(|error| {
+      error!("Error inserting idempotency token: {:?}", error);
+      CommonWebError::BadInputWithSimpleMessage("repeated idempotency token".to_string())
+    })?;
+  Ok(())
 }

@@ -38,6 +38,7 @@ macro_rules! define_generation_model_type {
         QwenEdit2511Angles = "qwen_edit_2511_angles",
         /// Gemini 2.5 Flash, AKA "Nano Banana"
         Gemini25Flash = "gemini_25_flash",
+        MuseImage2 = "muse_image_2",
         NanoBanana = "nano_banana",
         NanoBanana2 = "nano_banana_2",
         NanoBanana2p1 = "nano_banana_2p1",
@@ -127,6 +128,8 @@ macro_rules! define_generation_model_type {
         Seedance2p5 = "seedance_2p5",
         Seedance2p5Flash = "seedance_2p5_flash",
         Seedance2p5Ultra = "seedance_2p5_u",
+        Seedance2p6 = "seedance_2p6",
+        Seedance2p6Flash = "seedance_2p6_flash",
         Sora2 = "sora_2",
         Sora2Pro = "sora_2_pro",
         Veo2 = "veo_2",
