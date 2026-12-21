@@ -3853,214 +3853,214 @@
       "sha256": "a3e9927b5a2dd6300a9a847c2fddf391c42ce369cb29d1bd953a4c3f77eb7d58"
     }
   },
-  "storytold/vectorcraft@v0.26.0": {
+  "storytold/vectorcraft@v0.27.0": {
     "release-signing-key.asc": {
       "size": 803,
       "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
     },
     "SHA256SUMS.txt": {
       "size": 5379,
-      "sha256": "6307aaa1869798bd83812322a5b4935807e875f21a50533373a01c2cdbe935e6"
+      "sha256": "2a8f36fb689271fd8d6f345bb91b01a026561bbcb466ca45960529fcb58d3a70"
     },
     "SHA256SUMS.txt.asc": {
       "size": 228,
-      "sha256": "6129336073d6de3ecc5823acfdc825a00b1077c564675357f1cf6bd7802862f0"
+      "sha256": "e9ffa3d6d6c46b8cb09b11599b65ca6a7fee61199fcacfd06758a890ac70ded9"
     },
-    "vectorcraft-0.26.0-freebsd-aarch64.pkg": {
-      "size": 189436043,
-      "sha256": "109c2e2bdff70d9e67dc7a7b4973823821a5634c2d953fc705dcb670090e9062"
+    "vectorcraft-0.27.0-freebsd-aarch64.pkg": {
+      "size": 167054025,
+      "sha256": "3cd5223ec0261f2537892b91d3fcbb13da5fafa2e0656a59e6c142655227d507"
     },
-    "vectorcraft-0.26.0-freebsd-aarch64.tar.gz": {
-      "size": 256114878,
-      "sha256": "dddc1a3a6bf1155d82a0131b38ec6aa4fcf547ea1e6cd502c50178c67e9eb2f6"
+    "vectorcraft-0.27.0-freebsd-aarch64.tar.gz": {
+      "size": 228773726,
+      "sha256": "0d5add6c2a01081d3b14da3d21ee6acf30ca68922ed8bada3e243d302471d803"
     },
-    "vectorcraft-0.26.0-freebsd-x86_64.pkg": {
-      "size": 207943973,
-      "sha256": "60661fc92303fdaec546d0a96d0b2d7f9e2b406ae68e39f19b506e2df4231b8c"
+    "vectorcraft-0.27.0-freebsd-x86_64.pkg": {
+      "size": 186668238,
+      "sha256": "4658d47a91dc739ab3dfc831b72b552e6a0da82220fa6d021b1b4baff0ae3c3a"
     },
-    "vectorcraft-0.26.0-freebsd-x86_64.tar.gz": {
-      "size": 282602709,
-      "sha256": "2dacc6e1a672acc3fa52b1a2e2052d8edc0241d6a8e1227681a24f42aa77e6f6"
+    "vectorcraft-0.27.0-freebsd-x86_64.tar.gz": {
+      "size": 256487251,
+      "sha256": "7a40e5f5e4b41a2750c27c75c26e79baf670741af2b9ead3a32f9704a1bf629e"
     },
-    "vectorcraft-0.26.0-linux-aarch64.AppImage": {
-      "size": 248977928,
-      "sha256": "9829352f1dec617d99e179c55bb21d657f7b0cebead2c5f8c5aaeb0d4c0e711e"
+    "vectorcraft-0.27.0-linux-aarch64.AppImage": {
+      "size": 222485000,
+      "sha256": "2c0b291e2a383297cfddca3b6db10f19ba1466b3106a49f825319fd6232eeec9"
     },
-    "vectorcraft-0.26.0-linux-aarch64.AppImage.asc": {
+    "vectorcraft-0.27.0-linux-aarch64.AppImage.asc": {
       "size": 228,
-      "sha256": "4c08589a9f3c7d0cecbea19a33da247cac0e8217ccc483ff1636ef5a154b5f70"
+      "sha256": "1bb4931113f99cb07d1082e447d4ab6f6aa03ff3438a63ae493ff1e114683c58"
     },
-    "vectorcraft-0.26.0-linux-aarch64.AppImage.zsync": {
-      "size": 425756,
-      "sha256": "3729f89e648df24093d947079a8c39e8ef26898a432c1b9d11d467718dc83835"
+    "vectorcraft-0.27.0-linux-aarch64.AppImage.zsync": {
+      "size": 380480,
+      "sha256": "687200f4e436172e1d2993492029db77026f54f1502623a89e575d78f7b54cda"
     },
-    "vectorcraft-0.26.0-linux-aarch64.AppImage.zsync.asc": {
+    "vectorcraft-0.27.0-linux-aarch64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "f08da32eeb53d54859a9b112ecb2802b9d1fc9b99fa48b07cd7ef632c014fc94"
+      "sha256": "6b07f4a8391c8357dfee68dc625710aa0f65fd250ed5d33c1b156e4f6110b264"
     },
-    "vectorcraft-0.26.0-linux-aarch64.deb": {
-      "size": 279561422,
-      "sha256": "18615a3be6f9a4945340ccd2719285d3cf562deb22aac3a00d937a71d88b97d1"
+    "vectorcraft-0.27.0-linux-aarch64.deb": {
+      "size": 252412544,
+      "sha256": "1ab83883aa1131db5e2a906f6b7ea94af156c20db623b2406058a86f2f4c854c"
     },
-    "vectorcraft-0.26.0-linux-aarch64.deb.asc": {
+    "vectorcraft-0.27.0-linux-aarch64.deb.asc": {
       "size": 228,
-      "sha256": "4e45c2b3428046571967d0da75ce2478eabdcf08abc57467813a5fde60ce9a3c"
+      "sha256": "21d63cc325c92fa8277d9a1f77bdcf59a374b95cabd04268fd81bac2d742d4f6"
     },
-    "vectorcraft-0.26.0-linux-aarch64.flatpak": {
-      "size": 169623280,
-      "sha256": "4c66dc9b233c0bd291480b1c441fb22cb27fe9742a4f25fcb389e931331c1219"
+    "vectorcraft-0.27.0-linux-aarch64.flatpak": {
+      "size": 148735000,
+      "sha256": "594fc829672150edc3eae6df560e2458c44746af26f507c1ed24d0fc7cf17394"
     },
-    "vectorcraft-0.26.0-linux-aarch64.flatpak.asc": {
+    "vectorcraft-0.27.0-linux-aarch64.flatpak.asc": {
       "size": 228,
-      "sha256": "68029e969fa886fab8f665b4665e0ba232b4d569398a9ea8230a21b6c2875a07"
+      "sha256": "35667e130acdde83e585dc3790017b75101371a701d67a048747742d1af046f1"
     },
-    "vectorcraft-0.26.0-linux-aarch64.oci-manifest.json": {
+    "vectorcraft-0.27.0-linux-aarch64.oci-manifest.json": {
       "size": 494,
-      "sha256": "561d8b96ad545ec65d696858c91706da01886ab563e78966492c92029b7a0cc9"
+      "sha256": "77458e4bc9a69d543e46a82a8aea0d41dc7e0b70051dbf499ca5db1930e878e5"
     },
-    "vectorcraft-0.26.0-linux-aarch64.oci.sig": {
+    "vectorcraft-0.27.0-linux-aarch64.oci.sig": {
+      "size": 389,
+      "sha256": "67715934fe5f6b9791e9c9281c6e0d01e9ffd96df9f788b66982e5790a707e84"
+    },
+    "vectorcraft-0.27.0-linux-aarch64.pkg.tar.zst": {
+      "size": 168508101,
+      "sha256": "d7abf8ab401262355c1702e3af954bb924e940917478e41e0238ee423096c2e0"
+    },
+    "vectorcraft-0.27.0-linux-aarch64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "130221a128662de401cbdc7bb2c494e38fc0e95344122e6de5a5069a0af64d29"
+    },
+    "vectorcraft-0.27.0-linux-aarch64.rpm": {
+      "size": 249937750,
+      "sha256": "a4d3b96f68c0d691419763028e2179ede770822b046653801a340be0bb10f5fc"
+    },
+    "vectorcraft-0.27.0-linux-aarch64.rpm.asc": {
+      "size": 228,
+      "sha256": "022437a69103847bffb051d9c68a9765fd3244d4954274fff580eeb80da68ac5"
+    },
+    "vectorcraft-0.27.0-linux-aarch64.tar.gz": {
+      "size": 242309582,
+      "sha256": "1a4a3195b8cc8e9a141ad398745ccd4326cb928d5a3fb64200eb3defd7e10ef8"
+    },
+    "vectorcraft-0.27.0-linux-aarch64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "48d9bb3e7984e6fb4582ab2bf6d2e5ef6d0520c8c1cb72dd756f6eac26cf008e"
+    },
+    "vectorcraft-0.27.0-linux-riscv64.deb": {
+      "size": 260040320,
+      "sha256": "fa1258aa2a4616151615330a370497847a175f2794ef531285b57d1d857c7d80"
+    },
+    "vectorcraft-0.27.0-linux-riscv64.deb.asc": {
+      "size": 228,
+      "sha256": "4613e011693c5affcb1c9ce62b6fb63bf0af4ef970826d0a228477afb6443e7e"
+    },
+    "vectorcraft-0.27.0-linux-riscv64.rpm": {
+      "size": 259108968,
+      "sha256": "51ddc021b02b821d2308595fcedb41087c64c991ff5d5e43cc1029e80895f003"
+    },
+    "vectorcraft-0.27.0-linux-riscv64.rpm.asc": {
+      "size": 228,
+      "sha256": "b961ee9be595b8a2ea97c5fcad4167de7471710531573cc8539b919fe60763a1"
+    },
+    "vectorcraft-0.27.0-linux-riscv64.tar.gz": {
+      "size": 254587306,
+      "sha256": "399077ae012806ffc7d3e86237a6c9457487295f300a0413afbc874d94099d41"
+    },
+    "vectorcraft-0.27.0-linux-riscv64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "14afbfc07b9b2ddaeca131e98dbf5f6b3f40d5793c366cfa71909dd2d1fcef5e"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.AppImage": {
+      "size": 236202488,
+      "sha256": "1f99cde635864649b166400591ef5a98af1617a879666b5a85f359b090fc5f25"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.AppImage.asc": {
+      "size": 228,
+      "sha256": "3b56665379a431d526e72b9118d7f7566dbca86ebcf14a0aa82310d19d85a5b8"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.AppImage.zsync": {
+      "size": 403921,
+      "sha256": "0df13b8f6aefa09b6cc2712332f46ee4fe7e1925ae2b42f2166a5e46fd7168c4"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "5c7601c39d22c40f4cf0ac8fb43d5d61c5819c3cf7c87cc32c536d145e7cbbaa"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.deb": {
+      "size": 263028970,
+      "sha256": "b28a7715ff9730a5d4adc983b630846291c28f6e23bd74f4429fcb617832f483"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.deb.asc": {
+      "size": 228,
+      "sha256": "2340ad4de8660b3437608175587316a350a1af4a652c3c42cc2d9ef89d4feeeb"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.flatpak": {
+      "size": 165587216,
+      "sha256": "cd2d9cdf2308fa4ace2ab96ba5ea54c339aa731a2e5ce3583c5b87ec9851f912"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.flatpak.asc": {
+      "size": 228,
+      "sha256": "4b9691cbd521920b0298ab7fdff760677da082c98d9c2ffc9a160d449a6851cb"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "9b1517b299378a0c1bdc2ac77c1ef81743d0e66da3478bb2f75a6cf84f5eb5e7"
+    },
+    "vectorcraft-0.27.0-linux-x86_64.oci.sig": {
       "size": 385,
-      "sha256": "5d282c797183d7afe9e14592cf0b40ddab015b387576fa6b92855802749ad61e"
+      "sha256": "df8092dff15525811f301d62f576a0c6152188b819a64393cf8efa5f3b49da14"
     },
-    "vectorcraft-0.26.0-linux-aarch64.pkg.tar.zst": {
-      "size": 191114058,
-      "sha256": "06f38a4085a855cfde4e12ba4069ef78a9f5539f1ff3de43197585a348157139"
+    "vectorcraft-0.27.0-linux-x86_64.pkg.tar.zst": {
+      "size": 178258716,
+      "sha256": "8ce818547044c0bc767ed96ae42497f34617760a1feba2edc72a0183c595fdbc"
     },
-    "vectorcraft-0.26.0-linux-aarch64.pkg.tar.zst.sig": {
+    "vectorcraft-0.27.0-linux-x86_64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "c84d8a56fb6afbc1c197c44ca6bb7883ae4d1d0f683292cd57ba82efe55df063"
+      "sha256": "2f6b37405b1bd2cb22aa034359dd0359b6aa52deadcbaa587ac7fbe23dc077cb"
     },
-    "vectorcraft-0.26.0-linux-aarch64.rpm": {
-      "size": 276993847,
-      "sha256": "9f197eae782fe89babc2c39a3c8caa07035f73f45c0d37450bea87ce774954a4"
+    "vectorcraft-0.27.0-linux-x86_64.rpm": {
+      "size": 261287406,
+      "sha256": "86327224d17fee755a3e866f90418e343fd21c2b5d8b0ce7f895d04125239ba4"
     },
-    "vectorcraft-0.26.0-linux-aarch64.rpm.asc": {
+    "vectorcraft-0.27.0-linux-x86_64.rpm.asc": {
       "size": 228,
-      "sha256": "c489e79bd245e49fb05f86b8fba0153de64d3938ddc2a4a96e2348d06c4aefd0"
+      "sha256": "df2a684a4495b9f4f98bc556358913fcc9aa7d8c7aa46f8246974aadec3ac983"
     },
-    "vectorcraft-0.26.0-linux-aarch64.tar.gz": {
-      "size": 269503040,
-      "sha256": "1fe0ce226ff060a694762975246077a7e8f7aa31dd84241a8fd81adcc60417bc"
+    "vectorcraft-0.27.0-linux-x86_64.tar.gz": {
+      "size": 257403200,
+      "sha256": "1d1beaa36fb701c503a2b4973bd9d9a402f355779b6b688e3755a8483a2e18f7"
     },
-    "vectorcraft-0.26.0-linux-aarch64.tar.gz.asc": {
+    "vectorcraft-0.27.0-linux-x86_64.tar.gz.asc": {
       "size": 228,
-      "sha256": "25bbc259dc8938372e0b883fafeac2de20782b01b4c2995e02b61ab15b8aa2da"
+      "sha256": "907c2bc19295ef4aa24effd938a81d1b302edaead2d847de3ada7af27cf528c2"
     },
-    "vectorcraft-0.26.0-linux-riscv64.deb": {
-      "size": 286657456,
-      "sha256": "e9ebe30be253af0ca2a77a7e44825294c6195383b5a9d79af41859bdc73b2733"
+    "vectorcraft-0.27.0-macos-universal.dmg": {
+      "size": 492483072,
+      "sha256": "7a6e45b3fe405626eedc7410525520034ab9d38d00c7cbfc7d8f9a8445737f52"
     },
-    "vectorcraft-0.26.0-linux-riscv64.deb.asc": {
-      "size": 228,
-      "sha256": "12ade8d4b615f2f934fa7c2c2189931af88867403e8b9803cbcfbcd423cdd5d4"
+    "vectorcraft-0.27.0-windows-arm64-portable.zip": {
+      "size": 247794510,
+      "sha256": "64127c3a87cf5d1305d20902a9268528304e01a88df22773f2bca3f588752033"
     },
-    "vectorcraft-0.26.0-linux-riscv64.rpm": {
-      "size": 285555745,
-      "sha256": "4d80f524c050be6bd72d0921766c914cf9b0099b0d79c44b8f09261c9b8621d1"
+    "vectorcraft-0.27.0-windows-arm64.msi": {
+      "size": 183918592,
+      "sha256": "ed77aa7c79082cab8e00c09368324eb2cb1b5d9f30c8903de0eb618ccba77646"
     },
-    "vectorcraft-0.26.0-linux-riscv64.rpm.asc": {
-      "size": 228,
-      "sha256": "fe119104055b63f531a50179c48b1e9b9fe4ded47b4d4a512ce5b9bbee15914d"
+    "vectorcraft-0.27.0-windows-x64-portable.zip": {
+      "size": 266568577,
+      "sha256": "266fddfe5984af7d2d67183237dae39714e0439e0dcc752afadce85b6728f1e3"
     },
-    "vectorcraft-0.26.0-linux-riscv64.tar.gz": {
-      "size": 281129686,
-      "sha256": "84dda2b1ea502ee85826c430381ecab5ca88b009ac15eb5444dcfbba42f83fd4"
+    "vectorcraft-0.27.0-windows-x64.msi": {
+      "size": 201986048,
+      "sha256": "f95ae3787170aeffcdf2ecd8a204b68719fb14cb7e20461ac8eb8b988f6c2bc2"
     },
-    "vectorcraft-0.26.0-linux-riscv64.tar.gz.asc": {
-      "size": 228,
-      "sha256": "d1cdf17d534695cc9869d866d00c8a004652136d7ab2ff60564652a1877088c9"
+    "vectorcraft-cli-0.27.0-macos-universal.zip": {
+      "size": 175116377,
+      "sha256": "b9ec8f70eeb06ce7f3cab01f6018d52cab72d0b0c2f3839ab284138ab82b3329"
     },
-    "vectorcraft-0.26.0-linux-x86_64.AppImage": {
-      "size": 261708280,
-      "sha256": "91aafaa78d57a5bf69d249981e6bb2ab3c0e4796fe278945694ab2cdf649c558"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.AppImage.asc": {
-      "size": 228,
-      "sha256": "2beee25e6723a655ef94e52fa527f119ce74fe85fbb35b9da84e329fc513f520"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.AppImage.zsync": {
-      "size": 447510,
-      "sha256": "4f2b8eec63dfda057ecac92b028a1eed5902fdb41ad3392e4c9938505fb46da4"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.AppImage.zsync.asc": {
-      "size": 228,
-      "sha256": "f0ad9a437c65a0e990e98a4d58147920af5de9ad45302cf137ee21f560fbd708"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.deb": {
-      "size": 289289546,
-      "sha256": "abcbbea108874d4fc34b8d4523bde3cdced0f2d8215ea50a824e70455da66513"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.deb.asc": {
-      "size": 228,
-      "sha256": "0dd13e7389c54f65b050b10492ae304626fbc93747b4fdae7c625e280d192868"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.flatpak": {
-      "size": 185629120,
-      "sha256": "6e81780ad59f3cb85d771cd38a57f84e31a3962929ef31d78ea335ef9a996c15"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.flatpak.asc": {
-      "size": 228,
-      "sha256": "40044f80c5f1b338dcb0e759dccc2392b88d4a32f091c510aad581e04626d92d"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.oci-manifest.json": {
-      "size": 494,
-      "sha256": "36448076f82d4d14beec6c6fdc4eadd842d4164c48d5c5558bbfdd6e62ea38c8"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.oci.sig": {
-      "size": 387,
-      "sha256": "e5556d06fd0764491038005e7380bfda4c426e254800627506ccd1b32d4652fb"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.pkg.tar.zst": {
-      "size": 200183070,
-      "sha256": "415eb39c324b81bbb520bbe375e45125679d92ce568dae4bfa154d2e0979062f"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.pkg.tar.zst.sig": {
-      "size": 119,
-      "sha256": "19d1a93f978b214e97cd8c333a271251adae155130db80e79c2b633a3f692ba3"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.rpm": {
-      "size": 287413769,
-      "sha256": "16dc2399490aeda61c4f20068fe3d62f536d7b769327d95bbcd866c4a1e62fba"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.rpm.asc": {
-      "size": 228,
-      "sha256": "a1ff24c326d3c50276e30b3cef4aae85a46d3630add48476c14e34a507bd5f22"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.tar.gz": {
-      "size": 283589888,
-      "sha256": "46af105429dbf799e1150123ed19e40c546ecfe2a77a9b790a29b7438ce48691"
-    },
-    "vectorcraft-0.26.0-linux-x86_64.tar.gz.asc": {
-      "size": 228,
-      "sha256": "f04238a6db40ff9d54af474d66727675e28f0a51d95549335915c2db1c79a62b"
-    },
-    "vectorcraft-0.26.0-macos-universal.dmg": {
-      "size": 581198050,
-      "sha256": "45f16c11365922be0c412cbf7203aec4b8730dd5a0d0d83664ed3ad3bd7e44fb"
-    },
-    "vectorcraft-0.26.0-windows-arm64-portable.zip": {
-      "size": 274170363,
-      "sha256": "a2cbd6f18760bc447e7f05bdb9f90a28220973051c54a731999ee9c685150a01"
-    },
-    "vectorcraft-0.26.0-windows-arm64.msi": {
-      "size": 206970880,
-      "sha256": "8472cfae78bf0b62cf59c4700c067e8e325419d9dad73c9e17bf055004a190dc"
-    },
-    "vectorcraft-0.26.0-windows-x64-portable.zip": {
-      "size": 292261378,
-      "sha256": "ec1311ff6348cc181fab9789f03f8b9efcce1495ff723554d8baf63d7285d764"
-    },
-    "vectorcraft-0.26.0-windows-x64.msi": {
-      "size": 224047104,
-      "sha256": "dccad1c102d39ef39214bfb2064b92c4888c574a2c7cbd42023f0a43421dd55e"
-    },
-    "vectorcraft-cli-0.26.0-macos-universal.zip": {
-      "size": 206137811,
-      "sha256": "10a773d0fe76f002b8636823c1a4b1018235e650273530e0c2fe3c782de72b0e"
-    },
-    "vectorcraft-web-0.26.0.zip": {
-      "size": 88475522,
-      "sha256": "e02b4f871be322cf8b634d0313b03250b70da66842007a679680e0968c0fbadd"
+    "vectorcraft-web-0.27.0.zip": {
+      "size": 92068028,
+      "sha256": "81f4c83d5f81a8db4a306624039a87a02093dea60cdbd9a9368bf2dafefe2c37"
     }
   },
   "storytold/wordcraft@v0.21.0": {
