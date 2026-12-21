@@ -308,15 +308,20 @@ async fn muse_video_queue_recovery_and_late_callback_save_one_video() {
   let candidate = list_candidates().await.into_iter().find(|job| job.job_token == job_token).unwrap();
   assert_eq!(candidate.request_id, external_id);
 
-  let webhook = |payload: serde_json::Value| {
+  // Exercise the authenticated dispatch path. The endpoint's rejection of
+  // unsigned callbacks is covered separately.
+  let webhook = async |payload: serde_json::Value| {
     let body = serde_json::json!({
       "request_id": external_id, "gateway_request_id": external_id, "status": "OK", "payload": payload,
-    });
-    fal_webhook_handler(
-      TestRequest::post().uri("/v1/webhooks/fal").to_http_request(),
-      body.to_string().into(),
-      Data::new(harness.server_state.clone()),
-    )
+    }).to_string();
+    let HydratedWebhookContents::Success(success) =
+      hydrate_webhook_contents(&parse_raw_webhook_payload(&body).unwrap()) else {
+      panic!("expected a successful fal webhook");
+    };
+    let mut connection = harness.pool.acquire().await.unwrap();
+    handle_successful_fal_webhook(
+      &harness.server_state, &mut connection, &external_id, &success, &body, &harness.server_state.pager,
+    ).await
   };
 
   let malformed = webhook(serde_json::json!({})).await.err()
