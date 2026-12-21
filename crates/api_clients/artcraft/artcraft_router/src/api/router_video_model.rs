@@ -42,6 +42,8 @@ pub enum RouterVideoModel {
   Kling3p0Pro,
   #[serde(rename = "kling_4p0")]
   Kling4p0,
+  #[serde(rename = "kling_4p5")]
+  Kling4p5,
 
   #[serde(rename = "happy_wan_1p0")]
   HappyWan1p0,

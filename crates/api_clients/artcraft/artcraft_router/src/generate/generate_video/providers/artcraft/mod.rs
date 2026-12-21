@@ -10,6 +10,7 @@ pub mod flux_3;
 pub mod flux_3_draft;
 pub mod happy_horse_1p0;
 pub mod magi_2;
+pub mod kling_4p5;
 pub mod seedance_2p6;
 pub mod kling_1_6_pro;
 pub mod kling_2_1_master;

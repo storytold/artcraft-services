@@ -1,9 +1,11 @@
 use crate::generate::generate_video::providers::fal::muse_video_2::request::MuseVideo2Request;
 use crate::generate::generate_video::providers::kling_4p0::Kling4p0Request;
 use crate::generate::generate_video::providers::artcraft::magi_2::request::ArtcraftMagi2Request;
+use crate::generate::generate_video::providers::artcraft::kling_4p5::request::ArtcraftKling4p5Request;
 use crate::generate::generate_video::providers::artcraft::seedance_2p6::request::ArtcraftSeedance2p6Request;
 use crate::generate::generate_video::providers::kinovi::happy_wan_1p0::request::KinoviHappyWan1p0Request;
 use crate::generate::generate_video::providers::kinovi::magi_2::request::KinoviMagi2Request;
+use crate::generate::generate_video::providers::kinovi::kling_4p5::request::KinoviKling4p5Request;
 use crate::generate::generate_video::providers::kinovi::seedance_2p6::request::KinoviSeedance2p6Request;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::cost::KinoviWan3p0CostState;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::request::KinoviWan3p0RequestState;
@@ -168,11 +170,13 @@ pub enum VideoGenerationRequest {
   ArtcraftHappyHorse1p0(ArtcraftHappyHorse1p0RequestState),
   ArtcraftHappyWan1p0(HappyWan1p0Request),
   ArtcraftMagi2(ArtcraftMagi2Request),
+  ArtcraftKling4p5(ArtcraftKling4p5Request),
   ArtcraftSeedance2p6(ArtcraftSeedance2p6Request),
   KinoviHappyWan1p0(KinoviHappyWan1p0Request),
   FalHappyWanPrime(HappyWanPrimeRequest),
   MuseVideo2(MuseVideo2Request),
   KinoviMagi2(KinoviMagi2Request),
+  KinoviKling4p5(KinoviKling4p5Request),
   KinoviSeedance2p6(KinoviSeedance2p6Request),
   ArtcraftKling16Pro(ArtcraftKling16ProRequestState),
   ArtcraftKling21Master(ArtcraftKling21MasterRequestState),
@@ -255,11 +259,13 @@ impl VideoGenerationRequest {
       Self::ArtcraftHappyHorse1p0(_) => RouterProvider::Artcraft,
       Self::ArtcraftHappyWan1p0(_) => RouterProvider::Artcraft,
       Self::ArtcraftMagi2(_) => RouterProvider::Artcraft,
+      Self::ArtcraftKling4p5(_) => RouterProvider::Artcraft,
       Self::ArtcraftSeedance2p6(_) => RouterProvider::Artcraft,
       Self::KinoviHappyWan1p0(_) => RouterProvider::KinoviWeb,
       Self::FalHappyWanPrime(_) => RouterProvider::Fal,
       Self::MuseVideo2(request) => request.provider(),
       Self::KinoviMagi2(_) => RouterProvider::KinoviWeb,
+      Self::KinoviKling4p5(_) => RouterProvider::KinoviWeb,
       Self::KinoviSeedance2p6(_) => RouterProvider::KinoviWeb,
       Self::ArtcraftKling16Pro(_) => RouterProvider::Artcraft,
       Self::ArtcraftKling21Master(_) => RouterProvider::Artcraft,
@@ -342,11 +348,13 @@ impl VideoGenerationRequest {
       VideoGenerationRequest::ArtcraftWan3p0Prime(state) => Ok(ArtcraftWan3p0CostState::from_request(state).estimate_cost()),
       VideoGenerationRequest::ArtcraftHappyWan1p0(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::ArtcraftMagi2(request) => Ok(request.estimate_cost()),
+      VideoGenerationRequest::ArtcraftKling4p5(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::ArtcraftSeedance2p6(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::KinoviHappyWan1p0(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::FalHappyWanPrime(request) => Ok(request.estimate_cost()),
       Self::MuseVideo2(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::KinoviMagi2(request) => Ok(request.estimate_cost()),
+      VideoGenerationRequest::KinoviKling4p5(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::KinoviSeedance2p6(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::ArtcraftHappyHorse1p0(request) => Ok(ArtcraftHappyHorse1p0CostState::from_request(request).estimate_cost()),
       VideoGenerationRequest::ArtcraftKling16Pro(request) => Ok(ArtcraftKling16ProCostState::from_request(request).estimate_cost()),
@@ -442,11 +450,13 @@ impl VideoGenerationRequest {
       },
       VideoGenerationRequest::ArtcraftHappyWan1p0(request) => request.send(client.get_artcraft_client_ref()?).await,
       VideoGenerationRequest::ArtcraftMagi2(request) => request.send(client.get_artcraft_client_ref()?).await,
+      VideoGenerationRequest::ArtcraftKling4p5(request) => request.send(client.get_artcraft_client_ref()?).await,
       VideoGenerationRequest::ArtcraftSeedance2p6(request) => request.send(client.get_artcraft_client_ref()?).await,
       VideoGenerationRequest::KinoviHappyWan1p0(request) => request.send(client.get_kinovi_web_client_ref()?).await,
       VideoGenerationRequest::FalHappyWanPrime(request) => request.send(client).await,
       Self::MuseVideo2(request) => request.send(client).await,
       VideoGenerationRequest::KinoviMagi2(request) => request.send(client.get_kinovi_web_client_ref()?).await,
+      VideoGenerationRequest::KinoviKling4p5(request) => request.send(client.get_kinovi_web_client_ref()?).await,
       VideoGenerationRequest::KinoviSeedance2p6(request) => request.send(client.get_kinovi_web_client_ref()?).await,
       VideoGenerationRequest::ArtcraftHappyHorse1p0(request) => {
         let client_ref = client.get_artcraft_client_ref()?;

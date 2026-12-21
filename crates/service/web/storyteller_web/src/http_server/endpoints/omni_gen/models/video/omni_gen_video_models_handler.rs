@@ -148,6 +148,9 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
   if version.unwrap_or(1) < 5 {
     remove_models(&mut response, &[CommonVideoModel::MuseVideo2]);
   }
+  if version.unwrap_or(1) < 7 {
+    remove_models(&mut response, &[CommonVideoModel::Kling4p5]);
+  }
   if version.unwrap_or(1) < 6 {
     remove_models(&mut response, &[CommonVideoModel::Seedance2p6, CommonVideoModel::Seedance2p6Flash]);
   }
@@ -360,6 +363,35 @@ mod tests {
     assert_eq!(prime.video_references_max, Some(10));
     assert_eq!(prime.audio_references_max, Some(10));
     assert!(prime.output_format_options.is_none());
+  }
+
+  #[test]
+  fn kling_4p5_preview_is_listed_with_kinovi_web_capabilities() {
+    use enums::common::generation::common_resolution::CommonResolution;
+
+    let legacy = video_models_for_catalog_version(Some(6));
+    let current = video_models_for_catalog_version(Some(7));
+    let is_kling = |model| model == CommonVideoModel::Kling4p5;
+    assert!(!legacy.models.iter().any(|item| is_kling(item.model)));
+    let model = current.models.iter().find(|item| is_kling(item.model)).unwrap();
+    assert_eq!(model.full_name.as_deref(), Some("Kling 4.5 Preview"));
+    assert_eq!(model.text_to_video_supported, Some(true));
+    assert_eq!(model.starting_keyframe_supported, Some(true));
+    assert_eq!(model.ending_keyframe_supported, Some(true));
+    assert_eq!(model.image_references_supported, Some(true));
+    assert_eq!(model.image_references_max, Some(6));
+    assert_ne!(model.video_references_supported, Some(true));
+    assert_ne!(model.audio_references_supported, Some(true));
+    assert_eq!(model.duration_seconds_min, Some(4));
+    assert_eq!(model.duration_seconds_max, Some(45));
+    assert_eq!(model.duration_seconds_default, Some(10));
+    assert_eq!(model.resolution_options.as_deref(), Some([
+      CommonResolution::FourEightyP, CommonResolution::TenEightyP,
+    ].as_slice()));
+    assert!(current.providers.iter().flat_map(|provider| &provider.models)
+      .any(|item| item.model == CommonVideoModel::Kling4p5));
+    assert!(!legacy.providers.iter().flat_map(|provider| &provider.models)
+      .any(|item| item.model == CommonVideoModel::Kling4p5));
   }
 
   #[test]

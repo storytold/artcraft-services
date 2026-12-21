@@ -581,6 +581,64 @@ async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() 
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 46);
 }
 
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_charge() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, HAPPY_WAN_REFERENCE_AUDIO_PREFIX).await;
+  let mut request = base_generate_request(CommonVideoModel::Kling4p5);
+  request.reference_image_media_tokens = Some(vec![refs[0].clone()]);
+  request.duration_seconds = Some(10);
+  request.resolution = Some(CommonResolution::FourEightyP);
+
+  let quote = omni_gen_video_cost_handler(
+    harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await.unwrap();
+  assert_eq!(quote.cost_in_credits, Some(59));
+
+  let prompt = format!("accept:{}", uuid_v4_like());
+  request.prompt = Some(prompt.clone());
+  let response = harness.post_generate(&user, request.clone()).await.unwrap();
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 59);
+  assert_eq!(
+    get_inference_job_status_value(&harness.pool, &response.inference_job_token).await.unwrap(),
+    Some(JobStatusPlus::Pending),
+  );
+  {
+    let traffic = stub_traffic().lock().unwrap();
+    let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
+      .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    assert_eq!(task["businessType"], "kling-45-reference-generation");
+    let params = &task["apiParams"];
+    assert_eq!(params["model"], "kling-4.5/reference-to-video");
+    assert_eq!(params["duration"], 10);
+    assert_eq!(params["resolution"], "480p");
+    assert_eq!(params["imageUrls"].as_array().unwrap().len(), 1);
+  }
+
+  let rejected_prompt = format!("reject Kling 4.5 fixture: {}", uuid_v4_like());
+  request.prompt = Some(rejected_prompt.clone());
+  request.idempotency_token = Some(uuid_v4_like());
+  assert!(harness.post_generate(&user, request.clone()).await.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 59);
+  assert!(stub_traffic().lock().unwrap().workflows.iter().any(|payload| {
+    let task = &payload["0"]["json"];
+    task["businessType"] == "kling-45-reference-generation"
+      && task["apiParams"]["prompt"].as_str() == Some(rejected_prompt.as_str())
+  }));
+
+  let invalid_prompt = format!("accept:{}", uuid_v4_like());
+  request.prompt = Some(invalid_prompt.clone());
+  request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
+  request.idempotency_token = Some(uuid_v4_like());
+  assert!(harness.post_generate(&user, request).await.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 59);
+  assert!(!stub_traffic().lock().unwrap().workflows.iter().any(|payload| {
+    payload["0"]["json"]["apiParams"]["prompt"].as_str() == Some(invalid_prompt.as_str())
+  }));
+}
+
 async fn create_kinovi_mixed_references(
   pool: &sqlx::MySqlPool,
   user_token: &tokens::tokens::users::UserToken,

@@ -514,8 +514,8 @@ export class OmniGenApi extends ApiManager {
     provider?: string,
   ): Promise<OmniGenVideoModelsResponse> {
     const query = provider
-      ? { provider, catalog_version: "6" }
-      : { catalog_version: "6" };
+      ? { provider, catalog_version: "7" }
+      : { catalog_version: "7" };
     return this.get<OmniGenVideoModelsResponse>({
       endpoint: `${this.getApiSchemeAndHost()}/v1/omni_gen/models/video`,
       query,

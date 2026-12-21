@@ -48,6 +48,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   kling_3p0_standard: "Kling 3.0 Standard",
   kling_3p0_pro: "Kling 3.0 Pro",
   kling_4p0: "Kling 4.0",
+  kling_4p5: "Kling 4.5 Preview",
   kling_1_6_pro: "Kling 1.6 Pro",
   kling_2_1_pro: "Kling 2.1 Pro",
   kling_2_1_master: "Kling 2.1 Master",

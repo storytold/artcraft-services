@@ -15,7 +15,8 @@ const CHINESE_CHARACTERS_REGEX = /\p{Script=Han}/u;
 /**
  * Effective soft prompt-length limit for a model. Normally the model's
  * `text_prompt_max_length`. Older Seedance models use provider-specific CJK
- * counting. The 2.6 models enforce a UTF-16 limit that matches String.length.
+ * counting. Seedance 2.6 measures UTF-16 code units. Kling 4.5 uses a shared
+ * budget for ASCII and non-ASCII code points.
  */
 export const effectivePromptMaxLength = (
   modelId: string,
@@ -23,6 +24,12 @@ export const effectivePromptMaxLength = (
   prompt: string,
 ): number | undefined => {
   const modelKey = normalizeModelKey(modelId);
+  if (modelKey === "kling_4p5") {
+    const nonAsciiCount = [...prompt.trim()].filter((character) => !/^[\x00-\x7F]$/.test(character)).length;
+    // Each non-ASCII character spends 52,000 / 22,000 of the ASCII budget.
+    const maxCharacters = 52_000 - Math.ceil(nonAsciiCount * 30_000 / 22_000);
+    return Math.max(0, Math.min(modelMaxLength ?? 52_000, maxCharacters));
+  }
   const usesUtf16Limit =
     modelKey === "seedance_2p6" || modelKey === "seedance_2p6_flash";
   if (
@@ -87,6 +94,7 @@ export const getModelDisplayName = (
     kling_3p0_standard: "Kling 3.0 Standard",
     kling_3p0_pro: "Kling 3.0 Pro",
     kling_4p0: "Kling 4.0",
+    kling_4p5: "Kling 4.5 Preview",
     // Kling — dot-normalized aliases (backend sends e.g. "kling_1.6_pro", normalizeModelKey converts . → _)
     kling_1_6_pro: "Kling 1.6 Pro",
     kling_2_1_pro: "Kling 2.1 Pro",
