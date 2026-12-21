@@ -145,6 +145,7 @@ impl InferenceModelType {
       CommonModelType::Kling3p0Standard => Self::Kling3p0Standard,
       CommonModelType::Kling3p0Pro => Self::Kling3p0Pro,
       CommonModelType::Kling4p0 => Self::Kling4p0,
+      CommonModelType::Kling4p5 => Self::Kling4p5,
       CommonModelType::HappyWan1p0 => Self::HappyWan1p0,
       CommonModelType::HappyWanPrime => Self::HappyWanPrime,
       CommonModelType::Magi2 => Self::Magi2,
@@ -310,6 +311,7 @@ mod tests {
       assert_serialization(InferenceModelType::Kling3p0Standard, "kling_3p0_standard");
       assert_serialization(InferenceModelType::Kling3p0Pro, "kling_3p0_pro");
       assert_serialization(InferenceModelType::Kling4p0, "kling_4p0");
+      assert_serialization(InferenceModelType::Kling4p5, "kling_4p5");
       assert_serialization(InferenceModelType::HappyHorse1p0, "happy_horse_1p0");
       assert_serialization(InferenceModelType::Wan3p0, "wan_3p0");
       assert_serialization(InferenceModelType::Wan3p0Prime, "wan_3p0_prime");
@@ -458,6 +460,7 @@ mod tests {
       assert_eq!(InferenceModelType::Kling3p0Standard.to_str(), "kling_3p0_standard");
       assert_eq!(InferenceModelType::Kling3p0Pro.to_str(), "kling_3p0_pro");
       assert_eq!(InferenceModelType::Kling4p0.to_str(), "kling_4p0");
+      assert_eq!(InferenceModelType::Kling4p5.to_str(), "kling_4p5");
       assert_eq!(InferenceModelType::HappyHorse1p0.to_str(), "happy_horse_1p0");
       assert_eq!(InferenceModelType::Wan3p0.to_str(), "wan_3p0");
       assert_eq!(InferenceModelType::Wan3p0Prime.to_str(), "wan_3p0_prime");
@@ -608,6 +611,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("kling_3p0_standard").unwrap(), InferenceModelType::Kling3p0Standard);
       assert_eq!(InferenceModelType::from_str("kling_3p0_pro").unwrap(), InferenceModelType::Kling3p0Pro);
       assert_eq!(InferenceModelType::from_str("kling_4p0").unwrap(), InferenceModelType::Kling4p0);
+      assert_eq!(InferenceModelType::from_str("kling_4p5").unwrap(), InferenceModelType::Kling4p5);
       assert_eq!(InferenceModelType::from_str("happy_horse_1p0").unwrap(), InferenceModelType::HappyHorse1p0);
       assert_eq!(InferenceModelType::from_str("wan_3p0").unwrap(), InferenceModelType::Wan3p0);
       assert_eq!(InferenceModelType::from_str("wan_3p0_prime").unwrap(), InferenceModelType::Wan3p0Prime);

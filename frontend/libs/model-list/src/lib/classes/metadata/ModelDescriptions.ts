@@ -40,6 +40,7 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
   kling_3p0_standard: "Next-gen temporal consistency",
   kling_3p0_pro: "Kling's flagship cinematic video",
   kling_4p0: "Up to 30 seconds in 4K",
+  kling_4p5: "Up to 45 seconds at 1080p",
   minimax_h3: "2K video with multi-media refs",
   seedance_1p0_lite: "Fast, lightweight video clips",
   seedance_1p5_pro: "Keyframes with synced audio",

@@ -12,6 +12,12 @@ describe("effectivePromptMaxLength", () => {
     },
   );
 
+  it("allows Kling 4.5 prompts to share the ASCII and non-ASCII budget", () => {
+    expect(effectivePromptMaxLength("kling_4p5", 52_000, "a")).toBe(52_000);
+    expect(effectivePromptMaxLength("kling_4p5", 52_000, "🎬".repeat(22_000))).toBe(22_000);
+    expect(effectivePromptMaxLength("kling_4p5", 52_000, "a".repeat(26_000) + "猫".repeat(11_000))).toBe(37_000);
+  });
+
   it("preserves the Han-character exemption for older Seedance models", () => {
     expect(effectivePromptMaxLength("seedance_2p5_flash", 30_000, "猫"))
       .toBe(Infinity);

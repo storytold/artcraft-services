@@ -175,7 +175,7 @@ pub async fn run_authenticated_video_generation(
     false
   };
   let recover_submission_charge = is_seedance_2p6 || is_muse || is_happy_wan || has_kling_references
-    || matches!(request.model, Some(CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
+    || matches!(request.model, Some(CommonVideoModel::Kling4p5 | CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
     || seedance_draft.is_some();
   if is_seedance_2p6 {
     validate_seedance_2p6_inputs(&router_builder)
@@ -337,8 +337,8 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // ==================== PIPELINE DISPATCH ==================== //
 
   let kinovi_account = match request.model {
-    // Studio-hosted Wan, HappyWan, and MAGI-2 use the BytePlus Ultra account.
-    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0 | CommonVideoModel::Magi2) => KinoviAccount::BytePlusUltra,
+    // These models use the shared Kinovi Studio account.
+    Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0 | CommonVideoModel::Magi2 | CommonVideoModel::Kling4p5) => KinoviAccount::BytePlusUltra,
     // BytePlus Ultra
     Some(CommonVideoModel::Seedance2p0BytePlusUltra) => KinoviAccount::BytePlusUltra,
     Some(CommonVideoModel::Seedance2p0BytePlusUltraFast) => KinoviAccount::BytePlusUltra,

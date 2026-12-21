@@ -523,6 +523,7 @@ export default function CreateVideo() {
   const inputMode = videoTransformOperation ??
     (supportsRefMode && ui.inputMode === "reference" ? "reference" : "keyframe");
   const isReferenceMode = inputMode !== "keyframe";
+  const isKling45 = selectedModel?.model === "kling_4p5";
   const museFirstFrame = isMuseVideo2 && !isReferenceMode && referenceImages.length > 0;
   const maxPromptLength = selectedModel
     ? effectivePromptMaxLength(
@@ -533,7 +534,7 @@ export default function CreateVideo() {
         prompt,
       )
     : undefined;
-  const promptLength = isMuseVideo2 ? Array.from(prompt.trim()).length : prompt.length;
+  const promptLength = isMuseVideo2 || isKling45 ? Array.from(prompt.trim()).length : prompt.length;
   const promptExceedsLimit = maxPromptLength !== undefined && promptLength > maxPromptLength;
   const hasEndFrame = !!(
     selectedModel?.ending_keyframe_supported && !isReferenceMode
@@ -555,9 +556,11 @@ export default function CreateVideo() {
       aspectRatioOptions,
       selectedModel?.aspect_ratio_default,
     ) ?? ui.selectedSize;
-  const generationAspectRatio = seedance26Keyframes ? undefined : selectedSize;
+  const kling45Keyframes = isKling45 && !isReferenceMode && referenceImages.length > 0;
+  const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes;
+  const generationAspectRatio = inheritsFirstFrameRatio ? undefined : selectedSize;
   const hasSizeOptions =
-    aspectRatioOptions.length > 0 && !seedance26Keyframes && (!magi2Keyframes || !!endFrameImage);
+    aspectRatioOptions.length > 0 && !inheritsFirstFrameRatio && (!magi2Keyframes || !!endFrameImage);
   const needsImage =
     !!selectedModel?.starting_keyframe_required && referenceImages.length === 0;
 
@@ -625,7 +628,9 @@ export default function CreateVideo() {
       : undefined;
 
   let videoInputError: string | undefined;
-  if (videoTransformOperation) {
+  if (isKling45 && isReferenceMode && referenceImages.length === 0) {
+    videoInputError = "Add an image to use Omni Reference.";
+  } else if (videoTransformOperation) {
     if (referenceVideos.length === 0) {
       videoInputError = "Add a source video to get started.";
     } else if (referenceVideos.some((video) => !Number.isFinite(video.duration) || video.duration < 4)) {
@@ -839,14 +844,14 @@ export default function CreateVideo() {
       supportsRefMode
         ? [
             {
-              label: isMuseVideo2 ? "Text / First Frame" : selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
-              description: isMuseVideo2 ? "Prompt or starting image" : "First/Last frame",
+              label: isMuseVideo2 ? "Text / First Frame" : isKling45 ? "Text / Keyframes" : selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
+              description: isMuseVideo2 ? "Prompt or starting image" : isKling45 ? "Prompt or first and last frames" : "First/Last frame",
               selected: inputMode === "keyframe",
               action: "keyframe",
             },
             {
               label: "Omni Reference",
-              description: isMuseVideo2 ? "Image and audio references" : "Multi-media ref",
+              description: isMuseVideo2 ? "Image and audio references" : isKling45 ? "Up to 6 reference images" : "Multi-media ref",
               selected: inputMode === "reference",
               action: "reference",
             },
@@ -858,7 +863,7 @@ export default function CreateVideo() {
             })),
           ]
         : null,
-    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, transformOperations],
+    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, isKling45, transformOperations],
   );
 
   const hasContent =
@@ -1058,6 +1063,7 @@ export default function CreateVideo() {
 
       const nextInputMode =
         model.model !== "muse_video_2" &&
+        model.model !== "kling_4p5" &&
         currentState.inputMode === "reference" &&
         newSupportsRefs
           ? "reference"

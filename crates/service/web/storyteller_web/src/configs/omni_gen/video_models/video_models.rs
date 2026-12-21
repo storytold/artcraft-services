@@ -169,6 +169,10 @@ fn build_omni_gen_video_model_providers() -> Vec<OmniGenVideoModelProviderDetail
         overrides: None,
       },
       OmniGenVideoProviderModelDetails {
+        model: CommonVideoModel::Kling4p5,
+        overrides: None,
+      },
+      OmniGenVideoProviderModelDetails {
         model: CommonVideoModel::Kling4p0,
         overrides: None,
       },

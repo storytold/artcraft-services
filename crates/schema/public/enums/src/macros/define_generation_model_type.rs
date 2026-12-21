@@ -95,6 +95,7 @@ macro_rules! define_generation_model_type {
         Kling3p0Standard = "kling_3p0_standard",
         Kling3p0Pro = "kling_3p0_pro",
         Kling4p0 = "kling_4p0",
+        Kling4p5 = "kling_4p5",
 
         HappyWan1p0 = "happy_wan_1p0",
         HappyWanPrime = "happy_wan_prime",
