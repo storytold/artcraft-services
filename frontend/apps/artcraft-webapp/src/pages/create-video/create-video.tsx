@@ -845,7 +845,7 @@ export default function CreateVideo() {
         ? [
             {
               label: isMuseVideo2 ? "Text / First Frame" : isKling45 ? "Text / Keyframes" : selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
-              description: isMuseVideo2 ? "Prompt or starting image" : isKling45 ? "Prompt or first and last frames" : "First/Last frame",
+              description: isMuseVideo2 ? "Prompt or starting image" : isKling45 ? "Prompt with optional first and last frames" : "First/Last frame",
               selected: inputMode === "keyframe",
               action: "keyframe",
             },

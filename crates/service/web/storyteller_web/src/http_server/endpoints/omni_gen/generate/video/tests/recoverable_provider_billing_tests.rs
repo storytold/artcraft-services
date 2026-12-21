@@ -617,15 +617,26 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
     assert_eq!(params["imageUrls"].as_array().unwrap().len(), 1);
   }
 
-  request.prompt = Some("reject Kling 4.5 fixture".to_owned());
+  let rejected_prompt = format!("reject Kling 4.5 fixture: {}", uuid_v4_like());
+  request.prompt = Some(rejected_prompt.clone());
   request.idempotency_token = Some(uuid_v4_like());
   assert!(harness.post_generate(&user, request.clone()).await.is_err());
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 59);
+  assert!(stub_traffic().lock().unwrap().workflows.iter().any(|payload| {
+    let task = &payload["0"]["json"];
+    task["businessType"] == "kling-45-reference-generation"
+      && task["apiParams"]["prompt"].as_str() == Some(rejected_prompt.as_str())
+  }));
 
+  let invalid_prompt = format!("accept:{}", uuid_v4_like());
+  request.prompt = Some(invalid_prompt.clone());
   request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
   request.idempotency_token = Some(uuid_v4_like());
   assert!(harness.post_generate(&user, request).await.is_err());
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 59);
+  assert!(!stub_traffic().lock().unwrap().workflows.iter().any(|payload| {
+    payload["0"]["json"]["apiParams"]["prompt"].as_str() == Some(invalid_prompt.as_str())
+  }));
 }
 
 async fn create_kinovi_mixed_references(
