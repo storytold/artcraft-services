@@ -13,7 +13,7 @@ use mysql_queries::queries::generic_inference::api_providers::fal::get_inference
 use mysql_queries::queries::generic_inference::api_providers::fal::mark_fal_generic_inference_job_successfully_done::{mark_fal_generic_inference_job_successfully_done, MarkJobArgs};
 use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
-use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder_error::MediaFileInsertBuilderError;
+use mysql_queries::queries::media_files::create::insert_builder::MediaFileInsertBuilderError;
 use pager::client::pager::Pager;
 use pager::notification::notification_details_builder::NotificationDetailsBuilder;
 use pager::notification::notification_urgency::NotificationUrgency;
@@ -177,7 +177,7 @@ pub async fn handle_successful_fal_webhook(
       // A failed main GLB must not make a supplementary GLB the primary result.
       optional_outputs.extend(media_files.len() + 1..media_files.len() + files.len());
       media_files.extend(files);
-      maybe_batch_token = maybe_batch_token.or(batch_token);
+      maybe_batch_token = maybe_batch_token.take().or(batch_token);
     } else if let Some(ref model_mesh_data) = extracted.model_mesh {
       // TripoSplat also returns its PLY and its segmented cover through this branch.
       let cover = extracted.preprocessed_image.as_ref()
@@ -192,7 +192,7 @@ pub async fn handle_successful_fal_webhook(
       let (files, batch_token) = prepare_result_files_payload(result_files, &job, server_state, pager).await?;
       optional_outputs.extend(media_files.len()..media_files.len() + files.len());
       media_files.extend(files);
-      maybe_batch_token = maybe_batch_token.or(batch_token);
+      maybe_batch_token = maybe_batch_token.take().or(batch_token);
     }
     Ok(())
   }.await;

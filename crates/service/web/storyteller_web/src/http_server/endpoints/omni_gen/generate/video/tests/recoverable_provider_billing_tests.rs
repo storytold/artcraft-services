@@ -844,7 +844,11 @@ async fn happy_wan_prime_reference_uses_fal_and_quotes_the_measured_input_rate()
   }
 
   let external_id = prompt.strip_prefix("accept:").unwrap();
-  exercise_fal_failure(&harness, &user, external_id, &generated.inference_job_token, 132).await;
+  let job = get_inference_job_by_fal_id(external_id, &harness.pool).await.unwrap().unwrap();
+  assert_eq!(job.job_token, generated.inference_job_token);
+  let debit = job.maybe_wallet_ledger_entry_token.expect("Fal job references its wallet debit");
+  deliver_duplicate_failures(&harness, external_id).await;
+  assert_fal_refund(&harness, &user, &generated.inference_job_token, &debit).await;
 }
 
 #[actix_web::test]
