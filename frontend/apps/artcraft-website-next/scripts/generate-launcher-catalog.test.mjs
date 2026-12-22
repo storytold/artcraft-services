@@ -510,6 +510,11 @@ test("Linux repository switches reject unknown keys and non-boolean values befor
     "linux_repositories.move = false",
     "linux_repositories = { move = false }",
     '"linux_repositories" = { move = false }',
+    // Quoted keys whose TOML escapes decode to the same key.
+    '"linux\\u005frepositories" = { move = false }',
+    '"linux\\U0000005Frepositories".move = false',
+    '["linux\\u005frepositories"]\nmove = true',
+    '"\\u006cinux_repositories" = { move = false }',
   ]) {
     assert.throws(
       () => enrichLauncherCatalog(`${form}\n\n${BASE_TOML}`, { generatedAt: "x", linuxRepositories: { move: false } }),
@@ -543,6 +548,7 @@ test("base catalog guard ignores text that is not the root linux_repositories ke
     '[launcher]\nlinux_repositories.move = false\n\n[[apps]]\nid = "a"\n',
     // Comments and longer key names.
     '# [linux_repositories]\nlinux_repositories_note = "x"\n\n[[apps]]\nid = "a"\n',
+    '"linux\\u005frepositories_note" = 1\n"linux\\u00zzrepositories" = 1\n\n[[apps]]\nid = "a"\n',
   ]) {
     assert.equal(baseSetsLinuxRepositories(base), false, base);
     assert.doesNotThrow(() => enrichLauncherCatalog(base, { generatedAt: "x" }), base);

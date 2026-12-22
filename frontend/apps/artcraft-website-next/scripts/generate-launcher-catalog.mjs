@@ -224,11 +224,63 @@ export function formatLinuxRepositories(config) {
   return lines.length ? ["[linux_repositories]", ...lines].join("\n") : "";
 }
 
-const LINUX_REPOSITORIES_HEADER = /^\s*\[\[?\s*["']?linux_repositories["']?\s*[\].]/;
-const LINUX_REPOSITORIES_ROOT_KEY = /^\s*["']?linux_repositories["']?\s*[.=]/;
+const TOML_BASIC_ESCAPES = { b: "\b", t: "\t", n: "\n", f: "\f", r: "\r", '"': '"', "\\": "\\" };
 
 /**
- * True when the base catalog defines the root `linux_repositories` key in any spelling:
+ * Reads the first TOML key segment at the start of `text` (bare, `"basic"` with escapes decoded,
+ * or `'literal'`). Returns its decoded name and the text after it, or null when there is none.
+ */
+function readFirstKeySegment(text) {
+  const quote = text[0];
+  if (quote === "'") {
+    const end = text.indexOf("'", 1);
+    return end < 0 ? null : { name: text.slice(1, end), rest: text.slice(end + 1) };
+  }
+  if (quote === '"') {
+    let name = "";
+    let i = 1;
+    while (i < text.length && text[i] !== '"') {
+      if (text[i] !== "\\") {
+        name += text[i];
+        i++;
+        continue;
+      }
+      const next = text[i + 1];
+      if (next === "u" || next === "U") {
+        const length = next === "u" ? 4 : 8;
+        const hex = text.slice(i + 2, i + 2 + length);
+        const codePoint = parseInt(hex, 16);
+        if (hex.length !== length || !/^[0-9a-fA-F]+$/.test(hex) || codePoint > 0x10ffff) {
+          return null;
+        }
+        name += String.fromCodePoint(codePoint);
+        i += 2 + length;
+      } else if (next !== undefined && Object.hasOwn(TOML_BASIC_ESCAPES, next)) {
+        name += TOML_BASIC_ESCAPES[next];
+        i += 2;
+      } else {
+        return null;
+      }
+    }
+    return i < text.length ? { name, rest: text.slice(i + 1) } : null;
+  }
+  const bare = /^[A-Za-z0-9_-]+/.exec(text);
+  return bare ? { name: bare[0], rest: text.slice(bare[0].length) } : null;
+}
+
+/** True when `text` starts with the decoded key `linux_repositories` followed by `after`. */
+function startsWithLinuxRepositoriesKey(text, after) {
+  const segment = readFirstKeySegment(text);
+  return segment !== null && segment.name === "linux_repositories" && after.test(segment.rest);
+}
+
+const isLinuxRepositoriesHeader = (line) =>
+  /^\s*\[/.test(line) && startsWithLinuxRepositoriesKey(line.replace(/^\s*\[\[?\s*/, ""), /^\s*[\].]/);
+const isLinuxRepositoriesRootKey = (line) => startsWithLinuxRepositoriesKey(line.trimStart(), /^\s*[.=]/);
+
+/**
+ * True when the base catalog defines the root `linux_repositories` key in any spelling, including
+ * a quoted key with TOML escapes that decode to it (such as `"linux_repositories"`):
  * `[linux_repositories]`, `["linux_repositories"]`, `[linux_repositories.deb]` or
  * `[[linux_repositories]]` anywhere in the file, or `linux_repositories.move = ...` and
  * `linux_repositories = { ... }` among the root keys before the first table header.
@@ -243,10 +295,10 @@ export function baseSetsLinuxRepositories(toml) {
   let inRoot = true;
   for (const line of toml.split(/\r?\n/)) {
     if (multiline === null && depth === 0) {
-      if (LINUX_REPOSITORIES_HEADER.test(line)) {
+      if (isLinuxRepositoriesHeader(line)) {
         return true;
       }
-      if (inRoot && LINUX_REPOSITORIES_ROOT_KEY.test(line)) {
+      if (inRoot && isLinuxRepositoriesRootKey(line)) {
         return true;
       }
       if (/^\s*\[/.test(line)) {
