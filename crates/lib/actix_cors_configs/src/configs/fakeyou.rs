@@ -58,19 +58,29 @@ pub fn add_fakeyou(cors: Cors, is_production: bool) -> Cors {
   }
 }
 
-pub fn add_fakeyou_dev_proxy(cors: Cors, _is_production: bool) -> Cors {
+pub fn add_fakeyou_dev_proxy(cors: Cors, is_production: bool) -> Cors {
+  // NB: The development proxy is served over plain HTTP on developer machines. Production accepts
+  // credentialed requests, so it only trusts the HTTPS origins: script injected into an HTTP
+  // response must not be able to read a signed-in user's data.
+  let cors = cors
+      // Development Proxy (HTTPS)
+      .allowed_origin("https://devproxy.fakeyou.com")
+      .allowed_origin("https://devproxy.fakeyou.com:5173")
+      .allowed_origin("https://devproxy.fakeyou.com:7000")
+      .allowed_origin("https://devproxy.fakeyou.com:7001")
+      .allowed_origin("https://devproxy.fakeyou.com:7002");
+
+  if is_production {
+    return cors;
+  }
+
   cors
-      // Storyteller.ai (Development Proxy)
+      // Development Proxy (plain HTTP, development only)
       .allowed_origin("http://devproxy.fakeyou.com")
       .allowed_origin("http://devproxy.fakeyou.com:5173")
       .allowed_origin("http://devproxy.fakeyou.com:7000")
       .allowed_origin("http://devproxy.fakeyou.com:7001")
       .allowed_origin("http://devproxy.fakeyou.com:7002")
-      .allowed_origin("https://devproxy.fakeyou.com")
-      .allowed_origin("https://devproxy.fakeyou.com:5173")
-      .allowed_origin("https://devproxy.fakeyou.com:7000")
-      .allowed_origin("https://devproxy.fakeyou.com:7001")
-      .allowed_origin("https://devproxy.fakeyou.com:7002")
 }
 
 #[cfg(test)]
