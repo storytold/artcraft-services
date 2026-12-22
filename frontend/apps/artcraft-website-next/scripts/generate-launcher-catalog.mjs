@@ -192,22 +192,216 @@ function formatChannelsBlock(prefix, channels) {
   return sections.join("\n");
 }
 
+// Emergency off switch for the launcher's and apps' silent moves onto the getartcraft.com
+// Linux package repositories (craft-libs `craft_update::repo::Switch`). `move` stops every move.
+export const LINUX_REPOSITORY_SWITCHES = ["move", "deb", "rpm", "arch", "flatpak"];
+export const LINUX_REPOSITORIES_PATH = fileURLToPath(new URL("./launcher-linux-repositories.json", import.meta.url));
+
+/** Reads the checked-in switch file. Malformed JSON fails the build. */
+export function readLinuxRepositories(path = LINUX_REPOSITORIES_PATH) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+/**
+ * Formats the `[linux_repositories]` table with only the keys that are set, or "" for `{}`.
+ * Anything but those keys with boolean values throws: a typo must never ship a catalog that
+ * clients read as "everything allowed".
+ */
+export function formatLinuxRepositories(config) {
+  if (config === null || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error("launcher-linux-repositories.json must be a JSON object");
+  }
+  const lines = [];
+  for (const [key, value] of Object.entries(config)) {
+    if (!LINUX_REPOSITORY_SWITCHES.includes(key)) {
+      throw new Error(`launcher-linux-repositories.json: unknown key "${key}" (allowed: ${LINUX_REPOSITORY_SWITCHES.join(", ")})`);
+    }
+    if (typeof value !== "boolean") {
+      throw new Error(`launcher-linux-repositories.json: "${key}" must be true or false, not ${JSON.stringify(value)}`);
+    }
+    lines.push(`${key} = ${value}`);
+  }
+  return lines.length ? ["[linux_repositories]", ...lines].join("\n") : "";
+}
+
+const TOML_BASIC_ESCAPES = { b: "\b", t: "\t", n: "\n", f: "\f", r: "\r", '"': '"', "\\": "\\" };
+
+/**
+ * Reads the first TOML key segment at the start of `text` (bare, `"basic"` with escapes decoded,
+ * or `'literal'`). Returns its decoded name and the text after it, or null when there is none.
+ */
+function readFirstKeySegment(text) {
+  const quote = text[0];
+  if (quote === "'") {
+    const end = text.indexOf("'", 1);
+    return end < 0 ? null : { name: text.slice(1, end), rest: text.slice(end + 1) };
+  }
+  if (quote === '"') {
+    let name = "";
+    let i = 1;
+    while (i < text.length && text[i] !== '"') {
+      if (text[i] !== "\\") {
+        name += text[i];
+        i++;
+        continue;
+      }
+      const next = text[i + 1];
+      if (next === "u" || next === "U") {
+        const length = next === "u" ? 4 : 8;
+        const hex = text.slice(i + 2, i + 2 + length);
+        const codePoint = parseInt(hex, 16);
+        if (hex.length !== length || !/^[0-9a-fA-F]+$/.test(hex) || codePoint > 0x10ffff) {
+          return null;
+        }
+        name += String.fromCodePoint(codePoint);
+        i += 2 + length;
+      } else if (next !== undefined && Object.hasOwn(TOML_BASIC_ESCAPES, next)) {
+        name += TOML_BASIC_ESCAPES[next];
+        i += 2;
+      } else {
+        return null;
+      }
+    }
+    return i < text.length ? { name, rest: text.slice(i + 1) } : null;
+  }
+  const bare = /^[A-Za-z0-9_-]+/.exec(text);
+  return bare ? { name: bare[0], rest: text.slice(bare[0].length) } : null;
+}
+
+/** True when `text` starts with the decoded key `linux_repositories` followed by `after`. */
+function startsWithLinuxRepositoriesKey(text, after) {
+  const segment = readFirstKeySegment(text);
+  return segment !== null && segment.name === "linux_repositories" && after.test(segment.rest);
+}
+
+const isLinuxRepositoriesHeader = (line) =>
+  /^\s*\[/.test(line) && startsWithLinuxRepositoriesKey(line.replace(/^\s*\[\[?\s*/, ""), /^\s*[\].]/);
+const isLinuxRepositoriesRootKey = (line) => startsWithLinuxRepositoriesKey(line.trimStart(), /^\s*[.=]/);
+
+/**
+ * Walks the TOML text line by line and yields `{ line, start, end, statement }` for each line, where
+ * `statement` is true when a TOML statement starts on it. It is false for lines inside multiline
+ * strings (triple double or single quotes) and inside multiline arrays or inline tables.
+ */
+function* scanTomlLines(toml) {
+  let multiline = null;
+  let depth = 0;
+  let start = 0;
+  while (start <= toml.length) {
+    const newline = toml.indexOf("\n", start);
+    const end = newline < 0 ? toml.length : newline;
+    const line = toml.slice(start, end).replace(/\r$/, "");
+    yield { line, start, end, statement: multiline === null && depth === 0 };
+    let i = 0;
+    while (i < line.length) {
+      const c = line[i];
+      if (multiline !== null) {
+        if (multiline[0] === '"' && c === "\\") {
+          i += 2;
+        } else if (line.startsWith(multiline, i)) {
+          i += 3;
+          for (let extra = 0; extra < 2 && line[i] === multiline[0]; extra++) {
+            i++;
+          }
+          multiline = null;
+        } else {
+          i++;
+        }
+      } else if (c === "#") {
+        break;
+      } else if (c === '"' || c === "'") {
+        if (line.startsWith(c.repeat(3), i)) {
+          multiline = c.repeat(3);
+          i += 3;
+        } else {
+          i++;
+          while (i < line.length && line[i] !== c) {
+            i += c === '"' && line[i] === "\\" ? 2 : 1;
+          }
+          i++;
+        }
+      } else {
+        if (c === "[" || c === "{") {
+          depth++;
+        } else if ((c === "]" || c === "}") && depth > 0) {
+          depth--;
+        }
+        i++;
+      }
+    }
+    if (newline < 0) {
+      break;
+    }
+    start = newline + 1;
+  }
+}
+
+/**
+ * Start offsets of the `[[apps]]` headers (a line of its own, followed by a newline) that are real
+ * TOML statements. An `[[apps]]` line inside a multiline string is not a boundary.
+ */
+function findAppStarts(toml) {
+  const starts = [];
+  for (const { line, start, end, statement } of scanTomlLines(toml)) {
+    if (statement && line === "[[apps]]" && end < toml.length) {
+      starts.push(start);
+    }
+  }
+  return starts;
+}
+
+/**
+ * True when the base catalog defines the root `linux_repositories` key in any spelling, including
+ * a quoted key with TOML escapes that decode to it (such as `"linux\u005frepositories"`):
+ * `[linux_repositories]`, `["linux_repositories"]`, `[linux_repositories.deb]` or
+ * `[[linux_repositories]]` anywhere in the file, or `linux_repositories.move = ...` and
+ * `linux_repositories = { ... }` among the root keys before the first table header.
+ *
+ * It looks only at lines where a TOML statement starts. Text inside multiline strings
+ * (triple double or single quotes) and inside multiline arrays or inline tables is skipped, and
+ * a key inside `[[apps]]` or another table is not the root key, so none of those count.
+ */
+export function baseSetsLinuxRepositories(toml) {
+  let inRoot = true;
+  for (const { line, statement } of scanTomlLines(toml)) {
+    if (!statement) {
+      continue;
+    }
+    if (isLinuxRepositoriesHeader(line)) {
+      return true;
+    }
+    if (inRoot && isLinuxRepositoriesRootKey(line)) {
+      return true;
+    }
+    if (/^\s*\[/.test(line)) {
+      inRoot = false;
+    }
+  }
+  return false;
+}
+
 /**
  * Enriches the fetched base catalog text with statically generated
  * `generated_at`, `[launcher]` release channels, and per-app `[apps.releases.*]` tables.
  * Preserves all existing `[[apps]]` entries and display order.
  */
-export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases, appReleasesById }) {
-  const firstAppMatch = baseToml.match(/(^|\n)\[\[apps\]\]\r?\n/);
-  if (!firstAppMatch) {
+export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases, appReleasesById, linuxRepositories = {} }) {
+  if (baseSetsLinuxRepositories(baseToml)) {
+    throw new Error("Base launcher-catalog.toml must not set [linux_repositories]; use launcher-linux-repositories.json");
+  }
+  const linuxRepositoriesTable = formatLinuxRepositories(linuxRepositories);
+  const appStarts = findAppStarts(baseToml);
+  if (appStarts.length === 0) {
     throw new Error("Base launcher-catalog.toml contains no [[apps]] entries");
   }
 
-  const splitIndex = firstAppMatch.index + (firstAppMatch[1] ? firstAppMatch[1].length : 0);
+  const splitIndex = appStarts[0];
   const headerPart = baseToml.slice(0, splitIndex).trimEnd();
-  const appsPart = baseToml.slice(splitIndex);
 
   const preambleLines = [headerPart, "", `generated_at = ${formatTomlString(generatedAt)}`];
+  if (linuxRepositoriesTable) {
+    preambleLines.push("", linuxRepositoriesTable);
+  }
 
   const launcherSections = formatChannelsBlock("launcher.releases", launcherReleases);
   if (launcherSections) {
@@ -222,7 +416,9 @@ export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases,
   }
 
   // Split into individual `[[apps]]` blocks so each block's `[apps.releases.*]` attaches to it.
-  const appBlocks = appsPart.split(/(?=^\[\[apps\]\]\r?\n)/m).filter((block) => block.trim().length > 0);
+  const appBlocks = appStarts
+    .map((appStart, index) => baseToml.slice(appStart, appStarts[index + 1] ?? baseToml.length))
+    .filter((block) => block.trim().length > 0);
   const enrichedBlocks = appBlocks.map((block) => {
     const trimmed = block.trimEnd();
     const idMatch = trimmed.match(/^id\s*=\s*"([^"]+)"/m);
@@ -395,6 +591,7 @@ export async function generateLauncherCatalog({
   generatedAt = new Date().toISOString(),
   targets,
   fetchImpl = fetch,
+  linuxRepositories = readLinuxRepositories(),
 }) {
   const resolvedTargets = targets ?? (await collectConfiguredReleases());
   const baseToml = readFileSync(baseCatalogPath, "utf8");
@@ -457,6 +654,7 @@ export async function generateLauncherCatalog({
     generatedAt,
     launcherReleases,
     appReleasesById,
+    linuxRepositories,
   });
 
   writeFileSync(outCatalogPath, output, "utf8");
