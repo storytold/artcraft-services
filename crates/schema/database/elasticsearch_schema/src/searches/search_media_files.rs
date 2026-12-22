@@ -224,6 +224,7 @@ mod tests {
     let search = build_query(&SearchArgs {
       search_term: "foo",
       is_featured: None,
+      public_only: false,
       maybe_creator_user_token: None,
       maybe_media_classes: None,
       maybe_media_types: None,
@@ -257,6 +258,7 @@ mod tests {
     let search = build_query(&SearchArgs {
       search_term: "asdf",
       is_featured: Some(true),
+      public_only: false,
       maybe_creator_user_token: None,
       maybe_media_classes: None,
       maybe_media_types: None,
@@ -295,6 +297,7 @@ mod tests {
     let search = build_query(&SearchArgs {
       search_term: "asdf",
       is_featured: None,
+      public_only: false,
       maybe_creator_user_token: Some(&UserToken::new_from_str("USER_TOKEN")),
       maybe_media_classes: None,
       maybe_media_types: None,
@@ -333,6 +336,7 @@ mod tests {
     let search = build_query(&SearchArgs {
       search_term: "bar",
       is_featured: None,
+      public_only: false,
       maybe_creator_user_token: None,
       maybe_media_classes: Some(HashSet::from_iter(vec![
         MediaFileClass::Dimensional,
@@ -360,6 +364,7 @@ mod tests {
     let search = build_query(&SearchArgs {
       search_term: "baz",
       is_featured: None,
+      public_only: false,
       maybe_creator_user_token: None,
       maybe_media_classes: None,
       maybe_media_types: Some(HashSet::from_iter(vec![
@@ -387,6 +392,7 @@ mod tests {
     let search = build_query(&SearchArgs {
       search_term: "bin",
       is_featured: None,
+      public_only: false,
       maybe_creator_user_token: None,
       maybe_media_classes: None,
       maybe_media_types: None,
@@ -423,15 +429,28 @@ mod tests {
         })
         .collect()
   }
-}
-
-#[cfg(test)]
-mod tests {
-  use super::*;
 
   #[test]
   fn public_visibility_predicate_targets_the_keyword_field() {
-    let predicate = public_visibility_predicate();
+    let predicate = super::public_visibility_predicate();
     assert_eq!(predicate["term"]["creator_set_visibility"], "public");
+  }
+
+  #[test]
+  fn public_only_searches_filter_on_visibility() {
+    let client = elasticsearch::Elasticsearch::default();
+    let args = SearchArgs {
+      search_term: "cat",
+      is_featured: Some(true),
+      public_only: true,
+      maybe_creator_user_token: None,
+      maybe_media_classes: None,
+      maybe_media_types: None,
+      maybe_engine_categories: None,
+      client: &client,
+    };
+    let query = build_query(&args).unwrap();
+    let must = query["query"]["bool"]["must"][0]["bool"]["must"].as_array().unwrap();
+    assert!(must.iter().any(|predicate| predicate["term"]["creator_set_visibility"] == "public"));
   }
 }
