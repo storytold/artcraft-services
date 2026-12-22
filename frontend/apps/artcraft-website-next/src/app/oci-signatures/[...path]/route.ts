@@ -1,5 +1,5 @@
 import { getOciImageSignature, parseSignatureLookasidePath } from "@/lib/flatpak-signatures";
-import { getRequestBaseUrl } from "@/lib/linux-repos";
+import { SITE_URL } from "@/lib/links";
 
 type RouteProps = {
   params: Promise<{
@@ -11,7 +11,7 @@ type RouteProps = {
  * containers/image signature lookaside consumed by Flatpak for OCI pulls.
  * @see https://github.com/containers/image/blob/main/docs/signature-protocols.md
  */
-export async function GET(httpRequest: Request, props: RouteProps) {
+export async function GET(_request: Request, props: RouteProps) {
   const { path } = await props.params;
   const request = parseSignatureLookasidePath(path ?? []);
   if (!request) {
@@ -24,8 +24,8 @@ export async function GET(httpRequest: Request, props: RouteProps) {
     return new Response("Not found", { status: 404 });
   }
 
-  const identityHost =
-    request.index === 2 ? new URL(getRequestBaseUrl(httpRequest)).host : undefined;
+  // A fixed host, as in the static build: request headers must not choose the signed identity.
+  const identityHost = request.index === 2 ? new URL(SITE_URL).host : undefined;
   const signature = await getOciImageSignature(request.repository, request.digest, identityHost);
   if (!signature) {
     return new Response("Signature not found", { status: 404 });
