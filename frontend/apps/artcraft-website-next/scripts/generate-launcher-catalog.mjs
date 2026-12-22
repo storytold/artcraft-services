@@ -192,12 +192,48 @@ function formatChannelsBlock(prefix, channels) {
   return sections.join("\n");
 }
 
+// Emergency off switch for the launcher's and apps' silent moves onto the getartcraft.com
+// Linux package repositories (craft-libs `craft_update::repo::Switch`). `move` stops every move.
+export const LINUX_REPOSITORY_SWITCHES = ["move", "deb", "rpm", "arch", "flatpak"];
+export const LINUX_REPOSITORIES_PATH = fileURLToPath(new URL("./launcher-linux-repositories.json", import.meta.url));
+
+/** Reads the checked-in switch file. Malformed JSON fails the build. */
+export function readLinuxRepositories(path = LINUX_REPOSITORIES_PATH) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+/**
+ * Formats the `[linux_repositories]` table with only the keys that are set, or "" for `{}`.
+ * Anything but those keys with boolean values throws: a typo must never ship a catalog that
+ * clients read as "everything allowed".
+ */
+export function formatLinuxRepositories(config) {
+  if (config === null || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error("launcher-linux-repositories.json must be a JSON object");
+  }
+  const lines = [];
+  for (const [key, value] of Object.entries(config)) {
+    if (!LINUX_REPOSITORY_SWITCHES.includes(key)) {
+      throw new Error(`launcher-linux-repositories.json: unknown key "${key}" (allowed: ${LINUX_REPOSITORY_SWITCHES.join(", ")})`);
+    }
+    if (typeof value !== "boolean") {
+      throw new Error(`launcher-linux-repositories.json: "${key}" must be true or false, not ${JSON.stringify(value)}`);
+    }
+    lines.push(`${key} = ${value}`);
+  }
+  return lines.length ? ["[linux_repositories]", ...lines].join("\n") : "";
+}
+
 /**
  * Enriches the fetched base catalog text with statically generated
  * `generated_at`, `[launcher]` release channels, and per-app `[apps.releases.*]` tables.
  * Preserves all existing `[[apps]]` entries and display order.
  */
-export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases, appReleasesById }) {
+export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases, appReleasesById, linuxRepositories = {} }) {
+  if (/^\s*\[\s*linux_repositories\s*\]/m.test(baseToml)) {
+    throw new Error("Base launcher-catalog.toml must not set [linux_repositories]; use launcher-linux-repositories.json");
+  }
+  const linuxRepositoriesTable = formatLinuxRepositories(linuxRepositories);
   const firstAppMatch = baseToml.match(/(^|\n)\[\[apps\]\]\r?\n/);
   if (!firstAppMatch) {
     throw new Error("Base launcher-catalog.toml contains no [[apps]] entries");
@@ -208,6 +244,9 @@ export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases,
   const appsPart = baseToml.slice(splitIndex);
 
   const preambleLines = [headerPart, "", `generated_at = ${formatTomlString(generatedAt)}`];
+  if (linuxRepositoriesTable) {
+    preambleLines.push("", linuxRepositoriesTable);
+  }
 
   const launcherSections = formatChannelsBlock("launcher.releases", launcherReleases);
   if (launcherSections) {
@@ -395,6 +434,7 @@ export async function generateLauncherCatalog({
   generatedAt = new Date().toISOString(),
   targets,
   fetchImpl = fetch,
+  linuxRepositories = readLinuxRepositories(),
 }) {
   const resolvedTargets = targets ?? (await collectConfiguredReleases());
   const baseToml = readFileSync(baseCatalogPath, "utf8");
@@ -457,6 +497,7 @@ export async function generateLauncherCatalog({
     generatedAt,
     launcherReleases,
     appReleasesById,
+    linuxRepositories,
   });
 
   writeFileSync(outCatalogPath, output, "utf8");

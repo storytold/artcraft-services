@@ -9,6 +9,7 @@ import {
   MAX_CATALOG_BYTES,
   collectConfiguredReleases,
   enrichLauncherCatalog,
+  formatLinuxRepositories,
   generateLauncherCatalog,
   matchPublishedAssets,
   parseSha256Sums,
@@ -190,6 +191,8 @@ test("generateLauncherCatalog enriches stable, prerelease, and nightly channels 
   const parsed = JSON.parse(py.stdout);
 
   assert.equal(parsed.generated_at, "2026-11-26T21:30:00.000Z");
+  // The checked-in switch file is `{}`: no table, so clients allow every move.
+  assert.equal(parsed.linux_repositories, undefined);
   assert.equal(parsed.launcher.id, "artcraft-launcher");
   assert.equal(parsed.launcher.releases.stable.tag, "v0.20.3");
   assert.equal(parsed.launcher.releases.stable.assets.length, 2);
@@ -430,4 +433,71 @@ test("one checksummed portable platform is sufficient, but a descriptor alone is
   assert.equal(descriptorOnly.published_at, undefined);
   assert.equal(descriptorOnly.reconciled_at, undefined);
   assert.equal(descriptorOnly.assets, undefined);
+});
+
+function parseToml(path) {
+  const py = spawnSync(
+    "python3",
+    ["-c", 'import json, sys, tomllib; print(json.dumps(tomllib.load(open(sys.argv[1], "rb"))))', path],
+    { encoding: "utf8" },
+  );
+  assert.equal(py.status, 0, py.stderr);
+  return JSON.parse(py.stdout);
+}
+
+test("checked-in Linux repository switch file emits no table", async () => {
+  const { readLinuxRepositories } = await import("./generate-launcher-catalog.mjs");
+  assert.deepEqual(readLinuxRepositories(), {});
+  assert.equal(formatLinuxRepositories({}), "");
+});
+
+test("configured Linux repository switches emit exactly the set keys in the signed catalog", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "launcher-catalog-linux-repos-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const baseCatalogPath = join(dir, "base.toml");
+  const outCatalogPath = join(dir, "launcher-catalog.toml");
+  writeFileSync(baseCatalogPath, BASE_TOML, "utf8");
+  writeFileSync(join(dir, "launcher-announcements.toml"), "", "utf8");
+
+  for (const linuxRepositories of [{ move: false }, { deb: false, flatpak: true }, { move: true, deb: false, rpm: false, arch: false, flatpak: false }]) {
+    await generateLauncherCatalog({
+      baseCatalogPath, outCatalogPath, generatedAt: "2026-12-22T00:00:00.000Z", targets: [], linuxRepositories,
+    });
+    const parsed = parseToml(outCatalogPath);
+    assert.deepEqual(parsed.linux_repositories, linuxRepositories);
+    assert.equal(parsed.apps.length, 2);
+
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    signLauncherCatalog(dir, {
+      LAUNCHER_CATALOG_SIGNING_KEY: Buffer.from(privateKey.export({ type: "pkcs8", format: "pem" })).toString("base64"),
+    });
+    const sig = Buffer.from(readFileSync(join(dir, "launcher-catalog.toml.sig"), "utf8").trim(), "base64");
+    assert.equal(verify(null, readFileSync(outCatalogPath), publicKey, sig), true);
+  }
+});
+
+test("Linux repository switches reject unknown keys and non-boolean values before writing", async t => {
+  for (const bad of [
+    { moves: false }, { Flatpak: false }, { snap: false }, { move: "false" }, { move: 0 }, { deb: null },
+    { rpm: [false] }, [], null, "off", false,
+  ]) {
+    assert.throws(() => formatLinuxRepositories(bad), /launcher-linux-repositories\.json/, JSON.stringify(bad));
+  }
+
+  const dir = mkdtempSync(join(tmpdir(), "launcher-catalog-linux-repos-bad-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const baseCatalogPath = join(dir, "base.toml");
+  const outCatalogPath = join(dir, "launcher-catalog.toml");
+  writeFileSync(baseCatalogPath, BASE_TOML, "utf8");
+  await assert.rejects(
+    generateLauncherCatalog({ baseCatalogPath, outCatalogPath, targets: [], linuxRepositories: { flatpack: false } }),
+    /unknown key "flatpack"/,
+  );
+  assert.throws(() => readFileSync(outCatalogPath));
+
+  // The switch has one source; a base catalog that sets it fails rather than emitting a duplicate table.
+  assert.throws(
+    () => enrichLauncherCatalog(`[linux_repositories]\nmove = true\n\n${BASE_TOML}`, { generatedAt: "x" }),
+    /must not set \[linux_repositories\]/,
+  );
 });
