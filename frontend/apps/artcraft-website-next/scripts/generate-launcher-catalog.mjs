@@ -230,7 +230,10 @@ export function formatLinuxRepositories(config) {
  * Preserves all existing `[[apps]]` entries and display order.
  */
 export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases, appReleasesById, linuxRepositories = {} }) {
-  if (/^\s*\[\s*linux_repositories\s*\]/m.test(baseToml)) {
+  // Any root-level spelling of the key: `[linux_repositories]`, `["linux_repositories"]`,
+  // `[linux_repositories.deb]`, `[[linux_repositories]]`, `linux_repositories.move = ...`
+  // and `linux_repositories = { ... }`.
+  if (/^\s*(?:\[\[?\s*["']?linux_repositories["']?\s*[\].]|["']?linux_repositories["']?\s*[.=])/m.test(baseToml)) {
     throw new Error("Base launcher-catalog.toml must not set [linux_repositories]; use launcher-linux-repositories.json");
   }
   const linuxRepositoriesTable = formatLinuxRepositories(linuxRepositories);

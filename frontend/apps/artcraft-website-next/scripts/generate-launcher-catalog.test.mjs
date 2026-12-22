@@ -113,6 +113,7 @@ test("generateLauncherCatalog enriches stable, prerelease, and nightly channels 
     baseCatalogPath,
     outCatalogPath,
     generatedAt: "2026-11-26T21:30:00.000Z",
+    linuxRepositories: {},
     targets: [
       {
         id: "artcraft-launcher",
@@ -191,7 +192,7 @@ test("generateLauncherCatalog enriches stable, prerelease, and nightly channels 
   const parsed = JSON.parse(py.stdout);
 
   assert.equal(parsed.generated_at, "2026-11-26T21:30:00.000Z");
-  // The checked-in switch file is `{}`: no table, so clients allow every move.
+  // With no switches set, no table is emitted, so clients allow every move.
   assert.equal(parsed.linux_repositories, undefined);
   assert.equal(parsed.launcher.id, "artcraft-launcher");
   assert.equal(parsed.launcher.releases.stable.tag, "v0.20.3");
@@ -445,9 +446,9 @@ function parseToml(path) {
   return JSON.parse(py.stdout);
 }
 
-test("checked-in Linux repository switch file emits no table", async () => {
+test("checked-in Linux repository switch file is valid and an empty one emits no table", async () => {
   const { readLinuxRepositories } = await import("./generate-launcher-catalog.mjs");
-  assert.deepEqual(readLinuxRepositories(), {});
+  assert.doesNotThrow(() => formatLinuxRepositories(readLinuxRepositories()));
   assert.equal(formatLinuxRepositories({}), "");
 });
 
@@ -500,4 +501,19 @@ test("Linux repository switches reject unknown keys and non-boolean values befor
     () => enrichLauncherCatalog(`[linux_repositories]\nmove = true\n\n${BASE_TOML}`, { generatedAt: "x" }),
     /must not set \[linux_repositories\]/,
   );
+  for (const form of [
+    '["linux_repositories"]\nmove = true',
+    "['linux_repositories']\nmove = true",
+    "[linux_repositories.deb]\nx = 1",
+    "[[linux_repositories]]\nmove = true",
+    "linux_repositories.move = false",
+    "linux_repositories = { move = false }",
+    '"linux_repositories" = { move = false }',
+  ]) {
+    assert.throws(
+      () => enrichLauncherCatalog(`${form}\n\n${BASE_TOML}`, { generatedAt: "x", linuxRepositories: { move: false } }),
+      /must not set \[linux_repositories\]/,
+      form,
+    );
+  }
 });
