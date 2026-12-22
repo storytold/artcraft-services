@@ -548,7 +548,7 @@ test("base catalog guard ignores text that is not the root linux_repositories ke
     '[launcher]\nlinux_repositories.move = false\n\n[[apps]]\nid = "a"\n',
     // Comments and longer key names.
     '# [linux_repositories]\nlinux_repositories_note = "x"\n\n[[apps]]\nid = "a"\n',
-    '"linux\\u005frepositories_note" = 1\n"linux\\u00zzrepositories" = 1\n\n[[apps]]\nid = "a"\n',
+    '"linux_repositories.note" = 1\n"linux\\u005frepositories_note" = 1\n"linux\\u00zzrepositories" = 1\n\n[[apps]]\nid = "a"\n',
   ]) {
     assert.equal(baseSetsLinuxRepositories(base), false, base);
     assert.doesNotThrow(() => enrichLauncherCatalog(base, { generatedAt: "x" }), base);
@@ -560,4 +560,15 @@ test("base catalog guard ignores text that is not the root linux_repositories ke
   ]) {
     assert.equal(baseSetsLinuxRepositories(base), true, base);
   }
+});
+
+test("app boundaries inside multiline strings are not used to place the switch table", () => {
+  const base = "description = '''\n[[apps]]\nid = \"fake\"\n'''\n[[apps]]\nid = \"real\"\n";
+  const out = enrichLauncherCatalog(base, { generatedAt: "x", linuxRepositories: { move: false } });
+  const stringStart = out.indexOf("description = ");
+  const table = out.indexOf("[linux_repositories]\nmove = false");
+  const realApp = out.indexOf('[[apps]]\nid = "real"');
+  assert.ok(stringStart >= 0 && table > out.indexOf("'''", stringStart + 20), out);
+  assert.ok(table > out.indexOf("generated_at") && table < realApp, out);
+  assert.equal(out.match(/^\[\[apps\]\]$/gm).length, 2, out);
 });

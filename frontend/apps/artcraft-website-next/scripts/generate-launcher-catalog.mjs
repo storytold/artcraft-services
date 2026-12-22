@@ -279,32 +279,19 @@ const isLinuxRepositoriesHeader = (line) =>
 const isLinuxRepositoriesRootKey = (line) => startsWithLinuxRepositoriesKey(line.trimStart(), /^\s*[.=]/);
 
 /**
- * True when the base catalog defines the root `linux_repositories` key in any spelling, including
- * a quoted key with TOML escapes that decode to it (such as `"linux_repositories"`):
- * `[linux_repositories]`, `["linux_repositories"]`, `[linux_repositories.deb]` or
- * `[[linux_repositories]]` anywhere in the file, or `linux_repositories.move = ...` and
- * `linux_repositories = { ... }` among the root keys before the first table header.
- *
- * It looks only at lines where a TOML statement starts. Text inside multiline strings
- * (triple double or single quotes) and inside multiline arrays or inline tables is skipped, and
- * a key inside `[[apps]]` or another table is not the root key, so none of those count.
+ * Walks the TOML text line by line and yields `{ line, start, end, statement }` for each line, where
+ * `statement` is true when a TOML statement starts on it. It is false for lines inside multiline
+ * strings (triple double or single quotes) and inside multiline arrays or inline tables.
  */
-export function baseSetsLinuxRepositories(toml) {
+function* scanTomlLines(toml) {
   let multiline = null;
   let depth = 0;
-  let inRoot = true;
-  for (const line of toml.split(/\r?\n/)) {
-    if (multiline === null && depth === 0) {
-      if (isLinuxRepositoriesHeader(line)) {
-        return true;
-      }
-      if (inRoot && isLinuxRepositoriesRootKey(line)) {
-        return true;
-      }
-      if (/^\s*\[/.test(line)) {
-        inRoot = false;
-      }
-    }
+  let start = 0;
+  while (start <= toml.length) {
+    const newline = toml.indexOf("\n", start);
+    const end = newline < 0 ? toml.length : newline;
+    const line = toml.slice(start, end).replace(/\r$/, "");
+    yield { line, start, end, statement: multiline === null && depth === 0 };
     let i = 0;
     while (i < line.length) {
       const c = line[i];
@@ -342,6 +329,53 @@ export function baseSetsLinuxRepositories(toml) {
         i++;
       }
     }
+    if (newline < 0) {
+      break;
+    }
+    start = newline + 1;
+  }
+}
+
+/**
+ * Start offsets of the `[[apps]]` headers (a line of its own, followed by a newline) that are real
+ * TOML statements. An `[[apps]]` line inside a multiline string is not a boundary.
+ */
+function findAppStarts(toml) {
+  const starts = [];
+  for (const { line, start, end, statement } of scanTomlLines(toml)) {
+    if (statement && line === "[[apps]]" && end < toml.length) {
+      starts.push(start);
+    }
+  }
+  return starts;
+}
+
+/**
+ * True when the base catalog defines the root `linux_repositories` key in any spelling, including
+ * a quoted key with TOML escapes that decode to it (such as `"linux\u005frepositories"`):
+ * `[linux_repositories]`, `["linux_repositories"]`, `[linux_repositories.deb]` or
+ * `[[linux_repositories]]` anywhere in the file, or `linux_repositories.move = ...` and
+ * `linux_repositories = { ... }` among the root keys before the first table header.
+ *
+ * It looks only at lines where a TOML statement starts. Text inside multiline strings
+ * (triple double or single quotes) and inside multiline arrays or inline tables is skipped, and
+ * a key inside `[[apps]]` or another table is not the root key, so none of those count.
+ */
+export function baseSetsLinuxRepositories(toml) {
+  let inRoot = true;
+  for (const { line, statement } of scanTomlLines(toml)) {
+    if (!statement) {
+      continue;
+    }
+    if (isLinuxRepositoriesHeader(line)) {
+      return true;
+    }
+    if (inRoot && isLinuxRepositoriesRootKey(line)) {
+      return true;
+    }
+    if (/^\s*\[/.test(line)) {
+      inRoot = false;
+    }
   }
   return false;
 }
@@ -356,14 +390,13 @@ export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases,
     throw new Error("Base launcher-catalog.toml must not set [linux_repositories]; use launcher-linux-repositories.json");
   }
   const linuxRepositoriesTable = formatLinuxRepositories(linuxRepositories);
-  const firstAppMatch = baseToml.match(/(^|\n)\[\[apps\]\]\r?\n/);
-  if (!firstAppMatch) {
+  const appStarts = findAppStarts(baseToml);
+  if (appStarts.length === 0) {
     throw new Error("Base launcher-catalog.toml contains no [[apps]] entries");
   }
 
-  const splitIndex = firstAppMatch.index + (firstAppMatch[1] ? firstAppMatch[1].length : 0);
+  const splitIndex = appStarts[0];
   const headerPart = baseToml.slice(0, splitIndex).trimEnd();
-  const appsPart = baseToml.slice(splitIndex);
 
   const preambleLines = [headerPart, "", `generated_at = ${formatTomlString(generatedAt)}`];
   if (linuxRepositoriesTable) {
@@ -383,7 +416,9 @@ export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases,
   }
 
   // Split into individual `[[apps]]` blocks so each block's `[apps.releases.*]` attaches to it.
-  const appBlocks = appsPart.split(/(?=^\[\[apps\]\]\r?\n)/m).filter((block) => block.trim().length > 0);
+  const appBlocks = appStarts
+    .map((appStart, index) => baseToml.slice(appStart, appStarts[index + 1] ?? baseToml.length))
+    .filter((block) => block.trim().length > 0);
   const enrichedBlocks = appBlocks.map((block) => {
     const trimmed = block.trimEnd();
     const idMatch = trimmed.match(/^id\s*=\s*"([^"]+)"/m);
