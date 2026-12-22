@@ -1,7 +1,7 @@
 use crate::billing_action_fulfillment::artcraft_billing_action::UserCustomerLink;
 use crate::configs::credits_packs::stripe_artcraft_credits_pack_info::StripeArtcraftCreditsPackInfo;
 use enums::common::payments_namespace::PaymentsNamespace;
-use log::info;
+use log::{info, warn};
 use mysql_queries::queries::users::user_stripe_customer_links::find_user_stripe_customer_link::find_user_stripe_customer_link_using_transaction;
 use mysql_queries::queries::users::user_stripe_customer_links::upsert_user_stripe_customer_link::UpsertUserStripeCustomerLink;
 use mysql_queries::queries::wallets::add_durable_banked_balance_to_wallet::add_durable_banked_balance_to_wallet;
@@ -12,7 +12,7 @@ use std::marker::PhantomData;
 use chrono::{DateTime, Utc};
 use enums::by_table::user_spend_events::payment_event_type::PaymentEventType;
 use enums::by_table::user_spend_events::payment_source::PaymentSource;
-use mysql_queries::queries::user_spend_events::insert_user_spend_event::{insert_user_spend_event, InsertUserSpendEventArgs};
+use mysql_queries::queries::user_spend_events::insert_user_spend_event::{insert_user_spend_event, rollback_to_fulfillment_savepoint, set_fulfillment_savepoint, InsertUserSpendEventArgs};
 
 /// Record the credits pack purchase
 pub async fn complete_credits_pack_purchase(
@@ -44,6 +44,10 @@ pub async fn complete_credits_pack_purchase(
   };
   
   let credits_purchased = pack.purchase_credits_amount.saturating_mul(quantity);
+
+  // NB: The wallet is changed before the payment is recorded, so a payment that was already
+  // recorded (a distinct Stripe event for the same payment object) must undo the wallet change.
+  set_fulfillment_savepoint(transaction).await?;
   
   info!("Adding {} credits to wallet: {}", credits_purchased, wallet_token.as_str());
   
@@ -58,7 +62,7 @@ pub async fn complete_credits_pack_purchase(
   // Record the money movement in the spend-events ledger, in this SAME
   // transaction. Idempotent on (payment_source, source_object_id), so a replayed
   // `payment_intent.succeeded` webhook is a no-op.
-  insert_user_spend_event(InsertUserSpendEventArgs {
+  let is_new_payment = insert_user_spend_event(InsertUserSpendEventArgs {
     payments_namespace: PaymentsNamespace::Artcraft,
     maybe_user_token: Some(owner_user_token),
     event_type: PaymentEventType::CreditPackPurchase,
@@ -79,6 +83,12 @@ pub async fn complete_credits_pack_purchase(
     mysql_executor: &mut **transaction,
     phantom: PhantomData,
   }).await?;
+
+  if !is_new_payment {
+    warn!("Credits pack payment {:?} was already fulfilled; not granting credits again.", maybe_ledger_ref);
+    rollback_to_fulfillment_savepoint(transaction).await?;
+    return Ok(());
+  }
 
   if let Some(stripe_customer_id) = maybe_stripe_customer_id {
     optionally_link_user_to_stripe_customer(
