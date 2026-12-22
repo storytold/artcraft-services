@@ -2,6 +2,24 @@ use crate::legacy::remote_file_manager_paths::file_descriptor::FileDescriptor;
 use crate::legacy::remote_file_manager_paths::media_descriptor;
 use crate::legacy::remote_file_manager_paths::weights_descriptor;
 
+/// The stored bucket details name a prefix or suffix that has no file descriptor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnknownBucketDetails {
+    Prefix(String),
+    Suffix(String),
+}
+
+impl std::fmt::Display for UnknownBucketDetails {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            UnknownBucketDetails::Prefix(prefix) => write!(f, "Unknown prefix: {}", prefix),
+            UnknownBucketDetails::Suffix(suffix) => write!(f, "Unknown suffix: {}", suffix),
+        }
+    }
+}
+
+impl std::error::Error for UnknownBucketDetails {}
+
 #[derive(Debug, Clone)]
 pub struct RemoteCloudBucketDetails {
     pub object_hash: String,
@@ -28,15 +46,15 @@ impl RemoteCloudBucketDetails {
     }
 
     // this is not really useful for downloads remove...
-    pub fn file_descriptor_from_bucket_details(&self) -> Box<dyn FileDescriptor> {
-        match self.prefix.as_str() {
+    pub fn try_file_descriptor_from_bucket_details(&self) -> Result<Box<dyn FileDescriptor>, UnknownBucketDetails> {
+        let descriptor : Box<dyn FileDescriptor> = match self.prefix.as_str() {
             // Weights
             "loRA_" => Box::new(weights_descriptor::WeightsLoRADescriptor {}),
             "sd15_" =>
                 match self.suffix.as_str() {
                     ".safetensors" => Box::new(weights_descriptor::WeightsSD15Descriptor {}),
                     ".ckpt" => Box::new(weights_descriptor::WeightsSD15CkptDescriptor {}),
-                    _ => panic!("Unknown suffix: {}",self.suffix)
+                    _ => return Err(UnknownBucketDetails::Suffix(self.suffix.clone()))
                 },
             "sdxl_" => Box::new(weights_descriptor::WeightsSDXLDescriptor {}),
             "valle_prompt_" => Box::new(weights_descriptor::WeightsVallePromptDescriptor {}),
@@ -44,7 +62,7 @@ impl RemoteCloudBucketDetails {
                 match self.suffix.as_str() {
                     ".safetensors" => Box::new(weights_descriptor::WeightsRVCDescriptor {}),
                     ".index" => Box::new(weights_descriptor::WeightsRVCIndexDescriptor {}),
-                    _ => panic!("Unknown suffix: {}",self.suffix)
+                    _ => return Err(UnknownBucketDetails::Suffix(self.suffix.clone()))
                 }
             },
             "svc_" => Box::new(weights_descriptor::WeightsSVCDescriptor {}),
@@ -53,22 +71,59 @@ impl RemoteCloudBucketDetails {
             "image_" => {
                 match self.suffix.as_str() {
                     ".png" => Box::new(media_descriptor::MediaImagePngDescriptor {}),
-                    _ => panic!("Unknown suffix: {}",self.suffix)
+                    _ => return Err(UnknownBucketDetails::Suffix(self.suffix.clone()))
                 }
             },
             "video_" => {
                 match self.suffix.as_str() {
                     ".mp4" => Box::new(media_descriptor::MediaVideoMp4Descriptor {}),
-                    _ => panic!("Unknown suffix: {}",self.suffix)
+                    _ => return Err(UnknownBucketDetails::Suffix(self.suffix.clone()))
                 }
             },
             "upload_" => {
                 match self.suffix.as_str() {
                     ".mp4" => Box::new(media_descriptor::UploadVideoMp4Descriptor {}),
-                    _ => panic!("Unknown suffix: {}",self.suffix)
+                    _ => return Err(UnknownBucketDetails::Suffix(self.suffix.clone()))
                 }
             },
-            _ => panic!("Unknown prefix: {}", self.prefix)
-        }
+            _ => return Err(UnknownBucketDetails::Prefix(self.prefix.clone()))
+        };
+        Ok(descriptor)
+    }
+
+    /// Panics on a prefix or suffix without a descriptor. Stored metadata is not guaranteed to have
+    /// one (e.g. RVC `.pt` weights), so code that handles jobs must use
+    /// `try_file_descriptor_from_bucket_details` instead.
+    pub fn file_descriptor_from_bucket_details(&self) -> Box<dyn FileDescriptor> {
+        self.try_file_descriptor_from_bucket_details()
+            .unwrap_or_else(|err| panic!("{}", err))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn details(prefix: &str, suffix: &str) -> RemoteCloudBucketDetails {
+        RemoteCloudBucketDetails::new("hash".to_string(), prefix.to_string(), suffix.to_string())
+    }
+
+    #[test]
+    fn unknown_suffix_is_an_error_not_a_panic() {
+        // RVC models are also stored with a `.pt` suffix.
+        let result = details("rvc_", ".pt").try_file_descriptor_from_bucket_details();
+        assert_eq!(result.err(), Some(UnknownBucketDetails::Suffix(".pt".to_string())));
+    }
+
+    #[test]
+    fn unknown_prefix_is_an_error_not_a_panic() {
+        let result = details("nope_", ".bin").try_file_descriptor_from_bucket_details();
+        assert_eq!(result.err(), Some(UnknownBucketDetails::Prefix("nope_".to_string())));
+    }
+
+    #[test]
+    fn known_details_still_resolve() {
+        assert!(details("rvc_", ".safetensors").try_file_descriptor_from_bucket_details().is_ok());
+        assert!(details("loRA_", ".safetensors").try_file_descriptor_from_bucket_details().is_ok());
     }
 }
