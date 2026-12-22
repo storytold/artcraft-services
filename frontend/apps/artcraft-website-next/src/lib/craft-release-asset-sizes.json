@@ -1029,206 +1029,206 @@
       "sha256": "0da1aa5a59976c0315de85cf3eb356696b37f69979615d91b5348d9731c03965"
     }
   },
-  "storytold/craft-launcher@v0.21.0": {
-    "artcraft-launcher-0.21.0-freebsd-aarch64.pkg": {
-      "size": 16676883,
-      "sha256": "0b815ef70c69edd4745885ffdef846b60c89887276e81de535928cd9930da240"
+  "storytold/craft-launcher@v0.21.1": {
+    "artcraft-launcher-0.21.1-freebsd-aarch64.pkg": {
+      "size": 17661310,
+      "sha256": "3a43d61961dc45b6bcc84596743158e1a7755f67243835a59dfda14db1b54bf2"
     },
-    "artcraft-launcher-0.21.0-freebsd-aarch64.tar.gz": {
-      "size": 22004455,
-      "sha256": "303c1ef26d08b8c8930795b5ee7f7e467741be8c6a3d7d48dfab4cb24cb4b8cb"
+    "artcraft-launcher-0.21.1-freebsd-aarch64.tar.gz": {
+      "size": 24432024,
+      "sha256": "420b33ce3506e844d44bc5db8b4811080802e76e361ee1154bc80df75d832a0c"
     },
-    "artcraft-launcher-0.21.0-freebsd-x86_64.pkg": {
-      "size": 17960951,
-      "sha256": "333be4fcfd70ce44fed780bdb5ca0e847c4ab3a646057567d762a10d691c453e"
+    "artcraft-launcher-0.21.1-freebsd-x86_64.pkg": {
+      "size": 18937751,
+      "sha256": "1eb3cda1d3f9c8106cf30f3c2b053f788622c84152b1b77d3db53f5e21df1d2d"
     },
-    "artcraft-launcher-0.21.0-freebsd-x86_64.tar.gz": {
-      "size": 23759736,
-      "sha256": "d2f82cacace296b50f3a6fbf3b56d2aa3203cd05e09557c061b5a53e728b6b1f"
+    "artcraft-launcher-0.21.1-freebsd-x86_64.tar.gz": {
+      "size": 26236039,
+      "sha256": "804a70b94ca1af318bf22c8176f090b5c951805ec3b32245266997c51ba4a5ab"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.AppImage": {
-      "size": 20519432,
-      "sha256": "882c2dec7060b48e2c9083f4a4df7a9f5572417de4a19c79078fe8a84d395fdf"
+    "artcraft-launcher-0.21.1-linux-aarch64.AppImage": {
+      "size": 22604296,
+      "sha256": "d76d87640388b9c1e87435213ad808c035901547887981aa70faf2bfc6a2a422"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.AppImage.asc": {
+    "artcraft-launcher-0.21.1-linux-aarch64.AppImage.asc": {
       "size": 228,
-      "sha256": "69ab2eb4ef30980a9c0b0148bf65f03eab1eb4247ccdb3fd4019dfb100cbcf01"
+      "sha256": "ef9670877adb30898e1b309e42f9dd2b8baaf903dd80d743da957b8f4aa4e1f4"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.AppImage.zsync": {
-      "size": 70405,
-      "sha256": "86973ac441acdd056b04e21b11baa6d86cd8311800faabb32179c30cb62a1bb8"
+    "artcraft-launcher-0.21.1-linux-aarch64.AppImage.zsync": {
+      "size": 77531,
+      "sha256": "ca77f344123073d012d8c7b5b7bff913af69a366bca879b380203ef66a212a5c"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.AppImage.zsync.asc": {
+    "artcraft-launcher-0.21.1-linux-aarch64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "74ac89db7441e66b5ff6871c8ad481e57a399b5a523c7ac790ca28ee8754addb"
+      "sha256": "aaf5d0840036286bcd1f70442d4324c8420aec82467988bd8c362ea700e81336"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.deb": {
-      "size": 22023214,
-      "sha256": "71c034789966456b91e09cebc7391cb95e76354e14b9be44ba535a59dee0072f"
+    "artcraft-launcher-0.21.1-linux-aarch64.deb": {
+      "size": 24428138,
+      "sha256": "4380404b6b31671ae834a89ac904e717c67e424b807fef4ef4f7b40a34e1b769"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.deb.asc": {
+    "artcraft-launcher-0.21.1-linux-aarch64.deb.asc": {
       "size": 228,
-      "sha256": "4508bf422876c805811d49a9848c372e488ae429c7851934b32d7cd648188fa7"
+      "sha256": "c0dec7858e1f73330364165812b541313b73dcc135965b5b58ec06e1c43b8973"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.flatpak": {
-      "size": 14717360,
-      "sha256": "9113828f6fdb1a025155609e64625a7c765d6e0727c7e92e7fe2690cddaa5e1a"
+    "artcraft-launcher-0.21.1-linux-aarch64.flatpak": {
+      "size": 15368168,
+      "sha256": "12b6f76a26aabec62c52ac54b6a6d308729a865ef461a788d20d60143352a596"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.flatpak.asc": {
+    "artcraft-launcher-0.21.1-linux-aarch64.flatpak.asc": {
       "size": 228,
-      "sha256": "d446fd4630bf0029d0be180e4bb5ebb8052e6b302e9b406f5e88fa87baf8f40f"
+      "sha256": "6b6fcdf5dadd6db95039ad702607d2231c1136641d9a21d0689b81d57b584413"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.oci-manifest.json": {
+    "artcraft-launcher-0.21.1-linux-aarch64.oci-manifest.json": {
       "size": 493,
-      "sha256": "8b630669022d153d796512106c7037758841c9abd9e9a7a21a46d052f30dc927"
+      "sha256": "ecd544c49a4dde066dc69014e26b7e0e7bf2ccf9d8be560f062823749810411c"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.oci.sig": {
-      "size": 389,
-      "sha256": "c785a8a313ef9f5bdb553cbadd290da3fc5fb19f114b0054391476a49d8cb147"
+    "artcraft-launcher-0.21.1-linux-aarch64.oci.sig": {
+      "size": 392,
+      "sha256": "ce7136adba1141227175c78a407c68855e33c7ac637ee68c43567268cf77fb5a"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.pkg.tar.zst": {
-      "size": 16239901,
-      "sha256": "4054e611ff27295e0612f6b09c708f9e0bf1b877f7f2ee00a41e2388dcee6a36"
+    "artcraft-launcher-0.21.1-linux-aarch64.pkg.tar.zst": {
+      "size": 17161682,
+      "sha256": "d4b6cc901431b9a11b8da9c30c50966a0ab0176e8cda5eb0c8edd5d3630bcc11"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.pkg.tar.zst.sig": {
+    "artcraft-launcher-0.21.1-linux-aarch64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "9eb4b02fd964367d229be69d938a6d372ff262aea8a929ccfafcea74620f675b"
+      "sha256": "ec1e2f6a3f9b069b5bcd3d3d45b02999f20002631ef93c678a361acbd5e8e9a3"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.rpm": {
-      "size": 21820707,
-      "sha256": "a63e8ad128e407c4684348caf2aefc61e1e2455536e6b71f9a7ceedd4c234615"
+    "artcraft-launcher-0.21.1-linux-aarch64.rpm": {
+      "size": 24201497,
+      "sha256": "fe1f7ad1f5eb95638e5f8ee7685ff1876ebf09de4b4f88168ee7395c8d20a577"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.rpm.asc": {
+    "artcraft-launcher-0.21.1-linux-aarch64.rpm.asc": {
       "size": 228,
-      "sha256": "6a926ff490c4834d5f8df35f694e1f41ad0ae6122dbca3822c3b865ddcd40f53"
+      "sha256": "1032e93967f5397f0584dae5db8a382953a91e708cb6ed93143c24bd86624078"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.tar.gz": {
-      "size": 21172447,
-      "sha256": "2b4777c87bb41f6c7878fa0783f712c38fa6559bd7ab0bd62278c0c5c8680c6c"
+    "artcraft-launcher-0.21.1-linux-aarch64.tar.gz": {
+      "size": 23486091,
+      "sha256": "5020384a9c5ee83dcc56e907e58b82333589f571bf15ab22ef253a8a6b4d69d5"
     },
-    "artcraft-launcher-0.21.0-linux-aarch64.tar.gz.asc": {
+    "artcraft-launcher-0.21.1-linux-aarch64.tar.gz.asc": {
       "size": 228,
-      "sha256": "f092016c63ab79d60eeb535a8f270239943921e30186190db8300f2c1e93e048"
+      "sha256": "752e1ae97279cb9f4490fa43471ea4a2f0130821f6a9a5ccc6be4293833bf229"
     },
-    "artcraft-launcher-0.21.0-linux-riscv64.deb": {
-      "size": 22571262,
-      "sha256": "7337ba8a3a4b454b550947816a5c103613a011e97157a61e8ab981264a473e47"
+    "artcraft-launcher-0.21.1-linux-riscv64.deb": {
+      "size": 25041676,
+      "sha256": "82e68a7abf484a9f44a328628095b8df5ec923143a6621f4e552a614243e5795"
     },
-    "artcraft-launcher-0.21.0-linux-riscv64.deb.asc": {
+    "artcraft-launcher-0.21.1-linux-riscv64.deb.asc": {
       "size": 228,
-      "sha256": "bdc75f811370113f0e3b2009e324003a91d39c35bb104090aa62da6c13e34931"
+      "sha256": "731dd5b62a258259e7f36845521549d682a69b31f09b6d14bf11985982c22107"
     },
-    "artcraft-launcher-0.21.0-linux-riscv64.rpm": {
-      "size": 22522874,
-      "sha256": "08cf2ff35337e3a5315ad312a68a573f3259f807ca85e4601d9cfe72440927f2"
+    "artcraft-launcher-0.21.1-linux-riscv64.rpm": {
+      "size": 24972080,
+      "sha256": "6b2a567851261a444a06954f40df20660ee8b692e329320409544b0fa7bdf231"
     },
-    "artcraft-launcher-0.21.0-linux-riscv64.rpm.asc": {
+    "artcraft-launcher-0.21.1-linux-riscv64.rpm.asc": {
       "size": 228,
-      "sha256": "82e258d2030e17d3e392bb3aeb421d1a77aa06a941785f54b038e4523f2990f4"
+      "sha256": "908f3de64bf5b6b4f9cdba39095d3ecce128426994d6cf3ea6d7338bde87c03e"
     },
-    "artcraft-launcher-0.21.0-linux-riscv64.tar.gz": {
-      "size": 22154411,
-      "sha256": "76c20ce19ef9a20ec25beb5d72ae4af10051432b72a227b2e7bbc3a7c73ec78b"
+    "artcraft-launcher-0.21.1-linux-riscv64.tar.gz": {
+      "size": 24572590,
+      "sha256": "37f0fa21f36a88a73270f6b58079e8607e96e3d311c6b5eddb73ae7d0870ef8f"
     },
-    "artcraft-launcher-0.21.0-linux-riscv64.tar.gz.asc": {
+    "artcraft-launcher-0.21.1-linux-riscv64.tar.gz.asc": {
       "size": 228,
-      "sha256": "94a248b4f01dc0e5310fdaccf4cb045c6d3c56c5e49a8c8ada8cf5f3859a66ce"
+      "sha256": "4b3f150c1358d49735190302f4d11cd10d12addc3d4457b7fbd150271e9ae77d"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.AppImage": {
-      "size": 21666296,
-      "sha256": "b85d4f58ecfb7c9d9315e474951d47373c4d53f580bd5495d52f9a95c164c0ee"
+    "artcraft-launcher-0.21.1-linux-x86_64.AppImage": {
+      "size": 23820792,
+      "sha256": "a16262f3e4c67d86accc8cedb8b3eb5b4f73a9ce3ef088466668ccbc5785daab"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.AppImage.asc": {
+    "artcraft-launcher-0.21.1-linux-x86_64.AppImage.asc": {
       "size": 228,
-      "sha256": "e1f875e0b053675b8918d425e169d9f82ee8364466c77c5b8af1dafc169b4af3"
+      "sha256": "d0fc70eba2c39e0361162e052681b494cbba010539e22cf047cfa8cb3e729d7f"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.AppImage.zsync": {
-      "size": 74323,
-      "sha256": "dff33cd97c293d21347ea0122ac7d2327f779234bc65b9022fc3b3b92baed19d"
+    "artcraft-launcher-0.21.1-linux-x86_64.AppImage.zsync": {
+      "size": 81687,
+      "sha256": "919a5a7c6d70a5a3c74900d25e04281e0e3bd31bed3d6e2a80b8492a01a50350"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.AppImage.zsync.asc": {
+    "artcraft-launcher-0.21.1-linux-x86_64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "dc14b4a383cd56d076982226594b5804df109220205299a6169a035667af4866"
+      "sha256": "67ab09e6d33680527e6cb9f567c1966813ac4e93199aebc0cc71929912dd03b7"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.deb": {
-      "size": 22832704,
-      "sha256": "5a35659d27f10a00d4fc579e3f7a6735bd88f9e335394b95e7b879553f0b967b"
+    "artcraft-launcher-0.21.1-linux-x86_64.deb": {
+      "size": 25309134,
+      "sha256": "a6efd10c02ce3835d3e35835cf2f3412fbfebce584f048db9fefbd4818986dc2"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.deb.asc": {
+    "artcraft-launcher-0.21.1-linux-x86_64.deb.asc": {
       "size": 228,
-      "sha256": "da9694a00fd1e5dbb9c75395eeda34d264bd84e0ccdb8213ac70a0c905eb01f4"
+      "sha256": "594b098db36ec4f1fef076c6eecf8f72aa58d5bfb070e89b23c5702a6528fa81"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.flatpak": {
-      "size": 16157472,
-      "sha256": "b82be5f20bdd7ffe916919e2dd378b6eb2c70a142b450fd45f1cc646ac436057"
+    "artcraft-launcher-0.21.1-linux-x86_64.flatpak": {
+      "size": 16915416,
+      "sha256": "49a64d639b559c4c6bd220e54262c0fbc222a3cf656b695e69d1473a7fa84a41"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.flatpak.asc": {
+    "artcraft-launcher-0.21.1-linux-x86_64.flatpak.asc": {
       "size": 228,
-      "sha256": "56f914e8dba895c171df6d04223406f04c991828365c1ed7ac91d0f5eee84d65"
+      "sha256": "8358128c7646800fa104f0cfa819397d8c9271599e62ccced6f7ea589e209fe1"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.oci-manifest.json": {
+    "artcraft-launcher-0.21.1-linux-x86_64.oci-manifest.json": {
       "size": 493,
-      "sha256": "66ea2704ac12bcec4877fe6cc99eca894e71e2a64b3d9c3c9b2f0a2eee6d8318"
+      "sha256": "9eff876ba9dde8ff14daed8060773a3708267eec95e8cb1e49f1bda8c5b1539f"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.oci.sig": {
-      "size": 393,
-      "sha256": "430102d5836316e16768d2e0d2893f5a9e8c58eda34bfe1526af5ff803f19764"
+    "artcraft-launcher-0.21.1-linux-x86_64.oci.sig": {
+      "size": 392,
+      "sha256": "bc1af9d892b19ceeaa3fc2510ac3fb54cb78e34cc00eef7361083a4140323966"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.pkg.tar.zst": {
-      "size": 16944319,
-      "sha256": "80ef2e81ffd1789ea85c96d371466c748100f4ca56f5de4637b05f33cfd5e078"
+    "artcraft-launcher-0.21.1-linux-x86_64.pkg.tar.zst": {
+      "size": 17886123,
+      "sha256": "36efb7823ae6c45c9dfc897369de69bb204a3b120124e2036b431fa2509ec25e"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.pkg.tar.zst.sig": {
+    "artcraft-launcher-0.21.1-linux-x86_64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "f76c46bdbab9743f0b9235dfb243e29392e6e6224f8029d49336c0e52b1f4b87"
+      "sha256": "b17b0e409bd83f94e5b83fff093ad46dd815fd1e1bc0f2bd48eec32a2d31b9fd"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.rpm": {
-      "size": 22692122,
-      "sha256": "c61000814922b67219c9deaa2df73b9f66b820b640d753a5bda36a85a566c7f5"
+    "artcraft-launcher-0.21.1-linux-x86_64.rpm": {
+      "size": 25150822,
+      "sha256": "c6d8a27f692d2a350cfecfbda3e95f7974741d05918ab84012c9fc407ca3df3a"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.rpm.asc": {
+    "artcraft-launcher-0.21.1-linux-x86_64.rpm.asc": {
       "size": 228,
-      "sha256": "e2b41196deedd6de0797abb27529f016155a222a8c8fe4b03b309e973b55ecf7"
+      "sha256": "000b2b1395e4dfbc370e5d8e53cb6fff354412d86fb62d0dd3d72e3d02be62d6"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.tar.gz": {
-      "size": 22367452,
-      "sha256": "d9cef6c93b77bafb02ff326ab22d25fb515bf308983ebf2bb3b3c03a4189e774"
+    "artcraft-launcher-0.21.1-linux-x86_64.tar.gz": {
+      "size": 24797672,
+      "sha256": "a813c5a6c52d633e453827fe396e78d1185bc70613450de47761988cc836b527"
     },
-    "artcraft-launcher-0.21.0-linux-x86_64.tar.gz.asc": {
+    "artcraft-launcher-0.21.1-linux-x86_64.tar.gz.asc": {
       "size": 228,
-      "sha256": "02f968e312596e0e064fce92aaa3a372c4647fb2c51a02e81ce6707af08e68e7"
+      "sha256": "dc95619caa4a08c97b317bf72426f11e8b3d9add84dfec98b960168930dc5c71"
     },
-    "artcraft-launcher-0.21.0-macos-aarch64.dmg": {
-      "size": 19574253,
-      "sha256": "ee7d613b4017e9de84c814e3568ef1e5a03a27a529288b2e084116d931eb9240"
+    "artcraft-launcher-0.21.1-macos-aarch64.dmg": {
+      "size": 21897926,
+      "sha256": "ab38f9688e17893c302c90e83c3eb52ee8059bd709224ad9deb0dfe4b4018eee"
     },
-    "artcraft-launcher-0.21.0-macos-universal.dmg": {
-      "size": 39345776,
-      "sha256": "abab581fb8933f8f0ab882475f10f187a244faca4e2834817a2682ad50c3e313"
+    "artcraft-launcher-0.21.1-macos-universal.dmg": {
+      "size": 44116983,
+      "sha256": "30a5c41cf992256277824f146da0efa2d98535b005d65f6f77d6d6a167bf11ea"
     },
-    "artcraft-launcher-0.21.0-macos-x86_64.dmg": {
-      "size": 20926159,
-      "sha256": "7f467f325c9eccd3f7c738c8199ef2d81cd874ae44365d0114e91933fc8151d8"
+    "artcraft-launcher-0.21.1-macos-x86_64.dmg": {
+      "size": 23390757,
+      "sha256": "d09a839574dafa535511babf5945c553088adcba23a5c2973710ba03e586c324"
     },
-    "artcraft-launcher-0.21.0-windows-arm64-portable.zip": {
-      "size": 19363301,
-      "sha256": "0370b40013222197d5b729b192eb842a0442a55e5efd2f25c89ceda6069a9525"
+    "artcraft-launcher-0.21.1-windows-arm64-portable.zip": {
+      "size": 21839775,
+      "sha256": "833cf61b8da6b803142172e76c60cb43c39bbfaed2bd2f322c71368df0d9f36c"
     },
-    "artcraft-launcher-0.21.0-windows-arm64.msi": {
-      "size": 16351232,
-      "sha256": "8ce35f6babfb008e07e44504c7c1655733e4270840397f7aab567d8c72c9af6d"
+    "artcraft-launcher-0.21.1-windows-arm64.msi": {
+      "size": 17981440,
+      "sha256": "795b9f2691ba1540a39e931e79b45674103b32386027dbfd744df2d160e6ee27"
     },
-    "artcraft-launcher-0.21.0-windows-x64-portable.zip": {
-      "size": 20534769,
-      "sha256": "fcec1c481101fb308a935d6a55cb99ce359b85d9054eaf84e68cc094f7a4aa18"
+    "artcraft-launcher-0.21.1-windows-x64-portable.zip": {
+      "size": 23122576,
+      "sha256": "fce68d394950a1974157e790065cb7551ae673eb1e3c005a25bae2ff30941d7e"
     },
-    "artcraft-launcher-0.21.0-windows-x64.msi": {
-      "size": 17756160,
-      "sha256": "395b5bce6456b4457a628d9c290022d51c414dabe1132cc037ea96d94dfc6161"
+    "artcraft-launcher-0.21.1-windows-x64.msi": {
+      "size": 19533824,
+      "sha256": "8712e188b4ddbe1ca01c8a5555ca824dc6a53638b1fd7d372a838adcb5fa3ac6"
     },
-    "artcraft-launcher-web-0.21.0.zip": {
-      "size": 5721833,
-      "sha256": "68d136f2c5ac8bb1be7a7c595bac180ace7491ef1ef4ef7c9f15563092c248d9"
+    "artcraft-launcher-web-0.21.1.zip": {
+      "size": 6933133,
+      "sha256": "fcdf67db6903663ea04d1b4d57134540492b7a1fe07c725357426e8d79f04990"
     },
     "release-signing-key.asc": {
       "size": 803,
@@ -1236,11 +1236,11 @@
     },
     "SHA256SUMS.txt": {
       "size": 5775,
-      "sha256": "a142085cd0449515604a639f168fbdf296ef06fdd944aaf8321a731611b8f7ea"
+      "sha256": "c8f8e269f3bac294adfc9a748a4b68efc795c646fcc306b540152535ff80e1d3"
     },
     "SHA256SUMS.txt.asc": {
       "size": 228,
-      "sha256": "88e60c41b8b04b084875bc4281646fdd470062976d8781caf6e4f279ee959c74"
+      "sha256": "a7c447abdc4c087c000e455b34c35584e19b5b18ba17b25e0683f15e805afe0c"
     }
   },
   "storytold/deckcraft@v0.20.0": {
