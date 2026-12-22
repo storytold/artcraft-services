@@ -1,5 +1,7 @@
 import * as openpgp from "openpgp";
 
+// The static build signs for the production host, so previews are checked against it too.
+const REMOTE_HOST = "getartcraft.com";
 const baseUrl = process.argv[2]?.replace(/\/$/, "");
 if (!baseUrl) throw new Error("Usage: node scripts/verify-flatpak-signatures.mjs BASE_URL");
 
@@ -29,21 +31,24 @@ for (const repo of index.Results) {
   if (!repo.Images?.length) throw new Error(`No indexed images for ${repo.Repository}`);
   for (const digest of new Set(repo.Images.map((image) => image.Digest))) {
     if (!/^sha256:[a-f0-9]{64}$/.test(digest)) throw new Error(`Invalid OCI digest: ${digest}`);
-    const url = `${lookaside}/${repo.Repository}@${digest.replace(":", "=")}/signature-1`;
-    const bytes = await (await fetchArtifact(url)).arrayBuffer();
-    const message = await openpgp.readMessage({ binaryMessage: new Uint8Array(bytes) });
-    const result = await openpgp.verify({ message, verificationKeys });
-    if (!result.signatures.length) throw new Error(`No OpenPGP signature for ${digest}`);
-    await Promise.all(result.signatures.map((signature) => signature.verified));
-    const payload = JSON.parse(result.data);
-    if (
-      payload.critical?.type !== "atomic container signature" ||
-      payload.critical?.image?.["docker-manifest-digest"] !== digest ||
-      payload.critical?.identity?.["docker-reference"] !== `${registryHost}/${repo.Repository}`
-    ) {
-      throw new Error(`Signature does not cover ${repo.Repository}@${digest}`);
+    // signature-2 carries the production remote host that system-wide Flatpak checks (flatpak/flatpak#6962).
+    for (const [n, host] of [[1, registryHost], [2, REMOTE_HOST]]) {
+      const url = `${lookaside}/${repo.Repository}@${digest.replace(":", "=")}/signature-${n}`;
+      const bytes = await (await fetchArtifact(url)).arrayBuffer();
+      const message = await openpgp.readMessage({ binaryMessage: new Uint8Array(bytes) });
+      const result = await openpgp.verify({ message, verificationKeys });
+      if (!result.signatures.length) throw new Error(`No OpenPGP signature for ${digest}`);
+      await Promise.all(result.signatures.map((signature) => signature.verified));
+      const payload = JSON.parse(result.data);
+      if (
+        payload.critical?.type !== "atomic container signature" ||
+        payload.critical?.image?.["docker-manifest-digest"] !== digest ||
+        payload.critical?.identity?.["docker-reference"] !== `${host}/${repo.Repository}`
+      ) {
+        throw new Error(`signature-${n} does not cover ${host}/${repo.Repository}@${digest}`);
+      }
+      verified++;
     }
-    verified++;
   }
 }
 console.info(`Verified ${verified} OCI image signatures against the deployed descriptor key and index.`);
