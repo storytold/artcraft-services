@@ -1,10 +1,10 @@
-use std::io::{BufReader, Cursor, Read, Seek};
+use std::io::{BufReader, Cursor, Read, Seek, SeekFrom};
 use std::time::Duration;
 
 use log::warn;
 use mp4::TrackType;
 
-use errors::AnyhowResult;
+use errors::{anyhow, AnyhowResult};
 
 #[derive(Debug, Clone)]
 pub struct Mp4Info {
@@ -33,7 +33,13 @@ pub fn get_mp4_info_for_bytes_and_len(file_bytes: &[u8], file_size: usize) -> An
 }
 
 #[deprecated(note = "The `mp4` crate doesn't handle a lot of real world mp4s. Transition to ffprobe instead.")]
-pub fn get_mp4_info<T: Seek + Read>(reader: T, file_size: u64) -> AnyhowResult<Mp4Info> {
+pub fn get_mp4_info<T: Seek + Read>(mut reader: T, file_size: u64) -> AnyhowResult<Mp4Info> {
+  // The `mp4` crate does not require forward progress inside nested boxes, so a nested box with a
+  // zero (or impossibly small) size makes it seek back to the same header forever. Reject those
+  // before handing the file to it.
+  ensure_nested_boxes_make_progress(&mut reader, file_size)?;
+  reader.seek(SeekFrom::Start(0))?;
+
   let mp4 = mp4::Mp4Reader::read_header(reader, file_size)?;
 
   let mut longest_duration = Duration::from_secs(0);
@@ -68,6 +74,71 @@ pub fn get_mp4_info<T: Seek + Read>(reader: T, file_size: u64) -> AnyhowResult<M
   })
 }
 
+/// Boxes that only contain other boxes, which the `mp4` crate descends into.
+const CONTAINER_BOXES: [&[u8; 4]; 12] = [
+  b"moov", b"trak", b"mdia", b"minf", b"stbl", b"edts", b"dinf", b"udta", b"mvex", b"moof", b"traf", b"mfra",
+];
+
+/// Most boxes one file may contain before it is refused (real files have a few thousand at most).
+const MAX_BOXES: usize = 200_000;
+
+/// Deepest nesting of container boxes that is followed.
+const MAX_DEPTH: usize = 16;
+
+/// Walks the container boxes of an MP4 and fails if a nested box declares a size too small to
+/// hold its own header (including zero, which is only meaningful for a top-level box).
+fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: u64) -> AnyhowResult<()> {
+  let mut remaining_boxes = MAX_BOXES;
+  // (start, end, depth) of each container's payload still to scan.
+  let mut pending: Vec<(u64, u64, usize)> = vec![(0, file_size, 0)];
+
+  while let Some((mut position, end, depth)) = pending.pop() {
+    while position + 8 <= end {
+      remaining_boxes = remaining_boxes.checked_sub(1)
+          .ok_or_else(|| anyhow!("mp4 has too many boxes"))?;
+
+      reader.seek(SeekFrom::Start(position))?;
+      let mut header = [0u8; 8];
+      if reader.read_exact(&mut header).is_err() {
+        break;
+      }
+
+      let declared_size = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as u64;
+      let box_type: [u8; 4] = [header[4], header[5], header[6], header[7]];
+
+      let (header_len, size) = match declared_size {
+        1 => {
+          let mut large = [0u8; 8];
+          if reader.read_exact(&mut large).is_err() {
+            break;
+          }
+          (16u64, u64::from_be_bytes(large))
+        }
+        0 if depth == 0 => (8u64, end - position), // Top level: the box runs to the end of the file.
+        0 => return Err(anyhow!("mp4 has a nested box with a zero size")),
+        size => (8u64, size),
+      };
+
+      if size < header_len {
+        return Err(anyhow!("mp4 has a box smaller than its own header"));
+      }
+
+      let box_end = position.saturating_add(size).min(end);
+
+      if CONTAINER_BOXES.iter().any(|container| **container == box_type) {
+        if depth + 1 > MAX_DEPTH {
+          return Err(anyhow!("mp4 boxes are nested too deeply"));
+        }
+        pending.push((position + header_len, box_end, depth + 1));
+      }
+
+      position = box_end;
+    }
+  }
+
+  Ok(())
+}
+
 #[cfg(test)]
 pub mod tests {
   use std::fs::File;
@@ -92,5 +163,39 @@ pub mod tests {
     assert_eq!(info.duration_millis, 15168);
     assert_eq!(info.width, 640);
     assert_eq!(info.height, 480);
+  }
+
+  fn box_bytes(box_type: &[u8; 4], size: u32, payload: &[u8]) -> Vec<u8> {
+    let mut bytes = size.to_be_bytes().to_vec();
+    bytes.extend_from_slice(box_type);
+    bytes.extend_from_slice(payload);
+    bytes
+  }
+
+  #[test]
+  fn a_nested_box_with_zero_size_is_refused_instead_of_looping() {
+    let inner = box_bytes(b"trak", 0, &[]);
+    let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
+    let mut cursor = std::io::Cursor::new(moov.clone());
+    assert!(super::ensure_nested_boxes_make_progress(&mut cursor, moov.len() as u64).is_err());
+    assert!(get_mp4_info(std::io::Cursor::new(moov.clone()), moov.len() as u64).is_err());
+  }
+
+  #[test]
+  fn a_box_smaller_than_its_header_is_refused() {
+    let inner = box_bytes(b"trak", 4, &[]);
+    let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
+    let mut cursor = std::io::Cursor::new(moov.clone());
+    assert!(super::ensure_nested_boxes_make_progress(&mut cursor, moov.len() as u64).is_err());
+  }
+
+  #[test]
+  fn well_formed_nesting_passes_and_a_top_level_zero_size_runs_to_the_end() {
+    let inner = box_bytes(b"trak", 8, &[]);
+    let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
+    let mut file = moov.clone();
+    file.extend(box_bytes(b"mdat", 0, &[1, 2, 3]));
+    let mut cursor = std::io::Cursor::new(file.clone());
+    assert!(super::ensure_nested_boxes_make_progress(&mut cursor, file.len() as u64).is_ok());
   }
 }
