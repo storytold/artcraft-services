@@ -24,6 +24,10 @@ static JSON_QUERY : Lazy<Value> = Lazy::new(|| {
 pub struct SearchArgs<'a> {
   pub search_term: &'a str,
   pub is_featured: Option<bool>,
+
+  /// Only return records whose creator-set visibility is public. Every search that is not scoped
+  /// to the requester's own records must set this: the index also holds hidden and private records.
+  pub public_only: bool,
   pub maybe_creator_user_token: Option<&'a UserToken>,
   pub maybe_media_classes: Option<HashSet<MediaFileClass>>,
   pub maybe_media_types: Option<HashSet<MediaFileType>>,
@@ -82,6 +86,10 @@ fn build_query(args: &SearchArgs) -> AnyhowResult<Value> {
       must_be_not_deleted(),
     ];
 
+    if args.public_only {
+      predicates.push(public_visibility_predicate());
+    }
+
     if let Some(is_featured) = args.is_featured {
       predicates.push(featured_predicate(is_featured));
     }
@@ -124,6 +132,14 @@ fn must_be_not_deleted() -> Value {
   json!({
     "term": {
       "is_deleted": false,
+    }
+  })
+}
+
+fn public_visibility_predicate() -> Value {
+  json!({
+    "term": {
+      "creator_set_visibility": "public",
     }
   })
 }
@@ -406,5 +422,16 @@ mod tests {
           }
         })
         .collect()
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn public_visibility_predicate_targets_the_keyword_field() {
+    let predicate = public_visibility_predicate();
+    assert_eq!(predicate["term"]["creator_set_visibility"], "public");
   }
 }

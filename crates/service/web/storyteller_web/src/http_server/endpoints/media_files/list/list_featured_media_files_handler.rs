@@ -13,6 +13,7 @@ use enums::by_table::media_files::media_file_type::MediaFileType;
 use enums::common::view_as::ViewAs;
 use enums::no_table::style_transfer::style_transfer_name::StyleTransferName;
 use enums::by_table::media_files::media_file_origin_model_type::MediaFileOriginModelType;
+use enums::common::visibility::Visibility;
 use log::{error, warn};
 use mysql_queries::queries::media_files::list::list_featured_media_files::{list_featured_media_files, FeaturedMediaFileListPage, ListFeaturedMediaFilesArgs};
 use std::sync::Arc;
@@ -246,7 +247,10 @@ pub async fn list_featured_media_files_handler(
 
   let media_domain = get_media_domain(&http_request);
 
+  // NB: The page may come from the cache, so a record that has since been made hidden or private
+  //  must be dropped here rather than relying on the visibility filter of the original query.
   let results = results_page.records.into_iter()
+      .filter(|m| m.creator_set_visibility == Visibility::Public)
       .map(|m| {
         let public_bucket_path = MediaFileBucketPath::from_object_hash(
           &m.public_bucket_directory_hash,

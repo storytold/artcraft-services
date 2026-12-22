@@ -99,6 +99,9 @@ pub fn make_subquery(model_type: ModelType, window_name: WindowName, ietf_primar
     t.model_type = "{}"
     AND t.window_name = "{}"
     AND m.ietf_primary_language_subtag = "{}"
+    AND m.creator_set_visibility = "public"
+    AND m.user_deleted_at IS NULL
+    AND m.mod_deleted_at IS NULL
 
   ORDER BY numeric_value DESC
   LIMIT {}
@@ -117,4 +120,16 @@ struct RawTrendingModel {
   pub ietf_primary_language_subtag: String,
   pub window_name: String,
   pub numeric_value: i64,
+}
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn trending_subquery_only_selects_public_undeleted_models() {
+    let query = make_subquery(ModelType::Tts, WindowName::AllTime, "en", 10);
+    assert!(query.contains(r#"m.creator_set_visibility = "public""#));
+    assert!(query.contains("m.user_deleted_at IS NULL"));
+    assert!(query.contains("m.mod_deleted_at IS NULL"));
+  }
 }
