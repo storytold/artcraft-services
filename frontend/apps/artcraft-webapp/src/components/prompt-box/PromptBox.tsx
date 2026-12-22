@@ -54,6 +54,7 @@ interface PromptBoxProps {
   onSubmit: () => void;
   isSubmitting: boolean;
   placeholder?: string;
+  hidePrompt?: boolean;
   disabled?: boolean;
   credits?: number | null;
 
@@ -128,6 +129,7 @@ interface PromptBoxProps {
   // Undefined = unlimited (no counter). The limit is not enforced here; the
   // page's submit handler blocks generation when over.
   maxPromptLength?: number;
+  promptLength?: number;
 }
 
 export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
@@ -136,6 +138,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
       prompt,
       onPromptChange,
       onSubmit,
+      hidePrompt = false,
       isSubmitting,
       placeholder = "Describe what you want...",
       disabled,
@@ -176,6 +179,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
       onMentionSelect,
       mentionSelections,
       maxPromptLength,
+      promptLength = prompt.length,
     },
     ref,
   ) => {
@@ -568,14 +572,14 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
       if (videoRefsSupported) {
         groupHints.video =
           `${referenceVideos.length}/${maxVideoCount}` +
-          (isFinite(maxVideoRefDuration)
+          (Number.isFinite(maxVideoRefDuration)
             ? ` · ${totalVideoRefSeconds}/${maxVideoRefDuration}s`
             : "");
       }
       if (audioRefsSupported) {
         groupHints.audio =
           `${referenceAudios.length}/${maxAudioCount}` +
-          (isFinite(maxAudioRefDuration)
+          (Number.isFinite(maxAudioRefDuration)
             ? ` · ${totalAudioRefSeconds}/${maxAudioRefDuration}s`
             : "");
       }
@@ -797,7 +801,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
               {renderReferenceWidget()}
               {referenceSlots}
 
-              <div className="promptbox-resize-wrap relative flex-1">
+              {!hidePrompt && <div className="promptbox-resize-wrap relative flex-1">
                 {hasMentionItems && mentionItems ? (
                   <MentionTextarea
                     ref={mentionEditorRef}
@@ -933,17 +937,17 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
                     className={twMerge(
                       // right-4 keeps the counter clear of the textarea's resize grip.
                       "pointer-events-none absolute -bottom-1 right-4 text-[10px] tabular-nums",
-                      isFinite(maxPromptLength) &&
-                        prompt.length > maxPromptLength
+                      Number.isFinite(maxPromptLength) &&
+                        promptLength > maxPromptLength
                         ? "text-red-500"
                         : "text-base-fg/40",
                     )}
                   >
-                    {prompt.length} /{" "}
-                    {isFinite(maxPromptLength) ? maxPromptLength : "∞"}
+                    {promptLength} /{" "}
+                    {Number.isFinite(maxPromptLength) ? maxPromptLength : "∞"}
                   </div>
                 )}
-              </div>
+              </div>}
             </div>
 
             {secondaryPromptRow && (
@@ -973,7 +977,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
             </div>
 
             {/* Expand / Collapse toggle — hidden on small screens */}
-            <div className="absolute -bottom-1 left-1/2 hidden -translate-x-1/2 sm:block">
+            {!hidePrompt && <div className="absolute -bottom-1 left-1/2 hidden -translate-x-1/2 sm:block">
               <Tooltip
                 content={isExpanded ? "Collapse" : "Expand"}
                 position="top"
@@ -989,13 +993,13 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
                   />
                 </button>
               </Tooltip>
-            </div>
+            </div>}
           </div>
         </div>
         <PromptFullscreenModal
-          isOpen={isFullscreen}
+          isOpen={!hidePrompt && isFullscreen}
           onClose={closeFullscreen}
-          promptLength={prompt.length}
+          promptLength={promptLength}
           maxPromptLength={maxPromptLength}
           dropZoneProps={drop.dropZoneProps}
           dropOverlay={dropOverlay}

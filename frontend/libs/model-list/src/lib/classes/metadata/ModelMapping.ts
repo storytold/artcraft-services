@@ -14,16 +14,29 @@ const CHINESE_CHARACTERS_REGEX = /\p{Script=Han}/u;
 
 /**
  * Effective soft prompt-length limit for a model. Normally the model's
- * `text_prompt_max_length`, but seedance waives the limit (Infinity) when the
- * prompt contains Chinese characters: the server counts CJK characters as
- * more than one unit, so a client-side character count would false-positive.
+ * `text_prompt_max_length`. Older Seedance models use provider-specific CJK
+ * counting. Seedance 2.6 measures UTF-16 code units. Kling 4.5 uses a shared
+ * budget for ASCII and non-ASCII code points.
  */
 export const effectivePromptMaxLength = (
   modelId: string,
   modelMaxLength: number | undefined,
   prompt: string,
 ): number | undefined => {
-  if (isSeedanceVideoModelId(modelId) && CHINESE_CHARACTERS_REGEX.test(prompt)) {
+  const modelKey = normalizeModelKey(modelId);
+  if (modelKey === "kling_4p5") {
+    const nonAsciiCount = [...prompt.trim()].filter((character) => !/^[\x00-\x7F]$/.test(character)).length;
+    // Each non-ASCII character spends 52,000 / 22,000 of the ASCII budget.
+    const maxCharacters = 52_000 - Math.ceil(nonAsciiCount * 30_000 / 22_000);
+    return Math.max(0, Math.min(modelMaxLength ?? 52_000, maxCharacters));
+  }
+  const usesUtf16Limit =
+    modelKey === "seedance_2p6" || modelKey === "seedance_2p6_flash";
+  if (
+    !usesUtf16Limit &&
+    isSeedanceVideoModelId(modelKey) &&
+    CHINESE_CHARACTERS_REGEX.test(prompt)
+  ) {
     return Infinity;
   }
   return modelMaxLength;
@@ -49,6 +62,7 @@ export const getModelDisplayName = (
     // Flux — Black Forest Labs
     flux_1_dev: "Flux 1 Dev",
     flux_1_schnell: "Flux 1 Schnell",
+    flux_3p1_image: "FLUX 3.1 Image",
     flux_pro_1p1: "Flux Pro 1.1",
     flux_pro_1p1_ultra: "Flux Pro 1.1 Ultra",
     flux_pro_kontext_max: "Flux Pro Kontext Max",
@@ -66,6 +80,8 @@ export const getModelDisplayName = (
     gpt_image_2: "GPT Image 2",
     gpt_image_2p5_flare: "GPT Image 2.5 Flare",
     gpt_image_2p5_sunburst: "GPT Image 2.5 Sunburst",
+    gpt_image_2p6_flare: "GPT Image 2.6 Flare",
+    gpt_image_2p6_sunburst: "GPT Image 2.6 Sunburst",
     sora_2: "Sora 2",
     sora_2_pro: "Sora 2 Pro",
 
@@ -77,6 +93,8 @@ export const getModelDisplayName = (
     kling_2p6_pro: "Kling 2.6 Pro",
     kling_3p0_standard: "Kling 3.0 Standard",
     kling_3p0_pro: "Kling 3.0 Pro",
+    kling_4p0: "Kling 4.0",
+    kling_4p5: "Kling 4.5 Preview",
     // Kling — dot-normalized aliases (backend sends e.g. "kling_1.6_pro", normalizeModelKey converts . → _)
     kling_1_6_pro: "Kling 1.6 Pro",
     kling_2_1_pro: "Kling 2.1 Pro",
@@ -96,7 +114,10 @@ export const getModelDisplayName = (
     seedance_2p0_bpu_fast: "Seedance 2.0 Plus Ultra Fast",
     seedance_2p0_bpu_mini: "Seedance 2.0 Plus Ultra Mini",
     seedance_2p5: "Seedance 2.5",
+    seedance_2p5_flash: "Seedance 2.5 Flash",
     seedance_2p5_preview: "Seedance 2.5 Preview",
+    seedance_2p6: "Seedance 2.6",
+    seedance_2p6_flash: "Seedance 2.6 Flash",
     // Seedance — dot-normalized aliases
     seedance_1_0_lite: "Seedance 1.0 Lite",
     // Anonymous preview aliases the backend used pre-announce
@@ -105,6 +126,12 @@ export const getModelDisplayName = (
 
     // Happy Horse (Alibaba wanvideo)
     happy_horse_1p0: "Happy Horse 1.0",
+    happy_wan_1p0: "HappyWan 1.0 (Wan 4.0)",
+
+    // Sand AI
+    magi_2: "MAGI-2",
+    muse_image_2: "Muse Image 2",
+    muse_video_2: "Muse Video 2",
 
     // MiniMax (Hailuo)
     minimax_h3: "MiniMax H3",
@@ -115,6 +142,7 @@ export const getModelDisplayName = (
     seedream_5_lite: "Seedream 5 Lite",
     seedream_5p0_pro: "Seedream 5.0 Pro",
     seedream_5p0_pro_u: "Seedream 5.0 Pro Ultra",
+    seedream_5p5: "Seedream 5.5",
     seededit_3: "SeedEdit 3",
 
     // Audio — Suno
@@ -125,6 +153,7 @@ export const getModelDisplayName = (
 
     // Audio — Seed Audio (ByteDance)
     seed_audio_1p0: "Seed Audio 1.0",
+    seed_audio_1p5: "Seed Audio 1.5",
 
     // Google
     veo_2: "Google Veo 2",
@@ -136,6 +165,8 @@ export const getModelDisplayName = (
     gemini_25_flash: "Nano Banana",
     nano_banana: "Nano Banana",
     nano_banana_2: "Nano Banana 2",
+    nano_banana_2p1: "Nano Banana 2.1",
+    nano_banana_3: "Nano Banana 3",
     nano_banana_pro: "Nano Banana Pro",
 
     // Recraft

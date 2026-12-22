@@ -21,11 +21,16 @@ static ALLOWED_EXTENSIONS : Lazy<HashSet<&'static str>> = Lazy::new(|| {
   ])
 });
 
+/// Decompressed-size budgets (zip bombs). Generous for real PMX models plus textures.
+const MAX_MEMBER_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_TOTAL_BYTES: u64 = 512 * 1024 * 1024;
+
 #[derive(Debug)]
 pub enum PmxError {
   InvalidArchive,
   TooManyFiles,
   ExtractionError,
+  TooLarge,
   NoPmxFile,
   UploadError,
   FileError,
@@ -74,6 +79,7 @@ pub async fn extract_and_upload_pmx_files(
   info!("Reading archive contents...");
 
   let entries = get_relevant_zip_entries(&mut archive)?;
+  let mut total_bytes: u64 = 0;
 
   for entry in entries.iter() {
     info!("Entry: {:?}", entry);
@@ -90,11 +96,19 @@ pub async fn extract_and_upload_pmx_files(
 
     let mut zip_item_bytes = Vec::new();
 
-    file.read_to_end(&mut zip_item_bytes)
+    // Read at most one byte past the budget so an over-budget member is detected without expanding it.
+    let limit = MAX_MEMBER_BYTES.min(MAX_TOTAL_BYTES - total_bytes);
+    (&mut file).take(limit + 1).read_to_end(&mut zip_item_bytes)
         .map_err(|err| {
           error!("Problem reading file from archive: {:?}", err);
           PmxError::ExtractionError
         })?;
+
+    if zip_item_bytes.len() as u64 > limit {
+      warn!("Archive member exceeds decompressed size budget");
+      return Err(PmxError::TooLarge);
+    }
+    total_bytes += zip_item_bytes.len() as u64;
 
     if entry.is_pmx {
       bucket_client.upload_file_with_content_type(
@@ -184,6 +198,12 @@ fn get_relevant_zip_entries(archive: &mut ZipArchive<BufReader<Cursor<&[u8]>>>) 
       None => return Err(PmxError::FileError),
       Some(name) => name,
     };
+    if enclosed_name
+        .components()
+        .any(|component| !matches!(component, std::path::Component::Normal(_)))
+    {
+      return Err(PmxError::FileError);
+    }
 
     if filename_lowercase.ends_with(".pmx") {
       entries.push(PmxZipEntryDetail {
@@ -264,17 +284,32 @@ fn remove_useless_leading_directories(mut entries: Vec<PmxZipEntryDetail>) -> Re
     if remove_parent {
       entries = entries.into_iter()
           .map(|entry| {
-            let new_path = entry.enclosed_name.strip_prefix(&parent)
-                .map(|path| path.to_path_buf())
-                .unwrap_or_else(|_err| entry.enclosed_name.clone());
+            // NB: `enclosed_name` may hold inner `..` (e.g. `a/../b`), which stripping `a` turns into
+            // `../b`. Only keep a stripped name made of plain components, else the storage path
+            // could leave the asset's directory.
+            let maybe_new_path = entry.enclosed_name.strip_prefix(&parent)
+                .ok()
+                .filter(|path| path.components().all(|c| matches!(c, std::path::Component::Normal(_))))
+                .map(|path| path.to_path_buf());
             PmxZipEntryDetail {
               enclosed_name: entry.enclosed_name,
-              maybe_better_alternative_output_name: Some(new_path),
+              maybe_better_alternative_output_name: maybe_new_path,
               file_size: entry.file_size,
               is_pmx: entry.is_pmx,
             }
           })
           .collect::<Vec<PmxZipEntryDetail>>();
+    }
+  }
+
+  let mut destinations = HashSet::with_capacity(entries.len());
+  for entry in &entries {
+    let destination = entry
+        .maybe_better_alternative_output_name
+        .as_ref()
+        .unwrap_or(&entry.enclosed_name);
+    if !destinations.insert(destination.clone()) {
+      return Err(PmxError::FileError);
     }
   }
 

@@ -63,7 +63,6 @@ use crate::startup::setup_inference_providers::{
 use crate::startup::setup_pager::build_pager;
 use crate::startup::setup_static_feature_flags::setup_static_feature_flags;
 use crate::state::certs::google_sign_in_cert::GoogleSignInCert;
-use crate::state::craft_apps_release_cache::CraftAppsReleaseCache;
 use crate::state::memory_cache::model_token_to_info_cache::ModelTokenToInfoCache;
 use crate::state::server_state::{
   Dashboards, DataboxDashboards, DurableInMemoryCaches, EnvConfig, EphemeralInMemoryCaches,
@@ -71,6 +70,7 @@ use crate::state::server_state::{
 };
 use crate::threads::db_health_checker_thread::db_health_check_status::HealthCheckStatus;
 use crate::util::troll_user_bans::troll_user_ban_list::TrollUserBanList;
+use crate::util::http_download_url_to_bytes::FIXTURE_MEDIA_DOWNLOAD;
 
 const TEST_COOKIE_DOMAIN: &str = "localhost";
 const TEST_COOKIE_SECRET: &str = "test_cookie_secret";
@@ -147,11 +147,11 @@ impl TestHarness {
     request: OmniGenVideoCostAndGenerateRequest,
   ) -> Result<OmniGenVideoGenerateResponse, CommonWebError> {
     let http_request = self.authed_request(user);
-    omni_gen_video_generate_handler(
+    FIXTURE_MEDIA_DOWNLOAD.scope(self.media_download_fixture(), omni_gen_video_generate_handler(
       http_request,
       Json(request),
       Data::new(self.server_state.clone()),
-    )
+    ))
     .await
     .map(Json::into_inner)
   }
@@ -231,11 +231,11 @@ impl TestHarness {
       .peer_addr("127.0.0.1:9999".parse().expect("peer addr"))
       .to_http_request();
 
-    omni_api_video_generate_handler(
+    FIXTURE_MEDIA_DOWNLOAD.scope(self.media_download_fixture(), omni_api_video_generate_handler(
       http_request,
       Json(api_request),
       Data::new(self.server_state.clone()),
-    )
+    ))
     .await
     .map(Json::into_inner)
   }
@@ -272,8 +272,16 @@ impl TestHarness {
     .map(Json::into_inner)
   }
 
+  pub(super) fn media_download_fixture(&self) -> Box<dyn Fn(&str) -> Option<bytes::Bytes> + Send + Sync> {
+    let origin = self.stub_kinovi_base_url.clone();
+    Box::new(move |url| {
+      let path = url.strip_prefix(&origin)?.strip_prefix('/')?;
+      stub_media_response(path).map(|(_, bytes)| bytes.into())
+    })
+  }
+
   /// A dummy HTTP request carrying the user's session cookie.
-  fn authed_request(&self, user: &TestUser) -> HttpRequest {
+  pub(super) fn authed_request(&self, user: &TestUser) -> HttpRequest {
     let cookie = self
       .server_state
       .session_cookie_manager
@@ -312,6 +320,7 @@ pub struct CreditsDelta(pub u64);
 /// Idempotency tokens must be unique per call.
 pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGenerateRequest {
   OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: None,
     idempotency_token: Some(uuid_v4_like()),
     model: Some(model),
     prompt: Some("a corgi runs through a field of sunflowers".to_string()),
@@ -330,12 +339,14 @@ pub fn base_generate_request(model: CommonVideoModel) -> OmniGenVideoCostAndGene
     duration_seconds: None,
     video_batch_count: None,
     generate_audio: None,
+    happy_wan_operation: None,
+    video_transform_operation: None,
     estimate_only: None,
   }
 }
 
 /// A unique 32-hex-char idempotency token (accepted UUID format).
-fn uuid_v4_like() -> String {
+pub(super) fn uuid_v4_like() -> String {
   use std::sync::atomic::{AtomicU64, Ordering};
   static COUNTER: AtomicU64 = AtomicU64::new(0);
   let count = COUNTER.fetch_add(1, Ordering::Relaxed);
@@ -367,7 +378,12 @@ fn process_stub_kinovi_base_url() -> &'static String {
 pub struct StubTraffic {
   pub uploads: HashMap<String, Vec<u8>>,
   pub workflows: Vec<Value>,
+  pub happy_wan_prime_requests: Vec<Value>,
+  pub kling_reference_requests: Vec<Value>,
 }
+
+pub(super) const HAPPY_WAN_REFERENCE_AUDIO_PREFIX: &str = "hwan_aud_";
+pub(super) const MAGI_2_REFERENCE_IMAGE_PREFIX: &str = "magi_img_";
 
 pub fn stub_traffic() -> &'static Mutex<StubTraffic> {
   static TRAFFIC: OnceLock<Mutex<StubTraffic>> = OnceLock::new();
@@ -439,44 +455,69 @@ fn spawn_stub_server() -> String {
         let body_start = buffer[..read_total].windows(4).position(|w| w == b"\r\n\r\n")
           .map(|index| index + 4).unwrap_or(read_total);
         let request_body = &buffer[body_start..read_total];
-        let filename = request_line.split_whitespace().nth(1).unwrap_or("")
+        let path = request_line.split_whitespace().nth(1).unwrap_or("");
+        let filename = path
           .split('?').next().unwrap_or("").rsplit('/').next().unwrap_or("").to_string();
-        let maybe_uploaded = stub_traffic().lock().unwrap().uploads.get(&filename).cloned();
-
 
         let (status, content_type, body): (&str, &str, Vec<u8>) =
-          if request_line.starts_with("GET") && maybe_uploaded.is_some() {
-            let mime = if filename.ends_with(".mov") { "video/quicktime" } else { "video/mp4" };
-            ("200 OK", mime, maybe_uploaded.unwrap())
-          } else if request_line.starts_with("GET") {
-            match extract_fixture_duration_millis(&request_line) {
-              Some(millis) => ("200 OK", "video/mp4", fixture_video_bytes(millis)),
-              // URL-ingested uploads land under the `video_` bucket prefix
-              // (see MediaUploadKind::bucket_prefix); serve those a default
-              // 5s fixture. Token-fixture paths without a prefix stay 404 —
-              // the charge-then-refund tests depend on that.
-              None if request_line.contains("/video_") => {
-                ("200 OK", "video/mp4", fixture_video_bytes(5_000))
-              }
+          if request_line.starts_with("GET") {
+            match stub_media_response(path) {
+              Some((mime, bytes)) => ("200 OK", mime, bytes),
               None => ("404 Not Found", "text/plain", b"not found".to_vec()),
             }
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("POST /alibaba/happy-wan/prime/")
+            || request_line.starts_with("POST /kling/v4/reference-to-video")
+          {
+            let payload: Value = serde_json::from_slice(request_body).expect("Reference video request JSON");
+            let id = provider_job_id(&payload["prompt"]).map(str::to_owned);
+            let mut traffic = stub_traffic().lock().unwrap();
+            if request_line.starts_with("POST /alibaba/happy-wan/prime/") {
+              traffic.happy_wan_prime_requests.push(payload);
+            } else {
+              traffic.kling_reference_requests.push(payload);
+            }
+            match id {
+              Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
+              None => fixture_rejection(),
+            }
+          } else if request_line.starts_with("POST /meta/muse-image-2")
+            || request_line.starts_with("POST /google/nano-banana-")
+            || request_line.starts_with("POST /meta/muse-video-2/text-to-video")
+            || request_line.starts_with("POST /meta/muse-video-2/image-to-video")
+          {
+            let payload: Value = serde_json::from_slice(request_body).expect("fal request JSON");
+            match provider_job_id(&payload["prompt"]) {
+              Some(id) => ("200 OK", "application/json", serde_json::to_vec(&serde_json::json!({"request_id": id})).unwrap()),
+              None => fixture_rejection(),
+            }
           } else if request_line.contains("uploads.signedUploadUrl") {
-            let extension = if head.contains("mov") { "mov" } else { "mp4" };
+            let extension = ["mov", "wav", "png"].iter().copied().find(|extension| head.contains(*extension)).unwrap_or("mp4");
             let upload_url = format!("{base_url}/upload-target/materials/test/fixture.{extension}");
             let json = format!(r#"[{{"result":{{"data":{{"json":"{upload_url}"}}}}}}]"#);
             ("200 OK", "application/json", json.into_bytes())
           } else {
-            if let Ok(payload) = serde_json::from_slice(request_body) {
-              stub_traffic().lock().unwrap().workflows.push(payload);
+            let payload: Value = serde_json::from_slice(request_body).unwrap_or_default();
+            let request = &payload["0"]["json"];
+            let requires_fixture_id = matches!(request["businessType"].as_str(),
+              Some("happywan-video-generation" | "magi-2-generation" | "seedance26-video-generation"
+                | "seedance26-flash-video-generation" | "kling-45-generation" | "kling-45-reference-generation"));
+            let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
+            stub_traffic().lock().unwrap().workflows.push(payload);
+            if requires_fixture_id && fixture_job.is_none() {
+              fixture_rejection()
+            } else {
+              let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
+              let order_id = fixture_job.filter(|_| requires_fixture_id)
+                .unwrap_or_else(|| format!("ord_test_{process_prefix:016x}_{order_number:04}"));
+              let task_id = format!("task_test_{process_prefix:016x}_{order_number:04}");
+              let json = serde_json::json!([{ "result": { "data": { "json": {
+                "taskId": task_id, "orderId": order_id, "violationWarning": false
+              } } } }]);
+              ("200 OK", "application/json", serde_json::to_vec(&json).unwrap())
             }
-            let order_number = ORDER_COUNTER.fetch_add(1, Ordering::Relaxed);
-            let json = format!(
-              r#"[{{"result":{{"data":{{"json":{{"taskId":"task_test_{process_prefix:016x}_{order_number:04}","orderId":"ord_test_{process_prefix:016x}_{order_number:04}","violationWarning":false}}}}}}}}]"#,
-            );
-            ("200 OK", "application/json", json.into_bytes())
           };
 
         let response = format!(
@@ -493,56 +534,97 @@ fn spawn_stub_server() -> String {
   base_url
 }
 
+fn stub_media_response(path: &str) -> Option<(&'static str, Vec<u8>)> {
+  let filename = path.split('?').next()?.rsplit('/').next()?;
+  if filename.starts_with(MAGI_2_REFERENCE_IMAGE_PREFIX) && filename.ends_with(".png") {
+    // A small fixture body to exercise the CDN-to-Kinovi upload.
+    return Some(("image/png", b"image fixture".to_vec()));
+  }
+  if filename.starts_with(HAPPY_WAN_REFERENCE_AUDIO_PREFIX) && filename.ends_with(".wav") {
+    return Some(("audio/wav", fixture_audio_bytes(3_000)));
+  }
+  if let Some(bytes) = stub_traffic().lock().unwrap().uploads.get(filename).cloned() {
+    let mime = if filename.ends_with(".mov") { "video/quicktime" } else { "video/mp4" };
+    return Some((mime, bytes));
+  }
+  let millis = extract_fixture_duration_millis(path)
+    .or_else(|| path.split('/').any(|part| part.starts_with("video_")).then_some(5_000))?;
+  if filename.ends_with(".wav") {
+    return Some(("audio/wav", fixture_audio_bytes(millis)));
+  }
+  Some(("video/mp4", fixture_video_bytes(millis)))
+}
+
+fn provider_job_id(prompt: &Value) -> Option<&str> {
+  prompt.as_str()?.strip_prefix("accept:")
+}
+
+fn fixture_rejection() -> (&'static str, &'static str, Vec<u8>) {
+  ("422 Unprocessable Entity", "application/json", br#"{"error":"fixture rejection"}"#.to_vec())
+}
+
 /// `GET /media/.../dur2500ms_abc.mp4 HTTP/1.1` → `Some(2500)`.
 fn extract_fixture_duration_millis(request_line: &str) -> Option<u64> {
   let idx = request_line.find("dur")?;
   let rest = &request_line[idx + 3..];
   let end = rest.find("ms")?;
-  rest[..end].parse().ok()
+  // Bound the ffmpeg work a request line can demand.
+  rest[..end].parse().ok().filter(|millis| *millis <= MAX_FIXTURE_DURATION_MILLIS)
 }
 
-/// A real MP4 of the requested duration, generated with ffmpeg once per
-/// duration and cached on disk for the life of the machine's temp dir.
+fn fixture_audio_bytes(duration_millis: u64) -> Vec<u8> {
+  let seconds = (duration_millis as f64 / 1_000.0).to_string();
+  let output = std::process::Command::new("ffmpeg")
+    .args(["-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", &seconds, "-f", "wav", "pipe:1"])
+    .output()
+    .expect("ffmpeg must be installed to generate audio fixtures");
+  assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+  output.stdout
+}
+
+const MAX_FIXTURE_DURATION_MILLIS: u64 = 60_000;
+
+/// A real MP4 of the requested duration, generated with ffmpeg once per duration and cached
+/// in memory for the life of the process. ffmpeg writes into a private temp dir that is removed
+/// as soon as the bytes are read, so nothing is left on disk (a `static` TempDir never drops).
 fn fixture_video_bytes(duration_millis: u64) -> Vec<u8> {
+  use std::collections::HashMap;
   use std::sync::Mutex;
-  // Parallel tests race on cache generation; serialize it and land finished
-  // files with an atomic rename so a reader can never see a partial write.
-  static GENERATION_LOCK: Mutex<()> = Mutex::new(());
+  // Parallel tests race on cache generation, so generating under the lock serializes it.
+  static CACHE: Mutex<Option<HashMap<u64, Vec<u8>>>> = Mutex::new(None);
 
-  let cache_dir = std::env::temp_dir().join("artcraft_mysql_testing_fixture_videos");
-  std::fs::create_dir_all(&cache_dir).expect("create fixture video cache dir");
-  let cache_path = cache_dir.join(format!("fixture_{duration_millis}.mp4"));
-
-  if !cache_path.exists() {
-    let _guard = GENERATION_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    if !cache_path.exists() {
-      let scratch_path = cache_dir.join(format!(
-        "fixture_{duration_millis}.partial.{}.mp4",
-        std::process::id(),
-      ));
-      let seconds = duration_millis as f64 / 1_000.0;
-      let status = std::process::Command::new("ffmpeg")
-        .args([
-          "-y",
-          "-f", "lavfi",
-          // Rate INSIDE the filter so the frame count (and thus the container
-          // duration) is exact; output retiming via `-r` pads the duration.
-          "-i", &format!("color=c=black:s=64x64:r=10:d={seconds}"),
-          "-pix_fmt", "yuv420p",
-        ])
-        .arg(&scratch_path)
-        .output()
-        .expect("ffmpeg must be installed to generate fixture videos for database tests");
-      assert!(
-        status.status.success(),
-        "ffmpeg failed generating a {duration_millis}ms fixture video: {}",
-        String::from_utf8_lossy(&status.stderr),
-      );
-      std::fs::rename(&scratch_path, &cache_path).expect("land fixture video");
-    }
+  let mut cache = CACHE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+  let cache = cache.get_or_insert_with(HashMap::new);
+  if let Some(bytes) = cache.get(&duration_millis) {
+    return bytes.clone();
   }
 
-  std::fs::read(&cache_path).expect("read fixture video")
+  // Private (0700, unpredictable name) dir: a predictable shared /tmp path let another local user
+  // plant symlinks that this server would then serve.
+  let dir = tempfile::tempdir().expect("create fixture video dir");
+  let path = dir.path().join("fixture.mp4");
+  let seconds = duration_millis as f64 / 1_000.0;
+  let status = std::process::Command::new("ffmpeg")
+    .args([
+      "-y",
+      "-f", "lavfi",
+      // Rate INSIDE the filter so the frame count (and thus the container
+      // duration) is exact; output retiming via `-r` pads the duration.
+      "-i", &format!("color=c=black:s=64x64:r=10:d={seconds}"),
+      "-pix_fmt", "yuv420p",
+    ])
+    .arg(&path)
+    .output()
+    .expect("ffmpeg must be installed to generate fixture videos for database tests");
+  assert!(
+    status.status.success(),
+    "ffmpeg failed generating a {duration_millis}ms fixture video: {}",
+    String::from_utf8_lossy(&status.stderr),
+  );
+
+  let bytes = std::fs::read(&path).expect("read fixture video");
+  cache.insert(duration_millis, bytes.clone());
+  bytes
 }
 
 /// A ServerState whose only live dependencies are the test MySQL pool and
@@ -656,7 +738,7 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     server_environment,
     // Server-side media downloads (reference probing, upload resolution) hit
     // the stub instead of the real CDN.
-    maybe_media_cdn_override_url: Some(media_cdn_override_url),
+    maybe_media_cdn_override_url: Some(media_cdn_override_url.clone()),
     flags: setup_static_feature_flags(paging_flags).expect("feature flags"),
     third_party_url_redirector: ThirdPartyUrlRedirector::new(server_environment),
     health_check_status: HealthCheckStatus::new(),
@@ -675,9 +757,12 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     auto_gc_bucket_client: dummies.auto_gc_bucket_client.clone(),
     seedance_video_bucket: None,
     inference_providers: InferenceProviders {
+      happy_wan_enabled: false,
+      seedance_2p6_flash_enabled: false,
       fal: FalData {
         api_key: fal_client::creds::fal_api_key::FalApiKey::new("test".to_string()),
         webhook_url: "http://localhost/webhook".to_string(),
+        queue_base_url: Some(media_cdn_override_url),
       },
       gmicloud: GmiCloudData {
         api_key: gmicloud_client::creds::gmicloud_api_key::GmiCloudApiKey::new("test".to_string()),
@@ -703,7 +788,6 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     sort_key_crypto: WebSortKeyCrypto::new("test-sort-key"),
     opaque_cursors: WebOpaqueCursorEncoderV2::new("test-sort-key"),
     ip_ban_list: IpBanList::new(),
-    craft_apps_release_cache: CraftAppsReleaseCache::new(),
     cidr_ban_set: BannedCidrSet::new(),
     troll_bans: TrollBans {
       user_tokens: TrollUserBanList::new(),
@@ -735,6 +819,7 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
         daily_generations_id: None,
       },
     },
+    metrics: metrics::collector::MetricsCollector::noop(),
   }
 }
 
@@ -1008,6 +1093,9 @@ pub async fn assert_real_input_videos_charge(
 /// them afterwards).
 pub fn to_omni_api_request(request: OmniGenVideoCostAndGenerateRequest) -> OmniApiVideoGenerateRequest {
   OmniApiVideoGenerateRequest {
+    seedance_draft: request.seedance_draft,
+    happy_wan_operation: request.happy_wan_operation,
+    video_transform_operation: request.video_transform_operation,
     idempotency_token: request.idempotency_token,
     model: request.model,
     prompt: request.prompt,

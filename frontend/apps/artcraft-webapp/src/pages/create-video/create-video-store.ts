@@ -25,7 +25,9 @@ export type VideoBatch = {
   batchCount?: number;
 };
 
-export type VideoInputMode = "keyframe" | "reference";
+type HappyWanModel = "happy_wan_1p0" | "happy_wan_prime";
+
+export type VideoInputMode = "keyframe" | "reference" | "edit" | "continue";
 
 export type VideoUiState = {
   selectedModelId: string | null;
@@ -36,6 +38,7 @@ export type VideoUiState = {
   bitrate: string | null;
   outputFormat: string | null;
   generateWithSound: boolean;
+  happyWanSoundByModel: Partial<Record<HappyWanModel, boolean>>;
   inputMode: VideoInputMode;
   numVideos: number;
 };
@@ -57,6 +60,7 @@ type CreateVideoState = {
   pendingRefImages: RefImage[] | null;
   pendingRefVideos: RefVideo[] | null;
   setUi: (patch: Partial<VideoUiState>) => void;
+  setGenerateWithSound: (modelId: string | null | undefined, enabled: boolean) => void;
   setRefs: (patch: Partial<VideoRefsState>) => void;
   setPendingRecreate: (payload: RecreatePayload | null) => void;
   consumePendingRecreate: () => RecreatePayload | null;
@@ -71,6 +75,8 @@ type CreateVideoState = {
   dismissBatch: (id: string) => void;
   clearCompleted: () => void;
   reset: () => void;
+  /** Drop the draft, pending batches and reference media (account change). */
+  resetAccountState: () => void;
 };
 
 const DEFAULT_UI: VideoUiState = {
@@ -82,6 +88,7 @@ const DEFAULT_UI: VideoUiState = {
   bitrate: null,
   outputFormat: null,
   generateWithSound: false,
+  happyWanSoundByModel: {},
   inputMode: "reference",
   numVideos: 1,
 };
@@ -92,6 +99,21 @@ const DEFAULT_REFS: VideoRefsState = {
   referenceVideos: [],
   referenceAudios: [],
 };
+
+export function getGenerateWithSound(
+  ui: VideoUiState,
+  modelId: string | null | undefined,
+): boolean {
+  return isHappyWanModel(modelId)
+    ? (ui.happyWanSoundByModel[modelId] ?? true)
+    : ui.generateWithSound;
+}
+
+function isHappyWanModel(
+  modelId: string | null | undefined,
+): modelId is HappyWanModel {
+  return modelId === "happy_wan_1p0" || modelId === "happy_wan_prime";
+}
 
 export const useCreateVideoStore = create<CreateVideoState>()(
   persist(
@@ -105,6 +127,16 @@ export const useCreateVideoStore = create<CreateVideoState>()(
 
       setUi: (patch) =>
         set((s) => ({ ui: { ...s.ui, ...patch } })),
+
+      setGenerateWithSound: (modelId, enabled) =>
+        set(({ ui }) => ({
+          ui: isHappyWanModel(modelId)
+            ? {
+                ...ui,
+                happyWanSoundByModel: { ...ui.happyWanSoundByModel, [modelId]: enabled },
+              }
+            : { ...ui, generateWithSound: enabled },
+        })),
 
       setRefs: (patch) =>
         set((s) => ({ refs: { ...s.refs, ...patch } })),
@@ -186,6 +218,15 @@ export const useCreateVideoStore = create<CreateVideoState>()(
       },
 
       reset: () => set({ batches: [] }),
+      resetAccountState: () =>
+        set({
+          batches: [],
+          ui: { ...DEFAULT_UI },
+          refs: { ...DEFAULT_REFS },
+          pendingRecreate: null,
+          pendingRefImages: null,
+          pendingRefVideos: null,
+        }),
     }),
     {
       name: "artcraft-video-batches",

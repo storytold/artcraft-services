@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 
 use crate::configs::app_startup::username_set::UsernameSet;
-use crate::state::craft_apps_release_cache::CraftAppsReleaseCache;
 use crate::configs::static_api_tokens::StaticApiTokenSet;
 use crate::http_server::deprecated_endpoints::categories::tts::list_fully_computed_assigned_tts_categories::list_fully_computed_assigned_tts_categories::ModelTokensByCategoryToken;
 use crate::http_server::endpoints::media_files::list::list_featured_media_files_handler::ListFeaturedMediaFilesQueryParams;
@@ -36,6 +35,7 @@ use mysql_queries::queries::generic_inference::web::get_pending_inference_job_co
 use mysql_queries::queries::media_files::list::list_featured_media_files::FeaturedMediaFileListPage;
 use mysql_queries::queries::model_categories::list_categories_query_builder::CategoryList;
 use crate::http_server::web_utils::web_opaque_cursor_encoder_v2::WebOpaqueCursorEncoderV2;
+use metrics::collector::MetricsCollector;
 use pager::client::pager::Pager;
 use redis::Client;
 use redis_caching::redis_ttl_cache::RedisTtlCache;
@@ -125,9 +125,6 @@ pub struct ServerState {
 
   pub caches: InMemoryCaches,
 
-  /// The latest Craft App releases, kept fresh by `poll_craft_app_releases_thread`.
-  pub craft_apps_release_cache: CraftAppsReleaseCache,
-
   pub google_sign_in_cert: GoogleSignInCert,
 
   pub temp_dir_creator: ScopedTempDirCreator,
@@ -135,6 +132,9 @@ pub struct ServerState {
   /// Embedded metrics dashboards for the admin dashboard, configured from
   /// optional env vars at startup.
   pub dashboards: Dashboards,
+
+  /// Datadog metrics collector (noop when metrics are disabled).
+  pub metrics: MetricsCollector,
 }
 
 #[derive(Clone)]

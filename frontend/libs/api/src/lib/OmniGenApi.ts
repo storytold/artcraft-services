@@ -47,7 +47,15 @@ export interface OmniGenEstimateFields {
   total_input_audio_duration_millis?: number | null;
 }
 
+export type SeedanceDraftOperation =
+  | { operation: "preview" }
+  | { operation: "finish"; media_token: string };
+
+export type VideoTransformOperation = "edit" | "continue";
+
 export interface OmniGenVideoRequest {
+  video_transform_operation?: VideoTransformOperation;
+  seedance_draft?: SeedanceDraftOperation;
   model: string;
   prompt?: string | null;
   idempotency_token?: string | null;
@@ -92,7 +100,14 @@ export type OmniGenAudioModelId =
   | "suno_remix"
   | "suno_sounds"
   | "suno_sample"
-  | "seed_audio_1p0";
+  | "seed_audio_1p0"
+  | "seed_audio_1p5";
+
+export type SeedAudio15Mode =
+  | "text_to_audio"
+  | "video_dubbing"
+  | "video_translation"
+  | "stem_separation";
 
 // Musical keys for audio generation (eg. Suno Sounds).
 // NB: There are intentionally no E keys, per product spec.
@@ -121,11 +136,15 @@ export interface OmniGenAudioRequest {
   prompt?: string | null;
   // Style/genre direction (Suno's "tags").
   style_prompt?: string | null;
-  // The remix/sample source, or Seed Audio @Audio references (up to 3).
+  // The remix/sample source, or Seed Audio voice references.
   audio_media_tokens?: string[] | null;
   // Seed Audio supports a single reference image; cannot be combined with
   // audio references.
   image_media_tokens?: string[] | null;
+  seed_audio_mode?: SeedAudio15Mode;
+  video_media_token?: string;
+  target_language?: string;
+  source_duration_millis?: number;
   // Whether to keep the original lyrics (Suno Remix).
   keep_lyrics?: boolean | null;
   // Whether to generate instrumental-only audio (Suno Music / Sample).
@@ -189,6 +208,7 @@ export interface OmniGenImageModelInfo {
   quality_options: string[] | null;
   default_quality: string | null;
   image_refs_supported: boolean | null;
+  image_edit_supported?: boolean | null;
   image_refs_max: number | null;
   has_fixed_editing_aspect_ratio: boolean | null;
   text_prompt_supported: boolean | null;
@@ -206,6 +226,8 @@ export interface OmniGenImageModelsResponse {
 // ── Video model info (from GET /v1/omni_gen/models/video) ────────────────
 
 export interface OmniGenVideoModelInfo {
+  video_transform_operations?: VideoTransformOperation[] | null;
+  seedance_draft_supported?: boolean;
   model: string;
   // ModelCreator enum as a snake_case string, e.g. "bytedance", "open_ai".
   model_creator?: string | null;
@@ -479,7 +501,9 @@ export class OmniGenApi extends ApiManager {
   public async getImageModels(
     provider?: string,
   ): Promise<OmniGenImageModelsResponse> {
-    const query = provider ? { provider } : undefined;
+    const query = provider
+      ? { provider, catalog_version: "4" }
+      : { catalog_version: "4" };
     return this.get<OmniGenImageModelsResponse>({
       endpoint: `${this.getApiSchemeAndHost()}/v1/omni_gen/models/image`,
       query,
@@ -489,7 +513,9 @@ export class OmniGenApi extends ApiManager {
   public async getVideoModels(
     provider?: string,
   ): Promise<OmniGenVideoModelsResponse> {
-    const query = provider ? { provider } : undefined;
+    const query = provider
+      ? { provider, catalog_version: "7" }
+      : { catalog_version: "7" };
     return this.get<OmniGenVideoModelsResponse>({
       endpoint: `${this.getApiSchemeAndHost()}/v1/omni_gen/models/video`,
       query,
@@ -499,7 +525,9 @@ export class OmniGenApi extends ApiManager {
   public async getAudioModels(
     provider?: string,
   ): Promise<OmniGenAudioModelsResponse> {
-    const query = provider ? { provider } : undefined;
+    const query = provider
+      ? { provider, catalog_version: "2" }
+      : { catalog_version: "2" };
     return this.get<OmniGenAudioModelsResponse>({
       endpoint: `${this.getApiSchemeAndHost()}/v1/omni_gen/models/audio`,
       query,

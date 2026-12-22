@@ -1,7 +1,7 @@
 import { Modal } from "@storyteller/ui-modal";
 import { LoadingSpinner } from "@storyteller/ui-loading-spinner";
 import { toast } from "../toast/toast";
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { MediaFilesApi, PromptsApi, type UserInfo } from "@storyteller/api";
 import { is3DMediaClass } from "@storyteller/ui-generation-list";
@@ -56,8 +56,11 @@ interface LightboxProps {
   onNavigatePrev?: () => void;
   onNavigateNext?: () => void;
   onDeleted?: (id: string) => void;
+  renderVideoActions?: (mediaToken: string, model: string) => ReactNode;
   /** When false, suppress batch carousel (batch siblings shown as separate gallery cards instead). Default true. */
   showBatchCarousel?: boolean;
+  /** Offer the translated video alongside its saved audio track. */
+  showRelatedVideo?: boolean;
 }
 
 export function Lightbox({
@@ -72,7 +75,9 @@ export function Lightbox({
   onNavigatePrev,
   onNavigateNext,
   onDeleted,
+  renderVideoActions,
   showBatchCarousel = true,
+  showRelatedVideo = false,
 }: LightboxProps) {
   const navigate = useNavigate();
   const soundEnabled = useLightboxSoundStore((s) => s.soundEnabled);
@@ -81,6 +86,7 @@ export function Lightbox({
   const [creator, setCreator] = useState<UserInfo | null>(null);
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [batchImages, setBatchImages] = useState<string[] | null>(null);
+  const [relatedVideo, setRelatedVideo] = useState<{ batchToken: string; url: string } | null>(null);
   const [batchTokens, setBatchTokens] = useState<string[] | null>(null);
   const [mediaWidth, setMediaWidth] = useState<number | undefined>();
   const [mediaHeight, setMediaHeight] = useState<number | undefined>();
@@ -216,6 +222,23 @@ export function Lightbox({
       clearTimeout(timer);
     };
   }, [effectiveBatchToken, mediaToken, cdnUrl, isOpen, mediaFilesApi]);
+
+  const relatedVideoBatchToken = showRelatedVideo && propMediaClass === "audio"
+    ? propBatchImageToken || discoveredBatchToken
+    : undefined;
+
+  useEffect(() => {
+    if (!isOpen || !relatedVideoBatchToken) return;
+
+    let cancelled = false;
+    mediaFilesApi.GetMediaFilesByBatchToken({ batchToken: relatedVideoBatchToken }).then((response) => {
+      if (cancelled) return;
+      const video = response.data?.find((file) => file.media_class === "video");
+      const url = video?.media_links?.cdn_url;
+      setRelatedVideo(url ? { batchToken: relatedVideoBatchToken, url } : null);
+    });
+    return () => { cancelled = true; };
+  }, [isOpen, relatedVideoBatchToken, mediaFilesApi]);
 
   // Effective image URLs
   const effectiveImageUrls = useMemo(() => {
@@ -540,6 +563,20 @@ export function Lightbox({
 
           <LightboxDetails
             promptData={promptData}
+            extraActions={
+              relatedVideo && relatedVideo.batchToken === relatedVideoBatchToken ? (
+                <a
+                  href={relatedVideo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-primary underline"
+                >
+                  Open translated video
+                </a>
+              ) : isVideo && selectedMediaToken && !promptData.loading && promptData.modelType
+                ? renderVideoActions?.(selectedMediaToken, promptData.modelType)
+                : undefined
+            }
             mediaToken={selectedMediaToken}
             mediaUrl={selectedImageUrl}
             mediaWidth={mediaWidth}

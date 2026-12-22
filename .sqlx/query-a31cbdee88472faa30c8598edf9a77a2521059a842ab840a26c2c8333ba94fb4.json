@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "DELETE FROM generation_charge_recovery WHERE job_token = ? AND ledger_entry_token = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "a31cbdee88472faa30c8598edf9a77a2521059a842ab840a26c2c8333ba94fb4"
+}

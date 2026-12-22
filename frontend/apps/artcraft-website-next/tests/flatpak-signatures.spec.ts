@@ -107,6 +107,20 @@ test.describe("Flatpak OCI signatures", () => {
     expect(payload.optional.timestamp).toBe(1793836800);
   });
 
+  test("keeps the registry payload byte-for-byte and adds the remote-host payload", () => {
+    const digest = `sha256:${"a".repeat(64)}`;
+    const createdAt = new Date("2026-11-05T00:00:00Z");
+    const registry = buildOciSignaturePayload(digest, "storytold/pdfcraft", createdAt);
+    expect(registry).toBe(
+      `{"critical":{"type":"atomic container signature","image":{"docker-manifest-digest":"${digest}"},` +
+        `"identity":{"docker-reference":"registry.test/storytold/pdfcraft"}},` +
+        `"optional":{"creator":"artcraft-website","timestamp":1793836800}}`,
+    );
+    expect(buildOciSignaturePayload(digest, "storytold/pdfcraft", createdAt, "getartcraft.com")).toBe(
+      registry.replace("registry.test/", "getartcraft.com/"),
+    );
+  });
+
   test("parses the lookaside path Flatpak builds from the index repository name", () => {
     const digest = `sha256:${"b".repeat(64)}`;
     expect(
@@ -150,13 +164,28 @@ test.describe("Flatpak OCI signatures", () => {
       publicKeyArmored,
     );
     expect(payload.critical.image["docker-manifest-digest"]).toBe(digest);
+    expect(payload.critical.identity["docker-reference"]).toBe("registry.test/storytold/pdfcraft");
 
-    // Only one signature exists per image; Flatpak stops asking when signature-2 is missing.
+    // signature-2 signs the same digest for the remote's host, which system-wide Flatpak checks.
     const second = await getLookasideSignature(
       new Request(`https://getartcraft.com/oci-signatures/storytold/pdfcraft@sha256=${digest.slice(7)}/signature-2`),
       { params: Promise.resolve({ path: ["storytold", `pdfcraft@sha256=${digest.slice(7)}`, "signature-2"] }) },
     );
-    expect(second.status).toBe(404);
+    expect(second.status).toBe(200);
+    const secondPayload = await readSignedPayload(
+      new Uint8Array(await second.arrayBuffer()),
+      publicKeyArmored,
+    );
+    expect(secondPayload.critical.type).toBe("atomic container signature");
+    expect(secondPayload.critical.image["docker-manifest-digest"]).toBe(digest);
+    expect(secondPayload.critical.identity["docker-reference"]).toBe("getartcraft.com/storytold/pdfcraft");
+
+    // Flatpak stops asking when the next signature is missing.
+    const third = await getLookasideSignature(
+      new Request(`https://getartcraft.com/oci-signatures/storytold/pdfcraft@sha256=${digest.slice(7)}/signature-3`),
+      { params: Promise.resolve({ path: ["storytold", `pdfcraft@sha256=${digest.slice(7)}`, "signature-3"] }) },
+    );
+    expect(third.status).toBe(404);
 
     const unknown = await getLookasideSignature(
       new Request(`https://getartcraft.com/oci-signatures/other/app@sha256=${"e".repeat(64)}/signature-1`),

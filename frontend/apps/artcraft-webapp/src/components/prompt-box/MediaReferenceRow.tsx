@@ -106,7 +106,7 @@ export const MediaReferenceRow = ({
     const currentTotal = baseVideos.reduce((sum, v) => sum + v.duration, 0);
     if (currentTotal + duration > maxVideoRefDuration) {
       toast.error(
-        `Video too long — max ${maxVideoRefDuration}s total (${maxVideoRefDuration - currentTotal}s remaining)`,
+        `Video too long — max ${maxVideoRefDuration}s total (${Number((maxVideoRefDuration - currentTotal).toFixed(2))}s remaining)`,
       );
       return;
     }
@@ -114,12 +114,12 @@ export const MediaReferenceRow = ({
     setUploadingVideo(true);
     try {
       await uploadVideo({
-        title: `reference-video-${Math.random().toString(36).substring(2, 15)}`,
+        title: `reference-video-${Math.random().toString(36).substring(2, 15)}`, // NOSONAR: UI-only id or cosmetic value, never a secret.
         assetFile: file,
         progressCallback: (newState) => {
           if (newState.status === UploaderStates.success && newState.data) {
             const refVideo: RefVideo = {
-              id: Math.random().toString(36).substring(7),
+              id: Math.random().toString(36).substring(7), // NOSONAR: UI-only id or cosmetic value, never a secret.
               url: URL.createObjectURL(file),
               file,
               mediaToken: newState.data,
@@ -172,12 +172,12 @@ export const MediaReferenceRow = ({
     setUploadingAudio(true);
     try {
       await uploadAudio({
-        title: `reference-audio-${Math.random().toString(36).substring(2, 15)}`,
+        title: `reference-audio-${Math.random().toString(36).substring(2, 15)}`, // NOSONAR: UI-only id or cosmetic value, never a secret.
         assetFile: file,
         progressCallback: (newState) => {
           if (newState.status === UploaderStates.success && newState.data) {
             const refAudio: RefAudio = {
-              id: Math.random().toString(36).substring(7),
+              id: Math.random().toString(36).substring(7), // NOSONAR: UI-only id or cosmetic value, never a secret.
               url: URL.createObjectURL(file),
               file,
               mediaToken: newState.data,
@@ -249,7 +249,8 @@ export const MediaReferenceRow = ({
                 </span>
               </div>
               <span className="text-[13px] text-white/60">
-                {totalVideoDuration}/{maxVideoRefDuration}s
+                {Number(totalVideoDuration.toFixed(2))}
+                {Number.isFinite(maxVideoRefDuration) ? `/${maxVideoRefDuration}s` : "s"}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -343,7 +344,7 @@ const VideoRefTile = ({
       className="h-full w-full object-cover"
     />
     <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center bg-black/70 py-0.5 text-[10px] font-bold text-white">
-      {video.duration}s
+      {Number(video.duration.toFixed(2))}s
     </div>
     <button
       onClick={(e) => {

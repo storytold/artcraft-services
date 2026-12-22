@@ -37,6 +37,7 @@ pager = { path = "../../../lib/pager" }
 rootly_client.workspace = true
 rootly_config.workspace = true
 kinovi_web_client = { path = "../../../api_clients/kinovi_web_client" }
+replicate_client.workspace = true
 server_environment = { path = "../../../lib/server_environment" }
 shared_env_var_config.workspace = true
 tokens.workspace = true
@@ -62,3 +63,8 @@ actix-web.workspace = true
 serde.workspace = true
 serde_derive.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+kinovi_web_client = { path = "../../../api_clients/kinovi_web_client", features = ["test-support"] }
+mysql_testing = { path = "../../../schema/database/mysql_testing" }
+replicate_client = { workspace = true, features = ["test-support"] }

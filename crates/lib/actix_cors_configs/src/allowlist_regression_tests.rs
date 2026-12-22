@@ -65,6 +65,7 @@ const ALLOWLIST: &[(AddOrigins, Env, &str)] = &[
   (add_artcraft_3d,               Both,            "https://brandons-macbook-pro.taild62114.ts.net"),
 
   // add_artcraft_admin_dashboard
+  (add_artcraft_admin_dashboard,  Both,            "https://dashboard.artcraft.team"),
   (add_artcraft_admin_dashboard,  Both,            "https://artcraft-dashboard.netlify.app"),
 
   // add_artcraft_desktop
@@ -108,21 +109,12 @@ const ALLOWLIST: &[(AddOrigins, Env, &str)] = &[
   (add_fakeyou_dev_proxy,         Both,            "https://devproxy.fakeyou.com:7002"),
 
   // add_legacy_storyteller_stream
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://api.storyteller.stream"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://obs.storyteller.stream"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://storyteller.stream"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://ws.storyteller.stream"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://api.storyteller.stream"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://obs.storyteller.stream"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://storyteller.stream"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://ws.storyteller.stream"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://staging.obs.storyteller.stream"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://staging.storyteller.stream"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://staging.obs.storyteller.stream"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://staging.storyteller.stream"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://create.storyteller.ai"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://obs.storyteller.ai"),
-  (add_legacy_storyteller_stream, ProductionOnly,  "http://ws.storyteller.ai"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://create.storyteller.ai"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://obs.storyteller.ai"),
   (add_legacy_storyteller_stream, ProductionOnly,  "https://ws.storyteller.ai"),

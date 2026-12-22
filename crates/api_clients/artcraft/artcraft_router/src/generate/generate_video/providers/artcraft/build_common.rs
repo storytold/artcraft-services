@@ -74,6 +74,7 @@ pub fn build_artcraft_omni_video_request(
   let idempotency_token = builder.get_or_generate_idempotency_token();
 
   Ok(OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: None,
     model: Some(model),
     idempotency_token: Some(idempotency_token),
     prompt,
@@ -92,6 +93,8 @@ pub fn build_artcraft_omni_video_request(
     negative_prompt: None,
     generate_audio: None,
     quality: None,
+    happy_wan_operation: None,
+    video_transform_operation: None,
     estimate_only: None,
   })
 }

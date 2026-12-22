@@ -13,6 +13,7 @@ use kinovi_web_client::requests::poll_orders::poll_orders::{poll_orders, OrderSt
 use crate::alert_on_error::alert_pager_and_return_err;
 use crate::job_dependencies::JobDependencies;
 use crate::kinovi_version::KinoviVersion;
+use crate::order_reconciler::OrderSource;
 use crate::with_deadline::{with_deadline, DATABASE_DEADLINE};
 
 const POLL_ALERT_THRESHOLD: Duration = Duration::from_mins(6);
@@ -319,6 +320,7 @@ fn stage_finished_orders(
       order.order_id.clone(),
       order.clone(),
       job.clone(),
+      OrderSource::Web,
     );
 
     if newly_staged {

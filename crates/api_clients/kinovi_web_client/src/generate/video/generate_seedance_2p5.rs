@@ -6,8 +6,8 @@ use crate::pricing::kinovi_pricing_rate::KinoviPricingRate;
 use crate::pricing::kinovi_pricing_tier::KinoviPricingTier;
 use crate::requests::kinovi_host::KinoviHost;
 use crate::requests::workflow_run_task::workflow_run_task::{
-  workflow_run_task, KinoviAspectRatioRaw, KinoviBatchCountRaw, KinoviBitrateRaw, KinoviModelTypeRaw,
-  KinoviOutputFormatRaw, KinoviOutputResolutionRaw, WorkflowRunTaskArgs, WorkflowRunTaskRequest,
+  workflow_run_seedance_draft, workflow_run_seedance_flash, workflow_run_task, workflow_run_task_custom, KinoviAspectRatioRaw, KinoviBatchCountRaw, KinoviBitrateRaw, KinoviModelTypeRaw,
+  KinoviOutputFormatRaw, KinoviOutputResolutionRaw, WorkflowRunTaskArgs, WorkflowRunTaskCustomArgs, WorkflowRunTaskRequest, WorkflowRunTaskResponse,
 };
 
 // ── Constants ──
@@ -124,6 +124,7 @@ pub enum KinoviSeedance2p5OutputResolution {
   FourEightyP,
   SevenTwentyP,
   TenEightyP,
+  FourK,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -197,6 +198,11 @@ const SEEDANCE_2P5_1080P: KinoviPricingRate = KinoviPricingRate {
   maybe_enterprise_credits: Some(136.23),
 };
 
+const SEEDANCE_2P5_4K: KinoviPricingRate = KinoviPricingRate {
+  consumer_credits: 238.08,
+  maybe_enterprise_credits: Some(214.27),
+};
+
 /// Per-second credit rates when video references are attached. These REPLACE
 /// the base rates (they are not surcharges) and bill over output + input
 /// seconds.
@@ -229,6 +235,7 @@ impl KinoviCostCalculatorTrait for GenerateSeedance2p5Request {
         Some(KinoviSeedance2p5OutputResolution::FourEightyP) => SEEDANCE_2P5_480P_VIDEO_REF,
         Some(KinoviSeedance2p5OutputResolution::SevenTwentyP) | None => SEEDANCE_2P5_720P_VIDEO_REF,
         Some(KinoviSeedance2p5OutputResolution::TenEightyP) => SEEDANCE_2P5_1080P_VIDEO_REF,
+        Some(KinoviSeedance2p5OutputResolution::FourK) => KinoviPricingRate { consumer_credits: 145.92, maybe_enterprise_credits: None },
       };
       // An unknown (None) or zero input duration bills the worst-case
       // maximum — never default toward the minimum.
@@ -243,6 +250,7 @@ impl KinoviCostCalculatorTrait for GenerateSeedance2p5Request {
         Some(KinoviSeedance2p5OutputResolution::FourEightyP) => SEEDANCE_2P5_480P,
         Some(KinoviSeedance2p5OutputResolution::SevenTwentyP) | None => SEEDANCE_2P5_720P,
         Some(KinoviSeedance2p5OutputResolution::TenEightyP) => SEEDANCE_2P5_1080P,
+        Some(KinoviSeedance2p5OutputResolution::FourK) => SEEDANCE_2P5_4K,
       };
       (rate, u64::from(self.duration_seconds))
     };
@@ -283,12 +291,75 @@ pub async fn generate_seedance_2p5(
     host_override: args.host_override,
   }).await?;
 
-  Ok(GenerateSeedance2p5Response {
-    task_id: raw_response.task_id,
-    order_id: raw_response.order_id,
-    task_ids: raw_response.task_ids,
-    order_ids: raw_response.order_ids,
-  })
+  Ok(raw_response.into())
+}
+
+pub async fn generate_seedance_2p5_flash(
+  args: GenerateSeedance2p5Args<'_>,
+) -> Result<GenerateSeedance2p5Response, KinoviWebError> {
+  workflow_run_seedance_flash(WorkflowRunTaskArgs {
+    request: to_raw_request(args.request),
+    session: args.session,
+    host_override: args.host_override,
+  }).await.map(Into::into)
+}
+
+pub async fn generate_seedance_2p5_draft(
+  args: GenerateSeedance2p5Args<'_>,
+) -> Result<GenerateSeedance2p5Response, KinoviWebError> {
+  workflow_run_seedance_draft(WorkflowRunTaskArgs {
+    request: to_raw_request(args.request),
+    session: args.session,
+    host_override: args.host_override,
+  }).await.map(Into::into)
+}
+
+impl From<WorkflowRunTaskResponse> for GenerateSeedance2p5Response {
+  fn from(response: WorkflowRunTaskResponse) -> Self {
+    Self {
+      task_id: response.task_id,
+      order_id: response.order_id,
+      task_ids: response.task_ids,
+      order_ids: response.order_ids,
+    }
+  }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeedanceDraftFinalResolution {
+  TenEightyP,
+  FourK,
+}
+
+#[derive(Debug, serde_derive::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SeedanceDraftUpgradeParams<'a> {
+  model: &'static str,
+  draft_task_id: &'a str,
+  output_resolution: &'static str,
+  duration: u8,
+}
+
+pub async fn finish_seedance_2p5_draft(
+  session: &KinoviWebSession,
+  source_task_id: &str,
+  resolution: SeedanceDraftFinalResolution,
+  duration_seconds: u8,
+) -> Result<WorkflowRunTaskResponse, KinoviWebError> {
+  workflow_run_task_custom(WorkflowRunTaskCustomArgs {
+    business_type: "seedance25-preview-video-generation",
+    api_params: SeedanceDraftUpgradeParams {
+      model: "seedance2-5",
+      draft_task_id: source_task_id,
+      output_resolution: match resolution {
+        SeedanceDraftFinalResolution::TenEightyP => "1080p",
+        SeedanceDraftFinalResolution::FourK => "4k",
+      },
+      duration: duration_seconds,
+    },
+    session,
+    host_override: None,
+  }).await
 }
 
 // ── Mapping helpers ──
@@ -376,6 +447,7 @@ fn map_output_resolution(res: Option<KinoviSeedance2p5OutputResolution>) -> Kino
     // which prices None as 720p.
     Some(KinoviSeedance2p5OutputResolution::SevenTwentyP) | None => KinoviOutputResolutionRaw::SevenTwentyP,
     Some(KinoviSeedance2p5OutputResolution::TenEightyP) => KinoviOutputResolutionRaw::TenEightyP,
+    Some(KinoviSeedance2p5OutputResolution::FourK) => KinoviOutputResolutionRaw::FourK,
   }
 }
 

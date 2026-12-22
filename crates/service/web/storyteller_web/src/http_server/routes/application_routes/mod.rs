@@ -3,7 +3,6 @@ mod api_keys_routes;
 mod billing_fakeyou_routes;
 mod character_routes;
 mod comments_routes;
-mod craft_apps_routes;
 mod credits_routes;
 mod dev_routes;
 mod featured_item_routes;
@@ -31,4 +30,8 @@ mod webhook_routes;
 mod weights_routes;
 pub (super) mod add_application_routes;
 #[cfg(test)]
+mod user_bookmarks_endpoint_tests;
+#[cfg(test)]
 mod user_media_endpoint_tests;
+#[cfg(test)]
+mod weights_delete_endpoint_tests;

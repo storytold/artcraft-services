@@ -57,6 +57,9 @@ pub async fn estimate_video_cost_handler(
     video_batch_count: request.video_batch_count,
     generate_audio: request.generate_audio,
     total_reference_video_input_seconds: None,
+    total_reference_video_input_millis: None,
+    video_transform_operation: None,
+    happy_wan_transform: None,
     request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::PayLessDowngrade,
     idempotency_token: None,
   };
@@ -144,6 +147,9 @@ fn map_video_model(model: CommonVideoModel) -> Result<RouterVideoModel, HandlerE
     CommonVideoModel::Kling2p6Pro => RouterVideoModel::Kling2p6Pro,
     CommonVideoModel::Kling3p0Standard => RouterVideoModel::Kling3p0Standard,
     CommonVideoModel::Kling3p0Pro => RouterVideoModel::Kling3p0Pro,
+    CommonVideoModel::Kling4p0 | CommonVideoModel::Kling4p5 | CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime | CommonVideoModel::Magi2 | CommonVideoModel::MuseVideo2 | CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash => {
+      return Err(HandlerError::InvalidInput("Use /v1/omni_gen/cost/video for this model".to_string()));
+    }
     CommonVideoModel::Seedance10Lite => RouterVideoModel::Seedance10Lite,
     CommonVideoModel::Seedance1p5Pro => RouterVideoModel::Seedance1p5Pro,
     CommonVideoModel::Seedance2p0 => RouterVideoModel::Seedance2p0,
@@ -163,6 +169,7 @@ fn map_video_model(model: CommonVideoModel) -> Result<RouterVideoModel, HandlerE
     CommonVideoModel::Seedance2p0BytePlusUltraMini => RouterVideoModel::Seedance2p0BytePlusUltraMini,
     CommonVideoModel::Seedance2p5Preview => RouterVideoModel::Seedance2p5Preview,
     CommonVideoModel::Seedance2p5 => RouterVideoModel::Seedance2p5,
+    CommonVideoModel::Seedance2p5Flash => RouterVideoModel::Seedance2p5Flash,
     CommonVideoModel::Seedance2p5Ultra => RouterVideoModel::Seedance2p5Ultra,
     CommonVideoModel::HappyHorse1p0 => RouterVideoModel::HappyHorse1p0,
     CommonVideoModel::Wan3p0 => RouterVideoModel::Wan3p0,

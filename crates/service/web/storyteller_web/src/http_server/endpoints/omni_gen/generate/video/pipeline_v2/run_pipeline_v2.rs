@@ -1,4 +1,6 @@
 use std::convert::TryFrom;
+use std::future::Future;
+use std::time::Duration;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -8,18 +10,25 @@ use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
 use artcraft_router::generate::generate_video::generate_video_response::GenerateVideoResponse;
+use artcraft_router::generate::generate_video::providers::kinovi::seedance_2p5::finish_draft::FinishSeedanceDraft;
+use artcraft_router::generate::generate_video::providers::kinovi::seedance_2p5::request::Seedance2p5Generation;
+use artcraft_router::generate::generate_video::video_generation_draft::VideoGenerationDraftRequest;
+use artcraft_router::generate::generate_video::video_generation_request::VideoGenerationRequest;
 use artcraft_router::generate::generate_video::video_generation_draft_context::VideoGenerationDraftContext;
 use artcraft_router::generate::generate_video::video_generation_draft_or_request::VideoGenerationDraftOrRequest;
+use tokio::time::{timeout_at, Instant};
 use tokens::tokens::characters::CharacterToken;
 use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::users::UserToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
+use crate::billing::wallets::recover_generation_charge::refund_failed_generation_submission;
 use crate::http_server::endpoint_helpers::refund_wallet_after_api_failure::refund_wallet_after_api_failure;
+use mysql_queries::queries::wallets::generation_charge_recovery::list_due_generation_charges::GenerationChargeRecovery;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::{
   insert_provider_request_debug_log, provider_request_debug_log_type, GenerationDebugLogContext,
 };
-use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet;
+use crate::http_server::endpoints::omni_gen::generate::video::helpers::bill_wallet::bill_wallet_for_registration;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::build_router_client::build_router_client;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::pipeline_result::PipelineResult;
 use crate::http_server::endpoints::omni_gen::generate::video::helpers::resolve_media_tokens_to_urls::resolve_media_tokens_to_urls;
@@ -28,8 +37,14 @@ use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::Kinov
 use crate::http_server::endpoints::omni_gen::shared_utils::map_kinovi_web_router_error::map_router_error_to_web_error;
 use crate::state::server_state::ServerState;
 
+// The charge recovery worker can refund unregistered jobs after five minutes.
+const RECOVERABLE_FAL_SUBMISSION_TIMEOUT: Duration = Duration::from_secs(90);
+
 pub struct RunPipelineV2Args<'a> {
   pub router_builder: &'a GenerateVideoRequestBuilder,
+  pub is_seedance_preview: bool,
+  pub finish_seedance_draft: Option<FinishSeedanceDraft>,
+  pub recover_submission_charge: bool,
   pub server_state: &'a ServerState,
   pub user_token: &'a UserToken,
   pub media_file_to_url_map: &'a Option<HashMap<MediaFileToken, String>>,
@@ -55,6 +70,9 @@ pub struct RunPipelineV2Args<'a> {
 pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResult, CommonWebError> {
   let RunPipelineV2Args {
     router_builder,
+    is_seedance_preview,
+    finish_seedance_draft,
+    recover_submission_charge,
     server_state,
     user_token,
     media_file_to_url_map,
@@ -68,7 +86,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   let router_builder = router_builder.clone();
 
   let provider = match router_builder.model {
-    RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
+    RouterVideoModel::Kling4p5 | RouterVideoModel::Magi2 | RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0Fast => RouterProvider::KinoviWeb,
@@ -82,8 +100,8 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     RouterVideoModel::Seedance2p0BytePlusMini => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0BytePlusUltraMini => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p5Preview => RouterProvider::KinoviWeb,
-    RouterVideoModel::Seedance2p5 => RouterProvider::KinoviWeb,
-    RouterVideoModel::Seedance2p5Ultra => RouterProvider::KinoviWeb,
+    RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Flash => RouterProvider::KinoviWeb,
+    RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash => RouterProvider::KinoviWeb,
     RouterVideoModel::GrokImagineVideo => RouterProvider::GrokApi,
     RouterVideoModel::GrokImagineVideo1p5 => RouterProvider::GrokApi,
     _ => RouterProvider::Fal,
@@ -126,16 +144,28 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     resolve_media_tokens_to_urls(&mut exec_builder, media_file_to_url_map.as_ref());
   }
 
-  let draft_or_request = exec_builder.build2()
-      .map_err(|e| {
-        warn!("Failed to build2 for v2 pipeline: {}", e);
-        CommonWebError::from_error(e)
-      })?;
+  let finish_cost = finish_seedance_draft.as_ref().map(FinishSeedanceDraft::retail_cost);
+  let execution = if let Some(finish) = finish_seedance_draft {
+    VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::KinoviSeedanceDraftFinish(finish))
+  } else {
+    let mut execution = exec_builder.build2().map_err(|err| {
+      warn!("Failed to build2 for v2 pipeline: {}", err);
+      map_router_error_to_web_error(err)
+    })?;
+    if is_seedance_preview {
+      let VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviSeedance2p5(draft)) = &mut execution
+      else { return Err(CommonWebError::server_error_with_message("Seedance draft route is unavailable")); };
+      draft.generation = Seedance2p5Generation::Draft;
+    }
+    execution
+  };
 
   // 2. Calculate cost.
   //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
   //    For GmiCloud, use the execution request's cost directly (no Artcraft equivalent).
-  let system_cost_estimate = {
+  let system_cost_estimate = if let Some(cost) = finish_cost {
+    cost
+  } else {
     let mut cost_builder = router_builder.clone();
     cost_builder.provider = RouterProvider::Artcraft;
 
@@ -157,21 +187,17 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // router defers to the underlying provider crates (kinovi_web_client,
   // gmicloud_client, grok_api_client, the fal pricing modules, etc.) per
   // request variant. Bookkeeping only — failures must not block generation.
-  let maybe_provider_cost_estimate = match draft_or_request.estimate_cost() {
-    Ok(estimate) => Some(estimate),
+  let (provider_credits, provider_cents) = match execution.estimate_cost() {
+    Ok(estimate) => (estimate.cost_in_credits, estimate.cost_in_usd_cents),
     Err(err) => {
       warn!("Failed to estimate provider cost for v2 video: {}", err);
-      None
+      (None, None)
     }
   };
 
   let cost_estimates = JobCostEstimates {
-    maybe_external_third_party_cost_credits: maybe_provider_cost_estimate.as_ref()
-      .and_then(|e| e.cost_in_credits)
-      .and_then(|v| u32::try_from(v).ok()),
-    maybe_external_third_party_cost_usd_cents: maybe_provider_cost_estimate.as_ref()
-      .and_then(|e| e.cost_in_usd_cents)
-      .and_then(|v| u32::try_from(v).ok()),
+    maybe_external_third_party_cost_credits: provider_credits.and_then(|v| u32::try_from(v).ok()),
+    maybe_external_third_party_cost_usd_cents: provider_cents.and_then(|v| u32::try_from(v).ok()),
     maybe_system_cost_credits: system_cost_estimate.cost_in_credits
       .and_then(|v| u32::try_from(v).ok()),
     maybe_system_cost_usd_cents: system_cost_estimate.cost_in_usd_cents
@@ -180,8 +206,12 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
 
   info!("v2 estimated cost: {} credits (estimates: {:?})", cost, cost_estimates);
 
+  // Leave time for job registration after fal acknowledges the submission.
+  let fal_submission_deadline = (recover_submission_charge && matches!(provider, RouterProvider::Fal))
+    .then(|| Instant::now() + RECOVERABLE_FAL_SUBMISSION_TIMEOUT);
+
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
-  let billing = bill_wallet(user_token, cost, &mut mysql_connection).await?;
+  let billing = bill_wallet_for_registration(user_token, cost, recover_submission_charge, &mut mysql_connection).await?;
 
   // Debug-log the outbound provider request BEFORE the send — still on the
   // handler's connection — so the payload is captured even when the
@@ -190,7 +220,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     insert_provider_request_debug_log(
       debug_log_context,
       debug_log_type,
-      &format!("{:#?}", draft_or_request),
+      &format!("{:#?}", execution),
       &mut *mysql_connection,
     ).await;
   }
@@ -203,18 +233,29 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // 4. Upload media (if draft) and generate video.
   //    The entire block is wrapped so Kinovi failures trigger a refund.
   //    NB: No pooled DB connection is held across this call.
-  let result = upload_and_generate(
-    draft_or_request,
+  let submission = upload_and_generate(
+    execution,
     server_state,
     media_file_to_url_map.as_ref(),
     kinovi_character_id_map.as_ref(),
     kinovi_account,
     predownloaded_media_paths,
-  ).await;
+  );
+  let result = match fal_submission_deadline {
+    Some(deadline) => await_fal_submission(deadline, submission).await,
+    None => submission.await,
+  };
 
-  // 5. On failure, refund wallet for Kinovi requests.
+  // 5. Refund a failed submission when recovery is enabled or for other Kinovi requests.
   if let Err(ref err) = result {
-    if matches!(provider, RouterProvider::KinoviWeb) {
+    if recover_submission_charge {
+      if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
+        refund_failed_generation_submission(&server_state.mysql_pool, GenerationChargeRecovery {
+          job_token: billing.apriori_job_token.clone(),
+          ledger_entry_token: ledger_entry_token.clone(),
+        }).await;
+      }
+    } else if matches!(provider, RouterProvider::KinoviWeb) {
       if let Some(ledger_entry_token) = billing.maybe_wallet_ledger_entry_token.as_ref() {
         warn!("Kinovi v2 generation failed, issuing refund for {}: {:?}", ledger_entry_token.as_str(), err);
 
@@ -279,4 +320,27 @@ async fn upload_and_generate(
         warn!("v2 video generation failed: {:?}", err);
         map_router_error_to_web_error(err)
       })
+}
+
+async fn await_fal_submission(
+  deadline: Instant,
+  submission: impl Future<Output = Result<GenerateVideoResponse, CommonWebError>>,
+) -> Result<GenerateVideoResponse, CommonWebError> {
+  timeout_at(deadline, submission).await.map_err(|_| {
+    warn!("Fal submission reached the deadline for a recoverable charge");
+    CommonWebError::server_error_with_message("Fal submission timed out")
+  })?
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use std::future::pending;
+
+  #[actix_web::test]
+  async fn stalled_fal_submission_returns_an_error_for_charge_recovery() {
+    let result = await_fal_submission(Instant::now(), pending()).await;
+    let Err(error) = result else { panic!("expected the fal submission to time out") };
+    assert!(error.to_string().contains("Fal submission timed out"));
+  }
 }
