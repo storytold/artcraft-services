@@ -219,9 +219,12 @@ impl ThumbnailTask{
     }
 }
 
-/// Credentials may go over HTTPS, or over plain HTTP only inside the cluster (a bare service name,
-/// `*.svc`, `*.cluster.local`, or loopback for local development). Nothing is attached when no
-/// credential is configured.
+/// The in-cluster default endpoint (`<service>.<namespace>`), which has no TLS.
+const DEFAULT_CLUSTER_HOST: &str = "media-server.thumbnail-generator";
+
+/// Credentials may go over HTTPS, or over plain HTTP only inside the cluster (the default
+/// `<service>.<namespace>` host, a bare service name, `*.svc`, `*.cluster.local`, or loopback for
+/// local development). Nothing is attached when no credential is configured.
 fn may_send_basic_auth(url: &str, basic_auth: &str) -> bool {
     if basic_auth.is_empty() {
         return true; // Nothing secret to expose; the header carries no credential.
@@ -246,6 +249,7 @@ fn may_send_basic_auth(url: &str, basic_auth: &str) -> bool {
         authority.split(':').next().unwrap_or("")
     }.to_ascii_lowercase();
     host == "localhost" || host == "127.0.0.1" || host == "::1"
+        || host == DEFAULT_CLUSTER_HOST
         || !host.contains('.')
         || host.ends_with(".svc") || host.ends_with(".cluster.local")
         || host.contains(".svc.")
