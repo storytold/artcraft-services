@@ -44,6 +44,24 @@ pub async fn set_user_role_handler(
     return Err(CommonWebError::NotAuthorized);
   }
 
+  // The cached session can predate a demotion or ban of the caller, so confirm the permission
+  // against the database before changing anyone's role.
+  let fresh_session = server_state.session_checker
+      .maybe_get_user_session_uncached(&http_request, &server_state.mysql_pool)
+      .await
+      .map_err(|err| {
+        warn!("Session checker error: {:?}", err);
+        CommonWebError::from_error(err)
+      })?;
+
+  match fresh_session {
+    Some(session) if !session.is_banned && session.can_ban_users => {}
+    _ => {
+      warn!("user is no longer allowed to change user roles: {:?}", user_session.user_token);
+      return Err(CommonWebError::NotAuthorized);
+    }
+  }
+
   // TODO: This is lazy and inefficient
   let user_roles = list_user_roles(&server_state.mysql_pool)
       .await
