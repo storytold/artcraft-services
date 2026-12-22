@@ -8,6 +8,7 @@ import test from "node:test";
 import {
   MAX_CATALOG_BYTES,
   collectConfiguredReleases,
+  baseSetsLinuxRepositories,
   enrichLauncherCatalog,
   formatLinuxRepositories,
   generateLauncherCatalog,
@@ -515,5 +516,42 @@ test("Linux repository switches reject unknown keys and non-boolean values befor
       /must not set \[linux_repositories\]/,
       form,
     );
+  }
+  // A root key after a multiline string still counts.
+  assert.throws(
+    () => enrichLauncherCatalog(`note = """\nx\n"""\nlinux_repositories = { move = false }\n\n${BASE_TOML}`, { generatedAt: "x" }),
+    /must not set \[linux_repositories\]/,
+  );
+});
+
+test("base catalog guard ignores text that is not the root linux_repositories key", () => {
+  const Q3 = '"""';
+  const L3 = "'''";
+  for (const base of [
+    // Lines inside multiline basic and literal strings.
+    `description = ${Q3}\n[linux_repositories]\nlinux_repositories.move stops every move\nlinux_repositories = x\n${Q3}\n\n[[apps]]\nid = "a"\n`,
+    `description = ${L3}\n[linux_repositories]\n${L3}\n\n[[apps]]\nid = "a"\n`,
+    `[[apps]]\nid = "a"\ndescription = ${Q3}\n[linux_repositories]\nlinux_repositories = 1\n${Q3}\n`,
+    // A quote next to the closing quotes and an escaped quote do not end the string early.
+    `description = ${Q3}a"${Q3}\n\n[[apps]]\nid = "a"\n`,
+    `description = ${Q3}\\${Q3}\n[linux_repositories]\n${Q3}\n\n[[apps]]\nid = "a"\n`,
+    // Lines inside a multiline array.
+    'list = [\n  ["linux_repositories"],\n]\n\n[[apps]]\nid = "a"\n',
+    // The key inside an [[apps]] entry or another table is not the root key.
+    '[[apps]]\nid = "a"\nlinux_repositories = true\n',
+    '[[apps]]\nid = "a"\n[apps.linux_repositories]\nx = 1\n',
+    '[launcher]\nlinux_repositories.move = false\n\n[[apps]]\nid = "a"\n',
+    // Comments and longer key names.
+    '# [linux_repositories]\nlinux_repositories_note = "x"\n\n[[apps]]\nid = "a"\n',
+  ]) {
+    assert.equal(baseSetsLinuxRepositories(base), false, base);
+    assert.doesNotThrow(() => enrichLauncherCatalog(base, { generatedAt: "x" }), base);
+  }
+  for (const base of [
+    `description = ${Q3}\ntext\n${Q3}\n[linux_repositories]\nmove = true\n\n[[apps]]\nid = "a"\n`,
+    '[[apps]]\nid = "a"\n\n[linux_repositories]\nmove = true\n',
+    'a = [\n 1,\n]\nlinux_repositories.deb = false\n\n[[apps]]\nid = "a"\n',
+  ]) {
+    assert.equal(baseSetsLinuxRepositories(base), true, base);
   }
 });

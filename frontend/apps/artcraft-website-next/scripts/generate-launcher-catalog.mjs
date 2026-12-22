@@ -224,16 +224,83 @@ export function formatLinuxRepositories(config) {
   return lines.length ? ["[linux_repositories]", ...lines].join("\n") : "";
 }
 
+const LINUX_REPOSITORIES_HEADER = /^\s*\[\[?\s*["']?linux_repositories["']?\s*[\].]/;
+const LINUX_REPOSITORIES_ROOT_KEY = /^\s*["']?linux_repositories["']?\s*[.=]/;
+
+/**
+ * True when the base catalog defines the root `linux_repositories` key in any spelling:
+ * `[linux_repositories]`, `["linux_repositories"]`, `[linux_repositories.deb]` or
+ * `[[linux_repositories]]` anywhere in the file, or `linux_repositories.move = ...` and
+ * `linux_repositories = { ... }` among the root keys before the first table header.
+ *
+ * It looks only at lines where a TOML statement starts. Text inside multiline strings
+ * (triple double or single quotes) and inside multiline arrays or inline tables is skipped, and
+ * a key inside `[[apps]]` or another table is not the root key, so none of those count.
+ */
+export function baseSetsLinuxRepositories(toml) {
+  let multiline = null;
+  let depth = 0;
+  let inRoot = true;
+  for (const line of toml.split(/\r?\n/)) {
+    if (multiline === null && depth === 0) {
+      if (LINUX_REPOSITORIES_HEADER.test(line)) {
+        return true;
+      }
+      if (inRoot && LINUX_REPOSITORIES_ROOT_KEY.test(line)) {
+        return true;
+      }
+      if (/^\s*\[/.test(line)) {
+        inRoot = false;
+      }
+    }
+    let i = 0;
+    while (i < line.length) {
+      const c = line[i];
+      if (multiline !== null) {
+        if (multiline[0] === '"' && c === "\\") {
+          i += 2;
+        } else if (line.startsWith(multiline, i)) {
+          i += 3;
+          for (let extra = 0; extra < 2 && line[i] === multiline[0]; extra++) {
+            i++;
+          }
+          multiline = null;
+        } else {
+          i++;
+        }
+      } else if (c === "#") {
+        break;
+      } else if (c === '"' || c === "'") {
+        if (line.startsWith(c.repeat(3), i)) {
+          multiline = c.repeat(3);
+          i += 3;
+        } else {
+          i++;
+          while (i < line.length && line[i] !== c) {
+            i += c === '"' && line[i] === "\\" ? 2 : 1;
+          }
+          i++;
+        }
+      } else {
+        if (c === "[" || c === "{") {
+          depth++;
+        } else if ((c === "]" || c === "}") && depth > 0) {
+          depth--;
+        }
+        i++;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Enriches the fetched base catalog text with statically generated
  * `generated_at`, `[launcher]` release channels, and per-app `[apps.releases.*]` tables.
  * Preserves all existing `[[apps]]` entries and display order.
  */
 export function enrichLauncherCatalog(baseToml, { generatedAt, launcherReleases, appReleasesById, linuxRepositories = {} }) {
-  // Any root-level spelling of the key: `[linux_repositories]`, `["linux_repositories"]`,
-  // `[linux_repositories.deb]`, `[[linux_repositories]]`, `linux_repositories.move = ...`
-  // and `linux_repositories = { ... }`.
-  if (/^\s*(?:\[\[?\s*["']?linux_repositories["']?\s*[\].]|["']?linux_repositories["']?\s*[.=])/m.test(baseToml)) {
+  if (baseSetsLinuxRepositories(baseToml)) {
     throw new Error("Base launcher-catalog.toml must not set [linux_repositories]; use launcher-linux-repositories.json");
   }
   const linuxRepositoriesTable = formatLinuxRepositories(linuxRepositories);
