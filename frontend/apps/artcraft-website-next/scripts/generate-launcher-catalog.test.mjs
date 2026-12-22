@@ -572,3 +572,14 @@ test("app boundaries inside multiline strings are not used to place the switch t
   assert.ok(table > out.indexOf("generated_at") && table < realApp, out);
   assert.equal(out.match(/^\[\[apps\]\]$/gm).length, 2, out);
 });
+
+test("a tracked nightly-only app with no published nightly emits no release target or channels", async () => {
+  // BoxCraft is tracked before its first nightly: discovery finds nothing and nothing is invented.
+  assert.equal(selectDeveloperNightly([], "storytold/boxcraft", "boxcraft", "2026-12-22T00:00:00.000Z"), null);
+  const targets = await collectConfiguredReleases({}, {});
+  assert.equal(targets.some(target => target.id === "boxcraft"), false);
+  const base = `${BASE_TOML}\n[[apps]]\nid = "boxcraft"\nname = "BoxCraft"\n`;
+  const out = enrichLauncherCatalog(base, { generatedAt: "x", appReleasesById: {} });
+  assert.match(out, /id = "boxcraft"\nname = "BoxCraft"\n$/);
+  assert.doesNotMatch(out, /boxcraft[\s\S]*\[apps\.releases\./);
+});
