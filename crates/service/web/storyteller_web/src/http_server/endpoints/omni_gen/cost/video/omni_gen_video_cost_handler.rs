@@ -38,6 +38,7 @@ use crate::http_server::endpoints::omni_gen::generate::video::seedance_draft::{
 use crate::state::server_state::ServerState;
 use crate::http_server::user_lookup::api_or_web_session::require_any_session_or_key::require_any_session_or_key;
 use crate::util::lookup::media_read_policy::{scope_for_session, scope_for_user_token};
+use crate::util::lookup::reference_token_limits::check_reference_token_counts;
 
 /// Estimate the cost of a video generation.
 #[utoipa::path(
@@ -85,6 +86,13 @@ pub async fn omni_gen_video_cost_handler(
 
   // The UI polls this endpoint while composing, so it does not require a
   // prompt or media. Validate model-specific inputs needed for the quote.
+  // The quote may download and probe reference videos, so bound their number first.
+  check_reference_token_counts(
+    request.reference_image_media_tokens.as_ref().map_or(0, |tokens| tokens.len()),
+    request.reference_video_media_tokens.as_ref().map_or(0, |tokens| tokens.len()),
+    request.reference_audio_media_tokens.as_ref().map_or(0, |tokens| tokens.len()),
+  )?;
+
   let mut builder = hydrate_to_router_request(&request)?;
 
   if matches!(seedance_draft, Some(SeedanceDraftInput::Preview)) {
