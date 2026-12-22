@@ -69,7 +69,7 @@ async fn from_media_file(media_file_token: &str, args: &DownloadImageFileArgs<'_
   let media_file_token = MediaFileToken::new_from_str(media_file_token);
   let media_file_result = get_media_file(
     &media_file_token,
-    true,
+    false,
     args.mysql_pool
   ).await;
 
