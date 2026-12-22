@@ -4,7 +4,7 @@ import { SectionShell, SectionEyebrow } from "./section-shell";
 
 export default function MadeWith({ index = "03" }: { index?: string }) {
   return (
-    <SectionShell id="made-with">
+    <SectionShell id="made-with" className="z-[2]">
       <SectionEyebrow index={index} label="Proof" annotation="From the community" />
 
       <div className="px-6 py-14 md:px-10 md:py-20">

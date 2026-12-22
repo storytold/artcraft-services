@@ -23,12 +23,28 @@ pub struct OmniGenAudioCostAndGenerateRequest {
   pub style_prompt: Option<String>,
 
   /// Reference audio (optional).
-  /// The remix/sample source, or Seed Audio @Audio references (up to 3).
+  /// The source for remix, sampling, or stem separation, or Seed Audio voice references.
   pub audio_media_tokens: Option<Vec<MediaFileToken>>,
 
   /// Reference image (optional).
   /// Seed Audio supports a single reference image; cannot be combined with audio references.
   pub image_media_tokens: Option<Vec<MediaFileToken>>,
+
+  /// Seed Audio 1.5 operation. Defaults to text-to-audio.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seed_audio_mode: Option<SeedAudio15Mode>,
+
+  /// Source video for Seed Audio 1.5 dubbing or translation.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_media_token: Option<MediaFileToken>,
+
+  /// Target language for video translation (e.g. "es-MX").
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub target_language: Option<String>,
+
+  /// Source length for cost estimates. Generation uses stored media metadata.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub source_duration_millis: Option<u64>,
 
   /// Whether to keep the original lyrics (Suno Remix).
   pub keep_lyrics: Option<bool>,
@@ -56,4 +72,14 @@ pub struct OmniGenAudioCostAndGenerateRequest {
 
   /// Pitch shift in semitones (Seed Audio: -12..=12).
   pub pitch: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SeedAudio15Mode {
+  #[default]
+  TextToAudio,
+  VideoDubbing,
+  VideoTranslation,
+  StemSeparation,
 }

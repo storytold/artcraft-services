@@ -1,6 +1,9 @@
 use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_audio_cost_and_generate_request::OmniGenAudioCostAndGenerateRequest;
 use enums::common::generation::common_audio_model::CommonAudioModel as CommonAudioModelEnum;
 
+use crate::api::video_ref::VideoRef;
+use crate::errors::client_error::ClientError;
+
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_audio::generate_audio_request_builder::GenerateAudioRequestBuilder;
 use crate::generate::generate_audio::providers::artcraft::resolve::{
@@ -17,6 +20,11 @@ pub fn build_artcraft_omni_audio_request(
 ) -> Result<OmniGenAudioCostAndGenerateRequest, ArtcraftRouterError> {
   let audio_media_tokens = resolve_audio_list_ref(builder.audio_references.take())?;
   let image_media_tokens = resolve_image_list_ref(builder.image_references.take())?;
+  let video_media_token = match builder.video_reference.take() {
+    Some(VideoRef::MediaFileToken(token)) => Some(token),
+    None => None,
+    Some(VideoRef::Url(_)) => return Err(ArtcraftRouterError::Client(ClientError::ArtcraftOnlySupportsMediaTokens)),
+  };
   let idempotency_token = builder.get_or_generate_idempotency_token();
 
   Ok(OmniGenAudioCostAndGenerateRequest {
@@ -26,6 +34,10 @@ pub fn build_artcraft_omni_audio_request(
     style_prompt: builder.style_prompt.take(),
     audio_media_tokens,
     image_media_tokens,
+    seed_audio_mode: builder.seed_audio_mode,
+    video_media_token,
+    target_language: builder.target_language,
+    source_duration_millis: builder.source_duration_millis,
     keep_lyrics: builder.keep_lyrics,
     is_instrumental: builder.is_instrumental,
     is_loopable: builder.is_loopable,

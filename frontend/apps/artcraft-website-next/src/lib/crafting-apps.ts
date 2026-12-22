@@ -1,3 +1,4 @@
+import freebsdAssetCatalog from "./craft-freebsd-assets.json";
 import type { Tip } from "./campaign-data";
 import {
   CRAFT_APP_RELEASES,
@@ -1446,12 +1447,37 @@ export function releaseDownloads(
   release: CraftRelease,
 ): CraftDownload[] {
   const base = `${repo}/releases/download/${craftReleaseTag(release)}`;
-  return release.assets.map(({ file, ...asset }) => {
+  const catalog: Record<string, string[]> = freebsdAssetCatalog;
+  const freebsdFiles = catalog[`${fileSlug}@${craftReleaseTag(release)}`] ?? [];
+  const assets = [...release.assets, ...freebsdReleaseAssets(freebsdFiles)];
+  return assets.map(({ file, ...asset }) => {
     const fileName = file
       .replaceAll("{slug}", release.fileSlug ?? fileSlug)
       .replaceAll("{version}", release.version);
     return { ...asset, fileName, href: `${base}/${fileName}` };
   });
+}
+
+/** Prefer a published package for each CPU, and keep the archive available. */
+export function freebsdReleaseAssets(files: readonly string[]): CraftReleaseAsset[] {
+  const assets: CraftReleaseAsset[] = [];
+  for (const arch of ["x86_64", "aarch64"] as const) {
+    const builds = files.filter((file) => file.includes(`-freebsd-${arch}.`));
+    const pkg = builds.find((file) => file.endsWith(".pkg"));
+    const archive = builds.find((file) => file.endsWith(".tar.gz"));
+    for (const file of [pkg, archive]) {
+      if (!file) continue;
+      assets.push({
+        file,
+        arch,
+        group: "FreeBSD",
+        label: `${file === pkg ? "Package" : "Tarball"} (${arch})`,
+        description: file === pkg ? "Install with pkg add." : "Plain binaries for FreeBSD 15.1.",
+        recommended: file === (pkg ?? archive),
+      });
+    }
+  }
+  return assets;
 }
 
 export function craftAppOgImage(app: CraftApp): string {

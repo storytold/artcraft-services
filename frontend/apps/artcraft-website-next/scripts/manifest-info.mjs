@@ -1,4 +1,4 @@
-import { getLinuxRepoApps } from "../src/lib/linux-repos.ts";
+import { aptPackageIdentity, getLinuxRepoApps } from "../src/lib/linux-repos.ts";
 import { getFlatpakOciIndex } from "../src/lib/flatpak-oci.ts";
 
 const mode = process.argv[2] || "";
@@ -34,15 +34,24 @@ const LINUX_REPO_APPS = (await getLinuxRepoApps(filter)).map((app) => MANIFEST_A
 
 switch (mode) {
   case "apt-packages": {
-    // Package identifiers for apt-get download: <name>:<arch>
+    // Package identifiers for apt-get download: <name>:<arch>, as the index names them
     const pkgs = LINUX_REPO_APPS.flatMap((app) =>
-      app.debAssets.map((asset) => `${app.name}:${asset.arch}`)
+      app.debAssets.map((asset) => `${aptPackageIdentity(app, asset).name}:${asset.arch}`)
     );
     console.log(pkgs.join(" "));
     break;
   }
 
-  case "apt-install-packages":
+  case "apt-install-packages": {
+    // Unique package names to install on native system, as the index names them
+    const names = Array.from(new Set(
+      LINUX_REPO_APPS.flatMap((app) => app.debAssets.map((asset) => aptPackageIdentity(app, asset).name))
+    ));
+    console.log(names.join(" "));
+    break;
+  }
+
+  case "apt-install-binaries":
   case "dnf-install-packages": {
     // Unique package names to install on native system
     const names = Array.from(new Set(LINUX_REPO_APPS.map((app) => app.name)));
@@ -52,10 +61,11 @@ switch (mode) {
 
   case "apt-checksums": {
     // sha256 checksum file content for sha256sum -c
-    // apt-get download stores files as <name>_<version>-1_<arch>.deb
+    // apt-get download stores files as <name>_<version>_<arch>.deb, with the index's name and version
     const lines = LINUX_REPO_APPS.flatMap((app) =>
       app.debAssets.map((asset) => {
-        const debFilename = `${app.name}_${app.version}-1_${asset.arch}.deb`;
+        const { name, version } = aptPackageIdentity(app, asset);
+        const debFilename = `${name}_${version.replace(/:/g, "%3a")}_${asset.arch}.deb`;
         return `${asset.sha256}  ${debFilename}`;
       })
     );
@@ -136,7 +146,7 @@ switch (mode) {
 
   default: {
     console.error(`Unknown mode: ${mode}`);
-    console.error("Supported modes: apt-packages, apt-install-packages, apt-checksums, dnf-packages, dnf-install-packages, rpm-checksums, zypper-packages <arch>, zypper-install-packages, flatpak-apps, pacman-checksums, pacman-install-packages");
+    console.error("Supported modes: apt-packages, apt-install-packages, apt-install-binaries, apt-checksums, dnf-packages, dnf-install-packages, rpm-checksums, zypper-packages <arch>, zypper-install-packages, flatpak-apps, pacman-checksums, pacman-install-packages");
     process.exit(1);
   }
 }

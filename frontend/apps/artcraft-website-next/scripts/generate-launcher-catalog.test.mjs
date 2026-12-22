@@ -8,7 +8,9 @@ import test from "node:test";
 import {
   MAX_CATALOG_BYTES,
   collectConfiguredReleases,
+  baseSetsLinuxRepositories,
   enrichLauncherCatalog,
+  formatLinuxRepositories,
   generateLauncherCatalog,
   matchPublishedAssets,
   parseSha256Sums,
@@ -112,6 +114,7 @@ test("generateLauncherCatalog enriches stable, prerelease, and nightly channels 
     baseCatalogPath,
     outCatalogPath,
     generatedAt: "2026-11-26T21:30:00.000Z",
+    linuxRepositories: {},
     targets: [
       {
         id: "artcraft-launcher",
@@ -190,6 +193,8 @@ test("generateLauncherCatalog enriches stable, prerelease, and nightly channels 
   const parsed = JSON.parse(py.stdout);
 
   assert.equal(parsed.generated_at, "2026-11-26T21:30:00.000Z");
+  // With no switches set, no table is emitted, so clients allow every move.
+  assert.equal(parsed.linux_repositories, undefined);
   assert.equal(parsed.launcher.id, "artcraft-launcher");
   assert.equal(parsed.launcher.releases.stable.tag, "v0.20.3");
   assert.equal(parsed.launcher.releases.stable.assets.length, 2);
@@ -430,4 +435,140 @@ test("one checksummed portable platform is sufficient, but a descriptor alone is
   assert.equal(descriptorOnly.published_at, undefined);
   assert.equal(descriptorOnly.reconciled_at, undefined);
   assert.equal(descriptorOnly.assets, undefined);
+});
+
+function parseToml(path) {
+  const py = spawnSync(
+    "python3",
+    ["-c", 'import json, sys, tomllib; print(json.dumps(tomllib.load(open(sys.argv[1], "rb"))))', path],
+    { encoding: "utf8" },
+  );
+  assert.equal(py.status, 0, py.stderr);
+  return JSON.parse(py.stdout);
+}
+
+test("checked-in Linux repository switch file is valid and an empty one emits no table", async () => {
+  const { readLinuxRepositories } = await import("./generate-launcher-catalog.mjs");
+  assert.doesNotThrow(() => formatLinuxRepositories(readLinuxRepositories()));
+  assert.equal(formatLinuxRepositories({}), "");
+});
+
+test("configured Linux repository switches emit exactly the set keys in the signed catalog", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "launcher-catalog-linux-repos-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const baseCatalogPath = join(dir, "base.toml");
+  const outCatalogPath = join(dir, "launcher-catalog.toml");
+  writeFileSync(baseCatalogPath, BASE_TOML, "utf8");
+  writeFileSync(join(dir, "launcher-announcements.toml"), "", "utf8");
+
+  for (const linuxRepositories of [{ move: false }, { deb: false, flatpak: true }, { move: true, deb: false, rpm: false, arch: false, flatpak: false }]) {
+    await generateLauncherCatalog({
+      baseCatalogPath, outCatalogPath, generatedAt: "2026-12-22T00:00:00.000Z", targets: [], linuxRepositories,
+    });
+    const parsed = parseToml(outCatalogPath);
+    assert.deepEqual(parsed.linux_repositories, linuxRepositories);
+    assert.equal(parsed.apps.length, 2);
+
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    signLauncherCatalog(dir, {
+      LAUNCHER_CATALOG_SIGNING_KEY: Buffer.from(privateKey.export({ type: "pkcs8", format: "pem" })).toString("base64"),
+    });
+    const sig = Buffer.from(readFileSync(join(dir, "launcher-catalog.toml.sig"), "utf8").trim(), "base64");
+    assert.equal(verify(null, readFileSync(outCatalogPath), publicKey, sig), true);
+  }
+});
+
+test("Linux repository switches reject unknown keys and non-boolean values before writing", async t => {
+  for (const bad of [
+    { moves: false }, { Flatpak: false }, { snap: false }, { move: "false" }, { move: 0 }, { deb: null },
+    { rpm: [false] }, [], null, "off", false,
+  ]) {
+    assert.throws(() => formatLinuxRepositories(bad), /launcher-linux-repositories\.json/, JSON.stringify(bad));
+  }
+
+  const dir = mkdtempSync(join(tmpdir(), "launcher-catalog-linux-repos-bad-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const baseCatalogPath = join(dir, "base.toml");
+  const outCatalogPath = join(dir, "launcher-catalog.toml");
+  writeFileSync(baseCatalogPath, BASE_TOML, "utf8");
+  await assert.rejects(
+    generateLauncherCatalog({ baseCatalogPath, outCatalogPath, targets: [], linuxRepositories: { flatpack: false } }),
+    /unknown key "flatpack"/,
+  );
+  assert.throws(() => readFileSync(outCatalogPath));
+
+  // The switch has one source; a base catalog that sets it fails rather than emitting a duplicate table.
+  assert.throws(
+    () => enrichLauncherCatalog(`[linux_repositories]\nmove = true\n\n${BASE_TOML}`, { generatedAt: "x" }),
+    /must not set \[linux_repositories\]/,
+  );
+  for (const form of [
+    '["linux_repositories"]\nmove = true',
+    "['linux_repositories']\nmove = true",
+    "[linux_repositories.deb]\nx = 1",
+    "[[linux_repositories]]\nmove = true",
+    "linux_repositories.move = false",
+    "linux_repositories = { move = false }",
+    '"linux_repositories" = { move = false }',
+    // Quoted keys whose TOML escapes decode to the same key.
+    '"linux\\u005frepositories" = { move = false }',
+    '"linux\\U0000005Frepositories".move = false',
+    '["linux\\u005frepositories"]\nmove = true',
+    '"\\u006cinux_repositories" = { move = false }',
+  ]) {
+    assert.throws(
+      () => enrichLauncherCatalog(`${form}\n\n${BASE_TOML}`, { generatedAt: "x", linuxRepositories: { move: false } }),
+      /must not set \[linux_repositories\]/,
+      form,
+    );
+  }
+  // A root key after a multiline string still counts.
+  assert.throws(
+    () => enrichLauncherCatalog(`note = """\nx\n"""\nlinux_repositories = { move = false }\n\n${BASE_TOML}`, { generatedAt: "x" }),
+    /must not set \[linux_repositories\]/,
+  );
+});
+
+test("base catalog guard ignores text that is not the root linux_repositories key", () => {
+  const Q3 = '"""';
+  const L3 = "'''";
+  for (const base of [
+    // Lines inside multiline basic and literal strings.
+    `description = ${Q3}\n[linux_repositories]\nlinux_repositories.move stops every move\nlinux_repositories = x\n${Q3}\n\n[[apps]]\nid = "a"\n`,
+    `description = ${L3}\n[linux_repositories]\n${L3}\n\n[[apps]]\nid = "a"\n`,
+    `[[apps]]\nid = "a"\ndescription = ${Q3}\n[linux_repositories]\nlinux_repositories = 1\n${Q3}\n`,
+    // A quote next to the closing quotes and an escaped quote do not end the string early.
+    `description = ${Q3}a"${Q3}\n\n[[apps]]\nid = "a"\n`,
+    `description = ${Q3}\\${Q3}\n[linux_repositories]\n${Q3}\n\n[[apps]]\nid = "a"\n`,
+    // Lines inside a multiline array.
+    'list = [\n  ["linux_repositories"],\n]\n\n[[apps]]\nid = "a"\n',
+    // The key inside an [[apps]] entry or another table is not the root key.
+    '[[apps]]\nid = "a"\nlinux_repositories = true\n',
+    '[[apps]]\nid = "a"\n[apps.linux_repositories]\nx = 1\n',
+    '[launcher]\nlinux_repositories.move = false\n\n[[apps]]\nid = "a"\n',
+    // Comments and longer key names.
+    '# [linux_repositories]\nlinux_repositories_note = "x"\n\n[[apps]]\nid = "a"\n',
+    '"linux_repositories.note" = 1\n"linux\\u005frepositories_note" = 1\n"linux\\u00zzrepositories" = 1\n\n[[apps]]\nid = "a"\n',
+  ]) {
+    assert.equal(baseSetsLinuxRepositories(base), false, base);
+    assert.doesNotThrow(() => enrichLauncherCatalog(base, { generatedAt: "x" }), base);
+  }
+  for (const base of [
+    `description = ${Q3}\ntext\n${Q3}\n[linux_repositories]\nmove = true\n\n[[apps]]\nid = "a"\n`,
+    '[[apps]]\nid = "a"\n\n[linux_repositories]\nmove = true\n',
+    'a = [\n 1,\n]\nlinux_repositories.deb = false\n\n[[apps]]\nid = "a"\n',
+  ]) {
+    assert.equal(baseSetsLinuxRepositories(base), true, base);
+  }
+});
+
+test("app boundaries inside multiline strings are not used to place the switch table", () => {
+  const base = "description = '''\n[[apps]]\nid = \"fake\"\n'''\n[[apps]]\nid = \"real\"\n";
+  const out = enrichLauncherCatalog(base, { generatedAt: "x", linuxRepositories: { move: false } });
+  const stringStart = out.indexOf("description = ");
+  const table = out.indexOf("[linux_repositories]\nmove = false");
+  const realApp = out.indexOf('[[apps]]\nid = "real"');
+  assert.ok(stringStart >= 0 && table > out.indexOf("'''", stringStart + 20), out);
+  assert.ok(table > out.indexOf("generated_at") && table < realApp, out);
+  assert.equal(out.match(/^\[\[apps\]\]$/gm).length, 2, out);
 });

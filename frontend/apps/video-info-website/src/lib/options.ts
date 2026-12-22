@@ -54,6 +54,7 @@ export const MODEL_TYPE_GROUPS: SelectGroup[] = [
       { value: 'kling_2p6_pro', label: 'Kling 2.6 Pro' },
       { value: 'kling_3p0_standard', label: 'Kling 3.0 Standard' },
       { value: 'kling_3p0_pro', label: 'Kling 3.0 Pro' },
+      { value: 'kling_4p0', label: 'Kling 4.0' },
     ],
   },
   {

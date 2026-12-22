@@ -107,12 +107,12 @@ mod tests {
   #[serial]
   fn test_relative_to_home_directory_with_existing_directory() {
     let mut fake_home = temp_dir();
-    fake_home.push("temp_dir_for_testing");
+    fake_home.push(format!("{}-test-{}", module_path!().replace("::", "-"), std::process::id()));
 
     let mut fake_dev = fake_home.clone();
     fake_dev.push("dev");
 
-    // NB: Final path should be /tmp/temp_dir_for_testing/dev/storyteller
+    // Create a dev/storyteller directory under this test process’s fake home.
     let mut fake_storyteller = fake_dev.clone();
     fake_storyteller.push("storyteller");
 

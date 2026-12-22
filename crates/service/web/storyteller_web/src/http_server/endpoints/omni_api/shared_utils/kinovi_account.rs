@@ -1,7 +1,1 @@
-
-#[derive(Debug, Clone, Copy)]
-pub enum KinoviAccount {
-  Volcengine,
-  BytePlus,
-  BytePlusUltra,
-}
+pub use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;

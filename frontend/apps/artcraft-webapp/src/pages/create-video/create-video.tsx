@@ -49,16 +49,18 @@ import {
   CreateMediaPageShell,
 } from "../../components/generation-gallery";
 import { Lightbox } from "../../components/lightbox/lightbox";
-import { useCreateVideoStore } from "./create-video-store";
+import { getGenerateWithSound, useCreateVideoStore } from "./create-video-store";
 import {
   enqueueVideoGeneration,
   startVideoPolling,
+  type GenerateVideoParams,
 } from "./generate-video-api";
 import {
   AspectRatioIcon,
   AutoIcon,
 } from "../create-image/components/AspectRatioIcon";
 import { GenerationCountPicker } from "../create-image/components/GenerationCountPicker";
+import { SeedanceDraftFinishActions } from "./SeedanceDraftFinishActions";
 import { useVideoCostEstimate } from "../../lib/cost-estimate-api";
 import {
   mergeRefImages,
@@ -88,6 +90,8 @@ import { toast } from "../../components/toast/toast";
 // ── Constants ────────────────────────────────────────────────────────────
 
 const DEFAULT_MODEL_ID = "seedance_2p5";
+// fal's first-frame route allows a slightly shorter prompt than its other Muse routes.
+const MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH = 9964;
 
 // Models where character @-mentions are intentionally held back in the UI for now,
 // even though the API reports character_references_supported. Remove an entry to enable.
@@ -231,7 +235,7 @@ async function buildVideoRefsToAdd(
     }
     if (total + duration > maxTotalDuration) {
       toast.error(
-        `Video too long — max ${maxTotalDuration}s total (${maxTotalDuration - total}s remaining)`,
+        `Video too long — max ${maxTotalDuration}s total (${Number((maxTotalDuration - total).toFixed(2))}s remaining)`,
       );
       continue;
     }
@@ -297,6 +301,7 @@ export default function CreateVideo() {
   // UI state
   const ui = useCreateVideoStore((s) => s.ui);
   const setUi = useCreateVideoStore((s) => s.setUi);
+  const setGenerateWithSound = useCreateVideoStore((s) => s.setGenerateWithSound);
 
   const selectedModel = useMemo((): OmniGenVideoModelInfo | undefined => {
     if (!apiModels.length) return undefined;
@@ -315,19 +320,11 @@ export default function CreateVideo() {
     return model;
   }, [apiModels, ui.selectedModelId]);
 
-  const requiresImageInput = selectedModel?.text_to_video_supported === false;
+  const [draftPreviewSelected, setDraftPreviewSelected] = useState(false);
+  const seedanceDraft = selectedModel?.seedance_draft_supported === true && draftPreviewSelected;
+  const canFinishSeedanceDraft = loggedIn && apiModels.some((model) => model.seedance_draft_supported);
 
-  // Soft prompt limit from the API; undefined = unlimited. Seedance waives
-  // the limit (Infinity) when the prompt contains Chinese characters: the
-  // server counts CJK as more than one unit, so a client-side character
-  // count would false-positive.
-  const maxPromptLength = selectedModel
-    ? effectivePromptMaxLength(
-        selectedModel.model,
-        selectedModel.text_prompt_max_length ?? undefined,
-        ui.prompt,
-      )
-    : undefined;
+  const requiresImageInput = selectedModel?.text_to_video_supported === false;
 
   const prompt = ui.prompt;
   const setPrompt = useCallback((v: string) => setUi({ prompt: v }), [setUi]);
@@ -336,12 +333,6 @@ export default function CreateVideo() {
   // chosen value untouched; we resolve an *effective* value against the current
   // model here (keep when supported, else fall back to the model default for
   // display + generation). See lib/resolve-model-setting.
-  const selectedSize =
-    resolveModelOption(
-      ui.selectedSize,
-      selectedModel?.aspect_ratio_options,
-      selectedModel?.aspect_ratio_default,
-    ) ?? ui.selectedSize;
   const setSelectedSize = useCallback(
     (v: string) => setUi({ selectedSize: v }),
     [setUi],
@@ -351,12 +342,12 @@ export default function CreateVideo() {
     (v: number | null) => setUi({ duration: v }),
     [setUi],
   );
-  const resolution =
+  const resolution = seedanceDraft ? "four_eighty_p" : (
     resolveModelOption(
       ui.resolution ?? undefined,
       selectedModel?.resolution_options,
       selectedModel?.resolution_default,
-    ) ?? null;
+    ) ?? null);
   const setResolution = useCallback(
     (v: string | null) => setUi({ resolution: v }),
     [setUi],
@@ -376,8 +367,10 @@ export default function CreateVideo() {
     selectedModel?.output_format_options,
     selectedModel?.output_format_default,
   );
-  const generateWithSound = ui.generateWithSound;
-  const numVideos = resolveModelCount(
+  const generateWithSound = getGenerateWithSound(ui, selectedModel?.model);
+  const toggleGenerateWithSound = () =>
+    setGenerateWithSound(selectedModel?.model, !generateWithSound);
+  const numVideos = seedanceDraft ? 1 : resolveModelCount(
     ui.numVideos,
     selectedModel?.batch_size_options,
     selectedModel?.batch_size_max,
@@ -495,7 +488,6 @@ export default function CreateVideo() {
   const pollingCleanupsRef = useRef<Map<string, () => void>>(new Map());
 
   // Derived model capabilities
-  const hasSizeOptions = (selectedModel?.aspect_ratio_options?.length ?? 0) > 0;
   const hasResolutionOptions =
     (selectedModel?.resolution_options?.length ?? 0) > 0;
   const hasBitrateOptions = (selectedModel?.bitrate_options?.length ?? 0) > 0;
@@ -506,20 +498,69 @@ export default function CreateVideo() {
     !!selectedModel?.starting_keyframe_supported ||
     !!selectedModel?.starting_keyframe_required ||
     !!selectedModel?.image_references_supported;
-  const supportsVideoRefs = !!selectedModel?.video_references_supported;
+  const isMuseVideo2 = selectedModel?.model === "muse_video_2";
+  const transformOperations = selectedModel?.video_transform_operations;
+  const videoTransformOperation =
+    (ui.inputMode === "edit" || ui.inputMode === "continue") &&
+    transformOperations?.includes(ui.inputMode)
+      ? ui.inputMode
+      : undefined;
+  const supportsOmniVideoRefs = !!selectedModel?.video_references_supported;
+  const supportsVideoRefs = !!videoTransformOperation || supportsOmniVideoRefs;
   const supportsAudioRefs = !!selectedModel?.audio_references_supported;
-  const maxVideoRefs = selectedModel?.video_references_max ?? 3;
+  const maxVideoRefs =
+    videoTransformOperation === "continue" ? 1 :
+    videoTransformOperation === "edit" ? 5 :
+    (selectedModel?.video_references_max ?? 3);
   const maxVideoRefDuration =
-    selectedModel?.video_references_max_total_duration_seconds ?? 30;
+    videoTransformOperation === "continue" ? Infinity :
+    videoTransformOperation === "edit" ? 30 :
+    (selectedModel?.video_references_max_total_duration_seconds ?? 30);
   const supportsRefMode =
     !!selectedModel?.image_references_supported ||
-    supportsVideoRefs ||
+    supportsOmniVideoRefs ||
     supportsAudioRefs;
-  const inputMode = ui.inputMode;
-  const isReferenceMode = supportsRefMode && inputMode === "reference";
+  const inputMode = videoTransformOperation ??
+    (supportsRefMode && ui.inputMode === "reference" ? "reference" : "keyframe");
+  const isReferenceMode = inputMode !== "keyframe";
+  const isKling45 = selectedModel?.model === "kling_4p5";
+  const museFirstFrame = isMuseVideo2 && !isReferenceMode && referenceImages.length > 0;
+  const maxPromptLength = selectedModel
+    ? effectivePromptMaxLength(
+        selectedModel.model,
+        museFirstFrame
+          ? Math.min(selectedModel.text_prompt_max_length ?? Infinity, MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH)
+          : (selectedModel.text_prompt_max_length ?? undefined),
+        prompt,
+      )
+    : undefined;
+  const promptLength = isMuseVideo2 || isKling45 ? Array.from(prompt.trim()).length : prompt.length;
+  const promptExceedsLimit = maxPromptLength !== undefined && promptLength > maxPromptLength;
   const hasEndFrame = !!(
     selectedModel?.ending_keyframe_supported && !isReferenceMode
   );
+  const magi2Keyframes =
+    selectedModel?.model === "magi_2" && !isReferenceMode && referenceImages.length > 0;
+  const isSeedance26 = selectedModel?.model === "seedance_2p6" ||
+    selectedModel?.model === "seedance_2p6_flash";
+  const seedance26Keyframes = isSeedance26 && !isReferenceMode && referenceImages.length > 0;
+  const aspectRatioOptions = useMemo(() => {
+    const options = selectedModel?.aspect_ratio_options ?? [];
+    return magi2Keyframes && endFrameImage
+      ? options.filter((ratio) => ratio !== "wide_twenty_one_by_nine")
+      : options;
+  }, [selectedModel?.aspect_ratio_options, magi2Keyframes, endFrameImage]);
+  const selectedSize =
+    resolveModelOption(
+      ui.selectedSize,
+      aspectRatioOptions,
+      selectedModel?.aspect_ratio_default,
+    ) ?? ui.selectedSize;
+  const kling45Keyframes = isKling45 && !isReferenceMode && referenceImages.length > 0;
+  const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes;
+  const generationAspectRatio = inheritsFirstFrameRatio ? undefined : selectedSize;
+  const hasSizeOptions =
+    aspectRatioOptions.length > 0 && !inheritsFirstFrameRatio && (!magi2Keyframes || !!endFrameImage);
   const needsImage =
     !!selectedModel?.starting_keyframe_required && referenceImages.length === 0;
 
@@ -576,31 +617,50 @@ export default function CreateVideo() {
 
   const lightbox = useLightboxNav(flatItems);
 
-  // Cost estimate. The input durations are estimate-only hints: models like
-  // Seedance 2.5 bill reference-video input seconds, and sending the
-  // durations lets the quote match what generation will bill (generation
-  // itself measures the real files server-side).
+  // The cost API takes whole-millisecond hints. Generation measures the files server-side.
   const totalInputVideoDurationMillis =
-    isReferenceMode && referenceVideos.length > 0
-      ? referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000
+    isReferenceMode && supportsVideoRefs && referenceVideos.length > 0
+      ? Math.round(referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000)
       : undefined;
   const totalInputAudioDurationMillis =
     isReferenceMode && referenceAudios.length > 0
-      ? referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000
+      ? Math.round(referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000)
       : undefined;
 
+  let videoInputError: string | undefined;
+  if (isKling45 && isReferenceMode && referenceImages.length === 0) {
+    videoInputError = "Add an image to use Omni Reference.";
+  } else if (videoTransformOperation) {
+    if (referenceVideos.length === 0) {
+      videoInputError = "Add a source video to get started.";
+    } else if (referenceVideos.some((video) => !Number.isFinite(video.duration) || video.duration < 4)) {
+      videoInputError = "Each source video must be at least 4 seconds.";
+    } else if (referenceVideos.length > maxVideoRefs) {
+      videoInputError = `Use at most ${maxVideoRefs} source videos.`;
+    } else if (videoTransformOperation === "edit" && (totalInputVideoDurationMillis ?? 0) > 30_000) {
+      videoInputError = "Source videos for editing must total 30 seconds or less.";
+    }
+  } else if (isSeedance26 && isReferenceMode) {
+    if ([...referenceVideos, ...referenceAudios].some(({ duration }) => duration > 0 && duration < 2)) {
+      videoInputError = "Each Seedance 2.6 reference video or audio clip must be at least 2 seconds.";
+    }
+  }
+
   const estimatedCredits = useVideoCostEstimate({
-    model: selectedModel?.model ?? "",
-    aspectRatio: selectedSize,
+    model: videoInputError ? "" : (selectedModel?.model ?? ""),
+    videoTransformOperation,
+    aspectRatio: generationAspectRatio,
     resolution,
     bitrate,
     duration: effectiveDuration,
     numVideos,
+    seedanceDraft,
     hasStartFrame: !isReferenceMode && referenceImages.length > 0,
     hasEndFrame: !isReferenceMode && hasEndFrame && !!endFrameImage,
     isReferenceMode,
     referenceImageCount: isReferenceMode ? referenceImages.length : 0,
-    referenceVideoCount: isReferenceMode ? referenceVideos.length : 0,
+    referenceVideoCount: isReferenceMode && supportsVideoRefs ? referenceVideos.length : 0,
+    referenceAudioCount: isMuseVideo2 && isReferenceMode ? referenceAudios.length : 0,
     generateAudio: hasSound ? generateWithSound : undefined,
     totalInputVideoDurationMillis,
     totalInputAudioDurationMillis,
@@ -627,7 +687,7 @@ export default function CreateVideo() {
             // the deck cards use).
             fullPreview: img.fullUrl ?? img.url,
           })),
-          ...referenceVideos.map((vid, i) => ({
+          ...(supportsVideoRefs ? referenceVideos : []).map((vid, i) => ({
             label: `@Video${i + 1}`,
             type: "video" as const,
             preview: vid.url,
@@ -649,6 +709,7 @@ export default function CreateVideo() {
     return [...refItems, ...charItems];
   }, [
     isReferenceMode,
+    supportsVideoRefs,
     referenceImages,
     referenceVideos,
     referenceAudios,
@@ -665,6 +726,9 @@ export default function CreateVideo() {
     referenceVideos.length > 0 ||
     referenceAudios.length > 0;
   const promptPlaceholder =
+    videoTransformOperation === "edit" ? "Describe the edits to your source video..." :
+    videoTransformOperation === "continue" ? "Describe what happens next..." :
+    isMuseVideo2 && isReferenceMode ? "Describe your video. Use @Image1 or @Audio1 to reference your uploads." :
     isSeedance2Model && isReferenceMode && hasUploadedRefs
       ? "Describe your video. Use @Image1, @Video1... to reference your uploads"
       : "Describe the video you want to generate...";
@@ -694,11 +758,8 @@ export default function CreateVideo() {
   );
   const sizeItems = useMemo(
     () =>
-      buildSizePopoverItems(
-        selectedModel?.aspect_ratio_options ?? [],
-        selectedSize,
-      ),
-    [selectedModel?.aspect_ratio_options, selectedSize],
+      buildSizePopoverItems(aspectRatioOptions, selectedSize),
+    [aspectRatioOptions, selectedSize],
   );
   const durationRange = useMemo((): { min: number; max: number } | null => {
     if (!selectedModel) return null;
@@ -745,12 +806,17 @@ export default function CreateVideo() {
   const resolutionItems = useMemo(
     (): PopoverItem[] | null =>
       selectedModel?.resolution_options
-        ? selectedModel.resolution_options.map((r) => ({
-            label: RES_LABELS[r] ?? r,
-            selected: r === (resolution ?? selectedModel.resolution_default),
-          }))
+        ? [
+            ...selectedModel.resolution_options.map((r) => ({
+              label: RES_LABELS[r] ?? r,
+              selected: !seedanceDraft && r === resolution,
+            })),
+            ...(selectedModel.seedance_draft_supported
+              ? [{ label: "480p Draft", action: "seedance-draft", selected: seedanceDraft }]
+              : []),
+          ]
         : null,
-    [selectedModel, resolution],
+    [selectedModel, resolution, seedanceDraft],
   );
   const bitrateItems = useMemo(
     (): PopoverItem[] | null =>
@@ -778,18 +844,26 @@ export default function CreateVideo() {
       supportsRefMode
         ? [
             {
-              label: "Keyframe",
-              description: "First/Last frame",
+              label: isMuseVideo2 ? "Text / First Frame" : isKling45 ? "Text / Keyframes" : selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
+              description: isMuseVideo2 ? "Prompt or starting image" : isKling45 ? "Prompt with optional first and last frames" : "First/Last frame",
               selected: inputMode === "keyframe",
+              action: "keyframe",
             },
             {
               label: "Omni Reference",
-              description: "Multi-media ref",
+              description: isMuseVideo2 ? "Image and audio references" : isKling45 ? "Up to 6 reference images" : "Multi-media ref",
               selected: inputMode === "reference",
+              action: "reference",
             },
+            ...(transformOperations ?? []).map((operation) => ({
+              label: operation === "edit" ? "Edit Video" : "Continue Clip",
+              description: operation === "edit" ? "Edit source footage" : "Generate the next segment",
+              selected: inputMode === operation,
+              action: operation,
+            })),
           ]
         : null,
-    [supportsRefMode, inputMode],
+    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, isKling45, transformOperations],
   );
 
   const hasContent =
@@ -854,11 +928,14 @@ export default function CreateVideo() {
       ...(payload.durationSeconds != null
         ? { duration: payload.durationSeconds }
         : {}),
-      ...(payload.generateWithSound != null
-        ? { generateWithSound: payload.generateWithSound }
-        : {}),
     });
-  }, [pendingRecreate, setUi]);
+    if (payload.generateWithSound != null) {
+      setGenerateWithSound(
+        payload.modelId ?? useCreateVideoStore.getState().ui.selectedModelId,
+        payload.generateWithSound,
+      );
+    }
+  }, [pendingRecreate, setUi, setGenerateWithSound]);
 
   // Consume reference images sent from the library ("Send to prompt").
   // Waits for the model list so the merge applies the real per-model cap —
@@ -882,11 +959,12 @@ export default function CreateVideo() {
     const result = mergeRefImages(referenceImages, incoming, maxImages);
     if (result.added > 0) {
       setReferenceImages(result.next);
-      if (supportsRefs) setUi({ inputMode: "reference" });
+      if (supportsRefs && !videoTransformOperation) setUi({ inputMode: "reference" });
     }
     toastMergeRefImagesOutcome(result, maxImages);
   }, [
     pendingRefImages,
+    videoTransformOperation,
     apiModels,
     selectedModel,
     referenceImages,
@@ -902,7 +980,9 @@ export default function CreateVideo() {
     if (!pendingRefVideos || apiModels.length === 0) return;
     const incoming = useCreateVideoStore.getState().consumePendingRefVideos();
     if (!incoming || incoming.length === 0) return;
-    if (!supportsVideoRefs) {
+    const nextOperation = videoTransformOperation ??
+      (transformOperations?.includes("edit") ? "edit" : undefined);
+    if (!supportsOmniVideoRefs && !nextOperation) {
       toast.error(
         "The selected model doesn't support video references — pick one that does (e.g. Seedance)",
       );
@@ -914,18 +994,20 @@ export default function CreateVideo() {
       const added = await buildVideoRefsToAdd(
         fresh,
         referenceVideos,
-        maxVideoRefs,
-        maxVideoRefDuration,
+        nextOperation === "edit" ? 5 : maxVideoRefs,
+        nextOperation === "edit" ? 30 : maxVideoRefDuration,
       );
       if (added.length > 0) {
         setReferenceVideos([...referenceVideos, ...added]);
-        setUi({ inputMode: "reference" });
+        setUi({ inputMode: nextOperation ?? "reference" });
       }
     })();
   }, [
     pendingRefVideos,
     apiModels,
-    supportsVideoRefs,
+    supportsOmniVideoRefs,
+    videoTransformOperation,
+    transformOperations,
     referenceVideos,
     maxVideoRefs,
     maxVideoRefDuration,
@@ -980,7 +1062,10 @@ export default function CreateVideo() {
         !!model.audio_references_supported;
 
       const nextInputMode =
-        currentState.inputMode === "reference" && newSupportsRefs
+        model.model !== "muse_video_2" &&
+        model.model !== "kling_4p5" &&
+        currentState.inputMode === "reference" &&
+        newSupportsRefs
           ? "reference"
           : "keyframe";
 
@@ -1017,8 +1102,11 @@ export default function CreateVideo() {
   );
 
   const handleResolutionChange = useCallback(
-    (item: PopoverItem) =>
-      setResolution(LABEL_TO_RES[item.label] ?? item.label),
+    (item: PopoverItem) => {
+      const draft = item.action === "seedance-draft";
+      setDraftPreviewSelected(draft);
+      if (!draft) setResolution(LABEL_TO_RES[item.label] ?? item.label);
+    },
     [setResolution],
   );
 
@@ -1037,9 +1125,14 @@ export default function CreateVideo() {
 
   const handleInputModeChange = useCallback(
     (item: PopoverItem) => {
-      const mode = item.label === "Omni Reference" ? "reference" : "keyframe";
+      const mode = item.action;
       if (mode === inputMode) return;
-      if (mode === "reference") {
+      if (mode === "edit" || mode === "continue") {
+        if (!transformOperations?.includes(mode)) return;
+        setUi({ inputMode: mode });
+        setEndFrameImage(undefined);
+        if (mode === "continue") setReferenceVideos(referenceVideos.slice(0, 1));
+      } else if (mode === "reference") {
         // Some models (e.g. Grok) cap duration lower in image-reference mode.
         const cap = selectedModel?.duration_seconds_max_with_image_references;
         const clamped = cap != null && (duration ?? 0) > cap ? cap : undefined;
@@ -1048,13 +1141,14 @@ export default function CreateVideo() {
           ...(clamped != null ? { duration: clamped } : {}),
         });
         setEndFrameImage(undefined);
-      } else {
+        if (!supportsOmniVideoRefs) setReferenceVideos([]);
+      } else if (mode === "keyframe") {
         setUi({ inputMode: mode });
         setReferenceVideos([]);
         setReferenceAudios([]);
       }
     },
-    [inputMode, duration, selectedModel, setUi],
+    [inputMode, duration, selectedModel, setUi, transformOperations, supportsOmniVideoRefs, referenceVideos],
   );
 
   const imagePickerMax = Math.max(
@@ -1250,9 +1344,86 @@ export default function CreateVideo() {
     [referenceAudios],
   );
 
+  const submitVideo = useCallback(
+    async (baseParams: GenerateVideoParams, modelLabel: string, promptLabel: string) => {
+      const batchId = startBatch(
+        promptLabel,
+        modelLabel,
+        (baseParams.numVideos ?? 1) > 1 ? baseParams.numVideos : undefined,
+      );
+
+      let queued = false;
+      try {
+        console.log("[generate-video] enqueueing job...");
+        const result = await enqueueVideoGeneration(baseParams);
+        console.log("[generate-video] enqueue result", result);
+
+        if (!result.success || !result.jobToken) {
+          console.warn("[generate-video] enqueue failed", result.error);
+          // 402 Payment Required: the user is out of credits. Drop the pending
+          // card and surface the upgrade modal instead of a failed-card error.
+          if (result.errorCode === 402) {
+            dismissBatch(batchId);
+            openInsufficientCredits();
+          } else {
+            // Always toast: batches that fail at enqueue never got a job token,
+            // so the gallery's failed-card rendering never shows them, and a
+            // silent failBatch here looks like the button did nothing.
+            if (result.errorCode != null && result.errorCode >= 500) {
+              toast.error(OMNI_GENERATE_OUTAGE_MESSAGE);
+            } else {
+              toast.error(result.error ?? "Failed to start generation");
+            }
+            failBatch(batchId, result.error ?? "Failed to start generation");
+          }
+        } else {
+          queued = true;
+          setBatchJobToken(batchId, result.jobToken);
+          console.log("[generate-video] polling started", {
+            jobToken: result.jobToken,
+          });
+
+          const stopPolling = startVideoPolling(
+            result.jobToken,
+            (video) => {
+              console.log("[generate-video] complete", {
+                batchId,
+                media_token: video.media_token,
+              });
+              completeBatch(batchId, video);
+              pollingCleanupsRef.current.delete(batchId);
+              window.dispatchEvent(new Event("task-queue-update"));
+            },
+            (reason) => {
+              console.warn("[generate-video] poll failed", { batchId, reason });
+              failBatch(batchId, reason);
+              pollingCleanupsRef.current.delete(batchId);
+              window.dispatchEvent(new Event("task-queue-update"));
+            },
+          );
+          pollingCleanupsRef.current.set(batchId, stopPolling);
+        }
+      } catch (err) {
+        console.error("[generate-video] unexpected error", err);
+        toast.error("Network error - please try again");
+        failBatch(batchId, "Network error - please try again");
+      }
+
+      window.dispatchEvent(new Event("credits-change"));
+      window.dispatchEvent(new Event("task-queue-update"));
+      console.log("[generate-video] done enqueuing");
+      return queued;
+    },
+    [startBatch, setBatchJobToken, completeBatch, failBatch, dismissBatch, openInsufficientCredits],
+  );
+
   const handleGenerate = useCallback(async () => {
     if (!loggedIn) {
       openSignupCta();
+      return;
+    }
+    if (videoInputError) {
+      toast.error(videoInputError);
       return;
     }
     if (needsImage) {
@@ -1274,7 +1445,25 @@ export default function CreateVideo() {
       toast.error("Models are still loading. Try again in a moment.");
       return;
     }
-    if (maxPromptLength !== undefined && prompt.length > maxPromptLength) {
+    if (
+      selectedModel.model === "kling_4p0" &&
+      isReferenceMode &&
+      referenceVideos.some((video) => video.duration > 0 && video.duration < 3)
+    ) {
+      toast.error("Kling 4.0 reference videos must be at least 3 seconds each.");
+      return;
+    }
+    if (
+      selectedModel.model === "magi_2" &&
+      isReferenceMode &&
+      [...referenceVideos, ...referenceAudios].some(
+        (clip) => clip.duration > 0 && clip.duration < 2,
+      )
+    ) {
+      toast.error("MAGI-2 reference video and audio clips must be at least 2 seconds each.");
+      return;
+    }
+    if (promptExceedsLimit) {
       toast.error(
         `Prompt exceeds the ${maxPromptLength} character limit for this model`,
       );
@@ -1304,7 +1493,7 @@ export default function CreateVideo() {
             .filter((t): t is string => typeof t === "string" && t.length > 0)
         : undefined;
     const referenceVideoTokens =
-      isReferenceMode && referenceVideos.length > 0
+      isReferenceMode && supportsVideoRefs && referenceVideos.length > 0
         ? referenceVideos
             .map((v) => v.mediaToken)
             .filter((t): t is string => typeof t === "string" && t.length > 0)
@@ -1346,11 +1535,13 @@ export default function CreateVideo() {
     const referenceCharacterTokens =
       mentionedTokens.length > 0 ? mentionedTokens : undefined;
 
-    const baseParams = {
+    const baseParams: GenerateVideoParams = {
+      seedanceDraft: seedanceDraft ? { operation: "preview" } : undefined,
+      videoTransformOperation,
       prompt: prompt.trim(),
       model: selectedModel.model,
       numVideos,
-      aspectRatio: selectedSize,
+      aspectRatio: generationAspectRatio,
       duration: effectiveDuration,
       resolution: hasResolutionOptions
         ? (resolution ?? selectedModel.resolution_default ?? undefined)
@@ -1379,85 +1570,26 @@ export default function CreateVideo() {
     };
     console.log("[generate-video] params", baseParams);
 
-    const modelLabel = selectedModel.full_name ?? selectedModel.model;
-    const batchId = startBatch(
-      prompt,
-      modelLabel,
-      numVideos > 1 ? numVideos : undefined,
-    );
-
-    try {
-      console.log("[generate-video] enqueueing job...");
-      const result = await enqueueVideoGeneration(baseParams);
-      console.log("[generate-video] enqueue result", result);
-
-      if (!result.success || !result.jobToken) {
-        console.warn("[generate-video] enqueue failed", result.error);
-        // 402 Payment Required: the user is out of credits. Drop the pending
-        // card and surface the upgrade modal instead of a failed-card error.
-        if (result.errorCode === 402) {
-          dismissBatch(batchId);
-          openInsufficientCredits();
-        } else {
-          // Always toast: batches that fail at enqueue never got a job token,
-          // so the gallery's failed-card rendering never shows them, and a
-          // silent failBatch here looks like the button did nothing.
-          if (result.errorCode != null && result.errorCode >= 500) {
-            toast.error(OMNI_GENERATE_OUTAGE_MESSAGE);
-          } else {
-            toast.error(result.error ?? "Failed to start generation");
-          }
-          failBatch(batchId, result.error ?? "Failed to start generation");
-        }
-      } else {
-        setBatchJobToken(batchId, result.jobToken);
-        console.log("[generate-video] polling started", {
-          jobToken: result.jobToken,
-        });
-
-        const stopPolling = startVideoPolling(
-          result.jobToken,
-          (video) => {
-            console.log("[generate-video] complete", {
-              batchId,
-              media_token: video.media_token,
-            });
-            completeBatch(batchId, video);
-            pollingCleanupsRef.current.delete(batchId);
-            window.dispatchEvent(new Event("task-queue-update"));
-          },
-          (reason) => {
-            console.warn("[generate-video] poll failed", { batchId, reason });
-            failBatch(batchId, reason);
-            pollingCleanupsRef.current.delete(batchId);
-            window.dispatchEvent(new Event("task-queue-update"));
-          },
-        );
-        pollingCleanupsRef.current.set(batchId, stopPolling);
-      }
-    } catch (err) {
-      console.error("[generate-video] unexpected error", err);
-      toast.error("Network error - please try again");
-      failBatch(batchId, "Network error - please try again");
-    }
-
-    window.dispatchEvent(new Event("credits-change"));
-    window.dispatchEvent(new Event("task-queue-update"));
-    console.log("[generate-video] done enqueuing");
+    await submitVideo(baseParams, selectedModel.full_name ?? selectedModel.model, prompt);
     setIsGenerating(false);
     isGeneratingRef.current = false;
   }, [
     loggedIn,
     openSignupCta,
-    openInsufficientCredits,
     prompt,
     needsImage,
+    videoInputError,
     isReferenceMode,
+    inputMode,
+    supportsVideoRefs,
+    videoTransformOperation,
     selectedModel,
     maxPromptLength,
-    selectedSize,
+    promptExceedsLimit,
+    generationAspectRatio,
     numVideos,
     effectiveDuration,
+    seedanceDraft,
     resolution,
     bitrate,
     generateWithSound,
@@ -1473,11 +1605,7 @@ export default function CreateVideo() {
     referenceVideos,
     referenceAudios,
     activeCharacters,
-    startBatch,
-    setBatchJobToken,
-    completeBatch,
-    failBatch,
-    dismissBatch,
+    submitVideo,
   ]);
 
   // Video/audio reference row, shared by the mobile and desktop forms.
@@ -1527,15 +1655,13 @@ export default function CreateVideo() {
       mentionItems={mentionItems.length > 0 ? mentionItems : undefined}
       onMentionSelect={handleMentionSelect}
       mentionSelections={mentionSelections}
-      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage}
+      disabled={videoInputError ? true : undefined}
+      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage && !videoInputError && !promptExceedsLimit}
       banner={
-        requiresImageInput ? (
+        requiresImageInput || videoInputError ? (
           <div className="flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
             <InfoIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-            <span>
-              This model can&apos;t generate from text alone — add a starting
-              frame to animate your prompt.
-            </span>
+            <span>{videoInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
           </div>
         ) : undefined
       }
@@ -1617,7 +1743,7 @@ export default function CreateVideo() {
                 icon={AudioLinesIcon}
                 activeIcon={AudioLinesIcon}
                 label={generateWithSound ? "On" : "Off"}
-                onClick={() => setUi({ generateWithSound: !generateWithSound })}
+                onClick={toggleGenerateWithSound}
               />
             </div>
           )}
@@ -1689,14 +1815,14 @@ export default function CreateVideo() {
           )}
         </>
       }
-      countField={
+      countField={!seedanceDraft && (
         <MobileCountStepper
           value={numVideos}
           onChange={setNumVideos}
           max={selectedModel?.batch_size_max ?? 4}
           options={selectedModel?.batch_size_options}
         />
-      }
+      )}
       extraActions={
         supportsCharacters ? (
           <button
@@ -1774,13 +1900,10 @@ export default function CreateVideo() {
               </span>
             </div>
           )} */}
-          {requiresImageInput && (
+          {(requiresImageInput || videoInputError) && (
             <div className="mb-2 flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
               <InfoIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-400" />
-              <span>
-                This model can&apos;t generate from text alone — add a starting
-                frame to animate your prompt.
-              </span>
+              <span>{videoInputError ?? "This model can’t generate from text alone — add a starting frame to animate your prompt."}</span>
             </div>
           )}
           <PromptBox
@@ -1788,8 +1911,10 @@ export default function CreateVideo() {
             onPromptChange={setPrompt}
             onSubmit={handleGenerate}
             isSubmitting={isGenerating}
+            disabled={videoInputError ? true : undefined}
             credits={estimatedCredits}
             maxPromptLength={maxPromptLength}
+            promptLength={promptLength}
             placeholder={promptPlaceholder}
             supportsImagePrompts={supportsImagePrompts}
             maxImagePromptCount={
@@ -1848,8 +1973,8 @@ export default function CreateVideo() {
             onMentionSelect={handleMentionSelect}
             mentionSelections={mentionSelections}
             videoRefsSupported={supportsVideoRefs}
-            referenceVideos={referenceVideos}
-            onReferenceVideosChange={setReferenceVideos}
+            referenceVideos={supportsVideoRefs ? referenceVideos : []}
+            onReferenceVideosChange={supportsVideoRefs ? setReferenceVideos : undefined}
             maxVideoCount={maxVideoRefs}
             maxVideoRefDuration={maxVideoRefDuration}
             allowQuicktimeUploads={canUseQuicktime}
@@ -1859,8 +1984,8 @@ export default function CreateVideo() {
                 : undefined
             }
             audioRefsSupported={supportsAudioRefs}
-            referenceAudios={referenceAudios}
-            onReferenceAudiosChange={setReferenceAudios}
+            referenceAudios={supportsAudioRefs ? referenceAudios : []}
+            onReferenceAudiosChange={supportsAudioRefs ? setReferenceAudios : undefined}
             maxAudioCount={selectedModel?.audio_references_max ?? 2}
             maxAudioRefDuration={
               selectedModel?.audio_references_max_total_duration_seconds ?? 30
@@ -1870,7 +1995,7 @@ export default function CreateVideo() {
                 ? () => setIsAudioRefPickerOpen(true)
                 : undefined
             }
-            rightToolbar={
+            rightToolbar={!seedanceDraft && (
               <GenerationCountPicker
                 batchSizeMax={selectedModel?.batch_size_max ?? 4}
                 batchSizeOptions={selectedModel?.batch_size_options}
@@ -1878,7 +2003,7 @@ export default function CreateVideo() {
                 handleCountChange={setNumVideos}
                 panelTitle="No. of videos"
               />
-            }
+            )}
             leftToolbar={
               <>
                 {hasSizeOptions && (
@@ -1993,9 +2118,7 @@ export default function CreateVideo() {
                       isActive={generateWithSound}
                       icon={AudioLinesIcon}
                       activeIcon={AudioLinesIcon}
-                      onClick={() =>
-                        setUi({ generateWithSound: !generateWithSound })
-                      }
+                      onClick={toggleGenerateWithSound}
                       className={
                         generateWithSound
                           ? "bg-white/10 hover:bg-white/15 border-white/40"
@@ -2109,6 +2232,27 @@ export default function CreateVideo() {
             onNavigatePrev={lightbox.navigatePrev}
             onNavigateNext={lightbox.navigateNext}
             onDeleted={gallery.removeItem}
+            renderVideoActions={
+              canFinishSeedanceDraft
+                ? (mediaToken, model) => model === DEFAULT_MODEL_ID && (
+                    <SeedanceDraftFinishActions
+                      key={mediaToken}
+                      mediaToken={mediaToken}
+                      onFinish={async (resolution) => {
+                        const success = await submitVideo(
+                          { model: DEFAULT_MODEL_ID, resolution, seedanceDraft: { operation: "finish", media_token: mediaToken } },
+                          "Seedance 2.5",
+                          "Continue Seedance draft",
+                        );
+                        if (success) {
+                          lightbox.closeLightbox();
+                          toast.success("Seedance draft render queued");
+                        }
+                      }}
+                    />
+                  )
+                : undefined
+            }
           />
         </>
       }

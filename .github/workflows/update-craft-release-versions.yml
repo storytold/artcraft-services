@@ -30,8 +30,35 @@ jobs:
           egress-policy: audit
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The default is the commit that started the run. A run that waited in the concurrency
+          # group for hours then branched from a main that had moved, and its pull request
+          # conflicted with the version update that had merged in the meantime.
+          ref: ${{ github.event.repository.default_branch || 'main' }}
+
+      # The job runs the workflow file from the commit that queued it, even after the checkout
+      # above takes the current default branch. If that file changed in the meantime (for
+      # example a rollback pin in pinnedVersions), applying the stale script to the current
+      # catalog would overwrite the pin. Skip and let a later run use the current file.
+      - name: Stop if this run's workflow is not the one on the default branch
+        id: workflow
+        env:
+          QUEUED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          file=.github/workflows/update-craft-release-versions.yml
+          git fetch --depth=1 origin "$QUEUED_SHA"
+          if git diff --quiet "$QUEUED_SHA" HEAD -- "$file"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This run was queued with a different $file than the commit just checked out."
+            echo "A later run that uses the current file will apply it (for example a rollback pin)."
+            git diff --stat "$QUEUED_SHA" HEAD -- "$file"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check latest releases and update versions
+        if: steps.workflow.outputs.current == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -39,6 +66,13 @@ jobs:
             const { pathToFileURL } = require("node:url");
             const { selectDeveloperNightly } = await import(pathToFileURL(
               require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/select-developer-nightly.mjs")
+            ).href);
+            const { flatpakOciImagesPushed, newestWithFlatpakImages } = await import(pathToFileURL(
+              require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/flatpak-oci-ready.mjs")
+            ).href);
+
+            const { collectAssetSizes } = await import(pathToFileURL(
+              require("node:path").resolve("frontend/apps/artcraft-website-next/scripts/release-asset-sizes.mjs")
             ).href);
 
             const owner = "storytold";
@@ -89,10 +123,29 @@ jobs:
             const datesFile = "frontend/apps/artcraft-website-next/src/lib/craft-release-publication-dates.json";
             const previousDates = JSON.parse(fs.readFileSync(datesFile, "utf8"));
             const publicationDates = {};
+            const freebsdAssets = {};
+            const freebsdAssetsFile = "frontend/apps/artcraft-website-next/src/lib/craft-freebsd-assets.json";
             function recordPublication(repo, tag, publishedAt) {
               if (typeof publishedAt === "string" && Number.isFinite(Date.parse(publishedAt))) {
                 publicationDates[`${repo}@${tag}`] = publishedAt;
               }
+            }
+
+            // Download sizes for the signed launcher catalog. SHA256SUMS.txt has no sizes, so record
+            // them here for the stable and prerelease tags selected below, and for community apps.
+            // Developer nightlies carry their own verified sizes in CRAFT_DEVELOPER_RELEASES.
+            // The catalog only uses sizes whose digest matches the current checksum list.
+            const sizesFile = "frontend/apps/artcraft-website-next/src/lib/craft-release-asset-sizes.json";
+            let previousSizes = {};
+            try {
+              previousSizes = JSON.parse(fs.readFileSync(sizesFile, "utf8"));
+            } catch (err) {
+              core.info(`No usable recorded asset sizes yet: ${err.message}`);
+            }
+            const assetSizes = {};
+            function recordAssetSizes(repo, tag, assets) {
+              const sizes = collectAssetSizes(assets);
+              if (sizes) assetSizes[`${repo}@${tag}`] = sizes;
             }
 
             const assetsMatch = content.match(
@@ -231,11 +284,19 @@ jobs:
 
               const pinnedVersion = pinnedVersions[repo];
 
+              // An app or launcher release pushes its Flatpak OCI images only once it is published
+              // (craft-common-actions#536), and the website's Flatpak index fails while a listed
+              // <version>-<arch> tag is missing: list the newest version whose images exist.
               const selected = pinnedVersion
                 ? versions.find(
                     version => version.text === pinnedVersion
                   )
-                : versions[versions.length - 1];
+                : repo === studio.repo
+                  ? versions[versions.length - 1]
+                  : await newestWithFlatpakImages(versions, {
+                      pushed: version => flatpakOciImagesPushed(owner + "/" + repo, version),
+                      warn: message => core.warning(repo + ": " + message),
+                    });
 
               if (!selected) {
                 if (pinnedVersion) {
@@ -250,7 +311,18 @@ jobs:
               }
 
               validateReleaseAssets(repo, fileSlug, selected);
+              if (repo !== studio.repo) {
+                const prefix = `${fileSlug}-${selected.text}-freebsd-`;
+                const files = selected.assets.map(asset => asset.name).filter(name =>
+                  name.startsWith(prefix) && /^(x86_64|aarch64)\.(pkg|tar\.gz)$/.test(name.slice(prefix.length))
+                ).sort();
+                if (!files.some(name => name.startsWith(`${prefix}x86_64.`))) {
+                  throw new Error(`Release ${owner}/${repo}@${selected.tag} is missing its FreeBSD x86_64 build.`);
+                }
+                freebsdAssets[`${fileSlug}@${selected.tag}`] = files;
+              }
               recordPublication(`${owner}/${repo}`, selected.tag, selected.publishedAt);
+              recordAssetSizes(`${owner}/${repo}`, selected.tag, selected.assets);
 
               core.info(`${repo}: ${selected.text} (${selected.tag})`);
               return selected.text;
@@ -407,7 +479,7 @@ jobs:
               return null;
             }
 
-            const launcherOnlyNightlyApps = ["stencilcraft"];
+            const launcherOnlyNightlyApps = ["stencilcraft", "loopcraft"];
             const nightlyTargets = [
               { key: studio.repo, repo: studio.repo, fileSlug: studio.fileSlug },
               { key: launcher.fileSlug, repo: launcher.repo, fileSlug: launcher.fileSlug },
@@ -517,10 +589,11 @@ jobs:
                 const isPre = rel.prerelease || parsed.pre.length > 0;
                 if (!isPre) continue;
                 if (!best || compareSemver(parsed, best.parsed) > 0) {
-                  best = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                  best = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at, assets: rel.assets };
                 }
               }
               if (best) recordPublication(`${repoOwner}/${repoName}`, best.tag, best.publishedAt);
+              if (best) recordAssetSizes(`${repoOwner}/${repoName}`, best.tag, best.assets);
               return best ? { tag: best.tag, version: best.version } : null;
             }
 
@@ -575,7 +648,7 @@ jobs:
                 for (const rel of published) {
                   if (isNightlyTag(rel.tag_name)) {
                     if (!newestNightly) {
-                      newestNightly = { tag: rel.tag_name, version: rel.tag_name.replace(/^[vV]/, ""), publishedAt: rel.published_at };
+                      newestNightly = { tag: rel.tag_name, version: rel.tag_name.replace(/^[vV]/, ""), publishedAt: rel.published_at, assets: rel.assets };
                     }
                     continue;
                   }
@@ -583,10 +656,10 @@ jobs:
                   if (!parsed) continue;
                   if (rel.prerelease || parsed.pre.length > 0) {
                     if (!bestPre || compareSemver(parsed, bestPre.parsed) > 0) {
-                      bestPre = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                      bestPre = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at, assets: rel.assets };
                     }
                   } else if (!bestStable || compareSemver(parsed, bestStable.parsed) > 0) {
-                    bestStable = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at };
+                    bestStable = { parsed, tag: rel.tag_name, version: parsed.version, publishedAt: rel.published_at, assets: rel.assets };
                   }
                 }
                 if (bestStable || bestPre || newestNightly) {
@@ -596,6 +669,7 @@ jobs:
                   if (newestNightly) entry.nightly = { tag: newestNightly.tag, version: newestNightly.version };
                   for (const selected of [bestStable, bestPre, newestNightly]) {
                     if (selected) recordPublication(community.repo, selected.tag, selected.publishedAt);
+                    if (selected) recordAssetSizes(community.repo, selected.tag, selected.assets);
                   }
                   communityEntries[community.id] = entry;
                 }
@@ -630,15 +704,21 @@ jobs:
               for (const [key, date] of Object.entries(previousDates)) {
                 if (communityApps.some(app => key.startsWith(`${app.repo}@`))) publicationDates[key] = date;
               }
+              for (const [key, sizes] of Object.entries(previousSizes ?? {})) {
+                if (communityApps.some(app => key.startsWith(`${app.repo}@`))) assetSizes[key] = sizes;
+              }
             } else {
               content = content.replace(communityBlockPattern, (_, prefix) => `${prefix}${formattedCommunity};`);
             }
             fs.writeFileSync(file, content);
 
+            fs.writeFileSync(freebsdAssetsFile, JSON.stringify(Object.fromEntries(Object.entries(freebsdAssets).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             fs.writeFileSync(datesFile, JSON.stringify(Object.fromEntries(Object.entries(publicationDates).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
+            fs.writeFileSync(sizesFile, JSON.stringify(Object.fromEntries(Object.entries(assetSizes).sort(([a], [b]) => a.localeCompare(b))), null, 2) + "\n");
             core.info("Release versions updated successfully.");
 
       - name: Create or update pull request
+        if: steps.workflow.outputs.current == 'true'
         id: create-pr
         uses: step-security/create-pull-request@50c103da2b9ca12cd5bc013fc6931051a5aa872b # v8.1.1
         with:
@@ -661,7 +741,8 @@ jobs:
             - Validate all required release assets before updating the catalog.
             - Preserve catalog entries explicitly set to null.
             - Support pinned versions for intentional rollbacks.
-            - Keep the existing release asset configuration unchanged.
+            - Record release asset sizes and digests for the launcher catalog.
+            - Record published FreeBSD packages and tarballs for each selected release.
 
             Generated by the `Update Craft Release Versions` workflow.
           labels: |
@@ -698,7 +779,7 @@ jobs:
       # GITHUB_TOKEN may not trigger a release event workflow. Rebuild on dispatch,
       # manual or scheduled reconciliation even when no version PR was needed.
       - name: Trigger Cloudflare deploy when no version PR was needed
-        if: steps.create-pr.outputs.pull-request-number == ''
+        if: steps.workflow.outputs.current == 'true' && steps.create-pr.outputs.pull-request-number == ''
         env:
           DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |

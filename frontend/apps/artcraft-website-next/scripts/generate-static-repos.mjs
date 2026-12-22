@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { buildFreebsdRepo } from "./freebsd/build-repo.mjs";
 import { artcraftStudioDownloads } from "../src/lib/artcraft-studio.ts";
 import { getTutorialItems } from "../src/lib/content.ts";
 import { craftLauncherDownloads } from "../src/lib/craft-launcher.ts";
@@ -11,6 +12,7 @@ import {
   craftReleaseDownloads,
 } from "../src/lib/crafting-apps.ts";
 import { getFlatpakOciIndex } from "../src/lib/flatpak-oci.ts";
+import { SITE_URL } from "../src/lib/links.ts";
 import { buildOciSignaturePayload } from "../src/lib/flatpak-signatures.ts";
 import {
   RPM_REPO_TIMESTAMP,
@@ -146,7 +148,9 @@ async function buildPacmanRepos() {
 }
 
 /**
- * Generates Flatpak OCI lookaside OpenPGP signature packets (`signature-1`) for every indexed image digest.
+ * Generates Flatpak OCI lookaside OpenPGP signature packets for every indexed image digest:
+ * `signature-1` names the registry, `signature-2` the remote host Flatpak >= 1.18.1 checks for
+ * system-wide installs (flatpak/flatpak#6962).
  */
 async function buildFlatpakSignatures() {
   if (!signingConfigured) return;
@@ -158,13 +162,16 @@ async function buildFlatpakSignatures() {
       seenDigests.add(image.Digest);
       tasks.push(
         (async () => {
-          const payload = buildOciSignaturePayload(image.Digest, repo.Repository);
-          const sig = await signInlineBinary(Buffer.from(payload, "utf-8"));
-          if (!sig) {
-            throw new Error(`Failed to sign Flatpak OCI digest ${image.Digest} for ${repo.Repository}`);
-          }
           const hex = image.Digest.slice("sha256:".length);
-          writeOut(`oci-signatures/${repo.Repository}@sha256=${hex}/signature-1`, Buffer.from(sig));
+          const identityHosts = [undefined, new URL(SITE_URL).host];
+          for (const [i, identityHost] of identityHosts.entries()) {
+            const payload = buildOciSignaturePayload(image.Digest, repo.Repository, undefined, identityHost);
+            const sig = await signInlineBinary(Buffer.from(payload, "utf-8"));
+            if (!sig) {
+              throw new Error(`Failed to sign Flatpak OCI digest ${image.Digest} for ${repo.Repository}`);
+            }
+            writeOut(`oci-signatures/${repo.Repository}@sha256=${hex}/signature-${i + 1}`, Buffer.from(sig));
+          }
         })(),
       );
     }
@@ -174,6 +181,7 @@ async function buildFlatpakSignatures() {
 
 await Promise.all([
   buildAptRepo(),
+  signingConfigured && buildFreebsdRepo(writeOut),
   buildRpmRepos(),
   buildPacmanRepos(),
   buildFlatpakSignatures(),

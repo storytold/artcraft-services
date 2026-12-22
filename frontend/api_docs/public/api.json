@@ -11472,6 +11472,22 @@
         ],
         "summary": "List available audio models.",
         "operationId": "omni_gen_audio_models_handler",
+        "parameters": [
+          {
+            "name": "catalog_version",
+            "in": "query",
+            "description": "Catalog version 2 adds Seed Audio 1.5.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -11511,6 +11527,20 @@
                   "$ref": "#/components/schemas/OmniGenImageModelsProvider"
                 }
               ]
+            }
+          },
+          {
+            "name": "catalog_version",
+            "in": "query",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
             }
           }
         ],
@@ -11601,6 +11631,20 @@
                   "$ref": "#/components/schemas/OmniGenVideoModelsProvider"
                 }
               ]
+            }
+          },
+          {
+            "name": "catalog_version",
+            "in": "query",
+            "description": "Version 6 includes Seedance 2.6 and Seedance 2.6 Flash.\nVersion 5 includes Muse Video 2.\nVersion 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
             }
           }
         ],
@@ -17688,7 +17732,8 @@
           "suno_remix",
           "suno_sounds",
           "suno_sample",
-          "seed_audio_1p0"
+          "seed_audio_1p0",
+          "seed_audio_1p5"
         ]
       },
       "CommonBitrate": {
@@ -17717,6 +17762,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_pro_1p1",
           "flux_pro_1p1_ultra",
           "gpt_image_1",
@@ -17724,6 +17770,8 @@
           "gpt_image_2",
           "gpt_image_2p5_flare",
           "gpt_image_2p5_sunburst",
+          "gpt_image_2p6_flare",
+          "gpt_image_2p6_sunburst",
           "grok_imagine_image",
           "grok_imagine_image_q",
           "midjourney_7",
@@ -17731,12 +17779,15 @@
           "midjourney_8",
           "nano_banana",
           "nano_banana_2",
+          "nano_banana_2p1",
+          "nano_banana_3",
           "nano_banana_pro",
           "seedream_4",
           "seedream_4p5",
           "seedream_5_lite",
           "seedream_5p0_pro",
           "seedream_5p0_pro_u",
+          "seedream_5p5",
           "qwen_edit_2511_angles",
           "flux_2_lora_angles"
         ]
@@ -17795,6 +17846,7 @@
         "enum": [
           "flux_1_dev",
           "flux_1_schnell",
+          "flux_3p1_image",
           "flux_dev_juggernaut",
           "flux_pro_1",
           "flux_pro_1p1",
@@ -17806,6 +17858,8 @@
           "gpt_image_2",
           "gpt_image_2p5_flare",
           "gpt_image_2p5_sunburst",
+          "gpt_image_2p6_flare",
+          "gpt_image_2p6_sunburst",
           "grok_image",
           "grok_imagine_image",
           "grok_imagine_image_q",
@@ -17816,12 +17870,15 @@
           "gemini_25_flash",
           "nano_banana",
           "nano_banana_2",
+          "nano_banana_2p1",
+          "nano_banana_3",
           "nano_banana_pro",
           "seedream_4",
           "seedream_4p5",
           "seedream_5_lite",
           "seedream_5p0_pro",
           "seedream_5p0_pro_u",
+          "seedream_5p5",
           "midjourney",
           "midjourney_v6",
           "midjourney_v6p1",
@@ -17845,6 +17902,12 @@
           "kling_2p6_pro",
           "kling_3p0_standard",
           "kling_3p0_pro",
+          "kling_4p0",
+          "kling_4p5",
+          "happy_wan_1p0",
+          "happy_wan_prime",
+          "magi_2",
+          "muse_video_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -17865,7 +17928,10 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
+          "seedance_2p6",
+          "seedance_2p6_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",
@@ -17881,6 +17947,7 @@
           "suno_sounds",
           "suno_sample",
           "seed_audio_1p0",
+          "seed_audio_1p5",
           "preview_model",
           "preview_model_fast",
           "switch_x",
@@ -17982,6 +18049,12 @@
           "kling_2p6_pro",
           "kling_3p0_standard",
           "kling_3p0_pro",
+          "kling_4p0",
+          "kling_4p5",
+          "happy_wan_1p0",
+          "happy_wan_prime",
+          "magi_2",
+          "muse_video_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -18001,7 +18074,10 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
+          "seedance_2p6",
+          "seedance_2p6_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",
@@ -18014,6 +18090,14 @@
           "vidu_q3_turbo",
           "preview_model",
           "preview_model_fast"
+        ]
+      },
+      "CommonVideoOutputFormat": {
+        "type": "string",
+        "description": "Output video containers for generation. Unset options retain the provider default.\nModels without output-format support ignore this option.\n\nNB: Keep the max serialized length to 16 characters.",
+        "enum": [
+          "mp4",
+          "mov"
         ]
       },
       "CommonWebError": {
@@ -23813,6 +23897,13 @@
           "square",
           "wide",
           "tall"
+        ]
+      },
+      "HappyWanOperation": {
+        "type": "string",
+        "enum": [
+          "edit",
+          "extend"
         ]
       },
       "Hunyuan3dV3GenerateType": {
@@ -31787,6 +31878,17 @@
             ],
             "description": "Whether to turn on/off audio.\nNot all models support audio, not all models have a choice.\nSome models will default this to true, others will default it to false,\nso it's best to be explicit."
           },
+          "happy_wan_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HappyWanOperation",
+                "description": "HappyWan edit or extend. The first video is the source. Prime accepts up to nine additional reference videos.\nEdit also accepts image and audio references. Prime Extend accepts a duration for the new segment."
+              }
+            ]
+          },
           "idempotency_token": {
             "type": [
               "string",
@@ -31811,6 +31913,17 @@
               "null"
             ],
             "description": "Some models support negative text prompts."
+          },
+          "output_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommonVideoOutputFormat",
+                "description": "HappyWan Standard and Seedance 2.5 (including Ultra) accept \"mp4\" or \"mov\" (QuickTime).\nHappyWan Prime accepts \"mp4\". These models default to MP4. Other models ignore this field."
+              }
+            ]
           },
           "prompt": {
             "type": [
@@ -31911,6 +32024,16 @@
               }
             ]
           },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation"
+              }
+            ]
+          },
           "start_frame_image_media_token": {
             "oneOf": [
               {
@@ -31937,6 +32060,17 @@
             "format": "int32",
             "description": "How many videos to generate.",
             "minimum": 0
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation",
+                "description": "Edit the supplied videos or continue a single source clip. Supported by Muse Video 2."
+              }
+            ]
           }
         }
       },
@@ -31952,7 +32086,7 @@
             "items": {
               "$ref": "#/components/schemas/MediaFileToken"
             },
-            "description": "Reference audio (optional).\nThe remix/sample source, or Seed Audio @Audio references (up to 3)."
+            "description": "Reference audio (optional).\nThe source for remix, sampling, or stem separation, or Seed Audio voice references."
           },
           "bpm": {
             "type": [
@@ -32047,6 +32181,26 @@
             "description": "Output sample rate in Hz (Seed Audio: 8000/16000/24000/32000/44100/48000).",
             "minimum": 0
           },
+          "seed_audio_mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedAudio15Mode",
+                "description": "Seed Audio 1.5 operation. Defaults to text-to-audio."
+              }
+            ]
+          },
+          "source_duration_millis": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Source length for cost estimates. Generation uses stored media metadata.",
+            "minimum": 0
+          },
           "speed": {
             "type": [
               "number",
@@ -32061,6 +32215,24 @@
               "null"
             ],
             "description": "Style/genre direction (Suno's \"tags\")."
+          },
+          "target_language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Target language for video translation (e.g. \"es-MX\")."
+          },
+          "video_media_token": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaFileToken",
+                "description": "Source video for Seed Audio 1.5 dubbing or translation."
+              }
+            ]
           },
           "volume": {
             "type": [
@@ -32650,6 +32822,13 @@
               "null"
             ]
           },
+          "image_edit_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the model accepts an image as the source of an edit."
+          },
           "image_refs_max": {
             "type": [
               "integer",
@@ -32771,6 +32950,15 @@
         "type": "object",
         "description": "Query string parameters for the image models endpoint.",
         "properties": {
+          "catalog_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Version 2 exposes the expanded Studio catalog. Version 3 adds Nano Banana 2.1, Nano Banana 3, and FLUX 3.1 Image.",
+            "minimum": 0
+          },
           "provider": {
             "oneOf": [
               {
@@ -33645,6 +33833,17 @@
             ],
             "description": "Whether to turn on/off audio.\nNot all models support audio, not all models have a choice.\nSome models will default this to true, others will default it to false,\nso it's best to be explicit."
           },
+          "happy_wan_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HappyWanOperation",
+                "description": "HappyWan edit or extend. The first video is the source. Prime accepts up to nine additional reference videos.\nEdit also accepts image and audio references. Prime Extend accepts a duration for the new segment."
+              }
+            ]
+          },
           "idempotency_token": {
             "type": [
               "string",
@@ -33669,6 +33868,17 @@
               "null"
             ],
             "description": "Some models support negative text prompts."
+          },
+          "output_format": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommonVideoOutputFormat",
+                "description": "HappyWan Standard and Seedance 2.5 (including Ultra) accept \"mp4\" or \"mov\" (QuickTime).\nHappyWan Prime accepts \"mp4\". These models default to MP4. Other models ignore this field."
+              }
+            ]
           },
           "prompt": {
             "type": [
@@ -33739,6 +33949,17 @@
               }
             ]
           },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation",
+                "description": "Seedance 2.5's preview or finish operation."
+              }
+            ]
+          },
           "start_frame_image_media_token": {
             "oneOf": [
               {
@@ -33758,6 +33979,17 @@
             "format": "int32",
             "description": "How many videos to generate.",
             "minimum": 0
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation",
+                "description": "Edit the supplied videos or continue a single source clip. Supported by Muse Video 2."
+              }
+            ]
           }
         }
       },
@@ -34037,6 +34269,15 @@
               "null"
             ]
           },
+          "happy_wan_operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HappyWanOperation"
+            }
+          },
           "image_references_max": {
             "type": [
               "integer",
@@ -34112,6 +34353,12 @@
               "$ref": "#/components/schemas/CommonResolution"
             }
           },
+          "seedance_draft_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "show_generate_with_sound_toggle": {
             "type": [
               "boolean",
@@ -34172,6 +34419,16 @@
               "boolean",
               "null"
             ]
+          },
+          "video_transform_operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/VideoTransformOperation"
+            },
+            "description": "Operations available when a source video is supplied."
           }
         }
       },
@@ -34205,6 +34462,15 @@
         "type": "object",
         "description": "Query string parameters for the video models endpoint.",
         "properties": {
+          "catalog_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Version 4 includes HappyWan Omni Reference, edit and extend when enabled.",
+            "minimum": 0
+          },
           "provider": {
             "oneOf": [
               {
@@ -35168,6 +35434,16 @@
           "used_upscaler": {
             "type": "boolean",
             "description": "If an upscaling pass was used.\nThis might not be present for all types of inference\nand typically only applies to video style transfer."
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation"
+              }
+            ]
           }
         }
       },
@@ -36602,6 +36878,42 @@
           "ten_eighty_p"
         ]
       },
+      "SeedanceDraftOperation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "operation"
+            ],
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "preview"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "media_token",
+              "operation"
+            ],
+            "properties": {
+              "media_token": {
+                "$ref": "#/components/schemas/MediaFileToken"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "finish"
+                ]
+              }
+            }
+          }
+        ]
+      },
       "SeedanceVideoInfo": {
         "type": "object",
         "description": "Seedance (ByteDance) provenance from an embedded C2PA manifest.",
@@ -36997,6 +37309,15 @@
             "type": "string"
           }
         }
+      },
+      "SeedAudio15Mode": {
+        "type": "string",
+        "enum": [
+          "text_to_audio",
+          "video_dubbing",
+          "video_translation",
+          "stem_separation"
+        ]
       },
       "SetFolderColorCodeRequest": {
         "type": "object",
@@ -39468,6 +39789,7 @@
           "kling_2p6_pro",
           "kling_3p0_standard",
           "kling_3p0_pro",
+          "kling_4p0",
           "happy_horse_1p0",
           "seedance_1p0_lite",
           "seedance_1p5_pro",
@@ -41197,6 +41519,14 @@
           "dreamina",
           "kling",
           "unrecognized"
+        ]
+      },
+      "VideoTransformOperation": {
+        "type": "string",
+        "description": "A video-to-video operation using the supplied videos as source clips.",
+        "enum": [
+          "edit",
+          "continue"
         ]
       },
       "Visibility": {
