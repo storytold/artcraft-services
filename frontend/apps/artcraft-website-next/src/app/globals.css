@@ -338,6 +338,7 @@ html[data-ruler="on"]::-webkit-scrollbar {
 .app-soundcraft { --app: #14a9c4; --app-ink: #0b6f82; }
 .app-deckcraft { --app: #f26b1d; --app-ink: #ad4306; }
 .app-cadcraft { --app: #14a3c7; --app-ink: #09596d; }
+.app-stencilcraft { --app: #a84ec7; --app-ink: #6e2285; }
 .app-gridcraft { --app: #1f9d55; --app-ink: #136938; }
 .app-craft-anything { --app: #4e7bfb; --app-ink: #1659c4; }
 :root[data-theme="dark"] .app-photocraft { --app-ink: #7fb0ff; }
@@ -355,6 +356,7 @@ html[data-ruler="on"]::-webkit-scrollbar {
 :root[data-theme="dark"] .app-soundcraft { --app-ink: #52d1ea; }
 :root[data-theme="dark"] .app-deckcraft { --app-ink: #ff9657; }
 :root[data-theme="dark"] .app-cadcraft { --app-ink: #4cc7e6; }
+:root[data-theme="dark"] .app-stencilcraft { --app-ink: #d89ef0; }
 :root[data-theme="dark"] .app-gridcraft { --app-ink: #5ee089; }
 :root[data-theme="dark"] .app-craft-anything { --app-ink: #74aaff; }
 @media (prefers-color-scheme: dark) {
@@ -373,6 +375,7 @@ html[data-ruler="on"]::-webkit-scrollbar {
   :root:not([data-theme="light"]) .app-soundcraft { --app-ink: #52d1ea; }
   :root:not([data-theme="light"]) .app-deckcraft { --app-ink: #ff9657; }
   :root:not([data-theme="light"]) .app-cadcraft { --app-ink: #4cc7e6; }
+  :root:not([data-theme="light"]) .app-stencilcraft { --app-ink: #d89ef0; }
   :root:not([data-theme="light"]) .app-gridcraft { --app-ink: #5ee089; }
   :root:not([data-theme="light"]) .app-craft-anything { --app-ink: #74aaff; }
 }

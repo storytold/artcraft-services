@@ -38,6 +38,7 @@ export type CraftAppSlug =
   | "soundcraft"
   | "deckcraft"
   | "cadcraft"
+  | "stencilcraft"
   | "gridcraft"
   | "craft-anything";
 
@@ -1195,6 +1196,70 @@ export const CRAFTING_APPS: CraftApp[] = [
     ],
   },
   {
+    slug: "stencilcraft",
+    prefix: "Stencil",
+    category: "Stencil & cut preparation",
+    status: "In development",
+    headline: ["Cut-ready stencils, ", "built", " in pure Rust."],
+    pitch: "Open-source stencil and cut-preparation studio for laser, vinyl and blade cutters.",
+    lede: "Prepare vector art for laser, vinyl and blade cutters with kerf compensation, sheet tiling, layered cut operations and G-code preview, in a native Rust app that is open source and yours.",
+    schemaCategory: "DesignApplication",
+    platforms: ["macOS", "Windows", "Linux"],
+    rustVersion: "1.95",
+    features: [
+      {
+        title: "Cut-ready geometry",
+        body: "Kerf compensation with miter, round or bevel joins, path offsets, boolean path operations, replicate arrays and node editing in millimetres.",
+      },
+      {
+        title: "Layered cut operations",
+        body: "Group artwork into named cut, score and engrave passes with per-material profiles, cutting mats and live kerf preview.",
+      },
+      {
+        title: "Oversized sheet tiling",
+        body: "Split large designs across sheets with configurable overlap, registration marks and page or artwork bounds.",
+      },
+      {
+        title: "Safe dry-run workflow",
+        body: "Preview exact G-code and device command streams before sending a job; hardware output is always an explicit, deliberate step.",
+      },
+      {
+        title: "Open formats",
+        body: "Plain JSON .stencilcraft documents, SVG import and export, DXF R2000 and G-code output, plus direct copy-paste with other Craft apps.",
+      },
+      {
+        title: "Agent-ready",
+        body: "Every edit is an undoable engine command reachable from the CLI, a JSON-lines control channel and an MCP server.",
+      },
+    ],
+    shots: [
+      {
+        file: "hero.webp",
+        source: "stencilcraft-editor-rosette-dark.png",
+        caption: "Art Deco rosette — four layered cut operations",
+        alt: "StencilCraft in dark mode displaying a layered Art Deco rosette in teal, gold, ivory and jade with four named vinyl cut operations and transform controls on the right",
+      },
+      {
+        file: "botanical.webp",
+        source: "stencilcraft-botanical-stencil-dark.png",
+        caption: "Botanical stencil — 33 closed cut paths",
+        alt: "StencilCraft in dark mode showing a botanical stencil of three flowers and six diamonds as 33 closed red cut paths in a single cut operation",
+      },
+      {
+        file: "herbs-dark.webp",
+        source: "stencilcraft-editor-herbs-label-dark.png",
+        caption: "Fresh Herbs label — lettering and layered borders",
+        alt: "StencilCraft in dark mode displaying a forest green, gold and cream Fresh Herbs label split across four layered cut operations",
+      },
+      {
+        file: "herbs-light.webp",
+        source: "stencilcraft-editor-herbs-label-light.png",
+        caption: "Light theme — Fresh Herbs label",
+        alt: "StencilCraft in its light theme displaying the Fresh Herbs label with the Geometry, Operations and Transform panels on the right",
+      },
+    ],
+  },
+  {
     slug: "gridcraft",
     prefix: "Grid",
     category: "Spreadsheets & data analysis",
@@ -1312,6 +1377,7 @@ const COUNT_WORDS = [
   "Fifteen",
   "Sixteen",
   "Seventeen",
+  "Eighteen",
 ];
 
 /** "Seven" — the family size as a capitalized word, for headlines. */

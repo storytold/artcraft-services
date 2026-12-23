@@ -12,6 +12,7 @@ import { trackAttrs } from "@/lib/analytics";
 import { CRAFT_LAUNCHER_RELEASE } from "@/lib/crafting-app-releases";
 import {
   CRAFTING_APPS,
+  CRAFTING_APPS_COUNT_WORD,
   craftAppBuildCommand,
   craftAppIndex,
   craftAppName,
@@ -408,7 +409,8 @@ export function AppFamily({ app, index }: { app: CraftApp; index: string }) {
           <ArrowUpRightIcon aria-hidden className="h-3.5 w-3.5" />
         </Link>
       </div>
-      {/* Sixteen siblings: two and four across fill every row; three would strand one. */}
+      {/* Seventeen siblings: the closing hub cell fills the one cell left two
+          across and the three left four across, so every row stays full. */}
       <div
         data-reveal-group
         className="grid gap-px border-t border-line bg-line md:grid-cols-2 xl:grid-cols-4"
@@ -421,6 +423,31 @@ export function AppFamily({ app, index }: { app: CraftApp; index: string }) {
             compact
           />
         ))}
+        <Link
+          href="/apps"
+          data-reveal
+          className="group flex flex-col justify-between gap-8 bg-bg p-6 md:p-8 xl:col-span-3 xl:flex-row xl:items-end"
+        >
+          <div>
+            <p className="hud-label text-faint">
+              {CRAFTING_APPS_COUNT_WORD} apps
+            </p>
+            <h3 className="mt-4 font-display text-3xl font-medium leading-[1.05] tracking-[-0.03em] text-ink-strong">
+              Explore the whole <ColorAccent>family</ColorAccent>.
+            </h3>
+            <p className="mt-3 max-w-xl leading-relaxed text-muted">
+              Compare every Crafting App side by side, or get ArtCraft Launcher
+              to install and update them all together.
+            </p>
+          </div>
+          <span className="hud-label flex shrink-0 items-center gap-1.5 text-muted group-hover:text-ink">
+            All Crafting Apps
+            <ArrowUpRightIcon
+              aria-hidden
+              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </span>
+        </Link>
       </div>
     </SectionShell>
   );

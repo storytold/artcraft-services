@@ -228,7 +228,7 @@ export const CRAFT_LAUNCHER_RELEASE: CraftRelease | null = craftRelease(
 );
 
 // Every app must be listed, so a new slug fails the type check until it is.
-export const CRAFT_APP_RELEASES: Record<CraftAppSlug | "stencilcraft", CraftRelease | null> = {
+export const CRAFT_APP_RELEASES: Record<CraftAppSlug, CraftRelease | null> = {
   photocraft: craftRelease("0.24.6"),
   vectorcraft: craftRelease("0.27.0"),
   filmcraft: craftRelease("0.21.1"),
@@ -269,7 +269,7 @@ export type CraftNightlyRelease = {
 // Updated automatically by `.github/workflows/update-craft-release-versions.yml` from the
 // newest published nightly prerelease per repository, regardless of its tag name.
 export const CRAFT_NIGHTLY_RELEASES: Partial<
-  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft" | "loopcraft" | "boxcraft", CraftNightlyRelease>
+  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "loopcraft" | "boxcraft", CraftNightlyRelease>
 > = {
   photocraft: { tag: "v0.24.6-nightly.20261216.49723038103.1.ge7f21abb2042", version: "0.24.6-nightly.20261216.49723038103.1.ge7f21abb2042", flatpak: true, appImage: true },
   vectorcraft: { tag: "v0.25.3-nightly.20261210.48490319672.1.gf6f77a6eaf75", version: "0.25.3-nightly.20261210.48490319672.1.gf6f77a6eaf75", flatpak: true, appImage: true },
@@ -305,7 +305,7 @@ export type CraftDeveloperRelease = {
 // Unlike CRAFT_NIGHTLY_RELEASES (which tracks distro packages), this also tracks portable
 // Windows, macOS and Linux builds. Updated by the same release reconciliation.
 export const CRAFT_DEVELOPER_RELEASES: Partial<
-  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "stencilcraft" | "loopcraft" | "boxcraft", CraftDeveloperRelease>
+  Record<CraftAppSlug | "artcraft-launcher" | "artcraft" | "loopcraft" | "boxcraft", CraftDeveloperRelease>
 > = {
   "photocraft": {
     "tag": "v0.24.6-nightly.20261216.49723038103.1.ge7f21abb2042",
@@ -4526,7 +4526,7 @@ export type CraftChannelRelease = {
 // Highest-version non-nightly beta/RC prerelease per repository, updated automatically by
 // `.github/workflows/update-craft-release-versions.yml`.
 export const CRAFT_PRERELEASE_RELEASES: Partial<
-  Record<CraftAppSlug | "artcraft-launcher" | "stencilcraft", CraftChannelRelease>
+  Record<CraftAppSlug | "artcraft-launcher", CraftChannelRelease>
 > = {
   photocraft: { tag: "v0.1.1-rc.5", version: "0.1.1-rc.5" },
   anicraft: { tag: "v0.4.0", version: "0.4.0" },
