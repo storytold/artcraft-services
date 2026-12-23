@@ -3643,6 +3643,228 @@
       "sha256": "ab702786b24d2fcfde729825b606500f7ff602bd5c41552599e052a82eadd4e7"
     }
   },
+  "storytold/stencilcraft@v0.1.0": {
+    "release-signing-key.asc": {
+      "size": 803,
+      "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
+    },
+    "SHA256SUMS.txt": {
+      "size": 5704,
+      "sha256": "6b506660ede5f706fa30153dade5c44c8216b99900a708c3d3d65546f051c472"
+    },
+    "SHA256SUMS.txt.asc": {
+      "size": 228,
+      "sha256": "ccccf92893515870a9b708f46d6977dd103848b6c95e0157fda8dd91e5665752"
+    },
+    "stencilcraft-0.1.0-freebsd-aarch64.pkg": {
+      "size": 112572144,
+      "sha256": "d224d40e35dde1cbf09d14c38adf934a3b24b61e86d8a215331076044351d2b5"
+    },
+    "stencilcraft-0.1.0-freebsd-aarch64.tar.gz": {
+      "size": 149784113,
+      "sha256": "c0a88fd1fe1f656bc52157d0a82a5dcb126da3701ae4276a1f7094924810077e"
+    },
+    "stencilcraft-0.1.0-freebsd-x86_64.pkg": {
+      "size": 118702165,
+      "sha256": "e97d5369977e2bf428f6ec23df0e0bfc85b48b51e3328ebc44a1c6167f460359"
+    },
+    "stencilcraft-0.1.0-freebsd-x86_64.tar.gz": {
+      "size": 158487068,
+      "sha256": "bbb660a99ce082e0f7617bc5186c4cf2418a17e0c6487a55407c29b0fc5b1b36"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.AppImage": {
+      "size": 140417544,
+      "sha256": "d1cb14ac95e984e1c53ea55e516d8406bccceb8518d9fa55a2414930b57fe8cd"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.AppImage.asc": {
+      "size": 228,
+      "sha256": "9e8633ba93b785d346a108ef8d29be9a2dd382088bb268bd3321600891e6b309"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.AppImage.zsync": {
+      "size": 240228,
+      "sha256": "5f51f099332f42d03727c5b7385e71275d6ad1f57ab86e1a6c108bfe4be4214f"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "61087c331d3d2199a0d4c4cccf1bd18d2e07d213d3af9773217f8cd4c9f61d93"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.deb": {
+      "size": 154720220,
+      "sha256": "3bb7d3a1a1e2d477d28a41b52b8c329025da043afd7f005c953d8c8fb88e23e5"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.deb.asc": {
+      "size": 228,
+      "sha256": "04e8555356d8a9328b2de5bb0c672deedb0edb2638bb5b03750578e036205c11"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.flatpak": {
+      "size": 99605704,
+      "sha256": "e3c59c993ce10fbee92fb39532c4c309f7cba941a3697db745d8b3be76f73993"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.flatpak.asc": {
+      "size": 228,
+      "sha256": "79eac25cf276011b2c981bd128f0881b1cc9e408bfda1421c816f634430d7405"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "090e1770a2a36db1aa6d03035cf22b9319ccb7e9c7bfd8303553ab94ae83c591"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.oci.sig": {
+      "size": 385,
+      "sha256": "ac4b1891d6e1d3b545dc77474043485abd11718659c32a020f75c64023bb12b5"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.pkg.tar.zst": {
+      "size": 111854164,
+      "sha256": "d93041fd7175df7f403c7a499735121461687d89be5b7ae361a577d29ee9e159"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "22237a71f091dbdd0f2b250d6d2115dc04924e96b356e34bb3e8778f295ab3d5"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.rpm": {
+      "size": 153410187,
+      "sha256": "7294442b66a7ec4ea5db7388e779e6fb0f614f1bff18f1493af40d8ed7a8d3a5"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.rpm.asc": {
+      "size": 228,
+      "sha256": "52fcd941d41bfe2b0250c70504a5eecefa7d9ed824cb89da3b592b12d8a40151"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.tar.gz": {
+      "size": 149992132,
+      "sha256": "e8b57a63359f4e84ff732ef87eb6900ad8be25a03dca2284135bb0b734adadd8"
+    },
+    "stencilcraft-0.1.0-linux-aarch64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "72a59f67dcb046db3b02975456e018ae2114d926cb653c6168722efd10821357"
+    },
+    "stencilcraft-0.1.0-linux-riscv64.deb": {
+      "size": 158076766,
+      "sha256": "0239034e2c435b07edc09e667fcbe5dfded3c44d270bcd552c7eca967033cb69"
+    },
+    "stencilcraft-0.1.0-linux-riscv64.deb.asc": {
+      "size": 228,
+      "sha256": "0ffc76db06334657aa7db19a41c75da982288007e102f89ccc68ae474427c45e"
+    },
+    "stencilcraft-0.1.0-linux-riscv64.rpm": {
+      "size": 157491554,
+      "sha256": "f5441d19e79dade0d9874b06a843b2e9775b62fbab667144df019589659a3ecd"
+    },
+    "stencilcraft-0.1.0-linux-riscv64.rpm.asc": {
+      "size": 228,
+      "sha256": "1c04f2efa5b4b1d79eee65b0512a0fdd2ce79e42bbef29aefd5326c84d7c6087"
+    },
+    "stencilcraft-0.1.0-linux-riscv64.tar.gz": {
+      "size": 155447299,
+      "sha256": "a7fcf2252cb51b7904f772cfe3c6f17c8c81f1fc4c613885d87e9c2280ea45c3"
+    },
+    "stencilcraft-0.1.0-linux-riscv64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "e5dbb8498db4804870e53ce7b6cdaa7333930c2e3a3af168f0eb1f5a60f07b87"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.AppImage": {
+      "size": 147474936,
+      "sha256": "e5d3909f54c2a323280080c77f997164b493ee29b4a4ae83b3fe65246190d6de"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.AppImage.asc": {
+      "size": 228,
+      "sha256": "f6a671240b4a95da6388a5e477277ea4e0c8b1f2c040b31f06699d2b50574d86"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.AppImage.zsync": {
+      "size": 252287,
+      "sha256": "0dadb774a571ddcfb09d760f32411bf6046fcd2a56452b716484d82443219a28"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "96920b498da4d4e31bab6ab1371d13329ae27e7f932ab1109609600d0e6eb1e2"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.deb": {
+      "size": 160331314,
+      "sha256": "79ac4614bd2bad30df17fd38e1f6d1450f9ddc54b9f598982a36dd4f85b82afb"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.deb.asc": {
+      "size": 228,
+      "sha256": "61ba920ec0e20e72f372c98c3381c211664ad35766f73ff38b30caf56b966fab"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.flatpak": {
+      "size": 107911536,
+      "sha256": "290b9d28e188c36a7161087023c3eb88abbd3f1ab375e7a5cb9271e9a83f9262"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.flatpak.asc": {
+      "size": 228,
+      "sha256": "283f3fa09ab41936bd17b8bc02facb490705225b6668bfd4821b134ad9af3c77"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "31afdaa0534661a9ca03189156314095243fa8d45cabcc4723dda0c167b0f2a2"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.oci.sig": {
+      "size": 388,
+      "sha256": "b57853033a0d9b09b6442ed29d91dcf984d2e165289a35b987d0397bc13cedc8"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.pkg.tar.zst": {
+      "size": 117052513,
+      "sha256": "adbe4b6f7da7eba4abbb057757647038626a01b3e809cbf098da14f57a950cb0"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "9ded981599ffbb87f1d6d6f167325c15b6a3d3f902d796405b8f958eba8ad258"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.rpm": {
+      "size": 159336107,
+      "sha256": "aaaeda04e76e03be73099ce7fc3119e17befea19dd3cbef446e3bb0f6583b04b"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.rpm.asc": {
+      "size": 228,
+      "sha256": "e34e2afbc48e26bd91f043770f338e50fb8cec5c4881d11e73ec23c87199cbb4"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.tar.gz": {
+      "size": 157475813,
+      "sha256": "8085f94ecf6d4a619b85b78e9c5e2e2704b90db130cac37986c2d79f2fa3c24e"
+    },
+    "stencilcraft-0.1.0-linux-x86_64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "34bf0445ce221ef7940e958b3f675cfce44772094b4a437ebef44a2a6f5c0d03"
+    },
+    "stencilcraft-0.1.0-macos-aarch64.dmg": {
+      "size": 91336558,
+      "sha256": "d25ae95347d93b01d434fb8d931cf2994b8222501bb8adecafa30e7d362d0d5b"
+    },
+    "stencilcraft-0.1.0-macos-universal.dmg": {
+      "size": 185639486,
+      "sha256": "63464f4e79ed4d65eeb08025bf0c7ff9a490521913f784858d1c5a4fbcfcdbe4"
+    },
+    "stencilcraft-0.1.0-macos-x86_64.dmg": {
+      "size": 96506068,
+      "sha256": "1691a1aac66c2544055a0617853020c5eedc0ccd508e5cad2698825ed831cabb"
+    },
+    "stencilcraft-0.1.0-windows-arm64-portable.zip": {
+      "size": 151157137,
+      "sha256": "96b7df539b216a257cff066d71ea04bd67a0b15d532f0c18c7b27e0f1dae61e0"
+    },
+    "stencilcraft-0.1.0-windows-arm64.msi": {
+      "size": 119578624,
+      "sha256": "12726d8f357d52a42f0d99c1cb2448000b0a679e41afa0833613abb149a4abfa"
+    },
+    "stencilcraft-0.1.0-windows-x64-portable.zip": {
+      "size": 159915588,
+      "sha256": "8ff35f1105440ef986f360454b6f502f0c0370e211ab4904d2d622a2fbf2f548"
+    },
+    "stencilcraft-0.1.0-windows-x64.msi": {
+      "size": 128163840,
+      "sha256": "74e149d1e6bdd08d1e379a0ece444ba4188ad2cd7547785f1584b401a5bf6d38"
+    },
+    "stencilcraft-cli-0.1.0-macos-aarch64.zip": {
+      "size": 63966767,
+      "sha256": "107361c963cc122184624a2a74777b7af37b1c6efdb3152752a9f264098cd22f"
+    },
+    "stencilcraft-cli-0.1.0-macos-universal.zip": {
+      "size": 131252202,
+      "sha256": "c82667a4a2cc1efcb999ac21583ad9a24fea40a59d169fee831c090967aeacc0"
+    },
+    "stencilcraft-cli-0.1.0-macos-x86_64.zip": {
+      "size": 67327014,
+      "sha256": "266a729f9ad821f6244716a7a83f5a5491742844722c065d2db8a6e4b9ab5e89"
+    }
+  },
   "storytold/texturecraft@v0.7.4": {
     "release-signing-key.asc": {
       "size": 803,
