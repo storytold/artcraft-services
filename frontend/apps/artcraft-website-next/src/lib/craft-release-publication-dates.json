@@ -14,12 +14,12 @@
   "storytold/designcraft@v0.23.0-nightly.20261222.50977208586.1.g169992c7abef": "2026-12-22T07:12:48Z",
   "storytold/effectcraft@v0.27.0": "2026-12-20T14:17:33Z",
   "storytold/effectcraft@v0.27.0-nightly.20261222.50977207326.1.g0bda17e35eb8": "2026-12-22T07:09:27Z",
-  "storytold/figcraft@v0.20.0-nightly.20261214.49200257984.1.gd805e400d97a": "2026-12-14T04:28:46Z",
   "storytold/figcraft@v0.21.0": "2026-12-16T13:18:18Z",
+  "storytold/figcraft@v0.21.0-nightly.20261223.51229406490.1.gc1906c055775": "2026-12-23T05:26:04Z",
   "storytold/filmcraft@v0.21.1": "2026-12-07T05:12:12Z",
   "storytold/filmcraft@v0.21.1-nightly.20261222.51014840392.1.g323d3456cd12": "2026-12-22T16:07:09Z",
   "storytold/gridcraft@v0.20.0": "2026-11-29T04:23:55Z",
-  "storytold/gridcraft@v0.20.0-nightly.20261222.51005742669.1.g0c0490b28ffa": "2026-12-22T09:28:12Z",
+  "storytold/gridcraft@v0.20.0-nightly.20261223.51238529793.1.gc69c968a3e53": "2026-12-23T05:39:20Z",
   "storytold/lightcraft@v0.23.0": "2026-12-13T22:58:14Z",
   "storytold/lightcraft@v0.23.0-nightly.20261217.49973865393.1.g2a3e7b9714f3": "2026-12-17T05:53:35Z",
   "storytold/loopcraft@v0.1.1-nightly.20261222.51132855598.1.g7c926f247ac1": "2026-12-22T20:07:29Z",
@@ -41,7 +41,7 @@
   "storytold/wordcraft@v0.21.0": "2026-12-09T14:37:43Z",
   "storytold/wordcraft@v0.21.0-nightly.20261222.50995977910.1.gaaae1ea34204": "2026-12-22T09:15:29Z",
   "tangency-labs/solidcraft@v0.69.0": "2026-12-21T06:27:59Z",
-  "tangency-labs/solidcraft@v0.69.0-nightly.20261222.236.1": "2026-12-22T06:18:38Z",
+  "tangency-labs/solidcraft@v0.69.0-nightly.20261223.238.1": "2026-12-23T06:20:41Z",
   "tangency-labs/solidcraft@v0.70.0": "2026-12-23T01:14:34Z",
   "UCSLabs/mailcraft@v0.18.0": "2026-12-14T02:31:37Z"
 }
