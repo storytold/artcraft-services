@@ -1029,206 +1029,206 @@
       "sha256": "0da1aa5a59976c0315de85cf3eb356696b37f69979615d91b5348d9731c03965"
     }
   },
-  "storytold/craft-launcher@v0.21.1": {
-    "artcraft-launcher-0.21.1-freebsd-aarch64.pkg": {
-      "size": 17661310,
-      "sha256": "3a43d61961dc45b6bcc84596743158e1a7755f67243835a59dfda14db1b54bf2"
+  "storytold/craft-launcher@v0.21.2": {
+    "artcraft-launcher-0.21.2-freebsd-aarch64.pkg": {
+      "size": 17872932,
+      "sha256": "9979e15a44a48008a3c40194605036e25b97f7cf44b80f851c40897acbe06193"
     },
-    "artcraft-launcher-0.21.1-freebsd-aarch64.tar.gz": {
-      "size": 24432024,
-      "sha256": "420b33ce3506e844d44bc5db8b4811080802e76e361ee1154bc80df75d832a0c"
+    "artcraft-launcher-0.21.2-freebsd-aarch64.tar.gz": {
+      "size": 24656271,
+      "sha256": "689f7bf10ebe4386a43de0cd403ac6c65935055c310ad60b9adea195bc77962a"
     },
-    "artcraft-launcher-0.21.1-freebsd-x86_64.pkg": {
-      "size": 18937751,
-      "sha256": "1eb3cda1d3f9c8106cf30f3c2b053f788622c84152b1b77d3db53f5e21df1d2d"
+    "artcraft-launcher-0.21.2-freebsd-x86_64.pkg": {
+      "size": 19158519,
+      "sha256": "1950d007a45b1476ff645b92f2aa2b839c89771b14f61d4255d4eb5bc8a75aff"
     },
-    "artcraft-launcher-0.21.1-freebsd-x86_64.tar.gz": {
-      "size": 26236039,
-      "sha256": "804a70b94ca1af318bf22c8176f090b5c951805ec3b32245266997c51ba4a5ab"
+    "artcraft-launcher-0.21.2-freebsd-x86_64.tar.gz": {
+      "size": 26490172,
+      "sha256": "986ca242836050e1ba7750f0c59d11d917b91d09a8ce0227590aff968ad3e42f"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.AppImage": {
-      "size": 22604296,
-      "sha256": "d76d87640388b9c1e87435213ad808c035901547887981aa70faf2bfc6a2a422"
+    "artcraft-launcher-0.21.2-linux-aarch64.AppImage": {
+      "size": 22841864,
+      "sha256": "dd20b66f30c84b23e9664a4cdc370d361b57384358209100feafd0e453918fb9"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.AppImage.asc": {
+    "artcraft-launcher-0.21.2-linux-aarch64.AppImage.asc": {
       "size": 228,
-      "sha256": "ef9670877adb30898e1b309e42f9dd2b8baaf903dd80d743da957b8f4aa4e1f4"
+      "sha256": "0d958e326e921791e27f23f88b73bcc57cbd7ac4d4ecf214d1c1536710a591be"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.AppImage.zsync": {
-      "size": 77531,
-      "sha256": "ca77f344123073d012d8c7b5b7bff913af69a366bca879b380203ef66a212a5c"
+    "artcraft-launcher-0.21.2-linux-aarch64.AppImage.zsync": {
+      "size": 78343,
+      "sha256": "c12ec464afe7b33a5d5898efa0446f89b6c498914321565230ffc1f941c3e05d"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.AppImage.zsync.asc": {
+    "artcraft-launcher-0.21.2-linux-aarch64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "aaf5d0840036286bcd1f70442d4324c8420aec82467988bd8c362ea700e81336"
+      "sha256": "c08da3f891dbfd99707122cc42dc8fef69d17b379c367f71cb3b530ded540edb"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.deb": {
-      "size": 24428138,
-      "sha256": "4380404b6b31671ae834a89ac904e717c67e424b807fef4ef4f7b40a34e1b769"
+    "artcraft-launcher-0.21.2-linux-aarch64.deb": {
+      "size": 24686040,
+      "sha256": "417b080b0f56d737155e70cfcefadf44891eaa626af519febe658b3881e0df07"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.deb.asc": {
+    "artcraft-launcher-0.21.2-linux-aarch64.deb.asc": {
       "size": 228,
-      "sha256": "c0dec7858e1f73330364165812b541313b73dcc135965b5b58ec06e1c43b8973"
+      "sha256": "d183a427ca7110ea7193f07d66747d5e1bd6ba2b3f5ae6ab99e13c13f585bb53"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.flatpak": {
-      "size": 15368168,
-      "sha256": "12b6f76a26aabec62c52ac54b6a6d308729a865ef461a788d20d60143352a596"
+    "artcraft-launcher-0.21.2-linux-aarch64.flatpak": {
+      "size": 15577776,
+      "sha256": "0fa751399cd80e9672a218de6995b6734154c1e4310982ee0fb1effcba0c68a8"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.flatpak.asc": {
+    "artcraft-launcher-0.21.2-linux-aarch64.flatpak.asc": {
       "size": 228,
-      "sha256": "6b6fcdf5dadd6db95039ad702607d2231c1136641d9a21d0689b81d57b584413"
+      "sha256": "5412268517145db595a96bc8cbad3e63169ac14b88cf358e6b0b776b51014e87"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.oci-manifest.json": {
+    "artcraft-launcher-0.21.2-linux-aarch64.oci-manifest.json": {
       "size": 493,
-      "sha256": "ecd544c49a4dde066dc69014e26b7e0e7bf2ccf9d8be560f062823749810411c"
+      "sha256": "0c008bdfa84025dc2a6358cb4340477d1df9c2a7381946ff07036138d41d0c2c"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.oci.sig": {
-      "size": 392,
-      "sha256": "ce7136adba1141227175c78a407c68855e33c7ac637ee68c43567268cf77fb5a"
+    "artcraft-launcher-0.21.2-linux-aarch64.oci.sig": {
+      "size": 384,
+      "sha256": "c5220e6a7c6ebdc680a1314cc4bbd530652dac933473a98138bad6d879329bae"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.pkg.tar.zst": {
-      "size": 17161682,
-      "sha256": "d4b6cc901431b9a11b8da9c30c50966a0ab0176e8cda5eb0c8edd5d3630bcc11"
+    "artcraft-launcher-0.21.2-linux-aarch64.pkg.tar.zst": {
+      "size": 17388749,
+      "sha256": "02119dd44a956f21d570d4b787e8d42791970f392348f4be6584242246b8a7a0"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.pkg.tar.zst.sig": {
+    "artcraft-launcher-0.21.2-linux-aarch64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "ec1e2f6a3f9b069b5bcd3d3d45b02999f20002631ef93c678a361acbd5e8e9a3"
+      "sha256": "7b975d6aba9b84ad03ba42a92098f6aa1d7fb69a47a7edea45a53470e5d322b0"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.rpm": {
-      "size": 24201497,
-      "sha256": "fe1f7ad1f5eb95638e5f8ee7685ff1876ebf09de4b4f88168ee7395c8d20a577"
+    "artcraft-launcher-0.21.2-linux-aarch64.rpm": {
+      "size": 24457931,
+      "sha256": "3ad64237ee38a1fec41ffc3108aac498563aad1b2c9e85e82f7f8296439cba9a"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.rpm.asc": {
+    "artcraft-launcher-0.21.2-linux-aarch64.rpm.asc": {
       "size": 228,
-      "sha256": "1032e93967f5397f0584dae5db8a382953a91e708cb6ed93143c24bd86624078"
+      "sha256": "4280d2dcde05d7ac61ef6834469b1ade02ad4590c2caa69984a89c706605b49d"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.tar.gz": {
-      "size": 23486091,
-      "sha256": "5020384a9c5ee83dcc56e907e58b82333589f571bf15ab22ef253a8a6b4d69d5"
+    "artcraft-launcher-0.21.2-linux-aarch64.tar.gz": {
+      "size": 23739530,
+      "sha256": "f85be0cbf030a67452a9de9023a063440c57ccbc8d0c007663f808ef48c3e7d1"
     },
-    "artcraft-launcher-0.21.1-linux-aarch64.tar.gz.asc": {
+    "artcraft-launcher-0.21.2-linux-aarch64.tar.gz.asc": {
       "size": 228,
-      "sha256": "752e1ae97279cb9f4490fa43471ea4a2f0130821f6a9a5ccc6be4293833bf229"
+      "sha256": "ba28394dfe886345bbab6bce1c505626bbf609ea4618262142005808f22d9085"
     },
-    "artcraft-launcher-0.21.1-linux-riscv64.deb": {
-      "size": 25041676,
-      "sha256": "82e68a7abf484a9f44a328628095b8df5ec923143a6621f4e552a614243e5795"
+    "artcraft-launcher-0.21.2-linux-riscv64.deb": {
+      "size": 25289564,
+      "sha256": "91340dbaa6c6969030af0f0425e0fb375e5bcd0ed319870ed12895b318254c90"
     },
-    "artcraft-launcher-0.21.1-linux-riscv64.deb.asc": {
+    "artcraft-launcher-0.21.2-linux-riscv64.deb.asc": {
       "size": 228,
-      "sha256": "731dd5b62a258259e7f36845521549d682a69b31f09b6d14bf11985982c22107"
+      "sha256": "5788d9b4890d819f4e95db8c4bf5fe30fc77215bb9a511489d11fd48ba83db0c"
     },
-    "artcraft-launcher-0.21.1-linux-riscv64.rpm": {
-      "size": 24972080,
-      "sha256": "6b2a567851261a444a06954f40df20660ee8b692e329320409544b0fa7bdf231"
+    "artcraft-launcher-0.21.2-linux-riscv64.rpm": {
+      "size": 25222557,
+      "sha256": "e9af2ace51a72edd0cd5d562ca22b702b28b1e16e66548badb8aefded1e4c761"
     },
-    "artcraft-launcher-0.21.1-linux-riscv64.rpm.asc": {
+    "artcraft-launcher-0.21.2-linux-riscv64.rpm.asc": {
       "size": 228,
-      "sha256": "908f3de64bf5b6b4f9cdba39095d3ecce128426994d6cf3ea6d7338bde87c03e"
+      "sha256": "cce927a4c236e1d6bd69f03060379b32bcf8ba2924437f846e9886deb41674a7"
     },
-    "artcraft-launcher-0.21.1-linux-riscv64.tar.gz": {
-      "size": 24572590,
-      "sha256": "37f0fa21f36a88a73270f6b58079e8607e96e3d311c6b5eddb73ae7d0870ef8f"
+    "artcraft-launcher-0.21.2-linux-riscv64.tar.gz": {
+      "size": 24821983,
+      "sha256": "8caf498dbd0dd480426b7a52a292599cefab0eaf1c4d7f11fa73560614f77c9b"
     },
-    "artcraft-launcher-0.21.1-linux-riscv64.tar.gz.asc": {
+    "artcraft-launcher-0.21.2-linux-riscv64.tar.gz.asc": {
       "size": 228,
-      "sha256": "4b3f150c1358d49735190302f4d11cd10d12addc3d4457b7fbd150271e9ae77d"
+      "sha256": "49be7706b3488e1df5e55e5427ad1a603eaf99676394598c20c3acd2c51601c8"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.AppImage": {
-      "size": 23820792,
-      "sha256": "a16262f3e4c67d86accc8cedb8b3eb5b4f73a9ce3ef088466668ccbc5785daab"
+    "artcraft-launcher-0.21.2-linux-x86_64.AppImage": {
+      "size": 24111608,
+      "sha256": "7a3a96f8b9a17823f7de0a1d4e352f5648402c0378ef13d0633b7a5c96b2fc56"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.AppImage.asc": {
+    "artcraft-launcher-0.21.2-linux-x86_64.AppImage.asc": {
       "size": 228,
-      "sha256": "d0fc70eba2c39e0361162e052681b494cbba010539e22cf047cfa8cb3e729d7f"
+      "sha256": "b98b158ef7f29740ee11ec774b2c6dc1c19fc10302372e63fe00d68610bd3e68"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.AppImage.zsync": {
-      "size": 81687,
-      "sha256": "919a5a7c6d70a5a3c74900d25e04281e0e3bd31bed3d6e2a80b8492a01a50350"
+    "artcraft-launcher-0.21.2-linux-x86_64.AppImage.zsync": {
+      "size": 82681,
+      "sha256": "c9c78bcf9039af1e491a39ebc93748620ae2ecdbd34c89d69450868269ef57a4"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.AppImage.zsync.asc": {
+    "artcraft-launcher-0.21.2-linux-x86_64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "67ab09e6d33680527e6cb9f567c1966813ac4e93199aebc0cc71929912dd03b7"
+      "sha256": "5dd26f996b785b54578272795ce8ae9d6626bbb60d5c0ca0530a2c1213c71e92"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.deb": {
-      "size": 25309134,
-      "sha256": "a6efd10c02ce3835d3e35835cf2f3412fbfebce584f048db9fefbd4818986dc2"
+    "artcraft-launcher-0.21.2-linux-x86_64.deb": {
+      "size": 25588120,
+      "sha256": "695f6a3403723e1a4e1998070b5765d9c1f69fedac30e4a72e7346a07182974b"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.deb.asc": {
+    "artcraft-launcher-0.21.2-linux-x86_64.deb.asc": {
       "size": 228,
-      "sha256": "594b098db36ec4f1fef076c6eecf8f72aa58d5bfb070e89b23c5702a6528fa81"
+      "sha256": "f02b2c3e273ff44269155e532d793502cfa49711fe63bf904cffeca090b0c201"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.flatpak": {
-      "size": 16915416,
-      "sha256": "49a64d639b559c4c6bd220e54262c0fbc222a3cf656b695e69d1473a7fa84a41"
+    "artcraft-launcher-0.21.2-linux-x86_64.flatpak": {
+      "size": 17138144,
+      "sha256": "9e275e1380440ea8f2ffd217a1e2b7b8214c45045d62fb2d147f4520a15bb645"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.flatpak.asc": {
+    "artcraft-launcher-0.21.2-linux-x86_64.flatpak.asc": {
       "size": 228,
-      "sha256": "8358128c7646800fa104f0cfa819397d8c9271599e62ccced6f7ea589e209fe1"
+      "sha256": "e2b7ea04d829e870e31d023e02eef2ddbc45a51af68def6109b717d11d7f9262"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.oci-manifest.json": {
+    "artcraft-launcher-0.21.2-linux-x86_64.oci-manifest.json": {
       "size": 493,
-      "sha256": "9eff876ba9dde8ff14daed8060773a3708267eec95e8cb1e49f1bda8c5b1539f"
+      "sha256": "ed602b6d9818e137833bad03a31861377189ebb3648ebae13f83ab05fbecb8ef"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.oci.sig": {
-      "size": 392,
-      "sha256": "bc1af9d892b19ceeaa3fc2510ac3fb54cb78e34cc00eef7361083a4140323966"
+    "artcraft-launcher-0.21.2-linux-x86_64.oci.sig": {
+      "size": 390,
+      "sha256": "60d13615e02563f5b9554025ce243da1c5efc4637354008d561138f428e6984e"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.pkg.tar.zst": {
-      "size": 17886123,
-      "sha256": "36efb7823ae6c45c9dfc897369de69bb204a3b120124e2036b431fa2509ec25e"
+    "artcraft-launcher-0.21.2-linux-x86_64.pkg.tar.zst": {
+      "size": 18113700,
+      "sha256": "df2ba49b9af4c0f8be4dc946936c027bf1d0405dbfd2749416a273cdca0caf0e"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.pkg.tar.zst.sig": {
+    "artcraft-launcher-0.21.2-linux-x86_64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "b17b0e409bd83f94e5b83fff093ad46dd815fd1e1bc0f2bd48eec32a2d31b9fd"
+      "sha256": "02a4a03a33fbc08911cd119aec1c7b2ba470b72bbab93288e85c9c61092083b6"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.rpm": {
-      "size": 25150822,
-      "sha256": "c6d8a27f692d2a350cfecfbda3e95f7974741d05918ab84012c9fc407ca3df3a"
+    "artcraft-launcher-0.21.2-linux-x86_64.rpm": {
+      "size": 25425627,
+      "sha256": "b36808242ff65a7fee925cd7ac9b1e6eed50a0007777f87fc818dae285181aea"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.rpm.asc": {
+    "artcraft-launcher-0.21.2-linux-x86_64.rpm.asc": {
       "size": 228,
-      "sha256": "000b2b1395e4dfbc370e5d8e53cb6fff354412d86fb62d0dd3d72e3d02be62d6"
+      "sha256": "b7b42aa8c5ac278ddf07690dd06c3e223db2bab0437ed64134e8e20ccb21490f"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.tar.gz": {
-      "size": 24797672,
-      "sha256": "a813c5a6c52d633e453827fe396e78d1185bc70613450de47761988cc836b527"
+    "artcraft-launcher-0.21.2-linux-x86_64.tar.gz": {
+      "size": 25076517,
+      "sha256": "c7e5c6ee725fef26c7ace803c0981573a1be35663d686cd023fa3591d976a2f9"
     },
-    "artcraft-launcher-0.21.1-linux-x86_64.tar.gz.asc": {
+    "artcraft-launcher-0.21.2-linux-x86_64.tar.gz.asc": {
       "size": 228,
-      "sha256": "dc95619caa4a08c97b317bf72426f11e8b3d9add84dfec98b960168930dc5c71"
+      "sha256": "4fcb6743368881b33644fc11c1fda80e1201c74d9e5267591f50fd59f10bbb08"
     },
-    "artcraft-launcher-0.21.1-macos-aarch64.dmg": {
-      "size": 21897926,
-      "sha256": "ab38f9688e17893c302c90e83c3eb52ee8059bd709224ad9deb0dfe4b4018eee"
+    "artcraft-launcher-0.21.2-macos-aarch64.dmg": {
+      "size": 22149999,
+      "sha256": "8fb123ba4e34c76ba56a3b35ba367b46e85ae3d983b90d203ddd99942ecde2f8"
     },
-    "artcraft-launcher-0.21.1-macos-universal.dmg": {
-      "size": 44116983,
-      "sha256": "30a5c41cf992256277824f146da0efa2d98535b005d65f6f77d6d6a167bf11ea"
+    "artcraft-launcher-0.21.2-macos-universal.dmg": {
+      "size": 44654578,
+      "sha256": "d7d323e681abf55fe8b84ea12ccb4600d870962561bd97a4404ffeb2e7da9f11"
     },
-    "artcraft-launcher-0.21.1-macos-x86_64.dmg": {
-      "size": 23390757,
-      "sha256": "d09a839574dafa535511babf5945c553088adcba23a5c2973710ba03e586c324"
+    "artcraft-launcher-0.21.2-macos-x86_64.dmg": {
+      "size": 23668071,
+      "sha256": "662ce560c54ce1725a560363ae874b9bdf8108c6aab51c17e246b8f6d178978e"
     },
-    "artcraft-launcher-0.21.1-windows-arm64-portable.zip": {
-      "size": 21839775,
-      "sha256": "833cf61b8da6b803142172e76c60cb43c39bbfaed2bd2f322c71368df0d9f36c"
+    "artcraft-launcher-0.21.2-windows-arm64-portable.zip": {
+      "size": 22101132,
+      "sha256": "ba4f5d6898b9952ad5825a0048423fae529b20a63b5e35c0f4dba5be69f98e46"
     },
-    "artcraft-launcher-0.21.1-windows-arm64.msi": {
-      "size": 17981440,
-      "sha256": "795b9f2691ba1540a39e931e79b45674103b32386027dbfd744df2d160e6ee27"
+    "artcraft-launcher-0.21.2-windows-arm64.msi": {
+      "size": 18202624,
+      "sha256": "662a93cd585645a22a67678646503b29999e242b1c4e284a85f67563fa7c9181"
     },
-    "artcraft-launcher-0.21.1-windows-x64-portable.zip": {
-      "size": 23122576,
-      "sha256": "fce68d394950a1974157e790065cb7551ae673eb1e3c005a25bae2ff30941d7e"
+    "artcraft-launcher-0.21.2-windows-x64-portable.zip": {
+      "size": 23395119,
+      "sha256": "a0ff2a433ab998ae9ad59b15ede07d17416b6ff0d8a16b52bbac2c85b25a16a4"
     },
-    "artcraft-launcher-0.21.1-windows-x64.msi": {
-      "size": 19533824,
-      "sha256": "8712e188b4ddbe1ca01c8a5555ca824dc6a53638b1fd7d372a838adcb5fa3ac6"
+    "artcraft-launcher-0.21.2-windows-x64.msi": {
+      "size": 19767296,
+      "sha256": "d60dcb3e983f11948a2ea4df13e7f58cafb6fe98b66f414ec16a457e50d67225"
     },
-    "artcraft-launcher-web-0.21.1.zip": {
-      "size": 6933133,
-      "sha256": "fcdf67db6903663ea04d1b4d57134540492b7a1fe07c725357426e8d79f04990"
+    "artcraft-launcher-web-0.21.2.zip": {
+      "size": 7125025,
+      "sha256": "50dd0a4a4a4ac0eeedcd8e0367ea14b412643be6b67330e9d745735e4c9934e0"
     },
     "release-signing-key.asc": {
       "size": 803,
@@ -1236,11 +1236,11 @@
     },
     "SHA256SUMS.txt": {
       "size": 5775,
-      "sha256": "c8f8e269f3bac294adfc9a748a4b68efc795c646fcc306b540152535ff80e1d3"
+      "sha256": "8b98e97e2b92b3ad97b7c5bd6aba2cac04fc6ab26d0e236f8080810c45590ef8"
     },
     "SHA256SUMS.txt.asc": {
       "size": 228,
-      "sha256": "a7c447abdc4c087c000e455b34c35584e19b5b18ba17b25e0683f15e805afe0c"
+      "sha256": "0e191bc6ca7a0a6739fe58592797115e873ef61b1ec41fb35c3112205278a4e7"
     }
   },
   "storytold/deckcraft@v0.20.0": {
@@ -3643,226 +3643,226 @@
       "sha256": "ab702786b24d2fcfde729825b606500f7ff602bd5c41552599e052a82eadd4e7"
     }
   },
-  "storytold/stencilcraft@v0.1.0": {
+  "storytold/stencilcraft@v0.1.1": {
     "release-signing-key.asc": {
       "size": 803,
       "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
     },
     "SHA256SUMS.txt": {
       "size": 5704,
-      "sha256": "6b506660ede5f706fa30153dade5c44c8216b99900a708c3d3d65546f051c472"
+      "sha256": "e1a12450fdd5dcf42c90b747dee3745776e45a9334bf9d1a268d11f8215f0cdb"
     },
     "SHA256SUMS.txt.asc": {
       "size": 228,
-      "sha256": "ccccf92893515870a9b708f46d6977dd103848b6c95e0157fda8dd91e5665752"
+      "sha256": "712fe7cffed5eacbcb7feaabfc59ed0e8b9426bc18e099165f3ca89863540139"
     },
-    "stencilcraft-0.1.0-freebsd-aarch64.pkg": {
-      "size": 112572144,
-      "sha256": "d224d40e35dde1cbf09d14c38adf934a3b24b61e86d8a215331076044351d2b5"
+    "stencilcraft-0.1.1-freebsd-aarch64.pkg": {
+      "size": 115324289,
+      "sha256": "32e90db7dee21162da8141c13894d1c55ea414f5735816ad29ca23f59fb07a63"
     },
-    "stencilcraft-0.1.0-freebsd-aarch64.tar.gz": {
-      "size": 149784113,
-      "sha256": "c0a88fd1fe1f656bc52157d0a82a5dcb126da3701ae4276a1f7094924810077e"
+    "stencilcraft-0.1.1-freebsd-aarch64.tar.gz": {
+      "size": 153911841,
+      "sha256": "669802713a358cc7a817329ddda3b433bf28a99a67bdc92401f75b6345cf924e"
     },
-    "stencilcraft-0.1.0-freebsd-x86_64.pkg": {
-      "size": 118702165,
-      "sha256": "e97d5369977e2bf428f6ec23df0e0bfc85b48b51e3328ebc44a1c6167f460359"
+    "stencilcraft-0.1.1-freebsd-x86_64.pkg": {
+      "size": 121752572,
+      "sha256": "a1774c57d6655ae30993187ca15346e3212becf4a04c558079d9a19469f8e739"
     },
-    "stencilcraft-0.1.0-freebsd-x86_64.tar.gz": {
-      "size": 158487068,
-      "sha256": "bbb660a99ce082e0f7617bc5186c4cf2418a17e0c6487a55407c29b0fc5b1b36"
+    "stencilcraft-0.1.1-freebsd-x86_64.tar.gz": {
+      "size": 162935524,
+      "sha256": "1085a3761ba0476ab7037011e73e6b4aa86fbec661a9d2a5076ea60e69a8e288"
     },
-    "stencilcraft-0.1.0-linux-aarch64.AppImage": {
-      "size": 140417544,
-      "sha256": "d1cb14ac95e984e1c53ea55e516d8406bccceb8518d9fa55a2414930b57fe8cd"
+    "stencilcraft-0.1.1-linux-aarch64.AppImage": {
+      "size": 144062984,
+      "sha256": "94ba6427de017c8a84f4a5c0b8c0ca6fa9d9fa5465a0853e1348e49d06e8a7bd"
     },
-    "stencilcraft-0.1.0-linux-aarch64.AppImage.asc": {
+    "stencilcraft-0.1.1-linux-aarch64.AppImage.asc": {
       "size": 228,
-      "sha256": "9e8633ba93b785d346a108ef8d29be9a2dd382088bb268bd3321600891e6b309"
+      "sha256": "6cd7030427bcdb00d64a02c2c02ac0ebb579dbf685f8a9886d0eaab904c3ee6a"
     },
-    "stencilcraft-0.1.0-linux-aarch64.AppImage.zsync": {
-      "size": 240228,
-      "sha256": "5f51f099332f42d03727c5b7385e71275d6ad1f57ab86e1a6c108bfe4be4214f"
+    "stencilcraft-0.1.1-linux-aarch64.AppImage.zsync": {
+      "size": 246458,
+      "sha256": "1726eacc72bddfb112f0e8cc18eca50ee4a2c8d1c6b9ea8658af44716ce77c90"
     },
-    "stencilcraft-0.1.0-linux-aarch64.AppImage.zsync.asc": {
+    "stencilcraft-0.1.1-linux-aarch64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "61087c331d3d2199a0d4c4cccf1bd18d2e07d213d3af9773217f8cd4c9f61d93"
+      "sha256": "28bce816196ad2a03a0c18ac3a8a7e3b4b6c09c1448634f31bab2bb8a53cb371"
     },
-    "stencilcraft-0.1.0-linux-aarch64.deb": {
-      "size": 154720220,
-      "sha256": "3bb7d3a1a1e2d477d28a41b52b8c329025da043afd7f005c953d8c8fb88e23e5"
+    "stencilcraft-0.1.1-linux-aarch64.deb": {
+      "size": 159054464,
+      "sha256": "f93edc43168ea7f1cee79e678d879322e5bbd57566debd9f1633105d886d30da"
     },
-    "stencilcraft-0.1.0-linux-aarch64.deb.asc": {
+    "stencilcraft-0.1.1-linux-aarch64.deb.asc": {
       "size": 228,
-      "sha256": "04e8555356d8a9328b2de5bb0c672deedb0edb2638bb5b03750578e036205c11"
+      "sha256": "0fc3266ec6e695316b59968b4bb9109d62d6cda62d2ae6c4eacb2f0c1fd14df2"
     },
-    "stencilcraft-0.1.0-linux-aarch64.flatpak": {
-      "size": 99605704,
-      "sha256": "e3c59c993ce10fbee92fb39532c4c309f7cba941a3697db745d8b3be76f73993"
+    "stencilcraft-0.1.1-linux-aarch64.flatpak": {
+      "size": 101866536,
+      "sha256": "b37f4564cccf45ab2ab7564eeb1aba513cadb37d6ea76cf8e50e28359e0bf26e"
     },
-    "stencilcraft-0.1.0-linux-aarch64.flatpak.asc": {
+    "stencilcraft-0.1.1-linux-aarch64.flatpak.asc": {
       "size": 228,
-      "sha256": "79eac25cf276011b2c981bd128f0881b1cc9e408bfda1421c816f634430d7405"
+      "sha256": "0daa64b50fbca5bc0322058f9afe9858f60254946f8871f21d48c29a0f108408"
     },
-    "stencilcraft-0.1.0-linux-aarch64.oci-manifest.json": {
+    "stencilcraft-0.1.1-linux-aarch64.oci-manifest.json": {
       "size": 494,
-      "sha256": "090e1770a2a36db1aa6d03035cf22b9319ccb7e9c7bfd8303553ab94ae83c591"
+      "sha256": "6073b1cd10cd604ed80312bff05e0f8dd28d816151d167cf586fa68ce983d9e9"
     },
-    "stencilcraft-0.1.0-linux-aarch64.oci.sig": {
-      "size": 385,
-      "sha256": "ac4b1891d6e1d3b545dc77474043485abd11718659c32a020f75c64023bb12b5"
+    "stencilcraft-0.1.1-linux-aarch64.oci.sig": {
+      "size": 382,
+      "sha256": "e4e1cce80e584e299b9388dbc51495dfd7e8a3631bbd7e554125e7174dd34e7a"
     },
-    "stencilcraft-0.1.0-linux-aarch64.pkg.tar.zst": {
-      "size": 111854164,
-      "sha256": "d93041fd7175df7f403c7a499735121461687d89be5b7ae361a577d29ee9e159"
+    "stencilcraft-0.1.1-linux-aarch64.pkg.tar.zst": {
+      "size": 114562188,
+      "sha256": "ec310fd700190f8fc732b70fc308ec9ca889cb5984fe311e7913403ea7614e16"
     },
-    "stencilcraft-0.1.0-linux-aarch64.pkg.tar.zst.sig": {
+    "stencilcraft-0.1.1-linux-aarch64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "22237a71f091dbdd0f2b250d6d2115dc04924e96b356e34bb3e8778f295ab3d5"
+      "sha256": "6a43328912622b08c836e06c95e2df080b5ed007e0457cb7241c4a746cd7216b"
     },
-    "stencilcraft-0.1.0-linux-aarch64.rpm": {
-      "size": 153410187,
-      "sha256": "7294442b66a7ec4ea5db7388e779e6fb0f614f1bff18f1493af40d8ed7a8d3a5"
+    "stencilcraft-0.1.1-linux-aarch64.rpm": {
+      "size": 157721873,
+      "sha256": "deb25e3c522b59c4f7598a870f5a5fcd3cb5bbee2bc717794841bb0ada1fd304"
     },
-    "stencilcraft-0.1.0-linux-aarch64.rpm.asc": {
+    "stencilcraft-0.1.1-linux-aarch64.rpm.asc": {
       "size": 228,
-      "sha256": "52fcd941d41bfe2b0250c70504a5eecefa7d9ed824cb89da3b592b12d8a40151"
+      "sha256": "6fbc5a94da8124a0cde7b6d3c3d9131590b6f2c5d2741fa559733e5277f957c6"
     },
-    "stencilcraft-0.1.0-linux-aarch64.tar.gz": {
-      "size": 149992132,
-      "sha256": "e8b57a63359f4e84ff732ef87eb6900ad8be25a03dca2284135bb0b734adadd8"
+    "stencilcraft-0.1.1-linux-aarch64.tar.gz": {
+      "size": 154115044,
+      "sha256": "a01a0be9dd29f9b82982a186c5dbdfe7697b0898d2951d37c31c969497fa04ba"
     },
-    "stencilcraft-0.1.0-linux-aarch64.tar.gz.asc": {
+    "stencilcraft-0.1.1-linux-aarch64.tar.gz.asc": {
       "size": 228,
-      "sha256": "72a59f67dcb046db3b02975456e018ae2114d926cb653c6168722efd10821357"
+      "sha256": "a093f91c14623aa77bb2aba85919c9e55eb13122ffbfe547ebb7547a64fe974b"
     },
-    "stencilcraft-0.1.0-linux-riscv64.deb": {
-      "size": 158076766,
-      "sha256": "0239034e2c435b07edc09e667fcbe5dfded3c44d270bcd552c7eca967033cb69"
+    "stencilcraft-0.1.1-linux-riscv64.deb": {
+      "size": 162593648,
+      "sha256": "18db25392f92196194341a970eb61c06c2aadd3912062417c98b68f72b39661f"
     },
-    "stencilcraft-0.1.0-linux-riscv64.deb.asc": {
+    "stencilcraft-0.1.1-linux-riscv64.deb.asc": {
       "size": 228,
-      "sha256": "0ffc76db06334657aa7db19a41c75da982288007e102f89ccc68ae474427c45e"
+      "sha256": "290035e2e3154066f6166abd6b82280002110476a1a27188bae602fc47d8b018"
     },
-    "stencilcraft-0.1.0-linux-riscv64.rpm": {
-      "size": 157491554,
-      "sha256": "f5441d19e79dade0d9874b06a843b2e9775b62fbab667144df019589659a3ecd"
+    "stencilcraft-0.1.1-linux-riscv64.rpm": {
+      "size": 161991817,
+      "sha256": "7d83f918ec9b9f3a67bdac91e6584c8034bbcdf0613b2db32ae30353e1a5d5d8"
     },
-    "stencilcraft-0.1.0-linux-riscv64.rpm.asc": {
+    "stencilcraft-0.1.1-linux-riscv64.rpm.asc": {
       "size": 228,
-      "sha256": "1c04f2efa5b4b1d79eee65b0512a0fdd2ce79e42bbef29aefd5326c84d7c6087"
+      "sha256": "e6b82fe2840a698057e21214771a7f2ab62b5170d58ad569e29088f6e77bc656"
     },
-    "stencilcraft-0.1.0-linux-riscv64.tar.gz": {
-      "size": 155447299,
-      "sha256": "a7fcf2252cb51b7904f772cfe3c6f17c8c81f1fc4c613885d87e9c2280ea45c3"
+    "stencilcraft-0.1.1-linux-riscv64.tar.gz": {
+      "size": 159828472,
+      "sha256": "f7c3b1f7c443d065df0aebe2abe340bdfb23e40e0bf05442f30da5d2af33e20a"
     },
-    "stencilcraft-0.1.0-linux-riscv64.tar.gz.asc": {
+    "stencilcraft-0.1.1-linux-riscv64.tar.gz.asc": {
       "size": 228,
-      "sha256": "e5dbb8498db4804870e53ce7b6cdaa7333930c2e3a3af168f0eb1f5a60f07b87"
+      "sha256": "a5e55187c4a51c7eb686fc7ef4a53e33edd8ca11b0e563a4b048110d854a5dcf"
     },
-    "stencilcraft-0.1.0-linux-x86_64.AppImage": {
-      "size": 147474936,
-      "sha256": "e5d3909f54c2a323280080c77f997164b493ee29b4a4ae83b3fe65246190d6de"
+    "stencilcraft-0.1.1-linux-x86_64.AppImage": {
+      "size": 151321080,
+      "sha256": "667d11534ff160a0f1a0dc6f46618886f394ebe1ca981bbcd41807d93f420937"
     },
-    "stencilcraft-0.1.0-linux-x86_64.AppImage.asc": {
+    "stencilcraft-0.1.1-linux-x86_64.AppImage.asc": {
       "size": 228,
-      "sha256": "f6a671240b4a95da6388a5e477277ea4e0c8b1f2c040b31f06699d2b50574d86"
+      "sha256": "3a63cf099fd6cd95061aac36023cb83a0baa05847767bdf72b23eb6d645971b3"
     },
-    "stencilcraft-0.1.0-linux-x86_64.AppImage.zsync": {
-      "size": 252287,
-      "sha256": "0dadb774a571ddcfb09d760f32411bf6046fcd2a56452b716484d82443219a28"
+    "stencilcraft-0.1.1-linux-x86_64.AppImage.zsync": {
+      "size": 258860,
+      "sha256": "a295dd76c88172df8b6b6c6813826bc51e01b5a97720cbdd2c9f800993583297"
     },
-    "stencilcraft-0.1.0-linux-x86_64.AppImage.zsync.asc": {
+    "stencilcraft-0.1.1-linux-x86_64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "96920b498da4d4e31bab6ab1371d13329ae27e7f932ab1109609600d0e6eb1e2"
+      "sha256": "25e9b120ee1eb5a1ac27c3fe171b9047a0e0944d781c0173d76f0c7493f16328"
     },
-    "stencilcraft-0.1.0-linux-x86_64.deb": {
-      "size": 160331314,
-      "sha256": "79ac4614bd2bad30df17fd38e1f6d1450f9ddc54b9f598982a36dd4f85b82afb"
+    "stencilcraft-0.1.1-linux-x86_64.deb": {
+      "size": 164820024,
+      "sha256": "3da9b2b7555de042150e6c95bad0bd84de9edff04c7fc80609b990e45e67c2d2"
     },
-    "stencilcraft-0.1.0-linux-x86_64.deb.asc": {
+    "stencilcraft-0.1.1-linux-x86_64.deb.asc": {
       "size": 228,
-      "sha256": "61ba920ec0e20e72f372c98c3381c211664ad35766f73ff38b30caf56b966fab"
+      "sha256": "54cadccae9b498ad0301c3f14cbf866d3084866ce51551cefcb5498af4f10cda"
     },
-    "stencilcraft-0.1.0-linux-x86_64.flatpak": {
-      "size": 107911536,
-      "sha256": "290b9d28e188c36a7161087023c3eb88abbd3f1ab375e7a5cb9271e9a83f9262"
+    "stencilcraft-0.1.1-linux-x86_64.flatpak": {
+      "size": 110454728,
+      "sha256": "0402e7a7baba938e3d6f90e3592f0e85fa2d90aa113d090a4df11d1c1ce86250"
     },
-    "stencilcraft-0.1.0-linux-x86_64.flatpak.asc": {
+    "stencilcraft-0.1.1-linux-x86_64.flatpak.asc": {
       "size": 228,
-      "sha256": "283f3fa09ab41936bd17b8bc02facb490705225b6668bfd4821b134ad9af3c77"
+      "sha256": "3ffec497b5445e44d44e81db831d6343f677285aa8ad6a5cb84b330ffe32cb66"
     },
-    "stencilcraft-0.1.0-linux-x86_64.oci-manifest.json": {
+    "stencilcraft-0.1.1-linux-x86_64.oci-manifest.json": {
       "size": 494,
-      "sha256": "31afdaa0534661a9ca03189156314095243fa8d45cabcc4723dda0c167b0f2a2"
+      "sha256": "c26c6043e5a331cf18e33ddd2b01632de17c2303d964272a8a5c9cd44f783f08"
     },
-    "stencilcraft-0.1.0-linux-x86_64.oci.sig": {
-      "size": 388,
-      "sha256": "b57853033a0d9b09b6442ed29d91dcf984d2e165289a35b987d0397bc13cedc8"
+    "stencilcraft-0.1.1-linux-x86_64.oci.sig": {
+      "size": 380,
+      "sha256": "7503c27c966ff1043088c3106160967320448ef763cf72a015d2a1c51116f493"
     },
-    "stencilcraft-0.1.0-linux-x86_64.pkg.tar.zst": {
-      "size": 117052513,
-      "sha256": "adbe4b6f7da7eba4abbb057757647038626a01b3e809cbf098da14f57a950cb0"
+    "stencilcraft-0.1.1-linux-x86_64.pkg.tar.zst": {
+      "size": 119845427,
+      "sha256": "0379868feb4d42aff9e19d685418f81379c3fa04e2e04d5a991e9f035aa6c556"
     },
-    "stencilcraft-0.1.0-linux-x86_64.pkg.tar.zst.sig": {
+    "stencilcraft-0.1.1-linux-x86_64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "9ded981599ffbb87f1d6d6f167325c15b6a3d3f902d796405b8f958eba8ad258"
+      "sha256": "f59b098484fec47c3e2aeccf6862b0753fc5f196cb0aa0406d8ffb8da6176366"
     },
-    "stencilcraft-0.1.0-linux-x86_64.rpm": {
-      "size": 159336107,
-      "sha256": "aaaeda04e76e03be73099ce7fc3119e17befea19dd3cbef446e3bb0f6583b04b"
+    "stencilcraft-0.1.1-linux-x86_64.rpm": {
+      "size": 163798541,
+      "sha256": "85e638943491c840e0b8117bd92838f663d99159e07bba4c30ec643a1be713fe"
     },
-    "stencilcraft-0.1.0-linux-x86_64.rpm.asc": {
+    "stencilcraft-0.1.1-linux-x86_64.rpm.asc": {
       "size": 228,
-      "sha256": "e34e2afbc48e26bd91f043770f338e50fb8cec5c4881d11e73ec23c87199cbb4"
+      "sha256": "b1ba8c60d3e3f9ec4299c00bc357be706912b547117fe2ad24656b719f66430e"
     },
-    "stencilcraft-0.1.0-linux-x86_64.tar.gz": {
-      "size": 157475813,
-      "sha256": "8085f94ecf6d4a619b85b78e9c5e2e2704b90db130cac37986c2d79f2fa3c24e"
+    "stencilcraft-0.1.1-linux-x86_64.tar.gz": {
+      "size": 161840662,
+      "sha256": "4aa994f8d767f2621b50035d128fad9d424b00945b1591e2132136441d604d36"
     },
-    "stencilcraft-0.1.0-linux-x86_64.tar.gz.asc": {
+    "stencilcraft-0.1.1-linux-x86_64.tar.gz.asc": {
       "size": 228,
-      "sha256": "34bf0445ce221ef7940e958b3f675cfce44772094b4a437ebef44a2a6f5c0d03"
+      "sha256": "63be25afda9acddd962881ebb1ddb477ce0ad58958080a63cf007efd6b96496e"
     },
-    "stencilcraft-0.1.0-macos-aarch64.dmg": {
-      "size": 91336558,
-      "sha256": "d25ae95347d93b01d434fb8d931cf2994b8222501bb8adecafa30e7d362d0d5b"
+    "stencilcraft-0.1.1-macos-aarch64.dmg": {
+      "size": 95019529,
+      "sha256": "79361fd9d7303f8f9fc1ba657a3ed82de3ba67daaf0694623dc7a6c52e40df0f"
     },
-    "stencilcraft-0.1.0-macos-universal.dmg": {
-      "size": 185639486,
-      "sha256": "63464f4e79ed4d65eeb08025bf0c7ff9a490521913f784858d1c5a4fbcfcdbe4"
+    "stencilcraft-0.1.1-macos-universal.dmg": {
+      "size": 193298404,
+      "sha256": "7c599b31a8d11cb61698afe025ea1c455c8d4ff54e1b9c2f5c3b672d63969d3c"
     },
-    "stencilcraft-0.1.0-macos-x86_64.dmg": {
-      "size": 96506068,
-      "sha256": "1691a1aac66c2544055a0617853020c5eedc0ccd508e5cad2698825ed831cabb"
+    "stencilcraft-0.1.1-macos-x86_64.dmg": {
+      "size": 100468621,
+      "sha256": "2cb118b9fd577db3d05222eb2b410fb82a4086d19dce6fb4d48249588469f091"
     },
-    "stencilcraft-0.1.0-windows-arm64-portable.zip": {
-      "size": 151157137,
-      "sha256": "96b7df539b216a257cff066d71ea04bd67a0b15d532f0c18c7b27e0f1dae61e0"
+    "stencilcraft-0.1.1-windows-arm64-portable.zip": {
+      "size": 155562060,
+      "sha256": "dbb0017b9c92a326b90f64b572397a9e217b93ddcfd23558bd3bb66518709168"
     },
-    "stencilcraft-0.1.0-windows-arm64.msi": {
-      "size": 119578624,
-      "sha256": "12726d8f357d52a42f0d99c1cb2448000b0a679e41afa0833613abb149a4abfa"
+    "stencilcraft-0.1.1-windows-arm64.msi": {
+      "size": 122699776,
+      "sha256": "7b824ecc7c4cbad2143bef52a6b54f094ef860389521510faff170991f9d041f"
     },
-    "stencilcraft-0.1.0-windows-x64-portable.zip": {
-      "size": 159915588,
-      "sha256": "8ff35f1105440ef986f360454b6f502f0c0370e211ab4904d2d622a2fbf2f548"
+    "stencilcraft-0.1.1-windows-x64-portable.zip": {
+      "size": 164669301,
+      "sha256": "f630c0ab67393cc4f63b91941b7bce599593ef6b3e45bf4025f304f05b51db60"
     },
-    "stencilcraft-0.1.0-windows-x64.msi": {
-      "size": 128163840,
-      "sha256": "74e149d1e6bdd08d1e379a0ece444ba4188ad2cd7547785f1584b401a5bf6d38"
+    "stencilcraft-0.1.1-windows-x64.msi": {
+      "size": 131563520,
+      "sha256": "db7a3c33f5cc7ce193636ae4630589abe46f3cd1c696a82aa087ad675e7e014a"
     },
-    "stencilcraft-cli-0.1.0-macos-aarch64.zip": {
-      "size": 63966767,
-      "sha256": "107361c963cc122184624a2a74777b7af37b1c6efdb3152752a9f264098cd22f"
+    "stencilcraft-cli-0.1.1-macos-aarch64.zip": {
+      "size": 64672147,
+      "sha256": "0897b8c593d998694ed803810d9e27c19bedaaeab9f414e0340b5864ef14efaf"
     },
-    "stencilcraft-cli-0.1.0-macos-universal.zip": {
-      "size": 131252202,
-      "sha256": "c82667a4a2cc1efcb999ac21583ad9a24fea40a59d169fee831c090967aeacc0"
+    "stencilcraft-cli-0.1.1-macos-universal.zip": {
+      "size": 132735186,
+      "sha256": "a14ce496a6374bcc2db0db20c4096b5a20ca4cd2073ddce24dffbd32ec438674"
     },
-    "stencilcraft-cli-0.1.0-macos-x86_64.zip": {
-      "size": 67327014,
-      "sha256": "266a729f9ad821f6244716a7a83f5a5491742844722c065d2db8a6e4b9ab5e89"
+    "stencilcraft-cli-0.1.1-macos-x86_64.zip": {
+      "size": 68106568,
+      "sha256": "42b4eb201a1d1fb7ff536efd06d4ec7ccaab9a5ce2f57900f86e3376ce45960f"
     }
   },
   "storytold/texturecraft@v0.7.4": {
@@ -5261,110 +5261,110 @@
       "sha256": "3cac6cd10d86ee1dd67c102525639f2dc4b1df1e8b5d26c06180c4fe98be8e65"
     }
   },
-  "UCSLabs/mailcraft@v0.18.0": {
-    "mailcraft-0.18.0-android.apk": {
-      "size": 106602295,
-      "sha256": "63f84dcc8c515367318176948c81d08604a207328c4cb0859bdfc3ddc618de66"
+  "UCSLabs/mailcraft@v0.19.0": {
+    "mailcraft-0.19.0-android.apk": {
+      "size": 111939383,
+      "sha256": "98dd761e900f023aea688333307f80afdeefaffc39c43018ee238abf41f68e6f"
     },
-    "mailcraft-0.18.0-freebsd-x86_64.tar.gz": {
-      "size": 54353295,
-      "sha256": "74ddc3be61ee9858dea59b8b06abe767761578d4bba12309521fa8c293f80125"
+    "mailcraft-0.19.0-freebsd-x86_64.tar.gz": {
+      "size": 56800736,
+      "sha256": "7e1091503cb829afa805c7e8ffdd84c0df5862ccf3551327d7892318d90789f5"
     },
-    "mailcraft-0.18.0-linux-aarch64.AppImage": {
-      "size": 47893000,
-      "sha256": "e3ca92264f958d025436779b5679358077042a9b26399d4f2f3d8a37d93c907d"
+    "mailcraft-0.19.0-linux-aarch64.AppImage": {
+      "size": 49936904,
+      "sha256": "dfe7cac2fca41348890a5f1423a8b744ab0f0b74f9f08d04f5e480848989920d"
     },
-    "mailcraft-0.18.0-linux-aarch64.AppImage.zsync": {
-      "size": 163951,
-      "sha256": "9d61c3df5c58bd0973964ae1b5a269cce243134b87ecde28d93691ba19d54b20"
+    "mailcraft-0.19.0-linux-aarch64.AppImage.zsync": {
+      "size": 170937,
+      "sha256": "4555fb2296d2291de7f59b6c887f8510561c08cd84a8df8ff0e590c92777efea"
     },
-    "mailcraft-0.18.0-linux-aarch64.deb": {
-      "size": 53473512,
-      "sha256": "ec79fc834556d4ed374947fc79bad32d1a8a50013d4b151e9972b722a4878331"
+    "mailcraft-0.19.0-linux-aarch64.deb": {
+      "size": 55737918,
+      "sha256": "35f8979f96536e2fda5d039e923f7601f5142d6f445360102a2bf145952db86b"
     },
-    "mailcraft-0.18.0-linux-aarch64.flatpak": {
-      "size": 30913376,
-      "sha256": "629d66ab8d79abd8aae7f31652ac262f8d6e79fbd5b754570c331f17b58ad954"
+    "mailcraft-0.19.0-linux-aarch64.flatpak": {
+      "size": 32160360,
+      "sha256": "b1b943838663173bb0e3ed53c3a5d43badd85404249244146bbc03544f58bde7"
     },
-    "mailcraft-0.18.0-linux-aarch64.rpm": {
-      "size": 52916381,
-      "sha256": "e9dfc975355ea996b4bca3175adf52507572a0dd5b5a79ffcf2bfead00d9ebf5"
+    "mailcraft-0.19.0-linux-aarch64.rpm": {
+      "size": 55157416,
+      "sha256": "7b982af5a4c84c5ddc66e0a5e70d1b4595063c3c85876150f799452420a1ca19"
     },
-    "mailcraft-0.18.0-linux-aarch64.tar.gz": {
-      "size": 51499132,
-      "sha256": "96486382aef08d1749c753c3205d249101b8fd94059f947ffb95b12c382c9133"
+    "mailcraft-0.19.0-linux-aarch64.tar.gz": {
+      "size": 53689057,
+      "sha256": "936070b46e5078e203862186d089c5a16298d671d73209ed9a5debfd7f3def97"
     },
-    "mailcraft-0.18.0-linux-x86_64.AppImage": {
-      "size": 50821624,
-      "sha256": "0553523a52f247d6963101e389ce2c6769be93b7996441b531f0c84bf273949d"
+    "mailcraft-0.19.0-linux-x86_64.AppImage": {
+      "size": 52992504,
+      "sha256": "d3d7555dda6c804132c63dbd8971bfe0c952d45a4152aaa7734af05ea82425af"
     },
-    "mailcraft-0.18.0-linux-x86_64.AppImage.zsync": {
-      "size": 173959,
-      "sha256": "91a456312cced2d883b1c16b35f94b6588e60603402196f41098db6ce2fe64d6"
+    "mailcraft-0.19.0-linux-x86_64.AppImage.zsync": {
+      "size": 181379,
+      "sha256": "12e18147b452165ace1a597f61332dcc2ca7ebd99bf6ffba9e051ae5f0595464"
     },
-    "mailcraft-0.18.0-linux-x86_64.deb": {
-      "size": 55709114,
-      "sha256": "aa9b4df990e18af45457ec4df4059aca50513d2c84b667e4acf7c73f9bb5d231"
+    "mailcraft-0.19.0-linux-x86_64.deb": {
+      "size": 58118864,
+      "sha256": "24f4607799edd18234e91781dcc64f674f6734e1d98d4e22ef8cb4c2bb931103"
     },
-    "mailcraft-0.18.0-linux-x86_64.flatpak": {
-      "size": 34503776,
-      "sha256": "cc9c11b9069ea9438d2e064723db495e5d6ee410dd273959b2c04a014d6ddae0"
+    "mailcraft-0.19.0-linux-x86_64.flatpak": {
+      "size": 35909384,
+      "sha256": "af3956cb78dcdbcef16dbb764aafa536b8d8a2e15cf0414207aa602f742a7847"
     },
-    "mailcraft-0.18.0-linux-x86_64.rpm": {
-      "size": 55306808,
-      "sha256": "63fa4c9a3501d5be0a195668679ed5991f753b1f72ab0a594544fe1cf82315ab"
+    "mailcraft-0.19.0-linux-x86_64.rpm": {
+      "size": 57686947,
+      "sha256": "8f29b592984c42caa7aedbd849b0a1e3dd71dcbcb88f7f1b5cac66d0dac50005"
     },
-    "mailcraft-0.18.0-linux-x86_64.tar.gz": {
-      "size": 54708479,
-      "sha256": "d2330f50b41c6a86dd2c4fad7f422b3bc2dd233a89122213e8735b27c33e0a70"
+    "mailcraft-0.19.0-linux-x86_64.tar.gz": {
+      "size": 57082230,
+      "sha256": "8f6bfa75e051297578236c586096dfd519d4f5f26c5ac35829190635119fce5e"
     },
-    "mailcraft-0.18.0-macos-universal.dmg": {
-      "size": 70173469,
-      "sha256": "3893ec6a9f449a9a22ef13b3ce8f245d04583e2d8fa27885ce464843a4f7ef4a"
+    "mailcraft-0.19.0-macos-universal.dmg": {
+      "size": 73152615,
+      "sha256": "bb4f1cd95573e5dcf47189221860f5e3371127ee61eed20fb27be0acec0fa6cc"
     },
-    "mailcraft-0.18.0-windows-arm64-portable.zip": {
-      "size": 51000816,
-      "sha256": "0c7d7f592a2f2d1d5cda809e5b48f26184995f0b114c28262ff797ac5b00fdc8"
+    "mailcraft-0.19.0-windows-arm64-portable.zip": {
+      "size": 53714337,
+      "sha256": "e90c5449af2550e541a8435fa79b5dfbf01a1eb42170a3847d7ee291bdfc9c12"
     },
-    "mailcraft-0.18.0-windows-arm64.msi": {
-      "size": 36061184,
-      "sha256": "a817aaed2ef674a06f9ff11088cf0262800af7ccc596b3dbc9b1e3f312913acb"
+    "mailcraft-0.19.0-windows-arm64.msi": {
+      "size": 37855232,
+      "sha256": "26d32f92f4f51dfad5c9aed4b703dfcd755c5e66524af3b39288deb71324aa83"
     },
-    "mailcraft-0.18.0-windows-x64-portable.zip": {
-      "size": 53896447,
-      "sha256": "f5bfa067e502ea788eab080f65794a786b4ab1f06125c8b8240c7a661ac4c4a8"
+    "mailcraft-0.19.0-windows-x64-portable.zip": {
+      "size": 56784736,
+      "sha256": "915b91ac7f718c5ef4df01010b27ca3fafb9f42afb4bf87d37cae511a1216b4e"
     },
-    "mailcraft-0.18.0-windows-x64.msi": {
-      "size": 39518208,
-      "sha256": "c5dafdf536ea77abf7b8a4379c73f4540d97cacce84f2857f118919b5fe548e8"
+    "mailcraft-0.19.0-windows-x64.msi": {
+      "size": 41463808,
+      "sha256": "b5ab2464c50dd017a749a3b4fc7a379d6d87c54adf6e558c68b61a3fd76a2af7"
     },
-    "mailcraft-0.18.0-windows-x86-portable.zip": {
-      "size": 50739169,
-      "sha256": "bc488463130fbce7e5740662e81bd917c4ac807d08b68be51b3e90c769d603eb"
+    "mailcraft-0.19.0-windows-x86-portable.zip": {
+      "size": 53492616,
+      "sha256": "2117a923a933cf0038d86de890c09366d0b107359505217bb434502b703c1bfa"
     },
-    "mailcraft-0.18.0-windows-x86.msi": {
-      "size": 38035456,
-      "sha256": "312c5f8e3325cfe32dad40c80ea8f0305ac663c716c590a67273ce76bf63143e"
+    "mailcraft-0.19.0-windows-x86.msi": {
+      "size": 39972864,
+      "sha256": "529525aac033b491ff06e97d5e1123d56e24d020ada327b369189bc7df7eb8bd"
     },
-    "mailcraft-0.18.0.intoto.jsonl": {
-      "size": 14855,
-      "sha256": "321bc32b47c75f07e16caae29ca2d3b5e5cb679a6b4d94a3e82e8a9164bdb779"
+    "mailcraft-0.19.0.intoto.jsonl": {
+      "size": 14905,
+      "sha256": "5eedf79b3ad9ef76acc898d6170fa1201d703afd56dc9e3ebc435052a2116ec0"
     },
-    "mailcraft-cli-0.18.0-macos-universal.zip": {
-      "size": 35218998,
-      "sha256": "3e78079ce7f1d6097dce08e32b909e22c73559d6b9cd47fb22745f9bfca41966"
+    "mailcraft-cli-0.19.0-macos-universal.zip": {
+      "size": 36990213,
+      "sha256": "957ab0af738d4af95998e8f23132c0e92af4fe5bffd7f4bfde9ee2c54438f4a9"
     },
-    "mailcraft-web-0.18.0.tar.gz": {
-      "size": 19209806,
-      "sha256": "8381dd63d5b1817919b55727c12b2c33f1d6383459a906e1800e22bc7801374b"
+    "mailcraft-web-0.19.0.tar.gz": {
+      "size": 20017282,
+      "sha256": "fe51834b234c370240a44e53896116898348558e6bc364ea36b85ef23a260cf1"
     },
     "SHA256SUMS.txt": {
       "size": 2381,
-      "sha256": "8fb695f7e7f645cd19657d7ba7986ff54f626a0e933db977c0e5ea0fffd22c8e"
+      "sha256": "f61209950c646f14f24242ffd4b33117c8c0698933a93137f9cdf2ecfbbd1ad4"
     },
     "SHA256SUMS.txt.sig": {
       "size": 89,
-      "sha256": "92fc8b33d2ae4d705458a068b970c3975abb06dc113dd1479aa38bd525b79240"
+      "sha256": "76048027f98ed576b4f9396e8013f6371e21cea9724eec277fa6dd1c0c3e38f4"
     }
   }
 }
