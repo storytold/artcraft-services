@@ -91,10 +91,10 @@
     "vectorcraft-0.27.0-freebsd-x86_64.pkg",
     "vectorcraft-0.27.0-freebsd-x86_64.tar.gz"
   ],
-  "wordcraft@v0.21.0": [
-    "wordcraft-0.21.0-freebsd-aarch64.pkg",
-    "wordcraft-0.21.0-freebsd-aarch64.tar.gz",
-    "wordcraft-0.21.0-freebsd-x86_64.pkg",
-    "wordcraft-0.21.0-freebsd-x86_64.tar.gz"
+  "wordcraft@v0.22.0": [
+    "wordcraft-0.22.0-freebsd-aarch64.pkg",
+    "wordcraft-0.22.0-freebsd-aarch64.tar.gz",
+    "wordcraft-0.22.0-freebsd-x86_64.pkg",
+    "wordcraft-0.22.0-freebsd-x86_64.tar.gz"
   ]
 }

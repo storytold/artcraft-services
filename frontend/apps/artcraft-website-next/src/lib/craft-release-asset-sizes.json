@@ -4285,214 +4285,230 @@
       "sha256": "81f4c83d5f81a8db4a306624039a87a02093dea60cdbd9a9368bf2dafefe2c37"
     }
   },
-  "storytold/wordcraft@v0.21.0": {
+  "storytold/wordcraft@v0.22.0": {
     "release-signing-key.asc": {
       "size": 803,
       "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
     },
     "SHA256SUMS.txt": {
-      "size": 5281,
-      "sha256": "ee6056c4513e79edb355463f8f205dadf7d177283b1d2b9143c9b828c6311d14"
+      "size": 5691,
+      "sha256": "fa4219ecb4ed84ec41913c9f0fa3c83410b7fb030afcafe18980808fc1e8ca25"
     },
     "SHA256SUMS.txt.asc": {
       "size": 228,
-      "sha256": "ca536f577fb1a2c8735995bda345ba091482eca531535859dee4139b7c0b99f5"
+      "sha256": "f711f0581fb3307ce32b0ca977f06301b9bf36b2a5cc97050ad3a4b91224ade9"
     },
-    "wordcraft-0.21.0-freebsd-aarch64.pkg": {
-      "size": 120442534,
-      "sha256": "8442fea6a28bcd89d17dfb7c183ab00327659abf773ab9661b2cf08bd856bc0b"
+    "wordcraft-0.22.0-freebsd-aarch64.pkg": {
+      "size": 123311822,
+      "sha256": "fbd9c27e46f0f5f6d309779c688a9955ea7d695ed726b08ffd32dfd3fba19ac3"
     },
-    "wordcraft-0.21.0-freebsd-aarch64.tar.gz": {
-      "size": 164753534,
-      "sha256": "df677a7b2270f7fa39308ac4aface5d4ba0d9b9b0f5f37a5c31af245f9e018b5"
+    "wordcraft-0.22.0-freebsd-aarch64.tar.gz": {
+      "size": 168997560,
+      "sha256": "31754fd44c69843d499fd1a8430e53929de6d46eef80983e744c8231f6b58b54"
     },
-    "wordcraft-0.21.0-freebsd-x86_64.pkg": {
-      "size": 126186248,
-      "sha256": "6212f3b935ad8d6eee8e7ebd35f806fbb6d165e2802a9ec9a19f7273d5640901"
+    "wordcraft-0.22.0-freebsd-x86_64.pkg": {
+      "size": 129185980,
+      "sha256": "27349ce81958cd1475c7a2dd36ec75c1eda617b42cdb9f87f1f80b39593028a2"
     },
-    "wordcraft-0.21.0-freebsd-x86_64.tar.gz": {
-      "size": 173000091,
-      "sha256": "b5d763226a7c13f93518a94a01cd1e2ec0e51722ec47a931f490db255aef0e33"
+    "wordcraft-0.22.0-freebsd-x86_64.tar.gz": {
+      "size": 177534821,
+      "sha256": "4badd00b6911669ce0142c31071aae6c4a346048dba327e7b467ae3839964b71"
     },
-    "wordcraft-0.21.0-linux-aarch64.AppImage": {
-      "size": 155564552,
-      "sha256": "d8df0903a28a71ac8260f712908998e56fa4bd04879fdb6e0ab09e63e6ddea80"
+    "wordcraft-0.22.0-linux-aarch64.AppImage": {
+      "size": 159504904,
+      "sha256": "27e9f13bb8ff03725f22ea5412c4e0c85bcc8633eb2b832f4436d779646f4765"
     },
-    "wordcraft-0.21.0-linux-aarch64.AppImage.asc": {
+    "wordcraft-0.22.0-linux-aarch64.AppImage.asc": {
       "size": 228,
-      "sha256": "bd3760863c9634e406743affe5723e3d8bc9a23afadf6a45baf53854a99f75d5"
+      "sha256": "e72a47f07187627101857b7c6ec9a2a5eadfbb311a309db40c732521a4ee3914"
     },
-    "wordcraft-0.21.0-linux-aarch64.AppImage.zsync": {
-      "size": 266110,
-      "sha256": "80469a8837e2ae638eaec07633d0eac0d1de47b34520e574acbfb1bdca48af96"
+    "wordcraft-0.22.0-linux-aarch64.AppImage.zsync": {
+      "size": 272844,
+      "sha256": "3d3ba209039901e60e52229f93e3dbcbacb245279204387e6ba92a6d449820bc"
     },
-    "wordcraft-0.21.0-linux-aarch64.AppImage.zsync.asc": {
+    "wordcraft-0.22.0-linux-aarch64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "5680d312f59d2e661ef80ee212bf0b2cb41ead5e43bccee1453672519f58878a"
+      "sha256": "374858972bcc82684741211868bfddf3292d229bafaf08add42038fea33b8e9f"
     },
-    "wordcraft-0.21.0-linux-aarch64.deb": {
-      "size": 172255064,
-      "sha256": "177524477194e1e3fdde9e864fc120e6a65eee06c33d57f67c85374c37db8722"
+    "wordcraft-0.22.0-linux-aarch64.deb": {
+      "size": 176911912,
+      "sha256": "5bbe470e801e2a7f5e450ec9b167f08622d935a678b1025bee5def9a44f8db57"
     },
-    "wordcraft-0.21.0-linux-aarch64.deb.asc": {
+    "wordcraft-0.22.0-linux-aarch64.deb.asc": {
       "size": 228,
-      "sha256": "d739cc76f31efb749e70eba0902cd192a851b6842eef048b0529e85d3e45718f"
+      "sha256": "e6732e18156419d153c08fc4eecbe229c39eac504114d06f6114513895871843"
     },
-    "wordcraft-0.21.0-linux-aarch64.flatpak": {
-      "size": 105262088,
-      "sha256": "4688258aec5609a78a6bc4eb30c8e68ed61e5b55ef132c5d229d512c36731b83"
+    "wordcraft-0.22.0-linux-aarch64.flatpak": {
+      "size": 108144704,
+      "sha256": "5399d59bfc628b45c12a948353c0a915b4710e8d2f714c3c6745f84c6aa04f47"
     },
-    "wordcraft-0.21.0-linux-aarch64.flatpak.asc": {
+    "wordcraft-0.22.0-linux-aarch64.flatpak.asc": {
       "size": 228,
-      "sha256": "8228c1c713d14b63661fffddc0b4ce7005f3ee52e8b779cdab2543a859febdfb"
+      "sha256": "6f276de44ddcfee51dfc7ce2645f35dd2b2683308555899c0097b92f354e3914"
     },
-    "wordcraft-0.21.0-linux-aarch64.oci-manifest.json": {
+    "wordcraft-0.22.0-linux-aarch64.oci-manifest.json": {
       "size": 494,
-      "sha256": "20c27b8ed4aa8343933cd7b4f7ce5dfd62e28c11cb797eb400755b31d549aaf5"
+      "sha256": "e73d1b88cd74080fd7460f1cc71c094b40c0a1afef32e07569e3b6b2ce588dc1"
     },
-    "wordcraft-0.21.0-linux-aarch64.oci.sig": {
-      "size": 383,
-      "sha256": "eef4cff3d0e193c2cb01a9177cccf7c7ed61c9b55447518ef5c496302af0d098"
+    "wordcraft-0.22.0-linux-aarch64.oci.sig": {
+      "size": 385,
+      "sha256": "4a876f9194fa867672cadfe769b7de4e208d2266099c2678fb4653d33e3f3bfa"
     },
-    "wordcraft-0.21.0-linux-aarch64.pkg.tar.zst": {
-      "size": 117284707,
-      "sha256": "7425c547c180ed313ce99174af23ce9bc7e90faa1ea692058b8e7f1b8a7c34aa"
+    "wordcraft-0.22.0-linux-aarch64.pkg.tar.zst": {
+      "size": 120272143,
+      "sha256": "8384a4f833eac153c469ee86920778ad05efc148f0830f44129760e78350a0f8"
     },
-    "wordcraft-0.21.0-linux-aarch64.pkg.tar.zst.sig": {
+    "wordcraft-0.22.0-linux-aarch64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "2d07d86fae00086d8aad207752059c7879d1a9dfbc6439ad4ba239297ee71806"
+      "sha256": "f4e1363e733e5189a5b46296ced759a860f7be1a6c844b8bf9fb719d465c970f"
     },
-    "wordcraft-0.21.0-linux-aarch64.rpm": {
-      "size": 170967375,
-      "sha256": "5546724330e0ab276282188aae0997ee86083d0d1898ca388ab3704a01376543"
+    "wordcraft-0.22.0-linux-aarch64.rpm": {
+      "size": 175590224,
+      "sha256": "6276ac9595b100e9aface1c56b1e27aa0a76e2337d99e8cddb5585cba912e85b"
     },
-    "wordcraft-0.21.0-linux-aarch64.rpm.asc": {
+    "wordcraft-0.22.0-linux-aarch64.rpm.asc": {
       "size": 228,
-      "sha256": "4bf378f02752a3e313002f716ff5d78e497519aad8034615ee6fab47139a8d1f"
+      "sha256": "201daaf37745cf4dbd6c513bde751f32024c774ec40e5c98d27edd04a9cf07c2"
     },
-    "wordcraft-0.21.0-linux-aarch64.tar.gz": {
-      "size": 167189607,
-      "sha256": "ccc5fe7b0b705c13dd7ab136f16a62689f58a7abbd85f3f98da9735488b3b0be"
+    "wordcraft-0.22.0-linux-aarch64.tar.gz": {
+      "size": 171626892,
+      "sha256": "dd4889b9b2feeea6515319d38c1a5137030a5fa758e5cd7c9fed003fed7353da"
     },
-    "wordcraft-0.21.0-linux-aarch64.tar.gz.asc": {
+    "wordcraft-0.22.0-linux-aarch64.tar.gz.asc": {
       "size": 228,
-      "sha256": "dc2e9412e2d4590ca3c03452592761c0d4f579783ee69431d7afbd1a033af89a"
+      "sha256": "492c55223f3473af02ef1a011dbe685f6af599dd4290aa76949fdfa68174896c"
     },
-    "wordcraft-0.21.0-linux-riscv64.deb": {
-      "size": 175747860,
-      "sha256": "0442748d6eb2aafcdd9e877fb84635920c7bdd9478667c519968f120d117d2b4"
+    "wordcraft-0.22.0-linux-riscv64.deb": {
+      "size": 181061530,
+      "sha256": "dadf7d2202f85a3ecb577e88dfbb45ac74d99418d4c393c7c26e10b682547a2f"
     },
-    "wordcraft-0.21.0-linux-riscv64.deb.asc": {
+    "wordcraft-0.22.0-linux-riscv64.deb.asc": {
       "size": 228,
-      "sha256": "554082403af74df7bb81649d48c8c672bd5efc042743db50925a1b1cb20cf539"
+      "sha256": "3389cb33ff5cc52b66a554c1682f71efe65d570bfff62491340f41cf02c6add7"
     },
-    "wordcraft-0.21.0-linux-riscv64.rpm": {
-      "size": 175147956,
-      "sha256": "56025389e6398201aac9ec21ca3cca332b7a32fbe0b21b87ce9eb78ef051a8bc"
+    "wordcraft-0.22.0-linux-riscv64.rpm": {
+      "size": 180427272,
+      "sha256": "dc71e2eeff6bcd2947a7ca7dfe4409f1df502d8873efd27c50aba579882c4a79"
     },
-    "wordcraft-0.21.0-linux-riscv64.rpm.asc": {
+    "wordcraft-0.22.0-linux-riscv64.rpm.asc": {
       "size": 228,
-      "sha256": "35ea20e2b1a550055d633ef1648cfa884a8f4b36c368ff2a989594efbae34d3e"
+      "sha256": "f29f1d5ac53f67ada1eddcab6c46ac02de7f96e6e94980390cd3562d8f34f21c"
     },
-    "wordcraft-0.21.0-linux-riscv64.tar.gz": {
-      "size": 172755684,
-      "sha256": "7c07f8ba23e05f6f313bf7e1f345b533cfc768fd1fbad3de0241bec41ced6c5d"
+    "wordcraft-0.22.0-linux-riscv64.tar.gz": {
+      "size": 177936117,
+      "sha256": "073258bc8cab743131b43e99cea3216ff2e938e746adaeb1144d7b753e304f1f"
     },
-    "wordcraft-0.21.0-linux-riscv64.tar.gz.asc": {
+    "wordcraft-0.22.0-linux-riscv64.tar.gz.asc": {
       "size": 228,
-      "sha256": "df8297e02546b88497ba9a274d2ca364cb77cace988b55c2ecbfb3eefa649314"
+      "sha256": "36e196a28d3ef879fbc14da13143bd11febeb950372fbc4cc5ce1fc61dcb4d1b"
     },
-    "wordcraft-0.21.0-linux-x86_64.AppImage": {
-      "size": 161446392,
-      "sha256": "caeeab2eb38eb289b556670c565f792bad98ffe587dba045f7a7c281e107f863"
+    "wordcraft-0.22.0-linux-x86_64.AppImage": {
+      "size": 165616120,
+      "sha256": "976e2aef6a73c3729927cb514b82968ff16f1710932f8f2ded6cc97d3277dd7b"
     },
-    "wordcraft-0.21.0-linux-x86_64.AppImage.asc": {
+    "wordcraft-0.22.0-linux-x86_64.AppImage.asc": {
       "size": 228,
-      "sha256": "e38587be51bc5c3f7c11bf10da77b4842861066155489d4129c9e81dc486f75f"
+      "sha256": "cbd70d9291f4d420c254f132a51ff904b7386fd81274c6c73d99a6ae4aba5add"
     },
-    "wordcraft-0.21.0-linux-x86_64.AppImage.zsync": {
-      "size": 276160,
-      "sha256": "87febf3c677084464322cf9512b8e3b4510aa593fd3928b0c2104c84160237d5"
+    "wordcraft-0.22.0-linux-x86_64.AppImage.zsync": {
+      "size": 283286,
+      "sha256": "bc2e5fc5f3a63c3868fd3d4eea5e754a64b8a28589d9b248e942961e0b75f8f8"
     },
-    "wordcraft-0.21.0-linux-x86_64.AppImage.zsync.asc": {
+    "wordcraft-0.22.0-linux-x86_64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "e4e1f25e9a0bbddd3df829a50c5b8d948e6d46fe5641b80ee2b5187ad409f0ed"
+      "sha256": "fe124139c97e7c34833391e7bdf48ef72c8a2dbf9031474768bab65727becca0"
     },
-    "wordcraft-0.21.0-linux-x86_64.deb": {
-      "size": 176692880,
-      "sha256": "139cc656e75fb1a4c945dece297877d0c24c09138f58e58a0431965ff4b7b356"
+    "wordcraft-0.22.0-linux-x86_64.deb": {
+      "size": 181516696,
+      "sha256": "ca0923d20b50fe2d56a7ac2b663d11375200068e4d8e58816267c4759defa19b"
     },
-    "wordcraft-0.21.0-linux-x86_64.deb.asc": {
+    "wordcraft-0.22.0-linux-x86_64.deb.asc": {
       "size": 228,
-      "sha256": "3d5fadbf3d623012a9571ac2f34a4bdd2882fabee4002574415473c14dc73829"
+      "sha256": "01a714462216dbb1b2f44daa40e2c02ce23449b72b4943cf6a8ca47ef2863114"
     },
-    "wordcraft-0.21.0-linux-x86_64.flatpak": {
-      "size": 112207704,
-      "sha256": "333a50c7ddff0d8db76d0c0ef2b9001da1fa2296f3a8e1ed1d27f02c40d613c0"
+    "wordcraft-0.22.0-linux-x86_64.flatpak": {
+      "size": 115037472,
+      "sha256": "4e072f5bf6b2c6400d768fd5d518ecf50b4479cb5ce1de77d3283d0014cbde89"
     },
-    "wordcraft-0.21.0-linux-x86_64.flatpak.asc": {
+    "wordcraft-0.22.0-linux-x86_64.flatpak.asc": {
       "size": 228,
-      "sha256": "ff6334073667e05994ddde9e2cc72a96e91bfb4cd2eb95a49b4984e8fd6e3b2c"
+      "sha256": "f227377772128115b7cd713d19d496bcec8ab27d775e63a3110adef3764d0097"
     },
-    "wordcraft-0.21.0-linux-x86_64.oci-manifest.json": {
+    "wordcraft-0.22.0-linux-x86_64.oci-manifest.json": {
       "size": 494,
-      "sha256": "285c558bff49adbf3d543285f13c94302b7c17fef83ec78a0c217fe5dd525e09"
+      "sha256": "017bd4a4649a14bf2629448ed09f1773c0ef56d41872c1bfbd521bb7717d26f4"
     },
-    "wordcraft-0.21.0-linux-x86_64.oci.sig": {
-      "size": 382,
-      "sha256": "c9d61134ac64276368a29b348068498bee7ff00695a4e7e9ed3656fd224ff78c"
+    "wordcraft-0.22.0-linux-x86_64.oci.sig": {
+      "size": 388,
+      "sha256": "8822a223c4ca0b3af9d4c53db8fafea0999d1be36df090565496acd6875e61f8"
     },
-    "wordcraft-0.21.0-linux-x86_64.pkg.tar.zst": {
-      "size": 121104216,
-      "sha256": "edea556d550011eb797d36a8bd8b2ae3eb1f444416622b70df1c6c70e621f7d3"
+    "wordcraft-0.22.0-linux-x86_64.pkg.tar.zst": {
+      "size": 124214409,
+      "sha256": "2c7434ec6899ba0e0606add1ffa529bbdf0338a23e1ee6efb15add414762c78f"
     },
-    "wordcraft-0.21.0-linux-x86_64.pkg.tar.zst.sig": {
+    "wordcraft-0.22.0-linux-x86_64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "ea18551546877c1c22db73cc399d79c0fbed5144195ee725a143770d5d834b6f"
+      "sha256": "bb6542139fae3df79a26cea5d331ced9036c9415a2c9fde92b6490720db8acb0"
     },
-    "wordcraft-0.21.0-linux-x86_64.rpm": {
-      "size": 175685852,
-      "sha256": "22d21da8b060895dd7b4a7a5cf40b3623deb640cad8a1a650dfbc3542e83fa01"
+    "wordcraft-0.22.0-linux-x86_64.rpm": {
+      "size": 180475901,
+      "sha256": "bb42b254d2bc1b0a2fc6826caa458134acd378b7273fc565d18eac2de320e559"
     },
-    "wordcraft-0.21.0-linux-x86_64.rpm.asc": {
+    "wordcraft-0.22.0-linux-x86_64.rpm.asc": {
       "size": 228,
-      "sha256": "5d739f190e4ad8f404dc12895b5fb791e81d2432264030ccdc93ff3502d2c938"
+      "sha256": "75093411b288504b809e9bc858e7f874ad849da398401c4e934f8a1efa0aa9ee"
     },
-    "wordcraft-0.21.0-linux-x86_64.tar.gz": {
-      "size": 173578039,
-      "sha256": "c2528a92a18eed37bd19439323cf86fb67d05088b5c9ef925a5105c2e9b5dde7"
+    "wordcraft-0.22.0-linux-x86_64.tar.gz": {
+      "size": 178280672,
+      "sha256": "44e619c10939af38dc94b10a5092f3d427899b1dafad6119a5b82aea800d6293"
     },
-    "wordcraft-0.21.0-linux-x86_64.tar.gz.asc": {
+    "wordcraft-0.22.0-linux-x86_64.tar.gz.asc": {
       "size": 228,
-      "sha256": "93d773a6d5b998ae5c93f7c17883ff14d80009056eb92716a60d444506afc82d"
+      "sha256": "f395cc4d4953eb27f8b64660a7da0543d4abd01314fd3a87dac3dfd22c3475cf"
     },
-    "wordcraft-0.21.0-macos-universal.dmg": {
-      "size": 352929542,
-      "sha256": "e08639baa1e45eed3341e4a91bab37e76b5cfbc259dd856bf2881a0264823cfa"
+    "wordcraft-0.22.0-macos-aarch64.dmg": {
+      "size": 177660226,
+      "sha256": "fbef714ae66ce6b7e3e8b4db84d19b4dc0b3d90fbce16e4acfe051635c32fe40"
     },
-    "wordcraft-0.21.0-windows-arm64-portable.zip": {
-      "size": 166227727,
-      "sha256": "e1266bb4ba3bc5060a4b6549864ecbd7f756ee950c4ff51b5bc042d8daa26ff7"
+    "wordcraft-0.22.0-macos-universal.dmg": {
+      "size": 361799297,
+      "sha256": "b5814da59156c426652a74c939b60f925cda56da71b61d594e28c1e625a9f437"
     },
-    "wordcraft-0.21.0-windows-arm64.msi": {
-      "size": 127942656,
-      "sha256": "e8df51e3bf4ac1f9255dd6a7568b7f7a9c35bfca6e67514c82614a1fb766a72b"
+    "wordcraft-0.22.0-macos-x86_64.dmg": {
+      "size": 185391032,
+      "sha256": "93cc788bc18e49a9d42981d77c836f5f6c8e1ad852ca221fadf9f8ffb9f62104"
     },
-    "wordcraft-0.21.0-windows-x64-portable.zip": {
-      "size": 174731870,
-      "sha256": "84a967c288c661a6ed08575501e33608cc975da788725a1a3fce170a714b66e0"
+    "wordcraft-0.22.0-windows-arm64-portable.zip": {
+      "size": 170390511,
+      "sha256": "7d6df8417a06d3540eea6ebd4c4ba3a091d9095cf8c2f5b9a8160c0156f0b037"
     },
-    "wordcraft-0.21.0-windows-x64.msi": {
-      "size": 136224768,
-      "sha256": "7736487f2704b2ca9e6e30d48e6173a59c70d49c5e60fbbdbf9b34e2e400ed51"
+    "wordcraft-0.22.0-windows-arm64.msi": {
+      "size": 131014656,
+      "sha256": "df721409a4368f6ecde5dace7af081bee8fc9732efc9731edf985cad83c42e0f"
     },
-    "wordcraft-cli-0.21.0-macos-universal.zip": {
-      "size": 120870652,
-      "sha256": "10affbdc798ba17bd5d136422ac94d460fe006fa738412f2d0fcc76b387dcfd0"
+    "wordcraft-0.22.0-windows-x64-portable.zip": {
+      "size": 178734727,
+      "sha256": "a1776c0ae0f90b652f9a9d2c1a8c25badd793ba0bc1ca4f2f2d63b35755451c6"
     },
-    "wordcraft-web-0.21.0.zip": {
-      "size": 44087302,
-      "sha256": "56bb1f196094694004d5439115df44375d40f852d810f1506e2b443fa4451b3f"
+    "wordcraft-0.22.0-windows-x64.msi": {
+      "size": 139055104,
+      "sha256": "c7bf247575257a006fc60ebdff803d18cdd74523a27685bc49160660453a9723"
+    },
+    "wordcraft-cli-0.22.0-macos-aarch64.zip": {
+      "size": 60546093,
+      "sha256": "171a1939375681a2e99f6115ea213a81eac0ea5b775e8bf03252b734c7decc1d"
+    },
+    "wordcraft-cli-0.22.0-macos-universal.zip": {
+      "size": 123283102,
+      "sha256": "931a40ef3999a34d699b1cc0c8aa84b5458c7a0d11c08d15d9273febdda62d46"
+    },
+    "wordcraft-cli-0.22.0-macos-x86_64.zip": {
+      "size": 62797379,
+      "sha256": "6bf294a1982cd099fbc709a1acaee20a1b98c1364bd31a25b9ef71e4ce9ed66c"
+    },
+    "wordcraft-web-0.22.0.zip": {
+      "size": 45911168,
+      "sha256": "ea3eeb3b4239964de05b27264e46fe0b2722f68b3bcffb3a2e7425ce5f416b40"
     }
   },
   "tangency-labs/solidcraft@v0.69.0": {
