@@ -73,6 +73,12 @@
     "soundcraft-0.21.0-freebsd-aarch64.tar.gz",
     "soundcraft-0.21.0-freebsd-x86_64.tar.gz"
   ],
+  "stencilcraft@v0.1.0": [
+    "stencilcraft-0.1.0-freebsd-aarch64.pkg",
+    "stencilcraft-0.1.0-freebsd-aarch64.tar.gz",
+    "stencilcraft-0.1.0-freebsd-x86_64.pkg",
+    "stencilcraft-0.1.0-freebsd-x86_64.tar.gz"
+  ],
   "texturecraft@v0.7.4": [
     "texturecraft-0.7.4-freebsd-aarch64.pkg",
     "texturecraft-0.7.4-freebsd-aarch64.tar.gz",
