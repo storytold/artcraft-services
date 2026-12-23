@@ -39,6 +39,19 @@ pub(crate) enum PlanAspectRatio {
   NineBySixteen,
 }
 
+impl PlanAspectRatio {
+  pub(crate) fn as_str(self) -> &'static str {
+    match self {
+      Self::TwentyOneByNine => "21:9",
+      Self::SixteenByNine => "16:9",
+      Self::FourByThree => "4:3",
+      Self::Square => "1:1",
+      Self::ThreeByFour => "3:4",
+      Self::NineBySixteen => "9:16",
+    }
+  }
+}
+
 pub fn build_fal_minimax_h3(
   builder: GenerateVideoRequestBuilder,
 ) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
@@ -117,9 +130,9 @@ pub(crate) fn build_fal_minimax_h3_state(
 
 // ── Input helpers ──
 
-/// fal's reference limits: at most 9 images, 3 videos, 3 audio clips, and 12
+/// Shared ArtCraft H3 limits: at most 9 images, 3 videos, 3 audio clips, and 12
 /// files overall; audio cannot be the only reference input.
-fn check_reference_counts(
+pub(crate) fn check_reference_counts(
   image_count: usize,
   video_count: usize,
   audio_count: usize,
@@ -203,7 +216,7 @@ fn non_empty(urls: Vec<String>) -> Option<Vec<String>> {
 /// `None` (including the `Auto*` ratios) leaves the field unset so fal's
 /// per-mode default applies: 16:9 for text-to-video, adaptive for
 /// reference-to-video.
-fn plan_aspect_ratio(
+pub(crate) fn plan_aspect_ratio(
   aspect_ratio: Option<RouterAspectRatio>,
   strategy: RequestMismatchMitigationStrategy,
 ) -> Result<Option<PlanAspectRatio>, ArtcraftRouterError> {

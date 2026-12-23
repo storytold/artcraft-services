@@ -11,6 +11,7 @@ pub struct InferenceProviders {
   pub kinovi_web: KinoviWebData,
   pub happy_wan_enabled: bool,
   pub seedance_2p6_flash_enabled: bool,
+  pub minimax_h3_kinovi_web_enabled: bool,
   pub openai: OpenAiData,
   pub worldlabs: WorldLabsData,
 }
@@ -94,6 +95,7 @@ pub fn setup_inference_providers() -> AnyhowResult<InferenceProviders> {
     },
     happy_wan_enabled: easyenv::get_env_bool_or_default("HAPPYWAN_ENABLED", false),
     seedance_2p6_flash_enabled: easyenv::get_env_bool_or_default("SEEDANCE_2P6_FLASH_ENABLED", false),
+    minimax_h3_kinovi_web_enabled: easyenv::get_env_bool_or_default("MINIMAX_H3_KINOVI_WEB_ENABLED", false),
     openai: OpenAiData {
       api_key: easyenv::get_env_string_required("OPENAI_API_KEY")?,
     },
