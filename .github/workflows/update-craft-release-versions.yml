@@ -97,6 +97,7 @@ jobs:
               "cadcraft",
               "gridcraft",
               "craft-anything",
+              "stencilcraft",
             ];
 
             const launcher = {
@@ -225,8 +226,8 @@ jobs:
                         asset =>
                           (repo !== launcher.repo ||
                             !asset.startsWith("{slug}-cli-")) &&
-                          // Match AniCraft's custom download list: no web ZIP is published.
-                          (repo !== "anicraft" ||
+                          // Match AniCraft and StencilCraft's custom download list: no web ZIP is published.
+                          ((repo !== "anicraft" && repo !== "stencilcraft") ||
                             !asset.startsWith("{slug}-web-"))
                       )
                       .map(asset =>
@@ -479,7 +480,7 @@ jobs:
               return null;
             }
 
-            const launcherOnlyNightlyApps = ["stencilcraft", "loopcraft", "boxcraft"];
+            const launcherOnlyNightlyApps = ["loopcraft", "boxcraft"];
             const nightlyTargets = [
               { key: studio.repo, repo: studio.repo, fileSlug: studio.fileSlug },
               { key: launcher.fileSlug, repo: launcher.repo, fileSlug: launcher.fileSlug },

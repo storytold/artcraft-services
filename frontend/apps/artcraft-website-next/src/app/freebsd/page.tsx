@@ -64,7 +64,7 @@ pkg install photocraft`} />
             {Object.entries(releases).map(([key, files]) => {
               const [slug, tag] = key.split("@");
               const app = getCraftApp(slug);
-              const name = app ? craftAppName(app) : "ArtCraft Launcher";
+              const name = app ? craftAppName(app) : slug === "stencilcraft" ? "StencilCraft" : "ArtCraft Launcher";
               return (
                 <li key={key} className="grid gap-y-2 py-3 sm:grid-cols-[16rem_1fr] sm:items-center sm:gap-x-12">
                   <span className="font-medium">{name} · {tag}</span>

@@ -583,3 +583,13 @@ test("a tracked nightly-only app with no published nightly emits no release targ
   assert.match(out, /id = "boxcraft"\nname = "BoxCraft"\n$/);
   assert.doesNotMatch(out, /boxcraft[\s\S]*\[apps\.releases\./);
 });
+
+test("StencilCraft emits a required stable release target alongside nightly", async () => {
+  const targets = await collectConfiguredReleases({}, {});
+  const stable = targets.find(target => target.id === "stencilcraft" && target.channel === "stable");
+  assert.ok(stable);
+  assert.equal(stable.repo, "storytold/stencilcraft");
+  assert.equal(stable.required, true);
+  assert.equal(stable.prerelease, false);
+  assert.match(stable.tag, /^v\d+\.\d+\.\d+$/);
+});
