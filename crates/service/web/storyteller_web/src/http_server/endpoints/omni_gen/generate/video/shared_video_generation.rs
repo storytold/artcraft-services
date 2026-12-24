@@ -17,6 +17,9 @@ use artcraft_router::generate::generate_video::providers::kling_4p0::{
   validate_reference_inputs as validate_kling_reference_inputs,
 };
 use artcraft_router::generate::generate_video::providers::wan_3p0_common::normalize_wan_3p0_builder;
+use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::build::{
+  validate_kinovi_minimax_h3_inputs, validate_kinovi_minimax_h3_reference_durations,
+};
 use super::wan_3p0_reference_duration::validate_wan_3p0_reference_duration;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -165,6 +168,12 @@ pub async fn run_authenticated_video_generation(
   if is_seedance_preview {
     router_builder.resolution = Some(RouterResolution::FourEightyP);
   }
+  let minimax_h3_on_kinovi = request.model == Some(CommonVideoModel::MinimaxH3)
+    && server_state.inference_providers.minimax_h3_kinovi_web_enabled;
+  if minimax_h3_on_kinovi {
+    validate_kinovi_minimax_h3_inputs(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
   let is_seedance_2p6 = matches!(request.model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
   let has_kling_references = if is_kling {
@@ -174,7 +183,7 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = is_seedance_2p6 || is_muse || is_happy_wan || has_kling_references
+  let recover_submission_charge = minimax_h3_on_kinovi || is_seedance_2p6 || is_muse || is_happy_wan || has_kling_references
     || matches!(request.model, Some(CommonVideoModel::Kling4p5 | CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
     || seedance_draft.is_some();
   if is_seedance_2p6 {
@@ -262,7 +271,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceMedia> = None;
 
-  if is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if minimax_h3_on_kinovi || is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -278,7 +287,12 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       // require a successful measurement.
       drop(mysql_connection);
       let probed = download_and_probe_reference_media(&video_sources, ReferenceMediaKind::Video).await;
-      if is_seedance_2p6 {
+      if minimax_h3_on_kinovi {
+        router_builder.total_reference_video_input_millis = Some(
+          validate_kinovi_minimax_h3_reference_durations(&probed.durations_millis)
+            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+        );
+      } else if is_seedance_2p6 {
         set_measured_seedance_2p6_video_durations(&mut router_builder, &probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
       } else if is_muse {
@@ -307,9 +321,9 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     }
   }
 
-  // Validate Seedance 2.6 audio before billing, and reuse the probed files for Kinovi upload.
+  // Validate reference audio before billing and reuse the probed files for Kinovi upload.
   let mut maybe_probed_reference_audio = None;
-  if is_seedance_2p6 {
+  if minimax_h3_on_kinovi || is_seedance_2p6 {
     if let Some(audio_tokens) = request.reference_audio_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let sources = audio_tokens.iter().map(|token| {
         let cdn_url = media_file_to_url_map.as_ref().and_then(|urls| urls.get(token))
@@ -319,8 +333,13 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
       drop(mysql_connection);
       let probed = download_and_probe_reference_media(&sources, ReferenceMediaKind::Audio).await;
-      validate_measured_seedance_2p6_audio_durations(&probed.durations_millis)
-        .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      if minimax_h3_on_kinovi {
+        validate_kinovi_minimax_h3_reference_durations(&probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else {
+        validate_measured_seedance_2p6_audio_durations(&probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      }
       mysql_connection = server_state.mysql_pool.acquire().await?;
       maybe_probed_reference_audio = Some(probed);
     }
@@ -337,6 +356,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // ==================== PIPELINE DISPATCH ==================== //
 
   let kinovi_account = match request.model {
+    Some(CommonVideoModel::MinimaxH3) if minimax_h3_on_kinovi => KinoviAccount::BytePlusUltra,
     // These models use the shared Kinovi Studio account.
     Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0 | CommonVideoModel::Magi2 | CommonVideoModel::Kling4p5) => KinoviAccount::BytePlusUltra,
     // BytePlus Ultra
@@ -410,6 +430,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
     is_seedance_preview,
     finish_seedance_draft,
     recover_submission_charge,
+    minimax_h3_on_kinovi,
     server_state: &server_state,
     user_token,
     media_file_to_url_map: &media_file_to_url_map,

@@ -639,6 +639,90 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
   }));
 }
 
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn minimax_h3_kinovi_routes_all_modes_with_marked_up_quotes_and_refunds_rejections() {
+  let mut harness = TestHarness::create().await;
+  Arc::get_mut(&mut harness.server_state).unwrap().inference_providers.minimax_h3_kinovi_web_enabled = true;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, HAPPY_WAN_REFERENCE_AUDIO_PREFIX).await;
+  let mut request = base_generate_request(CommonVideoModel::MinimaxH3);
+  request.duration_seconds = Some(10);
+  request.resolution = Some(CommonResolution::TwoK);
+
+  let mut balance = STARTING_BALANCE;
+  for (model, image_count, video_count, audio_count, expected_credits) in [
+    ("minimax-h3-text-to-video", 0, 0, 0, 125),
+    ("minimax-h3-image-to-video", 2, 0, 0, 125),
+    ("minimax-h3-reference-to-video", 1, 1, 1, 162),
+  ] {
+    let prompt = format!("accept:{}", uuid_v4_like());
+    request.idempotency_token = Some(uuid_v4_like());
+    request.prompt = Some(prompt.clone());
+    request.start_frame_image_media_token = (image_count == 2).then(|| refs[0].clone());
+    request.end_frame_image_media_token = request.start_frame_image_media_token.clone();
+    request.reference_image_media_tokens = (image_count == 1).then(|| vec![refs[0].clone()]);
+    request.reference_video_media_tokens = (video_count == 1).then(|| vec![refs[1].clone()]);
+    request.reference_audio_media_tokens = (audio_count == 1).then(|| vec![refs[2].clone()]);
+
+    request.estimate_only = None;
+    let quote = FIXTURE_MEDIA_DOWNLOAD.scope(
+      harness.media_download_fixture(),
+      omni_gen_video_cost_handler(
+        harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+      ),
+    ).await.unwrap();
+    assert_eq!(quote.cost_in_credits, Some(expected_credits));
+
+    if video_count > 0 {
+      // A 2-second UI hint can affect the estimate. The fixture is 3 seconds,
+      // so only the measured 162-credit price may be debited.
+      request.estimate_only = Some(EstimateFields {
+        total_input_video_duration_millis: Some(2_000),
+        ..Default::default()
+      });
+      let hinted_quote = omni_gen_video_cost_handler(
+        harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+      ).await.unwrap();
+      assert_eq!(hinted_quote.cost_in_credits, Some(150));
+    }
+
+    let result = harness.post_generate(&user, request.clone()).await.unwrap();
+    balance -= expected_credits;
+    assert_eq!(harness.wallet_balance(&user).await, balance);
+    assert_eq!(
+      get_inference_job_status_value(&harness.pool, &result.inference_job_token).await.unwrap(),
+      Some(JobStatusPlus::Pending),
+    );
+
+    let traffic = stub_traffic().lock().unwrap();
+    let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
+      .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
+    let params = &task["apiParams"];
+    assert_eq!(task["businessType"], "minimax-h3-sg-generation");
+    assert_eq!(params["model"], model);
+    assert_eq!(params["resolution"], "2k");
+    assert_eq!(params["duration"], 10);
+    for (field, count) in [("imageUrls", image_count), ("videoUrls", video_count), ("audioUrls", audio_count)] {
+      assert_eq!(params[field].as_array().map_or(0, Vec::len), count);
+    }
+  }
+
+  let prompt = format!("reject MiniMax H3 fixture: {}", uuid_v4_like());
+  request.prompt = Some(prompt.clone());
+  request.idempotency_token = Some(uuid_v4_like());
+  assert!(harness.post_generate(&user, request.clone()).await.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, balance);
+  // Reusing the rejected job's token cannot submit, debit or refund it again.
+  assert!(harness.post_generate(&user, request).await.is_err());
+  assert_eq!(harness.wallet_balance(&user).await, balance);
+  assert_eq!(stub_traffic().lock().unwrap().workflows.iter().filter(|payload| {
+    let task = &payload["0"]["json"];
+    task["businessType"] == "minimax-h3-sg-generation"
+      && task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())
+  }).count(), 1);
+}
+
 async fn create_kinovi_mixed_references(
   pool: &sqlx::MySqlPool,
   user_token: &tokens::tokens::users::UserToken,

@@ -1,6 +1,7 @@
 pub mod generate_happy_horse_1p0;
 pub mod generate_happy_wan_1p0;
 pub mod generate_magi_2;
+pub mod generate_minimax_h3;
 pub mod generate_kling_4p5;
 pub mod generate_seedance_2p0;
 pub mod generate_seedance_2p0_fast;
