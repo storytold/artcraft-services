@@ -166,10 +166,12 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   };
 
   // 2. Calculate cost.
-  //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
-  //    For GmiCloud, use the execution request's cost directly (no Artcraft equivalent).
+  //    Kinovi H3 uses the marked-up cost of the planned provider request.
+  //    Other ArtCraft-billable models use their own retail schedule.
   let system_cost_estimate = if let Some(cost) = finish_cost {
     cost
+  } else if let VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviMinimaxH3(draft)) = &execution {
+    draft.estimate_retail_cost().map_err(map_router_error_to_web_error)?
   } else {
     let mut cost_builder = router_builder.clone();
     cost_builder.provider = RouterProvider::Artcraft;

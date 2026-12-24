@@ -1,6 +1,3 @@
-use kinovi_web_client::generate::video::generate_minimax_h3::MinimaxH3Resolution;
-
-use crate::api::router_resolution::RouterResolution;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
 use crate::generate::generate_video::providers::fal::minimax_h3::build::{check_reference_counts, plan_aspect_ratio};
@@ -14,21 +11,14 @@ const MIN_DURATION_SECONDS: u16 = 4;
 const MAX_DURATION_SECONDS: u16 = 15;
 const DEFAULT_DURATION_SECONDS: u16 = 5;
 const MAX_PROMPT_UTF16_UNITS: usize = 10_000;
-const MIN_REFERENCE_DURATION_MILLIS: u64 = 2_000;
-const MAX_REFERENCE_DURATION_MILLIS: u64 = 15_000;
+pub(super) const MIN_REFERENCE_DURATION_MILLIS: u64 = 2_000;
+pub(super) const MAX_REFERENCE_DURATION_MILLIS: u64 = 15_000;
 
 pub fn build_kinovi_minimax_h3(builder: GenerateVideoRequestBuilder) -> Result<VideoGenerationDraftOrRequest, ArtcraftRouterError> {
   validate_kinovi_minimax_h3_inputs(&builder)?;
-  let (images, videos, _) = builder.reference_counts();
   let prompt = builder.prompt.as_deref().unwrap_or_default().trim().to_owned();
   let aspect_ratio = plan_aspect_ratio(builder.aspect_ratio, builder.request_mismatch_mitigation_strategy)?.map(|ratio| ratio.as_str());
-  // Match the ArtCraft tier used to quote and charge this resolution.
-  let resolution = match builder.resolution {
-    Some(RouterResolution::HalfK | RouterResolution::FourEightyP | RouterResolution::SevenTwentyP) => MinimaxH3Resolution::SevenSixtyEightP,
-    _ => MinimaxH3Resolution::TwoK,
-  };
-  let duration_seconds = builder.duration_seconds.unwrap_or(DEFAULT_DURATION_SECONDS);
-  let cost = KinoviMinimaxH3Cost { resolution, duration_seconds, reference_image_count: images, reference_video_input_millis: if videos == 0 { Some(0) } else { builder.total_reference_video_input_millis.filter(|millis| (MIN_REFERENCE_DURATION_MILLIS..=MAX_REFERENCE_DURATION_MILLIS).contains(millis)) } };
+  let cost = KinoviMinimaxH3Cost::from_builder(&builder)?;
   Ok(VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviMinimaxH3(KinoviMinimaxH3Draft { prompt, aspect_ratio, start_frame: builder.start_frame, end_frame: builder.end_frame, images: builder.reference_images, videos: builder.reference_videos, audio: builder.reference_audio, cost })))
 }
 
@@ -38,11 +28,11 @@ pub fn validate_kinovi_minimax_h3_inputs(builder: &GenerateVideoRequestBuilder) 
     return Err(invalid("MiniMax H3 requires a prompt of up to 10,000 characters"));
   }
 
-  let duration = builder.duration_seconds.unwrap_or(DEFAULT_DURATION_SECONDS);
-  if !(MIN_DURATION_SECONDS..=MAX_DURATION_SECONDS).contains(&duration) {
-    return Err(invalid("MiniMax H3 duration must be 4–15 seconds"));
-  }
+  plan_minimax_h3_duration(builder.duration_seconds)?;
+  validate_kinovi_minimax_h3_media(builder)
+}
 
+pub fn validate_kinovi_minimax_h3_media(builder: &GenerateVideoRequestBuilder) -> Result<(), ArtcraftRouterError> {
   let (images, videos, audio) = builder.reference_counts();
   check_reference_counts(images, videos, audio)?;
   if (builder.start_frame.is_some() || builder.end_frame.is_some()) && images + videos + audio > 0 {
@@ -67,6 +57,14 @@ pub fn validate_kinovi_minimax_h3_reference_durations(durations_millis: &[Option
     }
   }
   Ok(total)
+}
+
+pub(super) fn plan_minimax_h3_duration(duration: Option<u16>) -> Result<u16, ArtcraftRouterError> {
+  let duration = duration.unwrap_or(DEFAULT_DURATION_SECONDS);
+  if !(MIN_DURATION_SECONDS..=MAX_DURATION_SECONDS).contains(&duration) {
+    return Err(invalid("MiniMax H3 duration must be 4–15 seconds"));
+  }
+  Ok(duration)
 }
 
 fn invalid(message: &str) -> ArtcraftRouterError {

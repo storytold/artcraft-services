@@ -15,7 +15,7 @@ pub struct KinoviMinimaxH3Request {
 
 impl KinoviMinimaxH3Request {
   pub fn estimate_cost(&self) -> VideoGenerationCostEstimate {
-    self.cost.estimate()
+    self.cost.estimate_supplier()
   }
 
   pub async fn send(&self, client: &RouterKinoviWebClient) -> Result<GenerateVideoResponse, ArtcraftRouterError> {

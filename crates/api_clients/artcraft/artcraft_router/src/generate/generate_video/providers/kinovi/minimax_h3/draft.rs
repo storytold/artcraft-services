@@ -23,7 +23,11 @@ pub struct KinoviMinimaxH3Draft {
 
 impl KinoviMinimaxH3Draft {
   pub fn estimate_cost(&self) -> VideoGenerationCostEstimate {
-    self.cost.estimate()
+    self.cost.estimate_supplier()
+  }
+
+  pub fn estimate_retail_cost(&self) -> Result<VideoGenerationCostEstimate, ArtcraftRouterError> {
+    self.cost.estimate_retail()
   }
 
   pub async fn to_request(self, context: &VideoGenerationDraftContext<'_>) -> Result<KinoviMinimaxH3Request, ArtcraftRouterError> {

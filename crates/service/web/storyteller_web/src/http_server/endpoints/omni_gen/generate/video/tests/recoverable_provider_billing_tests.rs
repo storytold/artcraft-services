@@ -641,7 +641,7 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
-async fn minimax_h3_kinovi_routes_all_modes_with_existing_quotes_and_refunds_rejections() {
+async fn minimax_h3_kinovi_routes_all_modes_with_marked_up_quotes_and_refunds_rejections() {
   let mut harness = TestHarness::create().await;
   Arc::get_mut(&mut harness.server_state).unwrap().inference_providers.minimax_h3_kinovi_web_enabled = true;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
@@ -651,10 +651,10 @@ async fn minimax_h3_kinovi_routes_all_modes_with_existing_quotes_and_refunds_rej
   request.resolution = Some(CommonResolution::TwoK);
 
   let mut balance = STARTING_BALANCE;
-  for (model, image_count, video_count, audio_count) in [
-    ("minimax-h3-text-to-video", 0, 0, 0),
-    ("minimax-h3-image-to-video", 2, 0, 0),
-    ("minimax-h3-reference-to-video", 1, 1, 1),
+  for (model, image_count, video_count, audio_count, expected_credits) in [
+    ("minimax-h3-text-to-video", 0, 0, 0, 125),
+    ("minimax-h3-image-to-video", 2, 0, 0, 125),
+    ("minimax-h3-reference-to-video", 1, 1, 1, 162),
   ] {
     let prompt = format!("accept:{}", uuid_v4_like());
     request.idempotency_token = Some(uuid_v4_like());
@@ -665,13 +665,30 @@ async fn minimax_h3_kinovi_routes_all_modes_with_existing_quotes_and_refunds_rej
     request.reference_video_media_tokens = (video_count == 1).then(|| vec![refs[1].clone()]);
     request.reference_audio_media_tokens = (audio_count == 1).then(|| vec![refs[2].clone()]);
 
-    let quote = omni_gen_video_cost_handler(
-      harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+    request.estimate_only = None;
+    let quote = FIXTURE_MEDIA_DOWNLOAD.scope(
+      harness.media_download_fixture(),
+      omni_gen_video_cost_handler(
+        harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+      ),
     ).await.unwrap();
-    assert_eq!(quote.cost_in_credits, Some(299));
+    assert_eq!(quote.cost_in_credits, Some(expected_credits));
+
+    if video_count > 0 {
+      // A 2-second UI hint can affect the estimate. The fixture is 3 seconds,
+      // so only the measured 162-credit price may be debited.
+      request.estimate_only = Some(EstimateFields {
+        total_input_video_duration_millis: Some(2_000),
+        ..Default::default()
+      });
+      let hinted_quote = omni_gen_video_cost_handler(
+        harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+      ).await.unwrap();
+      assert_eq!(hinted_quote.cost_in_credits, Some(150));
+    }
 
     let result = harness.post_generate(&user, request.clone()).await.unwrap();
-    balance -= 299;
+    balance -= expected_credits;
     assert_eq!(harness.wallet_balance(&user).await, balance);
     assert_eq!(
       get_inference_job_status_value(&harness.pool, &result.inference_job_token).await.unwrap(),
