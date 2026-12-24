@@ -6,7 +6,7 @@ use actix_web::web::{Data, Json};
 use actix_web::{HttpResponse, ResponseError};
 use artcraft_api_defs::generate::cost_estimate::estimate_video_cost::{
   EstimateVideoCostError, EstimateVideoCostErrorType, EstimateVideoCostRequest,
-  EstimateVideoCostResponse,
+  EstimateVideoCostResponse, GenerationMode,
 };
 use artcraft_router::api::router_aspect_ratio::RouterAspectRatio;
 use artcraft_router::api::router_resolution::RouterResolution;
@@ -14,7 +14,7 @@ use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
-use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::cost::estimate_kinovi_minimax_h3_retail;
+use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::cost::estimate_kinovi_minimax_h3_image_retail;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_resolution::CommonResolution;
@@ -72,7 +72,11 @@ pub async fn estimate_video_cost_handler(
   let estimate = if request.model == CommonVideoModel::MinimaxH3
     && maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.minimax_h3_kinovi_web_enabled)
   {
-    estimate_kinovi_minimax_h3_retail(&router_request)
+    let reference_image_count = match &request.generation_mode {
+      GenerationMode::ReferenceImageToVideo { count } => *count as usize,
+      _ => 0,
+    };
+    estimate_kinovi_minimax_h3_image_retail(&router_request, reference_image_count)
   } else {
     router_request.build2().and_then(|request| request.estimate_cost())
   }.map_err(|error| HandlerError::InvalidInput(error.to_string()))?;

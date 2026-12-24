@@ -3,6 +3,7 @@ use kinovi_web_client::generate::video::generate_minimax_h3::MinimaxH3Resolution
 use crate::api::router_resolution::RouterResolution;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
+use crate::generate::generate_video::providers::fal::minimax_h3::build::check_reference_counts;
 use crate::generate::generate_video::video_generation_cost_estimate::VideoGenerationCostEstimate;
 
 use super::build::{plan_minimax_h3_duration, MAX_REFERENCE_DURATION_MILLIS, MIN_REFERENCE_DURATION_MILLIS};
@@ -28,6 +29,16 @@ pub fn estimate_kinovi_minimax_h3_retail(
   builder: &GenerateVideoRequestBuilder,
 ) -> Result<VideoGenerationCostEstimate, ArtcraftRouterError> {
   KinoviMinimaxH3Cost::from_builder(builder)?.estimate_retail()
+}
+
+/// The legacy quote API supplies an image count and has no video or audio fields.
+pub fn estimate_kinovi_minimax_h3_image_retail(
+  builder: &GenerateVideoRequestBuilder,
+  reference_image_count: usize,
+) -> Result<VideoGenerationCostEstimate, ArtcraftRouterError> {
+  check_reference_counts(reference_image_count, 0, 0)?;
+  let cost = KinoviMinimaxH3Cost::from_builder(builder)?;
+  KinoviMinimaxH3Cost { reference_image_count, ..cost }.estimate_retail()
 }
 
 impl KinoviMinimaxH3Cost {
@@ -128,6 +139,15 @@ mod tests {
       assert_eq!(retail.cost_in_usd_cents, Some(expected_credits));
       assert_eq!(cost.estimate_supplier().cost_in_credits, None);
     }
+  }
+
+  #[test]
+  fn legacy_image_quotes_count_images_beyond_the_free_allowance() {
+    let builder = GenerateVideoRequestBuilder::default();
+    let retail = |count| estimate_kinovi_minimax_h3_image_retail(&builder, count).unwrap().cost_in_credits;
+    assert_eq!(retail(5), Some(63));
+    assert_eq!(retail(9), Some(75));
+    assert!(estimate_kinovi_minimax_h3_image_retail(&builder, 10).is_err());
   }
 
   #[test]
