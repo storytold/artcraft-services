@@ -1445,6 +1445,232 @@
       "sha256": "972b2e29deeeb6d4f8f57ea7037b0d548b4da73ade6209b800a56031a177d7b6"
     }
   },
+  "storytold/deckcraft@v0.21.0": {
+    "deckcraft-0.21.0-freebsd-aarch64.pkg": {
+      "size": 96202361,
+      "sha256": "f201edc76b1fc86e7482dbbcea047e071fcb03e9361602088a8ec2e64d870771"
+    },
+    "deckcraft-0.21.0-freebsd-aarch64.tar.gz": {
+      "size": 131585395,
+      "sha256": "7ba9c3ef38ebc8ed8335b1ea669e62705b7fbb49595e029abf8a42303b60064e"
+    },
+    "deckcraft-0.21.0-freebsd-x86_64.pkg": {
+      "size": 99883622,
+      "sha256": "36bb4d47a3e44326b6a91ec4d4217996cc52cb9df0f805940ff38ecc4b294a53"
+    },
+    "deckcraft-0.21.0-freebsd-x86_64.tar.gz": {
+      "size": 137585843,
+      "sha256": "9d8d4cabe0a614053b381ee5ed964b3d31306417e71f24da04af172b48c12cbd"
+    },
+    "deckcraft-0.21.0-linux-aarch64.AppImage": {
+      "size": 123460104,
+      "sha256": "7f3b75f3d52904a414b9fcb19c7dd3afbe4d54d63cd5ca995aeee48294978d89"
+    },
+    "deckcraft-0.21.0-linux-aarch64.AppImage.asc": {
+      "size": 228,
+      "sha256": "b1b096d41996c67ec78a3505296fe6f03304f6e3af4f37a90a2e0e8fbef7ee70"
+    },
+    "deckcraft-0.21.0-linux-aarch64.AppImage.zsync": {
+      "size": 211244,
+      "sha256": "dbf23098254615bc4c1fdece96eaeb1005ac669b6809192a038cf60bbd081644"
+    },
+    "deckcraft-0.21.0-linux-aarch64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "4db690dd0caec492a942ce4637ac26cd234fb2f58ada290fcbf0988433365b7e"
+    },
+    "deckcraft-0.21.0-linux-aarch64.deb": {
+      "size": 135683168,
+      "sha256": "47744a3f0920f8f23b43e67dc14cbb6089318d8d6454c05eb77b18324145877f"
+    },
+    "deckcraft-0.21.0-linux-aarch64.deb.asc": {
+      "size": 228,
+      "sha256": "63ff68b63694c8834e3deb7e9248752070755316c2fa301e93fa77264be8890d"
+    },
+    "deckcraft-0.21.0-linux-aarch64.flatpak": {
+      "size": 85183664,
+      "sha256": "d5dfc7f7a36d7e811491b149d49985c8358888c9b52d503eda1956fe8ea26193"
+    },
+    "deckcraft-0.21.0-linux-aarch64.flatpak.asc": {
+      "size": 228,
+      "sha256": "0600afa8ac231863b0b27df160ca889884d845b574394ccd2e891d168f4fad75"
+    },
+    "deckcraft-0.21.0-linux-aarch64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "e3d2a60693c251de8d9d83c6015df7c86c473185e456aceadf5e407a6d43f1cf"
+    },
+    "deckcraft-0.21.0-linux-aarch64.oci.sig": {
+      "size": 384,
+      "sha256": "894547de6c9ff05af0f6508985fa0556d46575c46da1bdcedc3e5b684b9c9e9b"
+    },
+    "deckcraft-0.21.0-linux-aarch64.pkg.tar.zst": {
+      "size": 94237000,
+      "sha256": "0117e69049ff62a27e99bc440dcff0930f48ef870898485fafd199ed904d4763"
+    },
+    "deckcraft-0.21.0-linux-aarch64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "2189d6f1b3b459cfcc2c91bb52c9538505890b1f20503bfb787e89819d87b6e5"
+    },
+    "deckcraft-0.21.0-linux-aarch64.rpm": {
+      "size": 134909479,
+      "sha256": "4de45858212ddfd189096144aa83f59944f767f679a6c1c87ef8f386c21fa8a4"
+    },
+    "deckcraft-0.21.0-linux-aarch64.rpm.asc": {
+      "size": 228,
+      "sha256": "a94c2833b0e9112bdeaf0eb7a195dfe9e7e52c423cf49c947dee3754ed53191f"
+    },
+    "deckcraft-0.21.0-linux-aarch64.tar.gz": {
+      "size": 132305666,
+      "sha256": "208d6d36d6a79d489610df1fadf59d88ef0b6b2b9774aa3f1be171abc5abacdb"
+    },
+    "deckcraft-0.21.0-linux-aarch64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "7dc66e60c8b386cc956e062ae533ae6f321854e58aaaa0676d394b858ef899c7"
+    },
+    "deckcraft-0.21.0-linux-riscv64.deb": {
+      "size": 139733372,
+      "sha256": "81007bb15908847454671b48546059c7c576089b3bf49aea12d4d749abcfcbf0"
+    },
+    "deckcraft-0.21.0-linux-riscv64.deb.asc": {
+      "size": 228,
+      "sha256": "aed531b56822573575a563e2b7b13794e9b4dd161a931886073eeaeae5a5b9a0"
+    },
+    "deckcraft-0.21.0-linux-riscv64.rpm": {
+      "size": 139350186,
+      "sha256": "9bdb590e3e8412de076859032104610537580301a6853f7931f527cc2dcf73b1"
+    },
+    "deckcraft-0.21.0-linux-riscv64.rpm.asc": {
+      "size": 228,
+      "sha256": "8d9736a111bac67f13baa8dc05832c6833f19bb4ef50b9af9ea7fdf80e128ade"
+    },
+    "deckcraft-0.21.0-linux-riscv64.tar.gz": {
+      "size": 137764785,
+      "sha256": "fbe5ddb0247d8644f73bd969c16052a045ffd659b609b4db31ca3a5f404c6677"
+    },
+    "deckcraft-0.21.0-linux-riscv64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "1b34ffb769d06ebe325bd3d045fe40dd52f25c06e539b16cc6721ef2b3f6b903"
+    },
+    "deckcraft-0.21.0-linux-x86_64.AppImage": {
+      "size": 127711736,
+      "sha256": "906ac15688a26993e9955de2ee7cc948ae37379e1ac8be68585f5d3a42ae3728"
+    },
+    "deckcraft-0.21.0-linux-x86_64.AppImage.asc": {
+      "size": 228,
+      "sha256": "f0c7f82ae1733965cefbcb6f8bc0a5d0958bcd1e6f775200a7464bb4cd1d6136"
+    },
+    "deckcraft-0.21.0-linux-x86_64.AppImage.zsync": {
+      "size": 218508,
+      "sha256": "ce2cc0f1bae3fbd381c50969c185b72d42503f31c3f98cf5dc483248f610e0ad"
+    },
+    "deckcraft-0.21.0-linux-x86_64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "3233385338e2b40e042931007eb3a01076bef89b132f9ec36d91d1d6106aeac6"
+    },
+    "deckcraft-0.21.0-linux-x86_64.deb": {
+      "size": 139849564,
+      "sha256": "8cae408edb192d55b814a7e3ec6ff42a6c1b1ec0632eb55ee48ecd2361dcec2c"
+    },
+    "deckcraft-0.21.0-linux-x86_64.deb.asc": {
+      "size": 228,
+      "sha256": "5d0a0d1c514aa88e9f238b76f9464a7e6550a835d9db7065a8dde254342faf82"
+    },
+    "deckcraft-0.21.0-linux-x86_64.flatpak": {
+      "size": 90493368,
+      "sha256": "2e0648f2fe95e3df98b7f2673160f9a261efbe1393ae908ddaffd001687f3872"
+    },
+    "deckcraft-0.21.0-linux-x86_64.flatpak.asc": {
+      "size": 228,
+      "sha256": "5cdd09f4eb247ddbc851eca7b743b9ae1f9e164a6db95d6a53f72eb61d597f22"
+    },
+    "deckcraft-0.21.0-linux-x86_64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "3967fcb06a7390b1b7aa7d606a5b5c2ccf8c6351ff26f18280e361c702f21c58"
+    },
+    "deckcraft-0.21.0-linux-x86_64.oci.sig": {
+      "size": 387,
+      "sha256": "ee0fa9c7d13e8667f5d02dd115c7ab24f0fbca4c4425ddaace3fce7f5d8089a3"
+    },
+    "deckcraft-0.21.0-linux-x86_64.pkg.tar.zst": {
+      "size": 97433187,
+      "sha256": "7076def52f854b0d915c5d773adbfb64c7bee7c294ce4cd3bd63c53eee6d3d4b"
+    },
+    "deckcraft-0.21.0-linux-x86_64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "35776add1b4d3ba6760ae309594e728bde25bce3a69aa626f098e496b1e24b47"
+    },
+    "deckcraft-0.21.0-linux-x86_64.rpm": {
+      "size": 139223594,
+      "sha256": "0613798050ed4d3cd66a43b4aef2f1b3fec9a8e0798c7fc9c2b1594f612d1331"
+    },
+    "deckcraft-0.21.0-linux-x86_64.rpm.asc": {
+      "size": 228,
+      "sha256": "dbb55365b963cae517ee8200bde2eb66927cbadee93b87ed57ae374b54cb0284"
+    },
+    "deckcraft-0.21.0-linux-x86_64.tar.gz": {
+      "size": 137773338,
+      "sha256": "dc886d9fae6085967b1722c83b2801a3bc6bd1622cd83aa8e3f485f48c78e26e"
+    },
+    "deckcraft-0.21.0-linux-x86_64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "afe342617c4db8332d9db0eac83b24686f6694f03c7ccb19543f47f8e69df620"
+    },
+    "deckcraft-0.21.0-macos-aarch64.dmg": {
+      "size": 134870207,
+      "sha256": "e9f51b5c0e3c99cb0d89dc5c1caecac005663c2b5fff364e0bd95d8c63eecfae"
+    },
+    "deckcraft-0.21.0-macos-universal.dmg": {
+      "size": 275905200,
+      "sha256": "49e75d6b5f07253f50f8a4f6a1db5853ca4e35d2477e476c0bcb9358ef6cdec3"
+    },
+    "deckcraft-0.21.0-macos-x86_64.dmg": {
+      "size": 141156650,
+      "sha256": "85592b38e409c3aac1b3c0c6525d8cd48a1f3e042bb4fa2b508c874f814f74ae"
+    },
+    "deckcraft-0.21.0-windows-arm64-portable.zip": {
+      "size": 131055533,
+      "sha256": "423ec5b8b562e100ea92031309a20863bca067e8f2812139b28ccd64f857dd8e"
+    },
+    "deckcraft-0.21.0-windows-arm64.msi": {
+      "size": 100839424,
+      "sha256": "e8fa86dbc063ec753fcc70351f55676e4dee7f50f94fba023b5c9743281a3af9"
+    },
+    "deckcraft-0.21.0-windows-x64-portable.zip": {
+      "size": 137621568,
+      "sha256": "92a128f35f7c3e9fe36ed31c1146eb34b45ddaefa69b0ca46384dbd88c471290"
+    },
+    "deckcraft-0.21.0-windows-x64.msi": {
+      "size": 105889792,
+      "sha256": "a52c8f929e1ae9305b855be287bf3b9a532f388d9f20dde251a5d440ddad40ca"
+    },
+    "deckcraft-cli-0.21.0-macos-aarch64.zip": {
+      "size": 48511182,
+      "sha256": "c82ae6a8a8da8fb84a097ab0034b35e117b7b647e404a6cb99ea11f2e7ec87a6"
+    },
+    "deckcraft-cli-0.21.0-macos-universal.zip": {
+      "size": 98293931,
+      "sha256": "a0a27dc5bff0f2895ba2302a61dce6a7dc122e2c7034daccec319a7ab253586f"
+    },
+    "deckcraft-cli-0.21.0-macos-x86_64.zip": {
+      "size": 49863304,
+      "sha256": "7bffdf3cedc0cb0c36ec57fd950f96daac080c06bf13fd70ea18a04a7ac9dec3"
+    },
+    "deckcraft-web-0.21.0.zip": {
+      "size": 26289166,
+      "sha256": "f4ddb58097a22cdd0e582676a1f11a3a213bdfe66e707062bc6a0a03c9abb8e9"
+    },
+    "release-signing-key.asc": {
+      "size": 803,
+      "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
+    },
+    "SHA256SUMS.txt": {
+      "size": 5691,
+      "sha256": "24c290731191dab16a2d9b2d844fb036fd3fdfcd0d821fbb551e7d51a79f232a"
+    },
+    "SHA256SUMS.txt.asc": {
+      "size": 228,
+      "sha256": "e0a05af5066f812fdc2e132d4b38b304a53bc6cd9932ecf845145c121320d54f"
+    }
+  },
   "storytold/designcraft@v0.23.0": {
     "designcraft-0.23.0-freebsd-aarch64.pkg": {
       "size": 124349991,
