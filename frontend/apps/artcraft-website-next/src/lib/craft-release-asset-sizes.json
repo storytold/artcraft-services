@@ -2527,214 +2527,230 @@
       "sha256": "f3aca9e12d33ac65f545b8e1770a7a59ac2873e2338a9a90565d62c87a9d3de1"
     }
   },
-  "storytold/lightcraft@v0.23.0": {
-    "lightcraft-0.23.0-freebsd-aarch64.pkg": {
-      "size": 116543965,
-      "sha256": "603378727a99c5d740edab4bb776ced488a29ca717fbed5e132c450654100906"
+  "storytold/lightcraft@v0.24.0": {
+    "lightcraft-0.24.0-freebsd-aarch64.pkg": {
+      "size": 125787909,
+      "sha256": "7e520fe6c6cd167c4ea1150eb5a0d3279c3b33d0f973471c957f05d74d8f5844"
     },
-    "lightcraft-0.23.0-freebsd-aarch64.tar.gz": {
-      "size": 150992576,
-      "sha256": "90d766644c4ddc3be08768fa8bdd6a53b05a9a0979e4b3c7cbf59e5ae52a3026"
+    "lightcraft-0.24.0-freebsd-aarch64.tar.gz": {
+      "size": 163858893,
+      "sha256": "47f54111e9a99b72b58cfc8a7fbcc41db24fdc1fd175bb303f0abea646503d97"
     },
-    "lightcraft-0.23.0-freebsd-x86_64.pkg": {
-      "size": 122241141,
-      "sha256": "004af19cbea3df4612f42d5411e0826aba7cab76d06b8c22ff95574d08190063"
+    "lightcraft-0.24.0-freebsd-x86_64.pkg": {
+      "size": 132380526,
+      "sha256": "bb16b11af2c86cd5ee86f19940369a2797fb097bbb8996e742b3e6f3a8918008"
     },
-    "lightcraft-0.23.0-freebsd-x86_64.tar.gz": {
-      "size": 159772680,
-      "sha256": "4d788bbcf94e872a04a5baf4150f5c77bfeff8673baaae186346c32ca69276b0"
+    "lightcraft-0.24.0-freebsd-x86_64.tar.gz": {
+      "size": 173251160,
+      "sha256": "460748480f70a1baa506c101cbe41fb5942c07c115e5142f39393a30b8e3d69e"
     },
-    "lightcraft-0.23.0-linux-aarch64.AppImage": {
-      "size": 141961736,
-      "sha256": "feb453d6b30111f259e9192d5a1789e77b41b0e33aba4ffc04f73533b8c4e84d"
+    "lightcraft-0.24.0-linux-aarch64.AppImage": {
+      "size": 153717256,
+      "sha256": "54cb43fe473c3bd7a97a172769abac87fe76c9953bddabe3a284689e1339de08"
     },
-    "lightcraft-0.23.0-linux-aarch64.AppImage.asc": {
+    "lightcraft-0.24.0-linux-aarch64.AppImage.asc": {
       "size": 228,
-      "sha256": "a94925b7561a2326311b2ea97d822ef6bce6501f7be1049387bffa972eddc570"
+      "sha256": "fce55b4e0e31448849579f31bb9764a83b45b2802d89b21212639cc0cde6ba91"
     },
-    "lightcraft-0.23.0-linux-aarch64.AppImage.zsync": {
-      "size": 242865,
-      "sha256": "9dec5fff698b767fee844bbe56fa3f1ea3c6a326de1808c924ab9e8388fe2c71"
+    "lightcraft-0.24.0-linux-aarch64.AppImage.zsync": {
+      "size": 262955,
+      "sha256": "61601d90befafed80092c214e1d4aae24761e6d6067c04c7621c63d5fc6a35ed"
     },
-    "lightcraft-0.23.0-linux-aarch64.AppImage.zsync.asc": {
+    "lightcraft-0.24.0-linux-aarch64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "42d11bb7bc364e86757b079258c4e79a5b33fdd5e72d0944e693bcd34fec7e7b"
+      "sha256": "8f4f4db6814e006d6f3c6461221df3405f254d9732750a15ad421e8946f49637"
     },
-    "lightcraft-0.23.0-linux-aarch64.deb": {
-      "size": 156002998,
-      "sha256": "543e329146c0245fef672903a57ffa4b610bc8a80d6e78bc69d7f6b40b465f5f"
+    "lightcraft-0.24.0-linux-aarch64.deb": {
+      "size": 169641122,
+      "sha256": "74b39f30a56f53fa55ab541ce49465fe90e538f7b8097055d056b63cf1bf09a0"
     },
-    "lightcraft-0.23.0-linux-aarch64.deb.asc": {
+    "lightcraft-0.24.0-linux-aarch64.deb.asc": {
       "size": 228,
-      "sha256": "eefa6787a2465d1ad46d1e1f45c31430e1ab9dc06a506548e1f6693ce7495f0c"
+      "sha256": "622149bd21761121508f3f21babf5f22133ea947fa77cd469627b1806dc13914"
     },
-    "lightcraft-0.23.0-linux-aarch64.flatpak": {
-      "size": 102754544,
-      "sha256": "98ba5a0e3756f7567c8f928e4f3319620b4ebc6ee134368d98c6a543d44a3374"
+    "lightcraft-0.24.0-linux-aarch64.flatpak": {
+      "size": 109999064,
+      "sha256": "3f6f0ccc52b971005925bea566d22a860c7c20845c34fd7326020776629fc2d3"
     },
-    "lightcraft-0.23.0-linux-aarch64.flatpak.asc": {
+    "lightcraft-0.24.0-linux-aarch64.flatpak.asc": {
       "size": 228,
-      "sha256": "adea5d096d16befb205fc6d15e946f4dde2c1af99466a94376b385d43bd4100a"
+      "sha256": "09c95d60e526a128f0f79ed12cc00dd5bbf3a898a6ef17a3570d9c38da5eb2cd"
     },
-    "lightcraft-0.23.0-linux-aarch64.oci-manifest.json": {
+    "lightcraft-0.24.0-linux-aarch64.oci-manifest.json": {
       "size": 494,
-      "sha256": "19a29dd98e3b23873d0531e83ed48d6a30fee64795b2b068502e115233558df6"
+      "sha256": "20c7f6fab7a8892acbf769dd7b56f5969a6a4cb72a9362ebfbcdec552483049f"
     },
-    "lightcraft-0.23.0-linux-aarch64.oci.sig": {
-      "size": 388,
-      "sha256": "53ea52a33a2b365c4f81a2c82d7c34c053b17db6f264e78e162f8561b4377cf3"
+    "lightcraft-0.24.0-linux-aarch64.oci.sig": {
+      "size": 385,
+      "sha256": "ae8a7e055385a077c9b1c22f4bf2bb1b2f952f1cad2e406e17bfe90f7f472c58"
     },
-    "lightcraft-0.23.0-linux-aarch64.pkg.tar.zst": {
-      "size": 114807762,
-      "sha256": "be02d617d07c6f2e261a63b63f22b7ef5ebc6a41d2128e2e1dc64c2dc06fde62"
+    "lightcraft-0.24.0-linux-aarch64.pkg.tar.zst": {
+      "size": 123585741,
+      "sha256": "ad6bb32668cba5071763651cb2b3594a698030c27487ccf38598e2b88bd0dff8"
     },
-    "lightcraft-0.23.0-linux-aarch64.pkg.tar.zst.sig": {
+    "lightcraft-0.24.0-linux-aarch64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "ed6f645f3449aa9935efaa4b4b8b8db73a4531f8788e252bbe7a55475adde84e"
+      "sha256": "6ca96ea68d6eb0a90a4ab7001a694e294e2d3f6c23c869a815270814919b4259"
     },
-    "lightcraft-0.23.0-linux-aarch64.rpm": {
-      "size": 154863885,
-      "sha256": "d07e2b510802ccdc821130018f45c4e3bfcfcea4f77c74b387b24b050cca1728"
+    "lightcraft-0.24.0-linux-aarch64.rpm": {
+      "size": 168348444,
+      "sha256": "a9e5b01ae158405e12d60cc88b22ac8d8d16b8408f9dc82219dbb31c8cd7fbd4"
     },
-    "lightcraft-0.23.0-linux-aarch64.rpm.asc": {
+    "lightcraft-0.24.0-linux-aarch64.rpm.asc": {
       "size": 228,
-      "sha256": "86cbe8ede7a14417564873bda50434012c6ae15e62b7e12020b3799055696372"
+      "sha256": "a6ee233e812b3ea48ec5be43d5699014db18d2f8bff61bfff0521fc92d452788"
     },
-    "lightcraft-0.23.0-linux-aarch64.tar.gz": {
-      "size": 151586388,
-      "sha256": "16a5f003f32078f1d626a979689ddf0346c09ea2f4ee377228dac57d1f6f65d5"
+    "lightcraft-0.24.0-linux-aarch64.tar.gz": {
+      "size": 164629755,
+      "sha256": "74c41413b6868378f25ba60af743db70a5c0ebb4d58be9f97b0e8441b02e0cc9"
     },
-    "lightcraft-0.23.0-linux-aarch64.tar.gz.asc": {
+    "lightcraft-0.24.0-linux-aarch64.tar.gz.asc": {
       "size": 228,
-      "sha256": "f50eea064d088720f0e39c6aa41cd316b6685e5103154afcbf9e46a0d997f0eb"
+      "sha256": "8c55dd2adbd6e78be34dae10f939c8537cb9df203b0a88f36a4e667effa71ef3"
     },
-    "lightcraft-0.23.0-linux-riscv64.deb": {
-      "size": 158607240,
-      "sha256": "18bd9fb8a1d3a3a730e9c7db5ae1b9893a02bd295fbd5b20173a6c814251a558"
+    "lightcraft-0.24.0-linux-riscv64.deb": {
+      "size": 171959596,
+      "sha256": "8c983a0255837b92bc5d36067adf7a39817663b098e39677751f5073b4939203"
     },
-    "lightcraft-0.23.0-linux-riscv64.deb.asc": {
+    "lightcraft-0.24.0-linux-riscv64.deb.asc": {
       "size": 228,
-      "sha256": "0baa46fd5b6bf1ce318631367d0d9d0fcc78969e58d4989d2962b7a3aac7567d"
+      "sha256": "ae5d518bc0194cbda97020ff66a52ab462287c8c8455f16bd95bc5df343c1f2b"
     },
-    "lightcraft-0.23.0-linux-riscv64.rpm": {
-      "size": 158072475,
-      "sha256": "6ae839700ed9971d4900bf4d9876190ff6245d589f562b3728e1f5f03f738633"
+    "lightcraft-0.24.0-linux-riscv64.rpm": {
+      "size": 171341797,
+      "sha256": "174a443b2be18c39c465e1e80f77e98d927a7f2abbd77296cdefaa8c13f2f304"
     },
-    "lightcraft-0.23.0-linux-riscv64.rpm.asc": {
+    "lightcraft-0.24.0-linux-riscv64.rpm.asc": {
       "size": 228,
-      "sha256": "e4ad41dfa394183b8c1376047dfaf2f13c005ad3e09eebac97aaa7e8bd5145dc"
+      "sha256": "b1843f3fcf14d4a35b7acc682fa08639807d20057adaf8ce2af728f159b52c3e"
     },
-    "lightcraft-0.23.0-linux-riscv64.tar.gz": {
-      "size": 156190132,
-      "sha256": "c224637334b348a4db235b8ff0e3f716620d10739469b391e76de76a83aa69cf"
+    "lightcraft-0.24.0-linux-riscv64.tar.gz": {
+      "size": 169236772,
+      "sha256": "a57a5470d2b170c29669689e69c989605a9ff512e18a90f784762d2ba1776145"
     },
-    "lightcraft-0.23.0-linux-riscv64.tar.gz.asc": {
+    "lightcraft-0.24.0-linux-riscv64.tar.gz.asc": {
       "size": 228,
-      "sha256": "f76de31e1446962ab24515498ff382ab8ace5640da14a3be1643069a761fc695"
+      "sha256": "9746ea6f9ea3dcf74eb3a6e046a0fb4aa20f845ee8e15b82e8a5fa38f4e7c267"
     },
-    "lightcraft-0.23.0-linux-x86_64.AppImage": {
-      "size": 150104568,
-      "sha256": "3ff667803365f92868a20ca3ae9f71fbb3de51c36f677cf62eea96bfde123606"
+    "lightcraft-0.24.0-linux-x86_64.AppImage": {
+      "size": 162404856,
+      "sha256": "b6be2fcf5debfd1b242b2b947c385c8eaea4e1b643c44dce1c3e60604e31ec89"
     },
-    "lightcraft-0.23.0-linux-x86_64.AppImage.asc": {
+    "lightcraft-0.24.0-linux-x86_64.AppImage.asc": {
       "size": 228,
-      "sha256": "5f5ff21db1e0b5e45e8ea4b1b12ef483f62f769a3f45b878f78a9ce25b43725e"
+      "sha256": "fe0a3655819c8449b8112c987bd013d548ce85a5a1b993c1f06b04847a84ed4b"
     },
-    "lightcraft-0.23.0-linux-x86_64.AppImage.zsync": {
-      "size": 256779,
-      "sha256": "ec424dbd159d78946e9dd80ccb7d45e8e0a409920a904b5ba56233d8ebee6faf"
+    "lightcraft-0.24.0-linux-x86_64.AppImage.zsync": {
+      "size": 277800,
+      "sha256": "fa6018593c31b239ba5a0ffb658e4329cad90bd4c0cf08dd3d7ce33f874a5099"
     },
-    "lightcraft-0.23.0-linux-x86_64.AppImage.zsync.asc": {
+    "lightcraft-0.24.0-linux-x86_64.AppImage.zsync.asc": {
       "size": 228,
-      "sha256": "6633c528a99616da60241191f9d937bd8a17482e4b146229dafea14be10fde8a"
+      "sha256": "54e0b5d7e4eda38081c94014212e8760d13bfea8889d56c932d4db32f5ec18c2"
     },
-    "lightcraft-0.23.0-linux-x86_64.deb": {
-      "size": 163195062,
-      "sha256": "575d446fdb6901d8e2adc28fb3f14ccce2f277ce2ce6f70b307b816d3e16f1e7"
+    "lightcraft-0.24.0-linux-x86_64.deb": {
+      "size": 177062650,
+      "sha256": "532e8cc368faecd2ed2c7c78f305f414ea20d4d8e80e9a40886a055250b0475d"
     },
-    "lightcraft-0.23.0-linux-x86_64.deb.asc": {
+    "lightcraft-0.24.0-linux-x86_64.deb.asc": {
       "size": 228,
-      "sha256": "b651b9490ee32963cdb937b8f8a6572cb1f70b1e7c54aa8159a7484d14784b61"
+      "sha256": "061d738f1316f4afd12e2037fb6f06b1a56aea8c14f9da3a6492cf05acd06b8b"
     },
-    "lightcraft-0.23.0-linux-x86_64.flatpak": {
-      "size": 111038192,
-      "sha256": "996376589bd3cabf7951c56fa53b0bdfb801507b5e57f851455391626a6e7e9a"
+    "lightcraft-0.24.0-linux-x86_64.flatpak": {
+      "size": 119638624,
+      "sha256": "e336eeca317336f5e55a7ee959331a339df3d1ce0faa58c8553f0c7504989ddd"
     },
-    "lightcraft-0.23.0-linux-x86_64.flatpak.asc": {
+    "lightcraft-0.24.0-linux-x86_64.flatpak.asc": {
       "size": 228,
-      "sha256": "72881547c8f91b12176a0ce10b3c25beffec58c8bac6d6947fe37503411e0b0f"
+      "sha256": "901655dd8b2069a932744b1a91684d2f9cca3c97893da236bc2b261428e2268c"
     },
-    "lightcraft-0.23.0-linux-x86_64.oci-manifest.json": {
+    "lightcraft-0.24.0-linux-x86_64.oci-manifest.json": {
       "size": 494,
-      "sha256": "652deae56a13f9ac83ae7e233e9976a861164d9cc0aba967dff4e8d1d325c7fc"
+      "sha256": "2b119fb1808fe07bbde9d8a0b0609463ada24c6ccc0b1cf6c2e84ffae39ad6e2"
     },
-    "lightcraft-0.23.0-linux-x86_64.oci.sig": {
+    "lightcraft-0.24.0-linux-x86_64.oci.sig": {
       "size": 388,
-      "sha256": "c6cc96264d181b18dd0960d99941185fded608c59d8b34408c564a3143efaa7e"
+      "sha256": "b2055e4dfd0c039ef460da8e9aee1d6a0a78b2ec1874ca3fa91c18baf38952a7"
     },
-    "lightcraft-0.23.0-linux-x86_64.pkg.tar.zst": {
-      "size": 120342093,
-      "sha256": "aea822f7872fc597c34c32adb6731da8fe892824e0efb595e1bebf00f19d247d"
+    "lightcraft-0.24.0-linux-x86_64.pkg.tar.zst": {
+      "size": 130016429,
+      "sha256": "272e0b0b4840be56ceaec196612d03376c0c9e205aa6e519380c0e4df72338b8"
     },
-    "lightcraft-0.23.0-linux-x86_64.pkg.tar.zst.sig": {
+    "lightcraft-0.24.0-linux-x86_64.pkg.tar.zst.sig": {
       "size": 119,
-      "sha256": "98e6f0ccf8c47c202b2f27bdd0c4d7a3247f2cda60b9681e19c5107f142ba2b6"
+      "sha256": "e97159a42b4add939c139bf0fd040591e67c97873eed46c8dd378175b51fb4eb"
     },
-    "lightcraft-0.23.0-linux-x86_64.rpm": {
-      "size": 162301235,
-      "sha256": "d274fec5a23c55582211e02f367b953ddd798799dcb2f6c1881ece29f6b6f1df"
+    "lightcraft-0.24.0-linux-x86_64.rpm": {
+      "size": 176032263,
+      "sha256": "55ae7e096fc6e441cf68a0adbd6f58cef524c1f2d86b0e78dca597a0cf037a3b"
     },
-    "lightcraft-0.23.0-linux-x86_64.rpm.asc": {
+    "lightcraft-0.24.0-linux-x86_64.rpm.asc": {
       "size": 228,
-      "sha256": "ca7297159b6462365167aa7443185bd4d47a2470117be914ee1282fed430c9ba"
+      "sha256": "742e418aaaadef04c69a79dfce640738508bf0ee88510518b9744b66160d4948"
     },
-    "lightcraft-0.23.0-linux-x86_64.tar.gz": {
-      "size": 160568586,
-      "sha256": "228e148d98f8efc39ff762b5266d44aea65a302778018f871b617c5ce017f16b"
+    "lightcraft-0.24.0-linux-x86_64.tar.gz": {
+      "size": 174132499,
+      "sha256": "d350154b80d9f28b03f3f7df3d3d252c425a5934005fcee23aed6d1609739f87"
     },
-    "lightcraft-0.23.0-linux-x86_64.tar.gz.asc": {
+    "lightcraft-0.24.0-linux-x86_64.tar.gz.asc": {
       "size": 228,
-      "sha256": "d8cc8388be29df2929dd90663143995b935ac43eb3484937482e5712a67fe428"
+      "sha256": "9dec27bbc78abc4a65a009a34bd058600e8e8387d00d9d4ace25c345dc41bd1f"
     },
-    "lightcraft-0.23.0-macos-universal.dmg": {
-      "size": 330857924,
-      "sha256": "02b3d91b4cdc409cf423a0443906f275ee26993ee2705254f303dd2a001b5dc1"
+    "lightcraft-0.24.0-macos-aarch64.dmg": {
+      "size": 177037254,
+      "sha256": "0273cd0e9af4a29b80697111544f44d192c5a3f4275f67f18b7679a27d5ba508"
     },
-    "lightcraft-0.23.0-windows-arm64-portable.zip": {
-      "size": 153191385,
-      "sha256": "443ba684c7325e8cd5368388a2545aa9b9c207c256c8fba358edcb97bc946d00"
+    "lightcraft-0.24.0-macos-universal.dmg": {
+      "size": 359401701,
+      "sha256": "f8380c7fade46c69812e5a6e338481cbd492ead479fcacf48087a82023625602"
     },
-    "lightcraft-0.23.0-windows-arm64.msi": {
-      "size": 121253888,
-      "sha256": "f6ba3b50ce90df092a0a3bf958aff859f1a1b4438b0fed88edb3a3c137ed6c98"
+    "lightcraft-0.24.0-macos-x86_64.dmg": {
+      "size": 185239325,
+      "sha256": "75936989981c26382fe0db95a71993b2f2f97441ff12a6affe1d1294cc6397d5"
     },
-    "lightcraft-0.23.0-windows-x64-portable.zip": {
-      "size": 161150491,
-      "sha256": "e2098447cfe78dbbf4e0a52e73ea63f75eaa543b93ee5a3571cbbb0373965fe6"
+    "lightcraft-0.24.0-windows-arm64-portable.zip": {
+      "size": 166049144,
+      "sha256": "7fa17a50811e93c92546dfe3834a7413d5bd4dc76ce4fdfe34ccb174da32fdb6"
     },
-    "lightcraft-0.23.0-windows-x64.msi": {
-      "size": 127336448,
-      "sha256": "267cc12d5d7f6249bd26d47d7a6425d8b1b2d09fd5a152c11d8b06aac686e0da"
+    "lightcraft-0.24.0-windows-arm64.msi": {
+      "size": 130437120,
+      "sha256": "040a31168575ac8eab4c3cab481234cde685693d56c79726b63fb2bf476e8981"
     },
-    "lightcraft-cli-0.23.0-macos-universal.zip": {
-      "size": 162925845,
-      "sha256": "bfbc70891314a1f6486d23c1e2f0264d3b6b294cd0531041be4097fadc76b0ba"
+    "lightcraft-0.24.0-windows-x64-portable.zip": {
+      "size": 174732312,
+      "sha256": "c5e574d2b5740d30c55ae7b29ebeb6f2adaf0d97d76cd411c7b24b4f3256158b"
     },
-    "lightcraft-web-0.23.0.zip": {
-      "size": 92318476,
-      "sha256": "faacfa9880e271130ddb2fa7f732a0fa5c9a10ce9cabe1b9aa8b193b4e60ed27"
+    "lightcraft-0.24.0-windows-x64.msi": {
+      "size": 137617408,
+      "sha256": "cd9ac4be1f4e5592d82caa10f980ea9be9436b5e3aeaecdaa53e53c68a079afb"
+    },
+    "lightcraft-cli-0.24.0-macos-aarch64.zip": {
+      "size": 86523957,
+      "sha256": "6aaa4e06483a172adabf41d6c2b060522529f57269077aafeb646368af6fe50a"
+    },
+    "lightcraft-cli-0.24.0-macos-universal.zip": {
+      "size": 177166072,
+      "sha256": "86146f61052007796b433d8e8e06a5de44379bbfa70c9699af7afe283fcfad53"
+    },
+    "lightcraft-cli-0.24.0-macos-x86_64.zip": {
+      "size": 90713710,
+      "sha256": "0319e70ec6ada68621fbfcaf616ddcdd8050946011c47f6372443db6f4dffa89"
+    },
+    "lightcraft-web-0.24.0.zip": {
+      "size": 102097820,
+      "sha256": "5aba29711eba34e103ff8d3f86ed3a41538b525bfc135b3bc208e57f0319a57c"
     },
     "release-signing-key.asc": {
       "size": 803,
       "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
     },
     "SHA256SUMS.txt": {
-      "size": 5330,
-      "sha256": "78371fa72fed0e01b81429b63d8c16b4b044ce94507c1a0a341844b0744368a1"
+      "size": 5744,
+      "sha256": "f56734a76ae198093e44f2de834cf56a010974cce3f135be5a42ad729ac66f6a"
     },
     "SHA256SUMS.txt.asc": {
       "size": 228,
-      "sha256": "f30a42fb056597c76e7f029360d2f5333945f0e12a03e3654dc467cd656c7806"
+      "sha256": "256b30e6ed2459964498aa42d23f11a218b0c1150a4ae58aa2ab64b597747d49"
     }
   },
   "storytold/materialcraft@v0.5.0": {
