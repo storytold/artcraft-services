@@ -27,7 +27,7 @@ export type VideoBatch = {
 
 type HappyWanModel = "happy_wan_1p0" | "happy_wan_prime";
 
-export type VideoInputMode = "keyframe" | "reference" | "edit" | "continue";
+export type VideoInputMode = "keyframe" | "reference" | "edit" | "continue" | "extend";
 
 export type VideoUiState = {
   selectedModelId: string | null;

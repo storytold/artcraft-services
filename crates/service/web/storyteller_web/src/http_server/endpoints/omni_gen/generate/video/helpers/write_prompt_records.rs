@@ -8,7 +8,9 @@
 use log::warn;
 use sqlx::{MySql, Transaction};
 
-use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::OmniGenVideoCostAndGenerateRequest;
+use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{
+  HappyWanOperation, OmniGenVideoCostAndGenerateRequest, VideoTransformOperation,
+};
 use enums::by_table::prompt_context_items::prompt_context_semantic_type::PromptContextSemanticType;
 use enums::by_table::prompts::prompt_type::PromptType;
 use enums::common::generation::common_generation_mode::CommonGenerationMode;
@@ -40,7 +42,12 @@ pub async fn write_prompt_records(args: WritePromptRecordsArgs<'_, '_>) -> Optio
   } = args;
 
   let mut prompt_args = PromptInnerPayloadBuilder::new();
-  prompt_args.video_transform_operation = request.video_transform_operation;
+  prompt_args.video_transform_operation = request.video_transform_operation.or_else(|| {
+    request.happy_wan_operation.map(|operation| match operation {
+      HappyWanOperation::Edit => VideoTransformOperation::Edit,
+      HappyWanOperation::Extend => VideoTransformOperation::Continue,
+    })
+  });
   let prompt_args = prompt_args.build();
 
   let prompt_token = match insert_prompt(InsertPromptArgs {
