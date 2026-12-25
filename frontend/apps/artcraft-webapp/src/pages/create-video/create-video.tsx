@@ -494,21 +494,32 @@ export default function CreateVideo() {
   const hasOutputFormatOptions =
     (selectedModel?.output_format_options?.length ?? 0) > 0;
   const hasSound = !!selectedModel?.show_generate_with_sound_toggle;
-  const supportsImagePrompts =
-    !!selectedModel?.starting_keyframe_supported ||
-    !!selectedModel?.starting_keyframe_required ||
-    !!selectedModel?.image_references_supported;
   const isMuseVideo2 = selectedModel?.model === "muse_video_2";
+  const isHappyWanPrime = selectedModel?.model === "happy_wan_prime";
   const transformOperations = selectedModel?.video_transform_operations;
+  const happyWanOperations = selectedModel?.happy_wan_operations;
+  const happyWanOperation =
+    (ui.inputMode === "edit" || ui.inputMode === "extend") &&
+    happyWanOperations?.includes(ui.inputMode)
+      ? ui.inputMode
+      : undefined;
+  const happyWanInheritsDuration = !!happyWanOperation &&
+    !(isHappyWanPrime && happyWanOperation === "extend");
   const videoTransformOperation =
     (ui.inputMode === "edit" || ui.inputMode === "continue") &&
     transformOperations?.includes(ui.inputMode)
       ? ui.inputMode
       : undefined;
   const supportsOmniVideoRefs = !!selectedModel?.video_references_supported;
-  const supportsVideoRefs = !!videoTransformOperation || supportsOmniVideoRefs;
-  const supportsAudioRefs = !!selectedModel?.audio_references_supported;
+  const supportsVideoRefs = !!(videoTransformOperation || happyWanOperation) || supportsOmniVideoRefs;
+  const supportsAudioRefs = happyWanOperation !== "extend" && !!selectedModel?.audio_references_supported;
+  const supportsImagePrompts = happyWanOperation !== "extend" && !!(
+    selectedModel?.starting_keyframe_supported ||
+    selectedModel?.starting_keyframe_required ||
+    selectedModel?.image_references_supported
+  );
   const maxVideoRefs =
+    happyWanOperation && !isHappyWanPrime ? 1 :
     videoTransformOperation === "continue" ? 1 :
     videoTransformOperation === "edit" ? 5 :
     (selectedModel?.video_references_max ?? 3);
@@ -519,8 +530,8 @@ export default function CreateVideo() {
   const supportsRefMode =
     !!selectedModel?.image_references_supported ||
     supportsOmniVideoRefs ||
-    supportsAudioRefs;
-  const inputMode = videoTransformOperation ??
+    !!selectedModel?.audio_references_supported;
+  const inputMode = happyWanOperation ?? videoTransformOperation ??
     (supportsRefMode && ui.inputMode === "reference" ? "reference" : "keyframe");
   const isReferenceMode = inputMode !== "keyframe";
   const isKling45 = selectedModel?.model === "kling_4p5";
@@ -558,9 +569,10 @@ export default function CreateVideo() {
     ) ?? ui.selectedSize;
   const kling45Keyframes = isKling45 && !isReferenceMode && referenceImages.length > 0;
   const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes;
-  const generationAspectRatio = inheritsFirstFrameRatio ? undefined : selectedSize;
+  const inheritsAspectRatio = inheritsFirstFrameRatio || !!happyWanOperation;
+  const generationAspectRatio = inheritsAspectRatio ? undefined : selectedSize;
   const hasSizeOptions =
-    aspectRatioOptions.length > 0 && !inheritsFirstFrameRatio && (!magi2Keyframes || !!endFrameImage);
+    aspectRatioOptions.length > 0 && !inheritsAspectRatio && (!magi2Keyframes || !!endFrameImage);
   const needsImage =
     !!selectedModel?.starting_keyframe_required && referenceImages.length === 0;
 
@@ -573,6 +585,7 @@ export default function CreateVideo() {
       selectedModel.duration_seconds_default ??
       5)
     : (duration ?? 5);
+  const generationDuration = happyWanInheritsDuration ? undefined : effectiveDuration;
 
   // Jobs + gallery
   const jobs = useGenerationJobs({ mediaType: "video", enabled: !!user });
@@ -623,13 +636,36 @@ export default function CreateVideo() {
       ? Math.round(referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000)
       : undefined;
   const totalInputAudioDurationMillis =
-    isReferenceMode && referenceAudios.length > 0
+    isReferenceMode && supportsAudioRefs && referenceAudios.length > 0
       ? Math.round(referenceAudios.reduce((sum, aud) => sum + aud.duration, 0) * 1000)
       : undefined;
+
+  const usedVideoTokens = useMemo(
+    () => referenceVideos.map((video) => video.mediaToken).filter((token): token is string => !!token),
+    [referenceVideos],
+  );
+  // A combined duration alone cannot tell the quote which part belongs to the source.
+  const quoteVideoTokens = happyWanOperation && isHappyWanPrime && referenceVideos.length > 1
+    ? usedVideoTokens
+    : undefined;
 
   let videoInputError: string | undefined;
   if (isKling45 && isReferenceMode && referenceImages.length === 0) {
     videoInputError = "Add an image to use Omni Reference.";
+  } else if (happyWanOperation) {
+    if (referenceVideos.length === 0) {
+      videoInputError = "Add a source video to get started.";
+    } else if (usedVideoTokens.length !== referenceVideos.length) {
+      videoInputError = "Wait for your videos to finish uploading.";
+    } else if (referenceVideos.length > maxVideoRefs) {
+      videoInputError = maxVideoRefs === 1
+        ? "Keep one source video for this mode."
+        : `Use at most ${maxVideoRefs} videos.`;
+    } else if (referenceVideos.some(({ duration }) => !Number.isFinite(duration) || duration < 2)) {
+      videoInputError = "Each video must be at least 2 seconds.";
+    } else if ((totalInputVideoDurationMillis ?? 0) > maxVideoRefDuration * 1000) {
+      videoInputError = `Videos must total ${maxVideoRefDuration} seconds or less.`;
+    }
   } else if (videoTransformOperation) {
     if (referenceVideos.length === 0) {
       videoInputError = "Add a source video to get started.";
@@ -648,19 +684,23 @@ export default function CreateVideo() {
 
   const estimatedCredits = useVideoCostEstimate({
     model: videoInputError ? "" : (selectedModel?.model ?? ""),
+    happyWanOperation,
     videoTransformOperation,
     aspectRatio: generationAspectRatio,
     resolution,
     bitrate,
-    duration: effectiveDuration,
+    duration: generationDuration,
     numVideos,
     seedanceDraft,
     hasStartFrame: !isReferenceMode && referenceImages.length > 0,
     hasEndFrame: !isReferenceMode && hasEndFrame && !!endFrameImage,
     isReferenceMode,
-    referenceImageCount: isReferenceMode ? referenceImages.length : 0,
+    referenceImageCount: isReferenceMode && supportsImagePrompts ? referenceImages.length : 0,
     referenceVideoCount: isReferenceMode && supportsVideoRefs ? referenceVideos.length : 0,
-    referenceAudioCount: isMuseVideo2 && isReferenceMode ? referenceAudios.length : 0,
+    referenceVideoMediaTokens: quoteVideoTokens,
+    referenceAudioCount: (isMuseVideo2 || happyWanOperation) && isReferenceMode && supportsAudioRefs
+      ? referenceAudios.length
+      : 0,
     generateAudio: hasSound ? generateWithSound : undefined,
     totalInputVideoDurationMillis,
     totalInputAudioDurationMillis,
@@ -678,7 +718,7 @@ export default function CreateVideo() {
   const mentionItems = useMemo((): MentionItem[] => {
     const refItems: MentionItem[] = isReferenceMode
       ? [
-          ...referenceImages.map((img, i) => ({
+          ...(supportsImagePrompts ? referenceImages : []).map((img, i) => ({
             label: `@Image${i + 1}`,
             type: "image" as const,
             preview: img.url,
@@ -692,7 +732,7 @@ export default function CreateVideo() {
             type: "video" as const,
             preview: vid.url,
           })),
-          ...referenceAudios.map((_aud, i) => ({
+          ...(supportsAudioRefs ? referenceAudios : []).map((_aud, i) => ({
             label: `@Audio${i + 1}`,
             type: "audio" as const,
             preview: undefined,
@@ -710,6 +750,8 @@ export default function CreateVideo() {
   }, [
     isReferenceMode,
     supportsVideoRefs,
+    supportsImagePrompts,
+    supportsAudioRefs,
     referenceImages,
     referenceVideos,
     referenceAudios,
@@ -726,8 +768,8 @@ export default function CreateVideo() {
     referenceVideos.length > 0 ||
     referenceAudios.length > 0;
   const promptPlaceholder =
-    videoTransformOperation === "edit" ? "Describe the edits to your source video..." :
-    videoTransformOperation === "continue" ? "Describe what happens next..." :
+    inputMode === "edit" ? "Describe the edits to your source video..." :
+    inputMode === "continue" || inputMode === "extend" ? "Describe what happens next..." :
     isMuseVideo2 && isReferenceMode ? "Describe your video. Use @Image1 or @Audio1 to reference your uploads." :
     isSeedance2Model && isReferenceMode && hasUploadedRefs
       ? "Describe your video. Use @Image1, @Video1... to reference your uploads"
@@ -762,7 +804,7 @@ export default function CreateVideo() {
     [aspectRatioOptions, selectedSize],
   );
   const durationRange = useMemo((): { min: number; max: number } | null => {
-    if (!selectedModel) return null;
+    if (!selectedModel || happyWanInheritsDuration) return null;
     const max = maxDurationForMode(selectedModel, isReferenceMode);
     if (
       selectedModel.duration_seconds_min != null &&
@@ -781,7 +823,7 @@ export default function CreateVideo() {
       return { min: opts[0]!, max: opts[opts.length - 1]! };
     }
     return null;
-  }, [selectedModel, isReferenceMode]);
+  }, [selectedModel, isReferenceMode, happyWanInheritsDuration]);
   const [localDuration, setLocalDuration] = useState(effectiveDuration);
   const durationTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
@@ -861,9 +903,15 @@ export default function CreateVideo() {
               selected: inputMode === operation,
               action: operation,
             })),
+            ...(happyWanOperations ?? []).map((operation) => ({
+              label: operation === "edit" ? "Video Edit" : "Video Extend",
+              description: operation === "edit" ? "Edit the first video" : "Extend the first video",
+              selected: inputMode === operation,
+              action: operation,
+            })),
           ]
         : null,
-    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, isKling45, transformOperations],
+    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, isKling45, transformOperations, happyWanOperations],
   );
 
   const hasContent =
@@ -959,12 +1007,14 @@ export default function CreateVideo() {
     const result = mergeRefImages(referenceImages, incoming, maxImages);
     if (result.added > 0) {
       setReferenceImages(result.next);
-      if (supportsRefs && !videoTransformOperation) setUi({ inputMode: "reference" });
+      if (supportsRefs && inputMode !== "edit" && inputMode !== "continue") {
+        setUi({ inputMode: "reference" });
+      }
     }
     toastMergeRefImagesOutcome(result, maxImages);
   }, [
     pendingRefImages,
-    videoTransformOperation,
+    inputMode,
     apiModels,
     selectedModel,
     referenceImages,
@@ -980,7 +1030,7 @@ export default function CreateVideo() {
     if (!pendingRefVideos || apiModels.length === 0) return;
     const incoming = useCreateVideoStore.getState().consumePendingRefVideos();
     if (!incoming || incoming.length === 0) return;
-    const nextOperation = videoTransformOperation ??
+    const nextOperation = happyWanOperation ?? videoTransformOperation ??
       (transformOperations?.includes("edit") ? "edit" : undefined);
     if (!supportsOmniVideoRefs && !nextOperation) {
       toast.error(
@@ -994,8 +1044,8 @@ export default function CreateVideo() {
       const added = await buildVideoRefsToAdd(
         fresh,
         referenceVideos,
-        nextOperation === "edit" ? 5 : maxVideoRefs,
-        nextOperation === "edit" ? 30 : maxVideoRefDuration,
+        !happyWanOperation && nextOperation === "edit" ? 5 : maxVideoRefs,
+        !happyWanOperation && nextOperation === "edit" ? 30 : maxVideoRefDuration,
       );
       if (added.length > 0) {
         setReferenceVideos([...referenceVideos, ...added]);
@@ -1006,6 +1056,7 @@ export default function CreateVideo() {
     pendingRefVideos,
     apiModels,
     supportsOmniVideoRefs,
+    happyWanOperation,
     videoTransformOperation,
     transformOperations,
     referenceVideos,
@@ -1127,8 +1178,11 @@ export default function CreateVideo() {
     (item: PopoverItem) => {
       const mode = item.action;
       if (mode === inputMode) return;
-      if (mode === "edit" || mode === "continue") {
-        if (!transformOperations?.includes(mode)) return;
+      if (mode === "edit" || mode === "continue" || mode === "extend") {
+        const supportsMode = mode === "extend" ? happyWanOperations?.includes(mode)
+          : mode === "continue" ? transformOperations?.includes(mode)
+          : transformOperations?.includes(mode) || happyWanOperations?.includes(mode);
+        if (!supportsMode) return;
         setUi({ inputMode: mode });
         setEndFrameImage(undefined);
         if (mode === "continue") setReferenceVideos(referenceVideos.slice(0, 1));
@@ -1148,7 +1202,7 @@ export default function CreateVideo() {
         setReferenceAudios([]);
       }
     },
-    [inputMode, duration, selectedModel, setUi, transformOperations, supportsOmniVideoRefs, referenceVideos],
+    [inputMode, duration, selectedModel, setUi, transformOperations, happyWanOperations, supportsOmniVideoRefs, referenceVideos],
   );
 
   const imagePickerMax = Math.max(
@@ -1332,12 +1386,6 @@ export default function CreateVideo() {
     [endFrameImage],
   );
 
-  const usedVideoTokens = useMemo(
-    () =>
-      referenceVideos.map((v) => v.mediaToken).filter((t): t is string => !!t),
-    [referenceVideos],
-  );
-
   const usedAudioTokens = useMemo(
     () =>
       referenceAudios.map((a) => a.mediaToken).filter((t): t is string => !!t),
@@ -1487,19 +1535,15 @@ export default function CreateVideo() {
         ? endFrameImage.mediaToken
         : undefined;
     const referenceImageTokens =
-      isReferenceMode && referenceImages.length > 0
+      isReferenceMode && supportsImagePrompts && referenceImages.length > 0
         ? referenceImages
             .map((img) => img.mediaToken)
             .filter((t): t is string => typeof t === "string" && t.length > 0)
         : undefined;
     const referenceVideoTokens =
-      isReferenceMode && supportsVideoRefs && referenceVideos.length > 0
-        ? referenceVideos
-            .map((v) => v.mediaToken)
-            .filter((t): t is string => typeof t === "string" && t.length > 0)
-        : undefined;
+      isReferenceMode && supportsVideoRefs ? usedVideoTokens : undefined;
     const referenceAudioTokens =
-      isReferenceMode && referenceAudios.length > 0
+      isReferenceMode && supportsAudioRefs && referenceAudios.length > 0
         ? referenceAudios
             .map((a) => a.mediaToken)
             .filter((t): t is string => typeof t === "string" && t.length > 0)
@@ -1537,12 +1581,13 @@ export default function CreateVideo() {
 
     const baseParams: GenerateVideoParams = {
       seedanceDraft: seedanceDraft ? { operation: "preview" } : undefined,
+      happyWanOperation,
       videoTransformOperation,
       prompt: prompt.trim(),
       model: selectedModel.model,
       numVideos,
       aspectRatio: generationAspectRatio,
-      duration: effectiveDuration,
+      duration: generationDuration,
       resolution: hasResolutionOptions
         ? (resolution ?? selectedModel.resolution_default ?? undefined)
         : undefined,
@@ -1582,13 +1627,15 @@ export default function CreateVideo() {
     isReferenceMode,
     inputMode,
     supportsVideoRefs,
+    supportsAudioRefs,
+    happyWanOperation,
     videoTransformOperation,
     selectedModel,
     maxPromptLength,
     promptExceedsLimit,
     generationAspectRatio,
     numVideos,
-    effectiveDuration,
+    generationDuration,
     seedanceDraft,
     resolution,
     bitrate,
@@ -1603,6 +1650,7 @@ export default function CreateVideo() {
     referenceImages,
     endFrameImage,
     referenceVideos,
+    usedVideoTokens,
     referenceAudios,
     activeCharacters,
     submitVideo,
@@ -1636,7 +1684,7 @@ export default function CreateVideo() {
   const activeBitrateLabel = bitrateItems?.find((i) => i.selected)?.label;
   const activeOutputFormatLabel = outputFormatItems?.find((i) => i.selected)?.label;
   const outputSummary = [
-    `${effectiveDuration}s`,
+    generationDuration != null ? `${generationDuration}s` : undefined,
     activeResolutionLabel,
     activeBitrateLabel,
     activeOutputFormatLabel,
