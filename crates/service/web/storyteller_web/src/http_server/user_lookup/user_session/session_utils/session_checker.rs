@@ -130,6 +130,23 @@ impl SessionChecker {
   }
 
 
+  /// Looks the session up in the database, bypassing the session cache. Use this to authorize
+  /// privileged writes (such as changing another user's role): the cached record can outlive a
+  /// role change, ban or revocation until its entry expires.
+  pub async fn maybe_get_user_session_uncached(
+    &self,
+    request: &HttpRequest,
+    pool: &MySqlPool,
+  ) -> Result<Option<SessionUserRecord>, SessionCheckerError>
+  {
+    let session_token = match self.get_session_token(request)? {
+      None => return Ok(None),
+      Some(session_token) => session_token,
+    };
+
+    Ok(get_user_session_by_token(pool, &session_token).await?)
+  }
+
   pub async fn maybe_get_user_session_from_connection(
     &self,
     request: &HttpRequest,
