@@ -964,7 +964,7 @@ export const GalleryModal = React.memo(
         setTagMediaItems({});
         setBulkSelectedIds(new Set());
       };
-      (async () => {
+      void (async () => {
         setUsernameError(false);
         const name = await fetchCurrentUsername();
         if (cancelled) return;
