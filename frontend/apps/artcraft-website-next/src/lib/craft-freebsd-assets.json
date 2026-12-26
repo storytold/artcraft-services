@@ -19,9 +19,11 @@
     "craft-anything-0.7.0-freebsd-aarch64.tar.gz",
     "craft-anything-0.7.0-freebsd-x86_64.tar.gz"
   ],
-  "deckcraft@v0.20.0": [
-    "deckcraft-0.20.0-freebsd-aarch64.tar.gz",
-    "deckcraft-0.20.0-freebsd-x86_64.tar.gz"
+  "deckcraft@v0.21.0": [
+    "deckcraft-0.21.0-freebsd-aarch64.pkg",
+    "deckcraft-0.21.0-freebsd-aarch64.tar.gz",
+    "deckcraft-0.21.0-freebsd-x86_64.pkg",
+    "deckcraft-0.21.0-freebsd-x86_64.tar.gz"
   ],
   "designcraft@v0.23.0": [
     "designcraft-0.23.0-freebsd-aarch64.pkg",
