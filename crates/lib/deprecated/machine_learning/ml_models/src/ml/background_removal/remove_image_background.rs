@@ -5,6 +5,27 @@ use ort::Value;
 use std::path::Path;
 use image_algorithms::remove_image_border::remove_image_border;
 
+/// Upper bound on the temporary memory one `imageops::resize` call may need. The resize first
+/// builds a (source width x target height) intermediate of four f32 channels, so a very wide or
+/// tall source can need far more memory than its decoded size suggests.
+const MAX_RESIZE_BYTES: u64 = 1 << 30;
+
+/// Approximate peak bytes of `imageops::resize` from `src` to `dst` dimensions: the f32 RGBA
+/// intermediate (source width x target height) plus the 8-bit RGBA result.
+fn resize_bytes(src_width: u32, dst_width: u32, dst_height: u32) -> u64 {
+  let intermediate = src_width as u64 * dst_height as u64 * 16;
+  let output = dst_width as u64 * dst_height as u64 * 4;
+  intermediate.saturating_add(output)
+}
+
+fn check_resize_budget(src_width: u32, dst_width: u32, dst_height: u32) -> anyhow::Result<()> {
+  if resize_bytes(src_width, dst_width, dst_height) > MAX_RESIZE_BYTES {
+    return Err(anyhow::anyhow!(
+      "image is too large to resize for background removal: {} -> {}x{}", src_width, dst_width, dst_height));
+  }
+  Ok(())
+}
+
 pub async fn remove_image_background<P: AsRef<Path>>(model_path: P, image: DynamicImage) -> anyhow::Result<DynamicImage> {
   // NB: Real time needed cuDNN 9, but this uses cuDNN 8:
   // sudo apt-get install libcudnn8-dev libcudnn8
@@ -35,6 +56,7 @@ fn process_dynamic_image(
       input_shape[2] as f32 / input_img.height() as f32, // Height ratio
     ),
   );
+  check_resize_budget(input_img.width(), input_shape[3] as u32, input_shape[2] as u32)?;
   let mut resized_img = imageops::resize(
     &input_img,
     input_shape[3] as u32,
@@ -56,11 +78,36 @@ fn process_dynamic_image(
   for (indices, alpha) in output_tensor.view().indexed_iter() {
     resized_img[(indices[3] as u32, indices[2] as u32)][3] = (alpha * 255.) as u8;
   }
+  let output_width = (input_img.width() as f32 * scaling_factor) as u32;
+  let output_height = (input_img.height() as f32 * scaling_factor) as u32;
+  check_resize_budget(resized_img.width(), output_width, output_height)?;
   let output_img = imageops::resize(
     &resized_img,
-    (input_img.width() as f32 * scaling_factor) as u32,
-    (input_img.height() as f32 * scaling_factor) as u32,
+    output_width,
+    output_height,
     imageops::FilterType::Triangle,
   );
   Ok(DynamicImage::ImageRgba8(output_img))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn ordinary_images_fit_the_budget() {
+    assert!(check_resize_budget(4096, 1024, 1024).is_ok());
+    assert!(check_resize_budget(8000, 1024, 1024).is_ok());
+  }
+
+  #[test]
+  fn a_very_wide_image_is_refused() {
+    // A compact, 60000 pixel wide source would need ~1 GB of intermediate for a 1024 row target.
+    assert!(check_resize_budget(65_535, 1024, 1024).is_err());
+  }
+
+  #[test]
+  fn the_estimate_does_not_overflow() {
+    assert!(check_resize_budget(u32::MAX, u32::MAX, u32::MAX).is_err());
+  }
 }
