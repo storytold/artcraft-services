@@ -29,7 +29,7 @@
 //! used by legacy video billing. Models that require a measurement can
 //! reject an entry with no duration. Unmeasurable files are not kept on disk.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::convert::TryFrom;
 use std::path::PathBuf;
 
@@ -123,8 +123,9 @@ pub async fn fetch_reference_video_sources(
   }
 
   let mut unique_tokens: Vec<MediaFileToken> = Vec::new();
+  let mut seen_tokens: HashSet<&MediaFileToken> = HashSet::new();
   for token in video_tokens {
-    if !unique_tokens.contains(token) {
+    if seen_tokens.insert(token) {
       unique_tokens.push(token.clone());
     }
   }
