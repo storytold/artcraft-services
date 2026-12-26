@@ -32,6 +32,7 @@ const LINK_COLUMNS: {
       { name: "Linux Repositories", href: "/linux" },
       { name: "Wiki", href: "https://craft.wiki", external: true },
       { name: "Tutorials", href: "/tutorials" },
+      { name: "Agent Skills", href: "https://github.com/midasmatterhorn/artcraft-skills", external: true },
       { name: "News", href: "/news" },
       { name: "FAQ", href: "/faq" },
       { name: "Press Kit", href: "/press-kit" },
