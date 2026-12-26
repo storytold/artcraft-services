@@ -2,7 +2,8 @@ use bytes::Bytes;
 use log::warn;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use wreq::dns::{Addrs, Name, Resolve, Resolving};
 use wreq::redirect::{Attempt, Policy};
 use wreq::{Client, StatusCode};
 
@@ -43,8 +44,20 @@ fn is_forbidden_ipv4(ip: Ipv4Addr) -> bool {
       || ip.is_broadcast() || (o[0] == 100 && (o[1] & 0xc0) == 64) // 100.64.0.0/10 CGNAT
 }
 
-/// shortcut: checks the URL text only (IP literals and local-looking names); a public DNS name that
-/// resolves to a private address still passes. Upgrade to a resolver-level check when the owner wants it.
+fn is_forbidden_ip(ip: IpAddr) -> bool {
+  match ip {
+    IpAddr::V4(ip) => is_forbidden_ipv4(ip),
+    IpAddr::V6(ip) => match ip.to_ipv4_mapped() {
+      Some(v4) => is_forbidden_ipv4(v4),
+      None => ip.is_loopback() || ip.is_unspecified()
+          || (ip.segments()[0] & 0xfe00) == 0xfc00 // fc00::/7 unique local
+          || (ip.segments()[0] & 0xffc0) == 0xfe80, // fe80::/10 link local
+    },
+  }
+}
+
+/// Checks the URL text only (IP literals and local-looking names). A public DNS name that resolves
+/// to a private address is refused separately, when the connection is made, by `PublicOnlyResolver`.
 fn is_forbidden_destination(uri: &wreq::Uri) -> bool {
   if !matches!(uri.scheme_str(), Some("http") | Some("https")) {
     return true;
@@ -52,16 +65,34 @@ fn is_forbidden_destination(uri: &wreq::Uri) -> bool {
   let Some(host) = uri.host() else { return true };
   let host = host.trim_start_matches('[').trim_end_matches(']').trim_end_matches('.').to_ascii_lowercase();
   match host.parse::<IpAddr>() {
-    Ok(IpAddr::V4(ip)) => is_forbidden_ipv4(ip),
-    Ok(IpAddr::V6(ip)) => match ip.to_ipv4_mapped() {
-      Some(v4) => is_forbidden_ipv4(v4),
-      None => ip.is_loopback() || ip.is_unspecified()
-          || (ip.segments()[0] & 0xfe00) == 0xfc00 // fc00::/7 unique local
-          || (ip.segments()[0] & 0xffc0) == 0xfe80, // fe80::/10 link local
-    },
+    Ok(ip) => is_forbidden_ip(ip),
     Err(_) => host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local")
         || host.ends_with(".internal"),
   }
+}
+
+/// Resolves host names for the downloader and drops every loopback, private and link-local
+/// address. The connection is made to one of the addresses that survive, so a name that resolves
+/// (or is rebound) to an internal address cannot be reached, on the first request or on a redirect.
+struct PublicOnlyResolver;
+
+impl Resolve for PublicOnlyResolver {
+  fn resolve(&self, name: Name) -> Resolving {
+    Box::pin(async move {
+      let addrs = tokio::net::lookup_host((name.as_str(), 0)).await?.collect::<Vec<SocketAddr>>();
+      let allowed = retain_public_addresses(addrs);
+      if allowed.is_empty() {
+        let reason: Box<dyn Error + Send + Sync> =
+            format!("{} does not resolve to a public address", name.as_str()).into();
+        return Err(reason);
+      }
+      Ok(Box::new(allowed.into_iter()) as Addrs)
+    })
+  }
+}
+
+fn retain_public_addresses(addrs: Vec<SocketAddr>) -> Vec<SocketAddr> {
+  addrs.into_iter().filter(|addr| !is_forbidden_ip(addr.ip())).collect()
 }
 
 fn redirect_policy(attempt: Attempt) -> wreq::redirect::Action {
@@ -90,6 +121,7 @@ pub async fn http_download_url_to_bytes(url: &str) -> Result<Bytes, DownloadFile
 
   let client = Client::builder()
       .gzip(true)
+      .dns_resolver(PublicOnlyResolver)
       .redirect(Policy::custom(redirect_policy))
       .build()?;
 
@@ -166,6 +198,20 @@ mod tests {
       "http://[fe80::1]/", "http://[::ffff:127.0.0.1]/", "http://localhost/", "http://svc.internal/", "ftp://example.com/x"] {
       assert!(forbidden(u), "{u}");
     }
+  }
+
+  #[test]
+  fn resolved_internal_addresses_are_dropped() {
+    let addrs = ["127.0.0.1:0", "10.0.0.5:0", "169.254.169.254:0", "[::1]:0", "[fd00::1]:0", "93.184.216.34:0", "[2606:4700::1111]:0"]
+        .iter().map(|a| a.parse::<SocketAddr>().unwrap()).collect::<Vec<_>>();
+    let kept = retain_public_addresses(addrs).iter().map(|a| a.ip().to_string()).collect::<Vec<_>>();
+    assert_eq!(kept, vec!["93.184.216.34", "2606:4700::1111"]);
+  }
+
+  #[test]
+  fn names_resolving_only_to_internal_addresses_leave_nothing() {
+    let addrs = vec!["127.0.0.1:0".parse().unwrap(), "192.168.1.1:0".parse().unwrap()];
+    assert!(retain_public_addresses(addrs).is_empty());
   }
 
   #[test]
