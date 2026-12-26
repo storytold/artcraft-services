@@ -1,6 +1,6 @@
 {
   "db_name": "MySQL",
-  "query": "\nSELECT token AS `token: UserToken`\nFROM users\nWHERE email_address = ?\nLIMIT 1\n    ",
+  "query": "\nSELECT token AS `token: UserToken`\nFROM users\nWHERE email_address = ?\n  AND (email_confirmed OR email_confirmed_by_google)\nLIMIT 1\n    ",
   "describe": {
     "columns": [
       {
@@ -21,5 +21,5 @@
       false
     ]
   },
-  "hash": "0d2eadc64240b9ce5348b3b238b0ae6229df21697c952b08e930d03f97414cf4"
+  "hash": "31e5394eb61434650d79c9ae02b3c65a8faf8f1af769ae49191249f700856aed"
 }
