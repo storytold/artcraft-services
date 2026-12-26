@@ -49,19 +49,29 @@ pub fn add_storyteller(cors: Cors, is_production: bool) -> Cors {
   }
 }
 
-pub fn add_storyteller_dev_proxy(cors: Cors, _is_production: bool) -> Cors {
+pub fn add_storyteller_dev_proxy(cors: Cors, is_production: bool) -> Cors {
+  // NB: The development proxy is served over plain HTTP on developer machines. Production accepts
+  // credentialed requests, so it only trusts the HTTPS origins: script injected into an HTTP
+  // response must not be able to read a signed-in user's data.
+  let cors = cors
+      // Development Proxy (HTTPS)
+      .allowed_origin("https://devproxy.storyteller.ai")
+      .allowed_origin("https://devproxy.storyteller.ai:5173")
+      .allowed_origin("https://devproxy.storyteller.ai:7000")
+      .allowed_origin("https://devproxy.storyteller.ai:7001")
+      .allowed_origin("https://devproxy.storyteller.ai:7002");
+
+  if is_production {
+    return cors;
+  }
+
   cors
-      // Storyteller.ai (Development Proxy)
+      // Development Proxy (plain HTTP, development only)
       .allowed_origin("http://devproxy.storyteller.ai")
       .allowed_origin("http://devproxy.storyteller.ai:5173")
       .allowed_origin("http://devproxy.storyteller.ai:7000")
       .allowed_origin("http://devproxy.storyteller.ai:7001")
       .allowed_origin("http://devproxy.storyteller.ai:7002")
-      .allowed_origin("https://devproxy.storyteller.ai")
-      .allowed_origin("https://devproxy.storyteller.ai:5173")
-      .allowed_origin("https://devproxy.storyteller.ai:7000")
-      .allowed_origin("https://devproxy.storyteller.ai:7001")
-      .allowed_origin("https://devproxy.storyteller.ai:7002")
 }
 
 #[cfg(test)]
