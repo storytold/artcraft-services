@@ -34,6 +34,8 @@ import {
   buildTar,
   createPkgInfoScanner,
   readDebControl,
+  readRpmHeader,
+  type RpmHeaderIdentity,
 } from "../src/lib/linux-repos";
 import * as openpgp from "openpgp";
 import { createHash } from "node:crypto";
@@ -77,6 +79,36 @@ function debWithControl(controlMember: Buffer, controlName = "control.tar.gz") {
     arMember(controlName, controlMember),
     arMember("data.tar.gz", Buffer.alloc(4096)),
   ]);
+}
+
+// An RPM header structure: magic, reserved, entry count, data length, 16-byte index entries, data.
+function rpmHeader(fields: Array<[tag: number, value: number | string]>) {
+  const index = Buffer.alloc(fields.length * 16);
+  const data: Buffer[] = [];
+  let offset = 0;
+  fields.forEach(([tag, value], i) => {
+    const bytes = typeof value === "number" ? Buffer.alloc(4) : Buffer.from(`${value}\0`);
+    if (typeof value === "number") bytes.writeUInt32BE(value);
+    index.writeUInt32BE(tag, i * 16);
+    index.writeUInt32BE(typeof value === "number" ? 4 : 6, i * 16 + 4);
+    index.writeUInt32BE(offset, i * 16 + 8);
+    index.writeUInt32BE(1, i * 16 + 12);
+    data.push(bytes);
+    offset += bytes.length;
+  });
+  const intro = Buffer.alloc(16);
+  intro.writeUInt32BE(0x8eade801, 0);
+  intro.writeUInt32BE(fields.length, 8);
+  intro.writeUInt32BE(offset, 12);
+  return Buffer.concat([intro, index, ...data]);
+}
+
+// The lead, a signature header that needs padding to 8 bytes, the main header, then payload.
+function rpmWithHeader(main: Buffer) {
+  const lead = Buffer.alloc(96);
+  lead.writeUInt32BE(0xedabeedb);
+  const signature = rpmHeader([[1000, 4096], [1004, "x"]]);
+  return Buffer.concat([lead, signature, Buffer.alloc((8 - (signature.length % 8)) % 8), main, Buffer.alloc(4096)]);
 }
 
 const pdfcraft = catalogRelease("pdfcraft");
@@ -535,6 +567,55 @@ optdepend = cups: printing support
       // The largest octal size is past the archive end and simply skips it; none of these is control.
       expect(read, size).toBeNull();
     }
+  });
+
+  test("copies each package's own version, vendor and build time into the RPM index", async () => {
+    // libsolv reads an installed package as another build than the index entry when version, vendor
+    // or build time differ, and zypper dup replaces it (storytold/artcraft-services#426).
+    const filename = `pdfcraft-${pdf}-linux-x86_64.rpm`;
+    const primaryXml = await generateRpmPrimaryXml(RPM_REPO_TIMESTAMP, "x86_64");
+    const entry = primaryXml.split("</package>").find((p) => p.includes(`<location href="packages/${filename}"/>`));
+    expect(entry).toBeDefined();
+
+    const res = await fetch(pdfcraft.download(filename), { headers: { Range: "bytes=0-65535" } });
+    const read = readRpmHeader(new Uint8Array(await res.arrayBuffer()));
+    expect(read && "header" in read).toBeTruthy();
+    const { epoch, version, release, buildTime, vendor } = (read as { header: RpmHeaderIdentity }).header;
+    expect(vendor).toBeTruthy();
+    expect(entry).toContain(`<version epoch="${epoch}" ver="${version}" rel="${release}"/>`);
+    expect(entry).toContain(`build="${buildTime}"`);
+    expect(entry).toContain(`<rpm:vendor>${vendor}</rpm:vendor>`);
+  });
+
+  test("reads an .rpm's version, vendor and build time from its header, and asks for more bytes when cut off", () => {
+    const rpm = rpmWithHeader(rpmHeader([
+      [1003, 2],
+      [1000, "demo-nightly"],
+      [1001, "1.0~nightly.20261213"],
+      [1002, "1"],
+      [1006, 1797064984],
+      [1011, "Learning Machines LLC"],
+    ]));
+    const header = { epoch: 2, version: "1.0~nightly.20261213", release: "1", buildTime: 1797064984, vendor: "Learning Machines LLC" };
+    expect(readRpmHeader(rpm)).toEqual({ header });
+
+    let have = 2;
+    let read = readRpmHeader(rpm.subarray(0, have));
+    while (read && "needBytes" in read) {
+      expect(read.needBytes).toBeGreaterThan(have);
+      have = read.needBytes;
+      read = readRpmHeader(rpm.subarray(0, have));
+    }
+    expect(read).toEqual({ header });
+
+    // No Vendor tag, as in ArtCraft Studio's RPM: the entry must carry no vendor either.
+    const noVendor = rpmWithHeader(rpmHeader([[1000, "art-craft"], [1001, "0.41.1"], [1002, "1"], [1006, 1794019352]]));
+    expect(readRpmHeader(noVendor)).toEqual({ header: { epoch: 0, version: "0.41.1", release: "1", buildTime: 1794019352 } });
+
+    expect(readRpmHeader(Buffer.alloc(256))).toBeNull();
+    const badHeader = Buffer.from(rpm);
+    badHeader.writeUInt32BE(0, 96);
+    expect(readRpmHeader(badHeader)).toBeNull();
   });
 
   test("refuses pacman entries that pacman would split differently", () => {
