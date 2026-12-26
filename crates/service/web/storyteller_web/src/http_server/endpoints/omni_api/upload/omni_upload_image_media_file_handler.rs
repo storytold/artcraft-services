@@ -23,6 +23,7 @@ use mimetypes::mimetype_for_bytes::get_mimetype_for_bytes;
 use mimetypes::mimetype_to_extension::mimetype_to_extension;
 use mysql_queries::queries::idepotency_tokens::insert_idempotency_token::insert_idempotency_token;
 use mysql_queries::queries::media_files::create::specialized_insert::insert_media_file_from_file_upload::{insert_media_file_from_file_upload, InsertMediaFileFromUploadArgs, UploadType};
+use mysql_queries::queries::media_files::get::batch_has_other_creators::batch_has_other_creators;
 use tokens::tokens::batch_generations::BatchGenerationToken;
 use tokens::tokens::prompts::PromptToken;
 
@@ -248,6 +249,24 @@ pub async fn omni_upload_image_media_file_handler(
   let maybe_batch_token = form.maybe_batch_token
       .as_ref()
       .map(|token| token.0.clone());
+
+  // NB: Possessing a batch token is not permission to add files to that batch.
+  if let Some(batch_token) = maybe_batch_token.as_ref() {
+    let has_other_creators = batch_has_other_creators(
+      batch_token,
+      maybe_user_token,
+      None,
+      &mut mysql_connection,
+    ).await.map_err(|err| {
+      error!("Error checking batch ownership: {:?}", err);
+      MediaFileUploadError::ServerError
+    })?;
+
+    if has_other_creators {
+      warn!("Upload into a batch that belongs to another creator: {:?}", batch_token);
+      return Err(MediaFileUploadError::BadInput("invalid batch token".to_string()));
+    }
+  }
 
   let maybe_generation_provider = form.maybe_generation_provider
       .as_ref()
