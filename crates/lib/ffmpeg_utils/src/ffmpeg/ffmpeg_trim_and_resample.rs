@@ -1,11 +1,29 @@
 use anyhow::bail;
 use log::{error, info};
 use std::path::Path;
-use std::process::Command;
-use std::time::Duration;
+use std::io::Read;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use errors::AnyhowResult;
 use crate::ffmpeg::ffmpeg_timestamp_from_duration::ffmpeg_timestamp_from_duration;
+
+/// Longest an ffmpeg run may take before it is killed. Generous: re-encoding a long upload is slow,
+/// but the caller is an HTTP request handler.
+const FFMPEG_DEADLINE: Duration = Duration::from_secs(15 * 60);
+
+/// With a requested frame rate, ffmpeg duplicates frames to fill gaps in the timeline, so a few
+/// frames spread over a very long timeline become millions of encoded frames. Output is capped at
+/// this many seconds of video (two hours, longer than any supported upload).
+const MAX_RESAMPLED_OUTPUT_SECONDS: u64 = 2 * 60 * 60;
+
+/// How much of ffmpeg's stderr is kept for the error log.
+const STDERR_TAIL_BYTES: usize = 4096;
+
+/// The maximum number of frames written when resampling to `frame_rate`.
+fn max_output_frames(frame_rate: u8) -> u64 {
+  u64::from(frame_rate) * MAX_RESAMPLED_OUTPUT_SECONDS
+}
 
 pub struct Args<'a> {
   pub video_input_path: &'a Path,
@@ -48,24 +66,77 @@ pub fn ffmpeg_trim_and_resample(args: Args<'_>) -> AnyhowResult<()> {
     // We might also want to use video filter, eg:
     //     ffmpeg -i input -vf fps=14,crop=480:360:20:0,scale=256:-1 output
     command.arg("-r").arg(frame_rate);
+
+    if let Some(new_frame_rate) = args.maybe_new_frame_rate {
+      command.arg("-frames:v").arg(max_output_frames(new_frame_rate).to_string());
+    }
   }
 
   info!("Calling ffmpeg...");
 
-  let output = command
+  let mut child = command
       .arg(&args.video_output_path)
-      .output()?;
+      .stdin(Stdio::null())
+      .stdout(Stdio::null())
+      .stderr(Stdio::piped())
+      .spawn()?;
 
-  if !output.status.success() {
-    error!("bad exit status: {}", output.status);
+  // Drain stderr while ffmpeg runs (a full pipe would stall it), keeping only the tail.
+  let mut stderr_pipe = child.stderr.take();
+  let stderr_reader = std::thread::spawn(move || {
+    let mut tail: Vec<u8> = Vec::new();
+    if let Some(pipe) = stderr_pipe.as_mut() {
+      let mut chunk = [0u8; 8192];
+      while let Ok(count) = pipe.read(&mut chunk) {
+        if count == 0 {
+          break;
+        }
+        tail.extend_from_slice(&chunk[..count]);
+        if tail.len() > STDERR_TAIL_BYTES {
+          let excess = tail.len() - STDERR_TAIL_BYTES;
+          tail.drain(..excess);
+        }
+      }
+    }
+    tail
+  });
 
-    // Debug-format (escaped) and truncated: ffmpeg echoes uploaded-file metadata, which may hold newlines.
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let tail: String = stderr.chars().rev().take(4096).collect::<Vec<_>>().into_iter().rev().collect();
-    error!("ffmpeg stderr (last 4096 chars): {:?}", tail);
+  let started_at = Instant::now();
+  let status = loop {
+    match child.try_wait()? {
+      Some(status) => break status,
+      None if started_at.elapsed() > FFMPEG_DEADLINE => {
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = stderr_reader.join();
+        error!("ffmpeg exceeded its {:?} deadline and was killed", FFMPEG_DEADLINE);
+        bail!("ffmpeg timed out");
+      }
+      None => std::thread::sleep(Duration::from_millis(50)),
+    }
+  };
 
-    bail!("ffmpeg failed: {:?}", output.status.to_string());
+  let stderr_tail = stderr_reader.join().unwrap_or_default();
+
+  if !status.success() {
+    error!("bad exit status: {}", status);
+
+    // Debug-format (escaped): ffmpeg echoes uploaded-file metadata, which may hold newlines.
+    error!("ffmpeg stderr (last {} bytes): {:?}", STDERR_TAIL_BYTES, String::from_utf8_lossy(&stderr_tail));
+
+    bail!("ffmpeg failed: {:?}", status.to_string());
   }
 
   Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn output_frames_are_capped_by_the_frame_rate() {
+    assert_eq!(max_output_frames(24), 24 * 7200);
+    assert_eq!(max_output_frames(255), 255 * 7200);
+  }
 }
