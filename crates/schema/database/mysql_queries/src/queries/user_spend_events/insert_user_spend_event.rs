@@ -68,23 +68,26 @@ where
 
 /// Insert one `user_spend_events` row, idempotently.
 ///
-/// A replayed Stripe webhook collides on `uq_source_object (payment_source,
-/// source_object_id)`; the `ON DUPLICATE KEY UPDATE token = token` makes that a
-/// no-op, so a double delivery neither errors nor double-counts. (Manual rows
-/// with a `NULL` source_object_id are exempt and always insert, since MySQL
-/// treats each `NULL` in a unique index as distinct.)
+/// A payment that was already recorded collides on `uq_source_object (payment_source,
+/// source_object_id)`. That is reported as `Ok(false)` rather than an error, and callers that
+/// changed a wallet for this payment MUST undo that change (see `rollback_to_fulfillment_savepoint`),
+/// because a second event for the same payment (a distinct Stripe event id, or a replay) must not
+/// grant anything twice. (Manual rows with a `NULL` source_object_id are exempt and always insert,
+/// since MySQL treats each `NULL` in a unique index as distinct.)
+///
+/// Returns `Ok(true)` when the row was inserted.
 ///
 /// Compile-time-checked via `sqlx::query!` against the offline `.sqlx` cache
 /// (regenerate with `cargo sqlx prepare` after schema changes).
 pub async fn insert_user_spend_event<'e, 'c: 'e, E>(
   args: InsertUserSpendEventArgs<'e, 'c, E>,
-) -> Result<(), sqlx::Error>
+) -> Result<bool, sqlx::Error>
 where
   E: 'e + Executor<'c, Database = MySql>,
 {
   let token = UserSpendEventToken::generate();
 
-  sqlx::query!(
+  let result = sqlx::query!(
     r#"
 INSERT INTO user_spend_events
 SET
@@ -105,7 +108,6 @@ SET
   maybe_stripe_event_id = ?,
   is_production = ?,
   payment_occurred_at = ?
-ON DUPLICATE KEY UPDATE token = token
     "#,
     token.as_str(),
     args.payments_namespace.to_str(),
@@ -126,7 +128,41 @@ ON DUPLICATE KEY UPDATE token = token
     args.payment_occurred_at,
   )
     .execute(args.mysql_executor)
-    .await?;
+    .await;
 
+  match result {
+    Ok(_) => Ok(true),
+    Err(err) if is_duplicate_payment(&err) => Ok(false),
+    Err(err) => Err(err),
+  }
+}
+
+/// The savepoint that fulfillment transactions take before they change a wallet.
+const FULFILLMENT_SAVEPOINT: &str = "payment_fulfillment";
+
+/// Take a savepoint before changing a wallet for a payment, so that the change can be undone if
+/// the payment turns out to have been recorded already.
+pub async fn set_fulfillment_savepoint(
+  transaction: &mut sqlx::Transaction<'_, MySql>,
+) -> Result<(), sqlx::Error> {
+  sqlx::query(&format!("SAVEPOINT {}", FULFILLMENT_SAVEPOINT))
+      .execute(&mut **transaction)
+      .await?;
   Ok(())
+}
+
+/// Undo everything since `set_fulfillment_savepoint`.
+pub async fn rollback_to_fulfillment_savepoint(
+  transaction: &mut sqlx::Transaction<'_, MySql>,
+) -> Result<(), sqlx::Error> {
+  sqlx::query(&format!("ROLLBACK TO SAVEPOINT {}", FULFILLMENT_SAVEPOINT))
+      .execute(&mut **transaction)
+      .await?;
+  Ok(())
+}
+
+fn is_duplicate_payment(err: &sqlx::Error) -> bool {
+  err.as_database_error()
+      .map(|db_err| db_err.is_unique_violation())
+      .unwrap_or(false)
 }
