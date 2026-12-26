@@ -14,12 +14,16 @@ use log::warn;
 use http_server_common::request::get_request_ip::get_service_request_ip;
 
 use crate::http_server::web_utils::response_error_helpers::to_simple_json_error;
+use crate::http_server::web_utils::bypass_header_secret::{bypass_secret_from_env, is_bypass_authorized};
 use crate::state::server_state::StaticFeatureFlags;
 
 // There are two steps in middleware processing.
 // 1. Middleware initialization, middleware factory gets called with
 //    next service in chain as parameter.
 // 2. Middleware's call method gets called with normal request.
+
+/// The `bypass-pushback-filter` header only bypasses the filter when it carries this secret.
+const PUSHBACK_BYPASS_SECRET_ENV : &str = "PUSHBACK_FILTER_BYPASS_SECRET";
 
 #[derive(Debug)]
 pub struct PushbackError;
@@ -51,12 +55,14 @@ impl ResponseError for PushbackError {
 #[derive(Clone)] // NB: Internal state must be Clone-safe (Arc, etc.)
 pub struct PushbackFilter {
   feature_flags: StaticFeatureFlags,
+  maybe_bypass_secret: Option<String>,
 }
 
 impl PushbackFilter {
   pub fn new(feature_flags: &StaticFeatureFlags) -> Self {
     Self {
       feature_flags: feature_flags.clone(),
+      maybe_bypass_secret: bypass_secret_from_env(PUSHBACK_BYPASS_SECRET_ENV),
     }
   }
 }
@@ -73,11 +79,12 @@ impl<S, B> Transform<S, ServiceRequest> for PushbackFilter
   type Future = Ready<Result<Self::Transform, Self::InitError>>;
 
   fn new_transform(&self, service: S) -> Self::Future {
-    ok(PushbackFilterMiddleware { service, feature_flags: self.feature_flags.clone() })
+    ok(PushbackFilterMiddleware { service, feature_flags: self.feature_flags.clone(), maybe_bypass_secret: self.maybe_bypass_secret.clone() })
   }
 }
 
 pub struct PushbackFilterMiddleware<S> {
+  maybe_bypass_secret: Option<String>,
   service: S,
   feature_flags: StaticFeatureFlags,
 }
@@ -118,16 +125,12 @@ impl<S, B> Service<ServiceRequest> for PushbackFilterMiddleware<S>
     }
 
     if !can_bypass_filter {
-      // TODO: Clean up with transpose() once stable
-      let result = req.headers()
+      // NB: The header is an operator tool, so it must carry the configured secret.
+      let maybe_presented = req.headers()
           .get("bypass-pushback-filter")
-          .map(|h| h.to_str());
+          .map(|header| header.as_bytes());
 
-      can_bypass_filter = match result {
-        Some(Ok(header)) => true,
-        Some(Err(_)) => false,
-        None => false,
-      };
+      can_bypass_filter = is_bypass_authorized(maybe_presented, self.maybe_bypass_secret.as_deref());
     }
 
     if can_bypass_filter {

@@ -17,3 +17,4 @@ pub mod serialize_as_json_error;
 pub mod try_delete_session_cache;
 pub mod web_opaque_cursor_encoder_v2;
 pub mod web_sort_key_crypto;
+pub mod bypass_header_secret;
