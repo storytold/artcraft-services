@@ -9,7 +9,9 @@ use errors::{anyhow, AnyhowResult};
 use mysql_queries::queries::media_files::delete::delete_media_file::delete_media_file_as_mod;
 use mysql_queries::queries::media_files::list::list_media_files_for_user::{list_media_files_for_user, ListMediaFileForUserArgs};
 use mysql_queries::queries::media_files::list::user_media_file_filters::UserMediaFileFilters;
+use mysql_queries::queries::users::user_profiles::get_user_profile_by_token::get_user_profile_by_token;
 use mysql_queries::queries::users::user_profiles::get_user_profile_by_username::get_user_profile_by_username;
+use tokens::tokens::users::UserToken;
 
 use crate::cli_args::Args;
 use crate::util::constants::ECHELON_USER_TOKEN;
@@ -31,13 +33,20 @@ pub async fn delete_user_files(args: &Args, mysql: &Pool<MySql>) -> AnyhowResult
 
   info!("user_profile: {:?}", &user_profile);
 
-  delete_all_files(username, mysql).await?;
+  delete_all_files(&user_profile.user_token, mysql).await?;
 
   Ok(())
 }
 
-pub async fn delete_all_files(username: &str, mysql: &Pool<MySql>) -> AnyhowResult<()> {
+/// Deletes every file of the account identified by its immutable user token. The listing is keyed by
+/// username, which the account owner can change while this runs, so each batch resolves the token's
+/// current username first rather than reusing the one the operator typed.
+pub async fn delete_all_files(user_token: &UserToken, mysql: &Pool<MySql>) -> AnyhowResult<()> {
   loop {
+    let current_profile = get_user_profile_by_token(user_token, mysql).await?
+        .ok_or_else(|| anyhow!("user no longer exists: {:?}", user_token))?;
+    let username = current_profile.username.as_str();
+
     // NB: Deleted files drop out of this listing, so the next batch is always the first page.
     // (Advancing an offset skipped every other batch.)
     info!("Querying next batch of files...");
