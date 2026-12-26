@@ -16,6 +16,8 @@ use sqlx::MySqlPool;
 use strum_macros::Display;
 use tokens::tokens::user_sessions::UserSessionToken;
 
+use crate::http_server::validations::validate_passwords::MIN_PASSWORD_BYTES;
+
 #[derive(Deserialize)]
 pub struct PasswordResetRedemptionRequest {
     reset_token: String,
@@ -39,6 +41,7 @@ pub enum PasswordResetRedemptionError {
     InvalidRedemption,
     PasswordsDoNotMatch,
     PasswordTooLong,
+    PasswordTooShort,
     Internal,
 }
 
@@ -48,6 +51,7 @@ impl PasswordResetRedemptionError {
             Self::InvalidRedemption => "The redemption code is invalid, has already been redeemed, or has been replaced by a newer code.",
             Self::PasswordsDoNotMatch => "The passwords do not match.",
             Self::PasswordTooLong => "The password is too long (at most 72 bytes).",
+            Self::PasswordTooShort => "The password is too short (at least 6 characters).",
             Self::Internal => "An internal error occurred. Please try again later.",
         }
     }
@@ -57,6 +61,7 @@ impl PasswordResetRedemptionError {
             Self::InvalidRedemption => StatusCode::BAD_REQUEST,
             Self::PasswordsDoNotMatch => StatusCode::BAD_REQUEST,
             Self::PasswordTooLong => StatusCode::BAD_REQUEST,
+            Self::PasswordTooShort => StatusCode::BAD_REQUEST,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -119,6 +124,11 @@ pub async fn password_reset_redeem_handler(
 
     if new_password != request.new_password_validation.trim() {
         return Err(PasswordResetRedemptionError::PasswordsDoNotMatch.into());
+    }
+
+    // NB: Registration and the authenticated password change enforce the same minimum.
+    if new_password.len() < MIN_PASSWORD_BYTES {
+        return Err(PasswordResetRedemptionError::PasswordTooShort.into());
     }
 
     if new_password.len() > password::constants::BCRYPT_MAX_PASSWORD_BYTES {
