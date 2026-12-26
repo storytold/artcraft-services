@@ -61,6 +61,7 @@ export function CraftingAppsOverview({
   /** "h2" where a hero above already owns the page's h1. */
   headingAs?: "h1" | "h2";
 }) {
+  const isAboveFold = headingAs !== "h2";
   const launcherDownloads = craftLauncherRecommended();
   const allLauncherDownloads = craftLauncherDownloads();
   const communityButtons = (
@@ -118,7 +119,7 @@ export function CraftingAppsOverview({
                 >
                   <AppIcon
                     app={app}
-                    priority
+                    priority={isAboveFold}
                     className="h-14 w-14 transition-transform duration-300 ease-out group-hover:-translate-y-1 sm:h-20 sm:w-20"
                   />
                   <span className="text-xs font-medium text-muted group-hover:text-(--app-ink)">
