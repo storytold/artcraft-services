@@ -797,7 +797,7 @@ async fn seedance_2p6_measures_reference_video_and_refunds_a_rejected_submission
 #[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn seedance_2p6_flash_uses_its_own_reference_rate_and_kinovi_workflow() {
   assert_seedance_2p6_reference_billing(
-    CommonVideoModel::Seedance2p6Flash, "seedance26-flash-video-generation", "seedance2-6-flash-ref-to-video", 95,
+    CommonVideoModel::Seedance2p6Flash, "seedance26-flash-video-generation", "seedance2-6-flash-ref-to-video", 100,
   ).await;
 }
 
