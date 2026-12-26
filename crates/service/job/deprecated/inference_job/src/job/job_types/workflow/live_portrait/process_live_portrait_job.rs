@@ -98,7 +98,7 @@ pub async fn process_live_portrait_job(
     mysql_pool: &deps.db.mysql_pool,
     remote_cloud_file_client: &remote_cloud_file_client,
     media_file_token: &portrait_media_token,
-    can_see_deleted: true,
+    can_see_deleted: false,
     download_path: &portrait_file_path,
   }).await?;
 
@@ -111,7 +111,7 @@ pub async fn process_live_portrait_job(
     mysql_pool: &deps.db.mysql_pool,
     remote_cloud_file_client: &remote_cloud_file_client,
     media_file_token: &driver_media_token,
-    can_see_deleted: true,
+    can_see_deleted: false,
     download_path: &driver_file_path,
   }).await?;
 

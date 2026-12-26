@@ -33,6 +33,7 @@ use crate::configs::plans::get_correct_plan_for_session::get_correct_plan_for_se
 use crate::http_server::web_utils::response_error_helpers::to_simple_json_error;
 use crate::state::server_state::ServerState;
 use crate::util::allowed_studio_access::allowed_studio_access;
+use crate::util::job_input_access::{can_use_media_file_input, JobInputRequester};
 
 /// Debug requests can get routed to special "debug-only" workers, which can
 /// be used to trial new code, run debugging, etc.
@@ -219,6 +220,21 @@ pub async fn enqueue_render_engine_scene_to_video_handler(
 
     if request.media_file_token.as_str().is_empty() {
         return Err(EnqueueBvhToWorkflowRequestError::BadInput("media_file_token is empty".to_string()));
+    }
+
+    // The worker renders this scene and publishes the result, so the requester must be allowed to
+    // read the scene. Report an unreadable one as missing.
+    let can_use_scene = can_use_media_file_input(
+        &request.media_file_token,
+        JobInputRequester::from_session(maybe_user_session.as_ref()),
+        &server_state.mysql_pool,
+    ).await.map_err(|err| {
+        warn!("Error checking scene access: {:?}", err);
+        EnqueueBvhToWorkflowRequestError::ServerError
+    })?;
+
+    if !can_use_scene {
+        return Err(EnqueueBvhToWorkflowRequestError::BadInput("media file not found".to_string()));
     }
 
     let mut maybe_args = None;
