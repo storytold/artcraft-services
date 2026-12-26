@@ -19,18 +19,17 @@ use pager::client::pager::Pager;
 use pager::notification::notification_details_builder::NotificationDetailsBuilder;
 use pager::notification::notification_urgency::NotificationUrgency;
 use tokens::tokens::batch_generations::BatchGenerationToken;
-use tokens::tokens::media_files::MediaFileToken;
 
 const PREFIX : Option<&str> = Some("artcraft_");
 
-pub async fn process_images_payload(
+pub async fn prepare_images_payload(
   images_data: &[ImagesData],
   job: &FalJobDetails,
   server_state: &ServerState,
   pager: &Pager,
-) -> Result<(Option<MediaFileToken>, Option<BatchGenerationToken>), CommonWebError> {
+) -> Result<(Vec<MediaFileInsertBuilder>, Option<BatchGenerationToken>), CommonWebError> {
 
-  let mut maybe_media_token = None;
+  let mut media_files = Vec::new();
 
   // NB: We are not going to create `batch_generations` table records. We don't need them.
   // The foreign key in `media_files` is enough to look up the rest of the batch.
@@ -42,7 +41,6 @@ pub async fn process_images_payload(
 
   // NB: Fal has been failing for some images in batches of many images.
   // Rather than fail the entire batch, let's skip the failure(s) and notify ourselves.
-  let mut success_count = 0;
   let mut maybe_error = None;
 
   for (i, image) in images_data.iter().enumerate() {
@@ -50,22 +48,13 @@ pub async fn process_images_payload(
 
     let result = upload_image(job, server_state, image, maybe_batch_token.as_ref()).await;
 
-    let media_token = match result {
-      Ok(token) => token,
-      Err(err) => {
-        maybe_error = Some(err);
-        continue;
-      }
-    };
-
-    if maybe_media_token.is_none() {
-      maybe_media_token = Some(media_token); // Set the first media token
+    match result {
+      Ok(media) => media_files.push(media),
+      Err(err) => maybe_error = Some(err),
     }
-
-    success_count += 1;
   }
 
-  if success_count == 0 {
+  if media_files.is_empty() {
     if let Some(err) = maybe_error {
       return Err(CommonWebError::from_error(err));
     } else {
@@ -77,10 +66,10 @@ pub async fn process_images_payload(
   if let Some(err) = maybe_error {
     // Even if some images were downloaded, let's still page about any failures.
     let notification = NotificationDetailsBuilder::from_boxed_error(err.into())
-        .set_title(format!("Failure to download all images from FAL webhook: {} out of {} succeeded", success_count, images_data.len()))
+        .set_title(format!("Failure to download all images from FAL webhook: {} out of {} prepared", media_files.len(), images_data.len()))
         .set_description(Some(format!(
-          "We uploaded all of the images we could and marked the job as a success, \
-          but the user may need assistance with the remaining images and/or reimbursement.\n\
+          "We uploaded all of the images we could for settlement. \
+          The user may need assistance with the remaining images and/or reimbursement.\n\
           **Internal Job Token**: {}\n\
           **Fal ID**: {}\n",
           job.job_token.as_str(),
@@ -93,7 +82,7 @@ pub async fn process_images_payload(
     }
   }
 
-  Ok((maybe_media_token, maybe_batch_token))
+  Ok((media_files, maybe_batch_token))
 }
 
 async fn upload_image(
@@ -101,7 +90,7 @@ async fn upload_image(
   server_state: &ServerState,
   image: &ImagesData,
   maybe_batch_token: Option<&BatchGenerationToken>,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<MediaFileInsertBuilder, CommonWebError> {
   let image_url = image.url
       .as_deref()
       .ok_or_else(|| {
@@ -198,7 +187,7 @@ async fn upload_image_bytes(
   mime_type: &str,
   file_extension: FileExtension,
   maybe_batch_token: Option<&BatchGenerationToken>,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<MediaFileInsertBuilder, CommonWebError> {
 
   let media_file_type = MediaFileType::try_from_mime_type(mime_type)
       .ok_or_else(|| {
@@ -259,18 +248,7 @@ async fn upload_image_bytes(
     query_builder = query_builder.maybe_batch_generation_token(Some(batch_token));
   }
 
-  let media_token = query_builder
-      .insert_pool(&server_state.mysql_pool)
-      .await
-      .map_err(|e| {
-        warn!("Failed to insert image media file record: {:?}", e);
-        CommonWebError::from_error(e)
-      })?;
-
-  info!("Image media file uploaded with token: {} ; possible batch token: {:?}",
-    media_token, maybe_batch_token);
-
-  Ok(media_token)
+  Ok(query_builder)
 }
 
 #[cfg(test)]

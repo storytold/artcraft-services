@@ -284,6 +284,10 @@ impl MediaFileInsertBuilder {
     self
   }
 
+  pub fn public_bucket_path(&self) -> Option<&MediaFileBucketPath> {
+    self.public_bucket_directory_hash.as_ref()
+  }
+
   pub fn maybe_generation_provider(mut self, maybe_generation_provider: Option<GenerationProvider>) -> Self {
     self.maybe_generation_provider = maybe_generation_provider;
     self

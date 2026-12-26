@@ -1,0 +1,25 @@
+{
+  "db_name": "MySQL",
+  "query": "\nSELECT ledger.token AS `token: WalletLedgerEntryToken`\nFROM wallets\nJOIN wallet_ledger_entries AS ledger ON ledger.wallet_token = wallets.token\nWHERE wallets.wallet_namespace = ?\n  AND wallets.owner_user_token = ?\n  AND ledger.maybe_entity_ref = ?\n  AND ledger.entry_type IN (?, ?, ?)\n  AND ledger.credits_delta < 0\nLIMIT 2\n    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "token: WalletLedgerEntryToken",
+        "type_info": {
+          "type": "VarString",
+          "flags": "NOT_NULL | UNIQUE_KEY | BINARY | NO_DEFAULT_VALUE",
+          "char_set": 224,
+          "max_size": 128
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3060c2dc11a93ac4049f3db6b3d2b2295654c76e7d69056e034c9aae8f4f96fd"
+}

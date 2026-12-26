@@ -7,9 +7,13 @@ use crate::state::server_state::ServerState;
 use actix_web::web::Bytes;
 use actix_web::web::Json;
 use actix_web::{web, HttpRequest};
+use enums::common::job_status_plus::JobStatusPlus;
 use fal_client::webhook_payload::hydrate_webhook_contents::hydrate_webhook_contents;
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::HydratedWebhookContents;
 use fal_client::webhook_payload::parse_raw_webhook_payload::parse_raw_webhook_payload;
+use fal_client::webhook_payload::verify_webhook_signature::{
+  verify_webhook_signature, FalWebhookHeaders, FalWebhookVerificationError,
+};
 use http_server_common::response::response_success_helpers::SimpleGenericJsonSuccess;
 use log::{error, info, warn};
 use pager::notification::notification_details_builder::NotificationDetailsBuilder;
@@ -17,12 +21,21 @@ use pager::notification::notification_urgency::NotificationUrgency;
 
 // =============== Handler ===============
 
-// TODO(bt, 2025-06-03): Handle webhook crypto authentication
 pub async fn fal_webhook_handler(
   http_request: HttpRequest,
   request_body_bytes: Bytes,
   server_state: web::Data<Arc<ServerState>>,
 ) -> Result<Json<SimpleGenericJsonSuccess>, CommonWebError> {
+  let headers = FalWebhookHeaders {
+    request_id: required_fal_header(&http_request, "x-fal-webhook-request-id")?,
+    user_id: required_fal_header(&http_request, "x-fal-webhook-user-id")?,
+    timestamp: required_fal_header(&http_request, "x-fal-webhook-timestamp")?,
+    signature: required_fal_header(&http_request, "x-fal-webhook-signature")?,
+  };
+  verify_webhook_signature(headers, &request_body_bytes).await.map_err(|err| match err {
+    FalWebhookVerificationError::InvalidSignature => CommonWebError::NotAuthorized,
+    err => CommonWebError::from_error(err),
+  })?;
 
   // Step 1: Parse bytes into a UTF-8 string and log it.
   let raw_body = String::from_utf8(request_body_bytes.to_vec())
@@ -114,6 +127,16 @@ pub async fn fal_webhook_handler(
 }
 
 // =============== Private helpers ===============
+
+pub(super) fn is_in_flight(status: JobStatusPlus) -> bool {
+  matches!(status, JobStatusPlus::Pending | JobStatusPlus::Started | JobStatusPlus::AttemptFailed)
+}
+
+fn required_fal_header<'a>(request: &'a HttpRequest, name: &'static str) -> Result<&'a str, CommonWebError> {
+  request.headers().get(name)
+    .and_then(|value| value.to_str().ok())
+    .ok_or(CommonWebError::NotAuthorized)
+}
 
 /// Send a pager alert for early parse failures (before we have a request_id).
 fn enqueue_parse_error_alert<E: std::fmt::Debug>(

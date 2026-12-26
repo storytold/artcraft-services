@@ -22,10 +22,12 @@ use mysql_queries::queries::generic_inference::api_providers::fal::get_inference
   get_inference_job_by_fal_id, FalJobDetails,
 };
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
-use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 use mysql_queries::queries::generic_inference::job::mark_job_failed_by_token::mark_job_failed_by_token_with_executor;
 use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use mysql_queries::queries::wallets::refund::try_to_refund_ledger_entry::try_to_refund_ledger_entry;
+use mysql_queries::queries::wallet_ledger_entries::find_job_debits::{find_job_debits, FindJobDebitsArgs};
+use pager::notification::notification_details_builder::NotificationDetailsBuilder;
+use pager::notification::notification_urgency::NotificationUrgency;
 use sqlx::Acquire;
 use tokio::time::timeout;
 use url::Url;
@@ -80,6 +82,10 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
     }
   };
 
+  if !is_in_flight(job.status) {
+    return Ok(SimpleGenericJsonSuccess::wrapped(true));
+  }
+
   let maybe_refund = match (job.maybe_model_type, job.maybe_wallet_ledger_entry_token.as_ref()) {
     (Some(InferenceModelType::NanoBanana2p1), Some(ledger_token)) => Some(("google/nano-banana-2.1", ledger_token)),
     (Some(InferenceModelType::NanoBanana3), Some(ledger_token)) => Some(("google/nano-banana-3", ledger_token)),
@@ -88,10 +94,6 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
   };
 
   if let Some((app, _)) = maybe_refund {
-    if !is_in_flight(job.status) {
-      return Ok(SimpleGenericJsonSuccess::wrapped(true));
-    }
-
     // Only a failure confirmed against the provider can move credits.
     let url = fal_status_url(app, &job.external_third_party_id)?;
     let status = timeout(FAL_STATUS_TIMEOUT, get_status(url.as_str()))
@@ -108,7 +110,7 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
   }
 
   settle_fal_failure(
-    server_state, &job, maybe_refund.map(|(_, ledger)| ledger), error_data, maybe_top_level_error, raw_body,
+    server_state, &job, error_data, maybe_top_level_error, raw_body,
   ).await
 }
 
@@ -128,7 +130,7 @@ pub(crate) async fn settle_muse_queue_rejection(
   }
   if is_in_flight(job.status) {
     settle_fal_failure(
-      server_state, &job, job.maybe_wallet_ledger_entry_token.as_ref(),
+      server_state, &job,
       error_data, Some("Muse Video 2 inputs were rejected by fal"), "Verified fal queue result HTTP 422",
     ).await?;
   }
@@ -138,7 +140,6 @@ pub(crate) async fn settle_muse_queue_rejection(
 async fn settle_fal_failure(
   server_state: &ServerState,
   job: &FalJobDetails,
-  maybe_refund: Option<&WalletLedgerEntryToken>,
   error_data: &ErrorData,
   maybe_top_level_error: Option<&str>,
   raw_body: &str,
@@ -164,7 +165,7 @@ async fn settle_fal_failure(
   }
 
   // Build a failure reason from the error data or the top-level error string.
-  let public_failure_reason = if let Some(msg) = &error_data.message {
+  let mut public_failure_reason = if let Some(msg) = &error_data.message {
     msg.clone()
   } else if let Some(top_level) = maybe_top_level_error {
     top_level.to_string()
@@ -172,7 +173,7 @@ async fn settle_fal_failure(
     "Unknown FAL error".to_string()
   };
 
-  let internal_failure_reason = format!(
+  let mut internal_failure_reason = format!(
     "FAL request_id={}, top_level_error={:?}, error_type={:?}, message={:?}",
     request_id,
     maybe_top_level_error,
@@ -193,29 +194,61 @@ async fn settle_fal_failure(
     public_failure_reason,
   );
 
-  let needs_terminal_state_lock = maybe_refund.is_some()
-    || matches!(job.maybe_model_type, Some(InferenceModelType::MuseVideo2 | InferenceModelType::SeedAudio1p5));
-  if needs_terminal_state_lock {
-    let mut transaction = mysql_connection.begin().await?;
-    let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
-    if !status.is_some_and(is_in_flight) {
-      return Ok(SimpleGenericJsonSuccess::wrapped(true));
-    }
+  // Serialize competing deliveries. The wallet helper also locks the original
+  // debit, so racing a manual refund cannot refund that same charge twice.
+  let mut transaction = mysql_connection.begin().await?;
+  let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
+  if !status.is_some_and(is_in_flight) {
+    transaction.rollback().await?;
+    return Ok(SimpleGenericJsonSuccess::wrapped(true));
+  }
 
-    if let Some(ledger_token) = maybe_refund {
-      try_to_refund_ledger_entry(ledger_token, &mut transaction).await
-        .map_err(CommonWebError::from_error)?;
+  let mut refund_review = None;
+  let ledger_token = match (&job.maybe_wallet_ledger_entry_token, &job.maybe_creator_user_token) {
+    (Some(token), _) => Some(token.clone()),
+    (None, Some(user_token)) => {
+      let mut debits = find_job_debits(FindJobDebitsArgs {
+        job_token: &job.job_token,
+        user_token,
+        mysql_executor: &mut *transaction,
+      }).await?;
+      if debits.len() > 1 {
+        let candidate_tokens = debits.iter().map(|token| token.as_str()).collect::<Vec<_>>().join(", ");
+        let case = format!(
+          "Fal refund requires manual review for job {}. Multiple wallet debits match: {}. Verify the original charge before issuing a refund.",
+          job.job_token.as_str(), candidate_tokens,
+        );
+        // The moderator job view can recover the case even if pager delivery fails.
+        internal_failure_reason = format!("{} {}", case, internal_failure_reason);
+        public_failure_reason = "Generation failed. The credit refund needs manual review.".to_string();
+        refund_review = Some(case);
+        None
+      } else {
+        debits.pop()
+      }
     }
-    mark_job_failed_by_token_with_executor(
-      &mut *transaction, &job.job_token, Some(&public_failure_reason),
-      &internal_failure_reason, Some(failure_category),
-    ).await?;
-    transaction.commit().await?;
-  } else {
-    mark_job_failed_by_token_with_executor(
-      &mut *mysql_connection, &job.job_token, Some(&public_failure_reason),
-      &internal_failure_reason, Some(failure_category),
-    ).await?;
+    (None, None) => None,
+  };
+  if let Some(ledger_token) = ledger_token {
+    try_to_refund_ledger_entry(&ledger_token, &mut transaction).await
+      .map_err(CommonWebError::from_error)?;
+  }
+  mark_job_failed_by_token_with_executor(
+    &mut *transaction, &job.job_token, Some(&public_failure_reason),
+    &internal_failure_reason, Some(failure_category),
+  ).await?;
+  transaction.commit().await?;
+
+  if let Some(case) = refund_review {
+    warn!("{}", case);
+    let notification = NotificationDetailsBuilder::from_title("Fal refund requires manual review".to_string())
+      .set_description(Some(case))
+      .set_third_party_id(Some(request_id.to_string()))
+      .set_urgency(Some(NotificationUrgency::High))
+      .build();
+    if let Err(err) = server_state.pager.enqueue_page(notification) {
+      error!("Could not page for fal refund review on job {}: {:?}", job.job_token.as_str(), err);
+    }
   }
 
   info!(
