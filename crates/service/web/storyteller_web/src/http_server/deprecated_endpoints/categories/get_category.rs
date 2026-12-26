@@ -83,8 +83,13 @@ pub async fn get_category_handler(
 
   // TODO: We don't have any permissions for categories. This is a proxy.
   let is_mod = maybe_user_session
+      .as_ref()
       .map(|session| session.can_ban_users)
       .unwrap_or(false);
+
+  let maybe_viewer_user_token = maybe_user_session
+      .as_ref()
+      .map(|session| session.user_token.as_str().to_string());
 
   let category_lookup_result
       = get_category_by_token(&path.token, &server_state.mysql_pool).await;
@@ -102,6 +107,14 @@ pub async fn get_category_handler(
       return Err(CommonWebError::from_anyhow_error(err));
     },
   };
+
+  // Unapproved and deleted categories are visible only to moderators and their creators. Report
+  // them as missing so that a token cannot be used to probe for them.
+  let is_creator = maybe_viewer_user_token.as_deref() == Some(category.creator_user_token.as_str());
+  if !is_visible_category(category.is_mod_approved, category.deleted_at.is_some(), is_mod || is_creator) {
+    warn!("category is not visible to the requester");
+    return Err(CommonWebError::NotFound);
+  }
 
   let category_for_response = DisplayCategory {
     category_token: category.category_token.clone(),
@@ -136,4 +149,27 @@ pub async fn get_category_handler(
   Ok(HttpResponse::Ok()
       .content_type("application/json")
       .body(body))
+}
+
+/// A category is public once a moderator has approved it and it has not been deleted.
+fn is_visible_category(is_mod_approved: Option<bool>, is_deleted: bool, is_privileged: bool) -> bool {
+  is_privileged || (is_mod_approved == Some(true) && !is_deleted)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn only_approved_undeleted_categories_are_public() {
+    assert!(is_visible_category(Some(true), false, false));
+    assert!(!is_visible_category(Some(true), true, false));
+    assert!(!is_visible_category(Some(false), false, false));
+    assert!(!is_visible_category(None, false, false));
+  }
+
+  #[test]
+  fn moderators_and_creators_see_everything() {
+    assert!(is_visible_category(None, true, true));
+  }
 }

@@ -80,7 +80,9 @@ pub async fn search_tts_models_handler(
         CommonWebError::from_anyhow_error(err)
       })?;
 
+  // Defense in depth: the query already filters to public models.
   let results = results.into_iter()
+      .filter(|result| result.creator_set_visibility == Visibility::Public)
       .map(|result| TtsModel {
         model_token: result.token,
         creator_user_token: result.creator_user_token,

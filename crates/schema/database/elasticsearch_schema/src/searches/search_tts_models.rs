@@ -54,10 +54,19 @@ pub async fn search_tts_models(
   Ok(documents)
 }
 
+/// The index also holds hidden and private models; searches are anonymous, so only public ones
+/// may be returned.
+fn public_visibility_filter() -> Value {
+  json!({ "term": { "creator_set_visibility": "public" } })
+}
+
 fn query_tts_models(search_term: &str) -> Value {
   json!({
     "query": {
       "bool": {
+        "filter": [
+          public_visibility_filter()
+        ],
         "must": [
           {
             "bool": {
@@ -103,6 +112,9 @@ fn query_tts_models_with_required_language(search_term: &str, language_tag: &str
   json!({
     "query": {
       "bool": {
+        "filter": [
+          public_visibility_filter()
+        ],
         "must": [
           {
             "match": {
@@ -147,4 +159,16 @@ fn query_tts_models_with_required_language(search_term: &str, language_tag: &str
       }
     }
   })
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn both_queries_filter_to_public_models() {
+    for query in [query_tts_models("zel"), query_tts_models_with_required_language("zel", "en")] {
+      assert_eq!(query["query"]["bool"]["filter"][0]["term"]["creator_set_visibility"], "public");
+    }
+  }
 }

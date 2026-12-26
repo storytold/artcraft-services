@@ -5,6 +5,7 @@ use log::{info, warn};
 use tempdir::TempDir;
 
 use crate::job_loop::is_bad_download_url::is_bad_download_url;
+use enums::common::visibility::Visibility;
 use errors::AnyhowResult;
 use filesys::file_deletion::safe_delete_directory::safe_delete_directory;
 use jobs_common::redis_job_status_logger::RedisJobStatusLogger;
@@ -126,14 +127,17 @@ pub async fn do_process_single_job(job_state: &JobState, job: &AvailableDownload
 
   info!("Saved model record: {} - {}", job.id.0, &job.download_job_token);
 
-  job_state.firehose_publisher.publish_generic_download_finished(
-    &job.creator_user_token,
-    entity_token.as_deref())
-      .await
-      .map_err(|e| {
-        warn!("error publishing event: {:?}", e);
-        anyhow!("error publishing event")
-      })?;
+  // NB: The public event feed must not announce hidden or private models.
+  if job.creator_set_visibility == Visibility::Public {
+    job_state.firehose_publisher.publish_generic_download_finished(
+      &job.creator_user_token,
+      entity_token.as_deref())
+        .await
+        .map_err(|e| {
+          warn!("error publishing event: {:?}", e);
+          anyhow!("error publishing event")
+        })?;
+  }
 
   redis_logger.log_status("done")?;
 

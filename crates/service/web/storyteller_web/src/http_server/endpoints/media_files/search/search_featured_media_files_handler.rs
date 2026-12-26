@@ -170,6 +170,7 @@ pub async fn search_featured_media_files_handler(
   let results = search_media_files(SearchArgs {
     search_term: &query.search_term,
     is_featured: Some(true),
+    public_only: true,
     maybe_creator_user_token: None,
     maybe_media_classes: maybe_filter_media_classes,
     maybe_media_types: maybe_filter_media_types,
@@ -184,6 +185,11 @@ pub async fn search_featured_media_files_handler(
       return Err(CommonWebError::from_anyhow_error(err));
     }
   };
+
+  // Defense in depth: the query already filters to public records.
+  let results = results.into_iter()
+      .filter(|result| result.creator_set_visibility == Visibility::Public)
+      .collect::<Vec<_>>();
 
   // NB: Search documents don't carry the thumbnail version, so look it up for videos.
   let video_tokens = results.iter()

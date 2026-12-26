@@ -178,6 +178,7 @@ pub async fn search_session_media_files_handler(
   let results = search_media_files(SearchArgs {
     search_term: &query.search_term,
     is_featured: None,
+    public_only: false,
     maybe_creator_user_token: Some(&user_token),
     maybe_media_classes: maybe_filter_media_classes,
     maybe_media_types: maybe_filter_media_types,
