@@ -126,6 +126,22 @@ test.describe("downloads for Linux", () => {
   });
 });
 
+for (const [path, repo] of [
+  ["/", "craft-launcher"],
+  ["/studio", "artcraft"],
+  ["/apps/photocraft", "photocraft"],
+  ["/apps/lightcraft", "lightcraft"],
+]) {
+  test(`nav on ${path} links to Discord, X and the ${repo} repo`, async ({ page }) => {
+    await page.goto(path);
+    const nav = page.locator("#site-nav");
+    await expect(nav.getByRole("link", { name: "Discord" })).toHaveAttribute("href", "https://discord.gg/artcraft");
+    await expect(nav.getByRole("link", { name: "on X" })).toHaveAttribute("href", "https://x.com/get_artcraft");
+    await expect(nav.getByRole("link", { name: `Star ${repo} on GitHub` }))
+      .toHaveAttribute("href", `https://github.com/storytold/${repo}`);
+  });
+}
+
 test.describe("macOS architecture detection and download selection", () => {
   const splitMacosDownloads: CraftDownload[] = [
     {

@@ -6,7 +6,7 @@ import {
   type CraftRelease,
   type CraftReleaseAsset,
 } from "./crafting-app-releases";
-import { cdnMediaUrl, mediaUrl } from "./links";
+import { cdnMediaUrl, GITHUB_ORG_URL, mediaUrl } from "./links";
 
 // The Crafting Apps family: open-source native apps from the ArtCraft team,
 // each in its own storytold/<slug> repo. One entry drives the /apps hub card,
@@ -113,7 +113,7 @@ export type CraftDownload = Omit<CraftReleaseAsset, "file"> & {
   href: string;
 };
 
-export const CRAFTING_APPS_GITHUB_ORG = "https://github.com/storytold";
+export const CRAFTING_APPS_GITHUB_ORG = GITHUB_ORG_URL;
 export const CRAFT_WIKI_URL = "https://craft.wiki";
 
 export const CRAFTING_APPS: CraftApp[] = [
