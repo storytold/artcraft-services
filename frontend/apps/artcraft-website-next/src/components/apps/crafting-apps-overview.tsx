@@ -17,11 +17,10 @@ import {
   TipGrid,
 } from "@/components/campaign/sections";
 import DiscordButton from "@/components/discord-button";
-import { GitHubIcon } from "@/components/icons";
+import HeroSocialLinks from "@/components/hero-social-links";
 import { SectionShell, SectionEyebrow } from "@/components/landing/section-shell";
 import { AppIcon, ColorAccent, appThemeClass } from "@/components/apps/app-wordmark";
 import { PageHeader } from "@/components/page/page-header";
-import { Button } from "@/components/ui";
 import { trackAttrs } from "@/lib/analytics";
 import {
   CRAFT_LAUNCHER_NAME,
@@ -32,7 +31,6 @@ import {
 import {
   CRAFTING_APPS,
   CRAFTING_APPS_COUNT_WORD,
-  CRAFTING_APPS_GITHUB_ORG,
   CRAFTING_APPS_PRINCIPLES,
   craftAppIndex,
   craftAppName,
@@ -63,26 +61,6 @@ export function CraftingAppsOverview({
 }) {
   const launcherDownloads = craftLauncherRecommended();
   const allLauncherDownloads = craftLauncherDownloads();
-  const communityButtons = (
-    <>
-      <DiscordButton
-        size="lg"
-        variant={launcherDownloads.length > 0 ? "secondary" : "primary"}
-      >
-        Join the Discord
-      </DiscordButton>
-      <Button
-        href={CRAFTING_APPS_GITHUB_ORG}
-        variant="secondary"
-        size="lg"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <GitHubIcon className="h-4 w-4" />
-        Browse on GitHub
-      </Button>
-    </>
-  );
   return (
     <>
       <PageHeader
@@ -136,10 +114,10 @@ export function CraftingAppsOverview({
               allDownloads={allLauncherDownloads}
               fallbackHref={craftLauncherReleasePageUrl()}
             >
-              {communityButtons}
+              <HeroSocialLinks />
             </LauncherDownloadButton>
           ) : (
-            <div className="flex flex-wrap items-start gap-3">{communityButtons}</div>
+            <HeroSocialLinks />
           )}
         </div>
         {launcherDownloads.length > 0 && (
