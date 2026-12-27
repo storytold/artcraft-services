@@ -95,7 +95,7 @@ test.describe("downloads for Linux", () => {
     await expect(docButton).toHaveAttribute("target", "_blank");
 
     const launcherButton = hero.getByRole("link", { name: "Download Launcher" }).first();
-    const discordButton = hero.getByRole("link", { name: "Join the Discord" });
+    const discordButton = hero.getByRole("link", { name: "Join the ArtCraft Discord" });
     const docAfterLauncher = await launcherButton.evaluate((el, target) => {
       return (el.compareDocumentPosition(target!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     }, await docButton.elementHandle());
@@ -114,7 +114,7 @@ test.describe("downloads for Linux", () => {
     await expect(docButton).toHaveAttribute("target", "_blank");
 
     const launcherButton = hero.getByRole("link", { name: "Download Launcher" }).first();
-    const discordButton = hero.getByRole("link", { name: "Join the Discord" });
+    const discordButton = hero.getByRole("link", { name: "Join the ArtCraft Discord" });
     const docAfterLauncher = await launcherButton.evaluate((el, target) => {
       return (el.compareDocumentPosition(target!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     }, await docButton.elementHandle());
@@ -132,13 +132,14 @@ for (const [path, repo] of [
   ["/apps/photocraft", "photocraft"],
   ["/apps/lightcraft", "lightcraft"],
 ]) {
-  test(`nav on ${path} links to Discord, X and the ${repo} repo`, async ({ page }) => {
+  test(`nav and hero on ${path} link to Discord, X and the ${repo} repo`, async ({ page }) => {
     await page.goto(path);
-    const nav = page.locator("#site-nav");
-    await expect(nav.getByRole("link", { name: "Discord" })).toHaveAttribute("href", "https://discord.gg/artcraft");
-    await expect(nav.getByRole("link", { name: "on X" })).toHaveAttribute("href", "https://x.com/get_artcraft");
-    await expect(nav.getByRole("link", { name: `Star ${repo} on GitHub` }))
-      .toHaveAttribute("href", `https://github.com/storytold/${repo}`);
+    for (const links of [page.locator("#site-nav"), page.locator("main").getByRole("group", { name: "Community links" }).first()]) {
+      await expect(links.getByRole("link", { name: "Discord" })).toHaveAttribute("href", "https://discord.gg/artcraft");
+      await expect(links.getByRole("link", { name: "on X" })).toHaveAttribute("href", "https://x.com/get_artcraft");
+      await expect(links.getByRole("link", { name: `Star ${repo} on GitHub` }))
+        .toHaveAttribute("href", `https://github.com/storytold/${repo}`);
+    }
   });
 }
 

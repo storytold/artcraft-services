@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { CRAFTING_APPS } from "./crafting-apps";
 import { LAUNCHER_REPO_NAME, STUDIO_REPO_NAME } from "./links";
 
@@ -6,7 +7,7 @@ export type StarCounts = Record<string, number | null>;
 
 // One search request returns every repo, so a build stays inside GitHub's
 // unauthenticated rate limit. A failure hides the counts, never the links.
-export async function fetchStarCounts(): Promise<StarCounts> {
+export const fetchStarCounts = cache(async (): Promise<StarCounts> => {
   const repos = [LAUNCHER_REPO_NAME, STUDIO_REPO_NAME, ...CRAFTING_APPS.map((app) => app.slug)];
   const counts: StarCounts = Object.fromEntries(repos.map((repo) => [repo, null]));
   const query = repos.map((repo) => `repo:storytold/${repo}`).join("+");
@@ -24,4 +25,4 @@ export async function fetchStarCounts(): Promise<StarCounts> {
     console.warn("GitHub star counts unavailable:", error);
   }
   return counts;
-}
+});
