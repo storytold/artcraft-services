@@ -191,7 +191,7 @@ async fn download_secondary_video(
     Some(media_file) => media_file,
     None => {
       error!("secondary input media_file '{}' not found: {:?}", file_description, desired_token);
-      return Ok(None);
+      return Err(ProcessSingleJobError::InvalidJob(anyhow!("{} input unavailable", file_description)));
     }
   };
 

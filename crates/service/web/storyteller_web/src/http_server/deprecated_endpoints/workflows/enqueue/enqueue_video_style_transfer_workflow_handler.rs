@@ -254,9 +254,17 @@ pub async fn enqueue_video_style_transfer_workflow_handler(
 
   drop(mysql_connection);
 
+  // The worker follows one original-source reference for generated videos.
+  // Check the selected file and the original under the same requester.
+  let selected = mysql_queries::queries::media_files::get::get_media_file::get_media_file(
+    &request.input_file, false, &server_state.mysql_pool,
+  ).await.map_err(|_| VstError::ServerError)?
+      .ok_or_else(|| VstError::BadInput("input file not found".to_string()))?;
+
   require_media_file_inputs(
     &[
       Some(&request.input_file),
+      selected.maybe_style_transfer_source_media_file_token.as_ref(),
       request.input_depth_file.as_ref(),
       request.input_normal_file.as_ref(),
       request.input_outline_file.as_ref(),
