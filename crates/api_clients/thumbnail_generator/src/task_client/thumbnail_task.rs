@@ -204,6 +204,8 @@ impl ThumbnailTask{
 
         let endpoint = thumbnail_endpoint(&url)?;
         let client = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(5))
+            .timeout(std::time::Duration::from_secs(30))
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(|_| "Failed to initialize the thumbnail client")?;
