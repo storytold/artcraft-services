@@ -29,6 +29,12 @@ pub async fn omni_gen_image_models_handler(
 
 fn image_models_for_catalog_version(version: Option<u16>) -> OmniGenImageModelsResponse {
   let mut response = (*OMNI_GEN_IMAGE_MODELS_AND_PROVIDERS).clone();
+  if version.unwrap_or(1) < 4 {
+    response.models.retain(|details| details.model != CommonImageModel::MuseImage2);
+    for provider in &mut response.providers {
+      provider.models.retain(|details| details.model != CommonImageModel::MuseImage2);
+    }
+  }
   if version.unwrap_or(1) < 3 {
     let available = |model| !matches!(model,
       CommonImageModel::NanoBanana2p1 | CommonImageModel::NanoBanana3 | CommonImageModel::Flux3p1Image
@@ -54,6 +60,25 @@ fn image_models_for_catalog_version(version: Option<u16>) -> OmniGenImageModelsR
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn muse_image_2_is_only_advertised_in_the_v4_image_catalog() {
+    for version in [None, Some(3), Some(4)] {
+      let catalog = image_models_for_catalog_version(version);
+      let model = catalog.models.iter().find(|item| item.model == CommonImageModel::MuseImage2);
+      let listed = catalog.providers.iter().flat_map(|provider| &provider.models)
+        .any(|item| item.model == CommonImageModel::MuseImage2);
+      assert_eq!(model.is_some(), version == Some(4));
+      assert_eq!(listed, version == Some(4));
+      if let Some(model) = model {
+        assert_eq!(model.text_prompt_supported, Some(true));
+        assert_eq!(model.image_edit_supported, Some(true));
+        assert_eq!(model.image_refs_max, Some(10));
+        assert_eq!(model.batch_size_max, Some(10));
+        assert!(model.resolution_options.is_none());
+      }
+    }
+  }
 
   #[test]
   fn new_image_models_require_catalog_v3() {

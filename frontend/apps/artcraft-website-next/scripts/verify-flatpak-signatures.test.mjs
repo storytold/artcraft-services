@@ -20,11 +20,11 @@ test("verifies deployed digests and rejects missing, corrupt, or mismatched sign
   const repository = "fixture/app";
   let mode = "valid";
   let baseUrl;
-  const payload = (imageDigest) => JSON.stringify({
+  const payload = (imageDigest, host = "ghcr.io") => JSON.stringify({
     critical: {
       type: "atomic container signature",
       image: { "docker-manifest-digest": imageDigest },
-      identity: { "docker-reference": `ghcr.io/${repository}` },
+      identity: { "docker-reference": `${host}/${repository}` },
     },
   });
   const sign = async (data) => openpgp.sign({
@@ -33,6 +33,7 @@ test("verifies deployed digests and rejects missing, corrupt, or mismatched sign
     format: "binary",
   });
   const valid = await sign(payload(digest));
+  const validRemote = await sign(payload(digest, "getartcraft.com"));
   const mismatch = await sign(payload(`sha256:${"b".repeat(64)}`));
   const corrupt = new Uint8Array(valid);
   corrupt[corrupt.length - 1] ^= 1;
@@ -45,6 +46,9 @@ test("verifies deployed digests and rejects missing, corrupt, or mismatched sign
       }] }));
     } else if (request.url === `/oci-signatures/${repository}@${digest.replace(":", "=")}/signature-1` && mode !== "missing") {
       response.end(Buffer.from(mode === "mismatch" ? mismatch : mode === "corrupt" ? corrupt : valid));
+    } else if (request.url === `/oci-signatures/${repository}@${digest.replace(":", "=")}/signature-2` && mode !== "missing-2") {
+      // A registry-identity signature is no substitute for the remote-host one.
+      response.end(Buffer.from(mode === "wrong-host" ? valid : validRemote));
     } else {
       response.writeHead(404).end();
     }
@@ -53,8 +57,8 @@ test("verifies deployed digests and rejects missing, corrupt, or mismatched sign
   baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     const result = await run(process.execPath, [verifier, baseUrl]);
-    assert.match(result.stdout, /Verified 1 OCI image signatures/);
-    for (mode of ["missing", "corrupt", "mismatch"]) {
+    assert.match(result.stdout, /Verified 2 OCI image signatures/);
+    for (mode of ["missing", "corrupt", "mismatch", "missing-2", "wrong-host"]) {
       await assert.rejects(run(process.execPath, [verifier, baseUrl]), `${mode} must fail`);
     }
   } finally {

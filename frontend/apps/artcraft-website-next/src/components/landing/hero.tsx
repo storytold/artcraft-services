@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { LayoutGridIcon } from "lucide-react";
 import { craftLauncherDownloads, craftLauncherReleasePageUrl } from "@/lib/craft-launcher";
-import { CRAFTING_APPS_GITHUB_ORG } from "@/lib/crafting-apps";
 import { LauncherDownloadButton } from "@/components/apps/app-downloads";
 import { craftLauncherRecommended } from "@/components/apps/launcher-callout";
-import { GitHubIcon } from "@/components/icons";
+import HeroSocialLinks from "@/components/hero-social-links";
 import { Button } from "@/components/ui";
 import HeroMasthead, { HeroScrim } from "./hero-wordmark";
 import HeroGalaxy from "./hero-galaxy";
@@ -24,7 +23,6 @@ export function HeroPoster({
   lede,
   actions,
   note,
-  githubHref,
   facts,
 }: {
   variant: GalaxyVariant;
@@ -33,7 +31,6 @@ export function HeroPoster({
   actions: ReactNode;
   /** The line under the CTAs pointing at the other product. */
   note: ReactNode;
-  githubHref: string;
   facts: string[];
 }) {
   return (
@@ -91,17 +88,8 @@ export function HeroPoster({
 
             <div
               data-reveal
-              className="pointer-events-auto relative mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
+              className="relative mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
             >
-              <a
-                href={githubHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hud-label flex items-center gap-1.5 text-faint hover:text-ink"
-              >
-                <GitHubIcon className="h-3.5 w-3.5" />
-                Open source on GitHub
-              </a>
               {facts.map((fact) => (
                 <p key={fact} className="hud-label text-faint">
                   {fact}
@@ -120,11 +108,14 @@ export function HeroPoster({
 export default function Hero() {
   const launcherDownloads = craftLauncherRecommended();
   const hasLauncher = launcherDownloads.length > 0;
-  const exploreButton = (
-    <Button href="/apps" variant={hasLauncher ? "secondary" : "primary"} size="lg">
-      <LayoutGridIcon aria-hidden className="h-4 w-4" />
-      Explore Crafting Apps
-    </Button>
+  const secondaryActions = (
+    <>
+      <Button href="/apps" variant={hasLauncher ? "secondary" : "primary"} size="lg">
+        <LayoutGridIcon aria-hidden className="h-4 w-4" />
+        Explore Crafting Apps
+      </Button>
+      <HeroSocialLinks />
+    </>
   );
   return (
     <HeroPoster
@@ -139,10 +130,12 @@ export default function Hero() {
             fallbackHref={craftLauncherReleasePageUrl()}
             centered
           >
-            {exploreButton}
+            {secondaryActions}
           </LauncherDownloadButton>
         ) : (
-          exploreButton
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {secondaryActions}
+          </div>
         )
       }
       note={
@@ -154,8 +147,7 @@ export default function Hero() {
           .
         </>
       }
-      githubHref={CRAFTING_APPS_GITHUB_ORG}
-      facts={["macOS · Windows · Linux", "No subscription required"]}
+      facts={["Open source", "macOS · Windows · Linux", "No subscription required"]}
     />
   );
 }

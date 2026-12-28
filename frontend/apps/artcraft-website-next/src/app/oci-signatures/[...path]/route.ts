@@ -1,4 +1,5 @@
 import { getOciImageSignature, parseSignatureLookasidePath } from "@/lib/flatpak-signatures";
+import { SITE_URL } from "@/lib/links";
 
 type RouteProps = {
   params: Promise<{
@@ -17,12 +18,15 @@ export async function GET(_request: Request, props: RouteProps) {
     return new Response("Not found", { status: 404 });
   }
 
-  // Exactly one signature per image; a 404 here is how Flatpak stops asking for more.
-  if (request.index !== 1) {
+  // signature-1 names the registry, signature-2 this remote's host (flatpak/flatpak#6962); a 404
+  // past those is how Flatpak stops asking for more.
+  if (request.index !== 1 && request.index !== 2) {
     return new Response("Not found", { status: 404 });
   }
 
-  const signature = await getOciImageSignature(request.repository, request.digest);
+  // A fixed host, as in the static build: request headers must not choose the signed identity.
+  const identityHost = request.index === 2 ? new URL(SITE_URL).host : undefined;
+  const signature = await getOciImageSignature(request.repository, request.digest, identityHost);
   if (!signature) {
     return new Response("Signature not found", { status: 404 });
   }

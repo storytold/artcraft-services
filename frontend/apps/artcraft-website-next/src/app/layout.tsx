@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import SiteNav from "@/components/site-nav";
 import SiteFooter from "@/components/site-footer";
+import SiteSnow from "@/components/site-snow";
 import IntroConductor from "@/components/intro-conductor";
 import LandingContext from "@/components/landing-context";
 import Analytics from "@/components/analytics";
@@ -14,6 +15,7 @@ import MotionProvider from "@/components/motion-provider";
 import ScrollRuler from "@/components/ruler/scroll-ruler";
 import TunerPanel from "@/components/dev/tuner-panel";
 import { CRAFTING_APPS_COUNT_WORD } from "@/lib/crafting-apps";
+import { fetchStarCounts } from "@/lib/github-stars";
 import { SITE_URL } from "@/lib/links";
 import "./globals.css";
 
@@ -111,7 +113,7 @@ const JSON_LD = {
 // before initialization" — fixed by the Next 16.2.12 patch bump.)
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("artcraft-theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.setAttribute("data-intro","");}}catch(e){}addEventListener("pageshow",function(e){if(e.persisted)location.reload();});})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -128,11 +130,12 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
         />
+        <SiteSnow />
         <MotionProvider>
           {/* First child: its effect must run before every intro consumer
               (the ruler cascade reads introClock.scale at mount). */}
           <IntroConductor />
-          <SiteNav />
+          <SiteNav starCounts={await fetchStarCounts()} />
           <main id="main">{children}</main>
           <SiteFooter />
           <ScrollRuler />

@@ -1,4 +1,5 @@
 use chrono::Duration;
+use enums::common::generation::video_transform_operation::VideoTransformOperation;
 
 use enums::no_table::style_transfer::style_transfer_name::StyleTransferName;
 use errors::AnyhowResult;
@@ -12,6 +13,9 @@ use crate::payloads::prompt_args::encoded_style_transfer_name::EncodedStyleTrans
 /// This should act somewhat like a serialized protobuf stored inside a record.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PromptInnerPayload {
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_transform_operation: Option<VideoTransformOperation>,
+
   // This stores the
   #[serde(rename = "sn")] // NB: DO NOT CHANGE: IT WILL BREAK MYSQL RECORDS. Renamed to consume fewer bytes.
   #[serde(alias = "style_name")]
@@ -88,6 +92,7 @@ pub struct PromptInnerPayload {
 }
 
 pub struct PromptInnerPayloadBuilder {
+  pub video_transform_operation: Option<VideoTransformOperation>,
   pub style_name: Option<EncodedStyleTransferName>,
   pub used_face_detailer: Option<bool>,
   pub used_upscaler: Option<bool>,
@@ -107,6 +112,7 @@ pub struct PromptInnerPayloadBuilder {
 impl PromptInnerPayloadBuilder {
   pub fn new() -> Self {
     Self {
+      video_transform_operation: None,
       style_name: None,
       used_face_detailer: None,
       used_upscaler: None,
@@ -125,7 +131,8 @@ impl PromptInnerPayloadBuilder {
   }
 
   pub fn build(self) -> Option<PromptInnerPayload> {
-    if self.style_name.is_none()
+    if self.video_transform_operation.is_none()
+        && self.style_name.is_none()
         && self.used_face_detailer.is_none()
         && self.used_upscaler.is_none()
         && self.lipsync_enabled.is_none()
@@ -144,6 +151,7 @@ impl PromptInnerPayloadBuilder {
     }
 
     Some(PromptInnerPayload {
+      video_transform_operation: self.video_transform_operation,
       style_name: self.style_name,
       used_face_detailer: self.used_face_detailer,
       used_upscaler: self.used_upscaler,
