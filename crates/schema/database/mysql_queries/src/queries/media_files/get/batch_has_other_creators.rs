@@ -4,10 +4,39 @@ use tokens::tokens::batch_generations::BatchGenerationToken;
 use tokens::tokens::users::UserToken;
 
 
-/// Serialize both image upload endpoints, including the first upload to an empty batch.
-/// The caller owns a detached connection until commit. Its close releases the lock even
-/// when a request fails or is cancelled. Match the binary column's trailing-space rules.
-pub async fn lock_upload_batch(connection: &mut MySqlConnection, batch: &BatchGenerationToken) -> Result<bool, sqlx::Error> {
+/// Keep the pool permit until the write finishes. A named lock belongs to the
+/// session, so even a cancelled acquisition must never put it back into the pool.
+pub(crate) struct BatchConnection(Option<sqlx::pool::PoolConnection<MySql>>);
+
+impl BatchConnection {
+  pub(crate) fn new(connection: sqlx::pool::PoolConnection<MySql>) -> Self {
+    Self(Some(connection))
+  }
+
+  pub(crate) fn connection(&mut self) -> Result<&mut MySqlConnection, sqlx::Error> {
+    self.0.as_deref_mut().ok_or_else(|| sqlx::Error::Protocol("Closed batch connection".into()))
+  }
+
+  pub(crate) async fn close(mut self) {
+    if let Some(connection) = self.0.take() {
+      // A failed disconnect must not turn a committed write into a retry.
+      let _ = connection.close().await;
+    }
+  }
+}
+
+impl Drop for BatchConnection {
+  fn drop(&mut self) {
+    if let Some(connection) = self.0.take() {
+      // Cancellation or an early error. Immediately discard the raw session.
+      drop(connection.detach());
+    }
+  }
+}
+
+/// Serialize the final ownership check and insert, even for an empty batch.
+/// Match the binary column's trailing-space rules.
+pub(crate) async fn lock_upload_batch(connection: &mut MySqlConnection, batch: &BatchGenerationToken) -> Result<bool, sqlx::Error> {
   let acquired = sqlx::query_scalar!(
     r#"SELECT GET_LOCK(SHA2(CONCAT(DATABASE(), ':image-batch:', RTRIM(?)), 256), 10) AS "held?: i64""#,
     batch.as_str(),
@@ -93,5 +122,24 @@ async fn upload_batch_ownership() -> Result<(), Box<dyn std::error::Error>> {
   tx.commit().await?;
   db.close().await?;
   assert!(lock.await?);
+  Ok(())
+}
+
+#[cfg(test)]
+#[tokio::test]
+#[ignore = "requires TEST_DATABASE_URL pointing to a MySQL test database"]
+async fn batch_lock_retains_the_pool_permit() -> Result<(), Box<dyn std::error::Error>> {
+  let pool = sqlx::mysql::MySqlPoolOptions::new().max_connections(1)
+      .connect(&std::env::var("TEST_DATABASE_URL")?).await?;
+  let batch = BatchGenerationToken("pool-test".into());
+  let mut guard = BatchConnection::new(pool.acquire().await?);
+  assert!(lock_upload_batch(guard.connection()?, &batch).await?);
+  assert!(pool.try_acquire().is_none());
+  assert_eq!(pool.size(), 1);
+  drop(guard);
+  let mut next = BatchConnection::new(pool.acquire().await?);
+  assert!(lock_upload_batch(next.connection()?, &batch).await?);
+  next.close().await;
+  pool.close().await;
   Ok(())
 }

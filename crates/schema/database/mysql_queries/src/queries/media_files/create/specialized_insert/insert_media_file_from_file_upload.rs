@@ -1,7 +1,7 @@
 use anyhow::anyhow;
 use sqlx;
 use sqlx::{Connection, MySqlConnection, MySqlPool};
-use crate::queries::media_files::get::batch_has_other_creators::{batch_has_other_creators, BatchHasOtherCreatorsArgs};
+use crate::queries::media_files::get::batch_has_other_creators::{batch_has_other_creators, lock_upload_batch, BatchConnection, BatchHasOtherCreatorsArgs};
 
 use enums::by_table::generic_synthetic_ids::id_category::IdCategory;
 use enums::by_table::media_files::media_file_animation_type::MediaFileAnimationType;
@@ -84,17 +84,19 @@ pub async fn insert_media_file_from_file_upload(
 {
   let mut connection = args.pool.acquire().await?;
   if let Some(batch) = args.maybe_batch_token {
-    let mut detached = connection.detach();
-    if !crate::queries::media_files::get::batch_has_other_creators::lock_upload_batch(&mut detached, batch).await? {
+    let mut guard = BatchConnection::new(connection);
+    if !lock_upload_batch(guard.connection()?, batch).await? {
       return Err(anyhow!("Upload batch is busy"));
     }
-    return insert_media_file_from_file_upload_on(&mut detached, args).await;
+    let result = insert_media_file_from_file_upload_on(guard.connection()?, args).await;
+    guard.close().await;
+    return result;
   }
   insert_media_file_from_file_upload_on(&mut connection, args).await
 }
 
 /// Use the connection holding the batch lock until the insertion commits.
-pub async fn insert_media_file_from_file_upload_on(
+async fn insert_media_file_from_file_upload_on(
   connection: &mut MySqlConnection,
   args: InsertMediaFileFromUploadArgs<'_>,
 ) -> AnyhowResult<(MediaFileToken, u64)> {
