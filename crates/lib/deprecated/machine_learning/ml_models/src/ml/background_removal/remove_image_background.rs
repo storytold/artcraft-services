@@ -13,8 +13,8 @@ const MAX_RESIZE_BYTES: u64 = 1 << 30;
 /// Approximate peak bytes of `imageops::resize` from `src` to `dst` dimensions: the f32 RGBA
 /// intermediate (source width x target height) plus the 8-bit RGBA result.
 fn resize_bytes(src_width: u32, dst_width: u32, dst_height: u32) -> u64 {
-  let intermediate = src_width as u64 * dst_height as u64 * 16;
-  let output = dst_width as u64 * dst_height as u64 * 4;
+  let intermediate = (u64::from(src_width) * u64::from(dst_height)).saturating_mul(16);
+  let output = (u64::from(dst_width) * u64::from(dst_height)).saturating_mul(4);
   intermediate.saturating_add(output)
 }
 
