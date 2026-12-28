@@ -312,7 +312,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.24.6-nightly.20261225.51728791796.1.g3d27be07e0fa",
     "version": "0.24.6-nightly.20261225.51728791796.1.g3d27be07e0fa",
     "publishedAt": "2026-12-25T08:56:57Z",
-    "reconciledAt": "2026-12-28T07:15:46.020Z",
+    "reconciledAt": "2026-12-28T08:17:21.001Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -535,7 +535,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.27.0-nightly.20261226.51996635963.1.g3b552152b099",
     "version": "0.27.0-nightly.20261226.51996635963.1.g3b552152b099",
     "publishedAt": "2026-12-26T23:19:13Z",
-    "reconciledAt": "2026-12-28T07:15:47.431Z",
+    "reconciledAt": "2026-12-28T08:17:22.198Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -758,7 +758,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.1-nightly.20261228.52214306584.1.gaaa70ec8a1fd",
     "version": "0.21.1-nightly.20261228.52214306584.1.gaaa70ec8a1fd",
     "publishedAt": "2026-12-28T05:18:18Z",
-    "reconciledAt": "2026-12-28T07:15:48.729Z",
+    "reconciledAt": "2026-12-28T08:17:23.650Z",
     "assets": [
       {
         "name": "filmcraft-0.21.1-nightly.20261228.52214306584.1.gaaa70ec8a1fd-freebsd-aarch64.pkg",
@@ -981,7 +981,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.24.0-nightly.20261227.52055182282.1.g1a4ee986059b",
     "version": "0.24.0-nightly.20261227.52055182282.1.g1a4ee986059b",
     "publishedAt": "2026-12-27T06:16:46Z",
-    "reconciledAt": "2026-12-28T07:15:50.193Z",
+    "reconciledAt": "2026-12-28T08:17:24.969Z",
     "assets": [
       {
         "name": "lightcraft-0.24.0-nightly.20261227.52055182282.1.g1a4ee986059b-freebsd-aarch64.pkg",
@@ -1204,7 +1204,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.2-nightly.20261225.51752527494.1.g5843caa8a976",
     "version": "0.23.2-nightly.20261225.51752527494.1.g5843caa8a976",
     "publishedAt": "2026-12-25T10:06:03Z",
-    "reconciledAt": "2026-12-28T07:15:51.502Z",
+    "reconciledAt": "2026-12-28T08:17:26.523Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -1427,7 +1427,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.27.0-nightly.20261228.52219119362.1.gb2af70654a77",
     "version": "0.27.0-nightly.20261228.52219119362.1.gb2af70654a77",
     "publishedAt": "2026-12-28T05:30:44Z",
-    "reconciledAt": "2026-12-28T07:15:53.185Z",
+    "reconciledAt": "2026-12-28T08:17:28.090Z",
     "assets": [
       {
         "name": "effectcraft-0.27.0-nightly.20261228.52219119362.1.gb2af70654a77-freebsd-aarch64.pkg",
@@ -1650,7 +1650,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.3.0-nightly.20261228.52193905765.1.g0de1c3cb970f",
     "version": "0.3.0-nightly.20261228.52193905765.1.g0de1c3cb970f",
     "publishedAt": "2026-12-28T01:28:45Z",
-    "reconciledAt": "2026-12-28T07:15:54.115Z",
+    "reconciledAt": "2026-12-28T08:17:28.810Z",
     "assets": [
       {
         "name": "anicraft-0.3.0-nightly.20261228.52193905765.1.g0de1c3cb970f-freebsd-aarch64.pkg",
@@ -1873,7 +1873,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.23.0-nightly.20261227.52039149423.1.gcde67fbbbfc2",
     "version": "0.23.0-nightly.20261227.52039149423.1.gcde67fbbbfc2",
     "publishedAt": "2026-12-27T03:35:29Z",
-    "reconciledAt": "2026-12-28T07:15:55.615Z",
+    "reconciledAt": "2026-12-28T08:17:30.198Z",
     "assets": [
       {
         "name": "designcraft-0.23.0-nightly.20261227.52039149423.1.gcde67fbbbfc2-freebsd-aarch64.pkg",
@@ -2096,7 +2096,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261228.52226430303.1.g2e7a502f1287",
     "version": "0.21.0-nightly.20261228.52226430303.1.g2e7a502f1287",
     "publishedAt": "2026-12-28T07:08:09Z",
-    "reconciledAt": "2026-12-28T07:15:56.877Z",
+    "reconciledAt": "2026-12-28T08:17:31.487Z",
     "assets": [
       {
         "name": "figcraft-0.21.0-nightly.20261228.52226430303.1.g2e7a502f1287-freebsd-aarch64.pkg",
@@ -2319,7 +2319,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.7.4-nightly.20261225.51736802140.1.gb7ce09a04766",
     "version": "0.7.4-nightly.20261225.51736802140.1.gb7ce09a04766",
     "publishedAt": "2026-12-25T08:12:00Z",
-    "reconciledAt": "2026-12-28T07:15:57.756Z",
+    "reconciledAt": "2026-12-28T08:17:32.223Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2542,7 +2542,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.5.0-nightly.20261228.52225331183.1.g9b95218a4efb",
     "version": "0.5.0-nightly.20261228.52225331183.1.g9b95218a4efb",
     "publishedAt": "2026-12-28T06:07:22Z",
-    "reconciledAt": "2026-12-28T07:15:58.432Z",
+    "reconciledAt": "2026-12-28T08:17:32.912Z",
     "assets": [
       {
         "name": "materialcraft-0.5.0-nightly.20261228.52225331183.1.g9b95218a4efb-freebsd-aarch64.pkg",
@@ -2765,7 +2765,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.0-nightly.20261227.52072337923.1.gb7252ea96902",
     "version": "0.22.0-nightly.20261227.52072337923.1.gb7252ea96902",
     "publishedAt": "2026-12-27T08:47:30Z",
-    "reconciledAt": "2026-12-28T07:15:59.998Z",
+    "reconciledAt": "2026-12-28T08:17:34.624Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -2988,7 +2988,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261228.52232409745.1.g9a2368189d16",
     "version": "0.21.0-nightly.20261228.52232409745.1.g9a2368189d16",
     "publishedAt": "2026-12-28T06:57:26Z",
-    "reconciledAt": "2026-12-28T07:16:01.465Z",
+    "reconciledAt": "2026-12-28T08:17:35.955Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -3211,7 +3211,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.21.0-nightly.20261228.52199333586.1.g4a677dae1687",
     "version": "0.21.0-nightly.20261228.52199333586.1.g4a677dae1687",
     "publishedAt": "2026-12-28T03:01:40Z",
-    "reconciledAt": "2026-12-28T07:16:03.030Z",
+    "reconciledAt": "2026-12-28T08:17:37.398Z",
     "assets": [
       {
         "name": "deckcraft-0.21.0-nightly.20261228.52199333586.1.g4a677dae1687-freebsd-aarch64.pkg",
@@ -3434,7 +3434,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.22.1-nightly.20261227.52033395503.1.g9b81d8a606f2",
     "version": "0.22.1-nightly.20261227.52033395503.1.g9b81d8a606f2",
     "publishedAt": "2026-12-27T02:05:10Z",
-    "reconciledAt": "2026-12-28T07:16:04.378Z",
+    "reconciledAt": "2026-12-28T08:17:38.747Z",
     "assets": [
       {
         "name": "cadcraft-0.22.1-nightly.20261227.52033395503.1.g9b81d8a606f2-freebsd-aarch64.pkg",
@@ -3657,7 +3657,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.20.0-nightly.20261228.52217949342.1.ge406936802d1",
     "version": "0.20.0-nightly.20261228.52217949342.1.ge406936802d1",
     "publishedAt": "2026-12-28T04:41:25Z",
-    "reconciledAt": "2026-12-28T07:16:06.022Z",
+    "reconciledAt": "2026-12-28T08:17:40.244Z",
     "assets": [
       {
         "name": "gridcraft-0.20.0-nightly.20261228.52217949342.1.ge406936802d1-freebsd-aarch64.pkg",
@@ -3880,7 +3880,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.7.0-nightly.20261227.52075660328.1.gfa670de076be",
     "version": "0.7.0-nightly.20261227.52075660328.1.gfa670de076be",
     "publishedAt": "2026-12-27T08:49:05Z",
-    "reconciledAt": "2026-12-28T07:16:06.981Z",
+    "reconciledAt": "2026-12-28T08:17:41.193Z",
     "assets": [
       {
         "name": "craft-anything-0.7.0-nightly.20261227.52075660328.1.gfa670de076be-freebsd-aarch64.pkg",
@@ -4103,7 +4103,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.1-nightly.20261227.52082302808.1.g64aa238b1eb7",
     "version": "0.1.1-nightly.20261227.52082302808.1.g64aa238b1eb7",
     "publishedAt": "2026-12-27T10:32:32Z",
-    "reconciledAt": "2026-12-28T07:16:07.721Z",
+    "reconciledAt": "2026-12-28T08:17:42.018Z",
     "assets": [
       {
         "name": "NIGHTLY.json",
@@ -4326,7 +4326,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.1-nightly.20261225.51739432259.1.gb8c44d83bc36",
     "version": "0.1.1-nightly.20261225.51739432259.1.gb8c44d83bc36",
     "publishedAt": "2026-12-25T15:12:19Z",
-    "reconciledAt": "2026-12-28T07:16:08.185Z",
+    "reconciledAt": "2026-12-28T08:17:42.509Z",
     "assets": [
       {
         "name": "loopcraft-0.1.1-nightly.20261225.51739432259.1.gb8c44d83bc36-freebsd-aarch64.pkg",
@@ -4549,7 +4549,7 @@ export const CRAFT_DEVELOPER_RELEASES: Partial<
     "tag": "v0.1.0-nightly.20261227.52085732063.1.g3821c193d22e",
     "version": "0.1.0-nightly.20261227.52085732063.1.g3821c193d22e",
     "publishedAt": "2026-12-27T10:07:15Z",
-    "reconciledAt": "2026-12-28T07:16:08.559Z",
+    "reconciledAt": "2026-12-28T08:17:42.938Z",
     "assets": [
       {
         "name": "boxcraft-0.1.0-nightly.20261227.52085732063.1.g3821c193d22e-freebsd-aarch64.pkg",
