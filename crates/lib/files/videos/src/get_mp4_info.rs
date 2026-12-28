@@ -178,9 +178,9 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
           None
         }
         (b"ilst", b"\xa9nam" | b"\xa9day" | b"covr" | b"desc")
-        | (b"root", b"moov" | b"moof" | b"mfra")
+        | (b"root", b"moov" | b"moof")
         | (b"moov", b"trak" | b"udta" | b"mvex")
-        | (b"trak", b"edts" | b"mdia")
+        | (b"trak", b"mdia")
         | (b"mdia", b"minf")
         | (b"minf", b"stbl" | b"dinf")
         | (b"moof", b"traf") => Some(payload),
@@ -272,6 +272,9 @@ pub mod tests {
   fn only_dispatched_children_are_scanned() {
     let wrap = |kind: &[u8; 4], bytes: &[u8]| box_bytes(kind, 8 + bytes.len() as u32, bytes);
     let valid = |file: &[u8]| super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(file), file.len() as u64).is_ok();
+    // mfra is skipped and edts reads a single header, not a loop over children.
+    assert!(valid(&wrap(b"mfra", &[0; 8])));
+    assert!(valid(&wrap(b"moov", &wrap(b"trak", &wrap(b"edts", &[0; 8])))));
     let mut top = wrap(b"free", &[0; 16]);
     top.extend(box_bytes(b"mdat", 20, &[1]));
     assert!(valid(&top));
