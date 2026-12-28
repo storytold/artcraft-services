@@ -74,11 +74,6 @@ pub fn get_mp4_info<T: Seek + Read>(mut reader: T, file_size: u64) -> AnyhowResu
   })
 }
 
-/// Boxes that only contain other boxes, which the `mp4` crate descends into.
-const CONTAINER_BOXES: [&[u8; 4]; 12] = [
-  b"moov", b"trak", b"mdia", b"minf", b"stbl", b"edts", b"dinf", b"udta", b"mvex", b"moof", b"traf", b"mfra",
-];
-
 /// Most boxes one file may contain before it is refused (real files have a few thousand at most).
 const MAX_BOXES: usize = 200_000;
 
@@ -89,11 +84,15 @@ const MAX_DEPTH: usize = 16;
 /// hold its own header (including zero, which is only meaningful for a top-level box).
 fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: u64) -> AnyhowResult<()> {
   let mut remaining_boxes = MAX_BOXES;
-  // (start, end, depth) of each container's payload still to scan.
-  let mut pending: Vec<(u64, u64, usize)> = vec![(0, file_size, 0)];
+  // The parent determines which child types the parser actually opens.
+  // Data references also have an explicit count instead of filling their container.
+  let mut pending = vec![(0u64, file_size, 0usize, *b"root", u32::MAX)];
 
-  while let Some((mut position, end, depth)) = pending.pop() {
-    while position < end {
+  while let Some((mut position, end, depth, parent, mut entries)) = pending.pop() {
+    let mut mdir = false;
+    let mut lists = Vec::new();
+    while position < end && entries > 0 {
+      entries -= 1;
       if end - position < 8 {
         return Err(anyhow!("mp4 has a truncated box header"));
       }
@@ -125,13 +124,14 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
         return Err(anyhow!("mp4 has a box smaller than its own header"));
       }
 
-      if size > end - position {
+      if size > end - position && (depth != 0 || size > file_size) {
         return Err(anyhow!("mp4 box extends beyond its container"));
       }
-      let box_end = position + size;
+      let box_end = position + size.min(end - position);
       let payload = position + header_len;
-      let children = match &box_type {
-        b"meta" => {
+      let mut count = u32::MAX;
+      let children = match (&parent, &box_type) {
+        (b"moov" | b"trak" | b"udta", b"meta") => {
           // FullBox version and flags precede the children. QuickTime may put
           // the handler first instead, as supported by mp4's MetaBox reader.
           if box_end - payload < 4 {
@@ -153,14 +153,37 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
             Some(payload)
           }
         }
-        b"dref" => {
+        (b"dinf", b"dref") => {
           if box_end - payload < 8 {
             return Err(anyhow!("mp4 has a truncated data reference header"));
           }
-          Some(payload + 8) // version, flags and entry count
+          let mut header = [0u8; 8];
+          reader.read_exact(&mut header)?;
+          count = u32::from_be_bytes([header[4], header[5], header[6], header[7]]);
+          Some(payload + 8)
         }
-        b"ilst" | b"\xa9nam" | b"\xa9day" | b"covr" | b"desc" => Some(payload),
-        kind if CONTAINER_BOXES.contains(&kind) => Some(payload),
+        (b"meta", b"hdlr") => {
+          if box_end - payload < 12 {
+            return Err(anyhow!("mp4 has a truncated metadata handler"));
+          }
+          reader.seek(SeekFrom::Start(payload + 8))?;
+          let mut kind = [0u8; 4];
+          reader.read_exact(&mut kind)?;
+          mdir = &kind == b"mdir";
+          None
+        }
+        (b"meta", b"ilst") => {
+          // The handler may appear after the list. Only mdir parses list entries.
+          lists.push((payload, box_end));
+          None
+        }
+        (b"ilst", b"\xa9nam" | b"\xa9day" | b"covr" | b"desc")
+        | (b"root", b"moov" | b"moof" | b"mfra")
+        | (b"moov", b"trak" | b"udta" | b"mvex")
+        | (b"trak", b"edts" | b"mdia")
+        | (b"mdia", b"minf")
+        | (b"minf", b"stbl" | b"dinf")
+        | (b"moof", b"traf") => Some(payload),
         _ => None,
       };
 
@@ -168,10 +191,15 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
         if depth + 1 > MAX_DEPTH {
           return Err(anyhow!("mp4 boxes are nested too deeply"));
         }
-        pending.push((start, box_end, depth + 1));
+        pending.push((start, box_end, depth + 1, box_type, count));
       }
 
       position = box_end;
+    }
+    if mdir {
+      for (start, limit) in lists {
+        pending.push((start, limit, depth + 1, *b"ilst", u32::MAX));
+      }
     }
   }
 
@@ -237,6 +265,33 @@ pub mod tests {
       let body = [prefix, handler.clone()].concat();
       let meta = box_bytes(b"meta", 8 + body.len() as u32, &body);
       assert!(super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(&meta), meta.len() as u64).is_ok());
+    }
+  }
+
+  #[test]
+  fn only_dispatched_children_are_scanned() {
+    let wrap = |kind: &[u8; 4], bytes: &[u8]| box_bytes(kind, 8 + bytes.len() as u32, bytes);
+    let valid = |file: &[u8]| super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(file), file.len() as u64).is_ok();
+    let mut top = wrap(b"free", &[0; 16]);
+    top.extend(box_bytes(b"mdat", 20, &[1]));
+    assert!(valid(&top));
+    assert!(valid(&wrap(b"moov", &wrap(b"udta", &wrap(b"\xa9day", &[1, 2, 3])))));
+    let mut refs = vec![0u8; 12];
+    for count in [0u8, 1] {
+      refs[7] = count;
+      let mut data = wrap(b"dref", &refs);
+      for kind in [b"dinf", b"minf", b"mdia", b"trak", b"moov"] {
+        data = wrap(kind, &data);
+      }
+      assert_eq!(valid(&data), count == 0);
+    }
+    for kind in [b"mdir", b"mdta"] {
+      let mut flags = vec![0u8; 4];
+      flags.extend(wrap(b"ilst", &wrap(b"desc", &[0; 8])));
+      let mut handler = [0u8; 25];
+      handler[8..12].copy_from_slice(kind);
+      flags.extend(wrap(b"hdlr", &handler));
+      assert_eq!(valid(&wrap(b"moov", &wrap(b"meta", &flags))), kind != b"mdir");
     }
   }
 
