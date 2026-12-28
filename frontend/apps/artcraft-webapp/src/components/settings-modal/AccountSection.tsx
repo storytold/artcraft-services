@@ -391,7 +391,7 @@ function PasswordForm({
             inputClassName="w-full bg-ui-controls border border-white/15 focus:border-white/40 rounded-[3px] px-3 py-2 text-sm text-white placeholder-white/30 outline-none"
           />
         )}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           <Input
             type="password"
             value={password}
@@ -449,7 +449,7 @@ function SectionShell({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
             {title}
           </p>

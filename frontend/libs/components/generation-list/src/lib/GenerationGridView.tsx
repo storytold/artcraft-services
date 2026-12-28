@@ -22,10 +22,9 @@ const BREAKPOINT_COLS = {
   640: 2,
 };
 
-// 12px gap on both axes (≈ Tailwind gap-3).
-// ml-[-12px] on container offsets the first column's pl-[8px].
-const MASONRY_CLASS = "flex w-auto ml-[-12px]";
-const COLUMN_CLASS = "pl-[8px]";
+// Offset the first column's padding to keep both outer gutters equal.
+const MASONRY_CLASS = "flex w-auto -ml-2";
+const COLUMN_CLASS = "pl-2";
 
 // ── Component ──────────────────────────────────────────────────────────────
 
@@ -146,7 +145,7 @@ export function GenerationGridView({
         columnClassName={COLUMN_CLASS}
       >
         {mergedEntries.map((entry) => (
-          <div key={entry.key} className="mb-[8px]">
+          <div key={entry.key} className="mb-2">
             {entry.kind === "pending" && (
               <PendingCard
                 id={entry.job.id}

@@ -317,9 +317,11 @@ const PricingTable = ({
   // Determine grid columns based on number of plans + enterprise
   const visibleCols = plans.length + (showEnterprise && !compact ? 1 : 0);
   const gridCols =
-    visibleCols <= 3
-      ? "grid-cols-1 md:grid-cols-3"
-      : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4";
+    compact
+      ? "grid-cols-1 xl:grid-cols-3"
+      : visibleCols <= 3
+        ? "grid-cols-1 md:grid-cols-3"
+        : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4";
 
   if (websiteLayout) {
     return (
@@ -360,9 +362,7 @@ const PricingTable = ({
       )}
 
       {/* Billing Toggle */}
-      <div
-        className={`flex items-center justify-center gap-4 relative w-fit mx-auto ${compact ? "mb-14" : "mb-14"}`}
-      >
+      <div className="relative mx-auto mb-14 flex w-fit items-center justify-center">
         <TabSelector
           tabs={billingTabs}
           activeTab={billingType}
@@ -370,7 +370,7 @@ const PricingTable = ({
           className="w-fit border border-white/15 bg-white/5"
           tabClassName="w-24 text-md"
         />
-        <span className="bg-primary text-white px-3 py-0.5 text-sm font-medium -top-3 -right-10 md:-left-6 md:right-auto absolute pointer-events-none transform md:-rotate-12 rotate-12">
+        <span className="bg-primary text-white px-3 py-0.5 text-sm font-medium -top-3 -right-4 md:-left-6 md:right-auto absolute pointer-events-none transform md:-rotate-12 rotate-12">
           -{PROMO_PCT}%
         </span>
       </div>
@@ -419,7 +419,7 @@ const PricingTable = ({
                 )}
               </div>
 
-              <div className="mb-1 flex items-baseline gap-2">
+              <div className="mb-1 flex flex-wrap items-baseline gap-2">
                 {originalPrice !== null && (
                   <span className="text-[#f05951]/80 line-through text-lg md:text-xl decoration-[#f05951]/80">
                     ${originalPrice}
@@ -535,7 +535,7 @@ const PricingTable = ({
             <h3 className="text-xl md:text-2xl font-semibold mb-2 text-white">
               Enterprise
             </h3>
-            <div className="mb-1 flex items-baseline gap-2">
+            <div className="mb-1 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl md:text-4xl font-bold">Custom</span>
             </div>
             <div className="text-xs text-white/40 mb-4 md:mb-6 uppercase tracking-wider font-semibold min-h-[1rem]">
@@ -564,8 +564,8 @@ const PricingTable = ({
         <div
           className={
             unifiedTheme
-              ? "st-keep-dark mt-4 relative p-6 border flex flex-col md:flex-row md:items-center gap-4 md:gap-8 transition-all duration-300 bg-gradient-to-b from-[#0d1f4a]/90 via-[#183878]/60 to-[#2456b8]/15 border-[#3568c9]/40 hover:border-[#3568c9] hover:shadow-[0_0_30px_rgba(53,104,201,0.25)]"
-              : "st-keep-dark mt-4 relative p-6 border flex flex-col md:flex-row md:items-center gap-4 md:gap-8 transition-all duration-300 backdrop-blur-md bg-gradient-to-b from-[#0d1f4a]/90 via-[#183878]/60 to-[#2456b8]/15 border-[#3568c9]/40 hover:border-[#3568c9] hover:shadow-[0_0_30px_rgba(53,104,201,0.25)]"
+              ? "st-keep-dark mt-4 relative p-6 border flex flex-col xl:flex-row xl:items-center gap-4 xl:gap-8 transition-all duration-300 bg-gradient-to-b from-[#0d1f4a]/90 via-[#183878]/60 to-[#2456b8]/15 border-[#3568c9]/40 hover:border-[#3568c9] hover:shadow-[0_0_30px_rgba(53,104,201,0.25)]"
+              : "st-keep-dark mt-4 relative p-6 border flex flex-col xl:flex-row xl:items-center gap-4 xl:gap-8 transition-all duration-300 backdrop-blur-md bg-gradient-to-b from-[#0d1f4a]/90 via-[#183878]/60 to-[#2456b8]/15 border-[#3568c9]/40 hover:border-[#3568c9] hover:shadow-[0_0_30px_rgba(53,104,201,0.25)]"
           }
         >
           <div className="flex-shrink-0">
@@ -579,7 +579,7 @@ const PricingTable = ({
             <div className="text-xs text-white/40 mb-2">
               Everything in Max, plus:
             </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+            <div className="grid sm:grid-cols-2 gap-x-4 gap-y-2">
               {ENTERPRISE_FEATURES.map((text, idx) => (
                 <Feature key={idx} text={text} />
               ))}

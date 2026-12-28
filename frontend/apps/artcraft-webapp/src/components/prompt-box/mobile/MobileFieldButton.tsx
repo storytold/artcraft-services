@@ -27,7 +27,7 @@ export function MobileFieldButton({
       onClick={onClick}
       disabled={disabled}
       className={twMerge(
-        "flex w-full items-center gap-3 border border-ui-panel-border bg-ui-controls px-3.5 py-3 text-left transition-colors",
+        "flex w-full items-center gap-3 border border-ui-panel-border bg-ui-controls p-3 text-left transition-colors",
         NEUTRAL_BUTTON_HOVER_CLASSES,
         "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ui-controls disabled:hover:border-ui-panel-border",
         className,

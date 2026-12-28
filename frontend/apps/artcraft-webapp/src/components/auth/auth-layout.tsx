@@ -65,11 +65,11 @@ interface AuthHeaderProps {
 }
 
 export const AuthHeader = ({ title, subtitle }: AuthHeaderProps) => (
-  <div className="mb-8 text-left">
+  <div className="mb-6 text-left sm:mb-8">
     <Link
       to="/"
       aria-label="ArtCraft home"
-      className="mb-8 inline-flex rounded-sm transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/60"
+      className="mb-6 flex w-fit sm:mb-8 rounded-sm transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/60"
     >
       <img src="/artcraft-icon.svg" alt="ArtCraft" className="h-8 w-8" />
     </Link>
@@ -83,5 +83,5 @@ export const AuthHeader = ({ title, subtitle }: AuthHeaderProps) => (
 );
 
 export const AuthFooter = ({ children }: { children: ReactNode }) => (
-  <div className="mt-8 text-center text-sm text-white/60">{children}</div>
+  <div className="mt-6 text-center sm:mt-8 text-sm text-white/60">{children}</div>
 );

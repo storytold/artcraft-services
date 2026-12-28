@@ -67,13 +67,13 @@ export const BlankCanvasModal = ({
       onClose={handleClose}
       width={560}
     >
-      <div className="flex flex-col gap-5 p-1">
+      <div className="flex flex-col gap-5">
         {PRESETS.map((group) => (
           <div key={group.group}>
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-base-fg/50">
               {group.group}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-flow-col auto-cols-fr gap-2">
               {group.items.map((preset) => {
                 const isSelected =
                   selected?.width === preset.width &&
@@ -89,7 +89,7 @@ export const BlankCanvasModal = ({
                     key={`${preset.width}x${preset.height}`}
                     onClick={() => setSelected(preset)}
                     className={twMerge(
-                      "flex flex-col items-center gap-2 rounded-xl border-2 bg-ui-panel px-4 py-3 text-sm font-medium text-base-fg transition-colors hover:border-primary/60",
+                      "flex min-w-0 flex-col items-center gap-2 rounded-xl border-2 bg-ui-panel px-1 py-3 sm:px-2 text-sm font-medium text-base-fg transition-colors hover:border-primary/60",
                       isSelected
                         ? "border-primary bg-primary/10"
                         : "border-ui-panel-border",
@@ -99,7 +99,7 @@ export const BlankCanvasModal = ({
                       className="rounded-sm border border-base-fg/20 bg-white"
                       style={{ width: previewW, height: previewH }}
                     />
-                    <span className="whitespace-nowrap text-xs">
+                    <span className="text-balance text-center text-[11px] leading-4 sm:text-xs">
                       {preset.label}
                     </span>
                   </button>
@@ -109,7 +109,7 @@ export const BlankCanvasModal = ({
           </div>
         ))}
 
-        <div className="mt-2 flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
           <Button variant="action" onClick={handleClose}>
             Cancel
           </Button>

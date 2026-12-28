@@ -106,7 +106,7 @@ export function TopBarActions({ className }: { className?: string }) {
         <>
           <Link
             to="/pricing"
-            className="hidden lg:flex h-8 items-center gap-1.5 px-3 rounded-[3px] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+            className="hidden xl:flex h-8 items-center gap-1.5 px-3 rounded-[3px] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 hover:bg-white/10 hover:text-white transition-colors"
           >
             <GemIcon className="text-[11px]" />
             Pricing
@@ -125,9 +125,10 @@ export function TopBarActions({ className }: { className?: string }) {
               variant="primary"
               icon={GemIcon}
               onClick={() => navigate("/pricing")}
-              className="h-8 px-3"
+              className="h-8 px-2 min-[390px]:px-3"
+              title="Upgrade"
             >
-              Upgrade
+              <span className="sr-only min-[390px]:not-sr-only md:sr-only lg:not-sr-only">Upgrade</span>
             </Button>
           )}
 
@@ -135,7 +136,7 @@ export function TopBarActions({ className }: { className?: string }) {
 
           <Link
             to="/library"
-            className="hidden sm:flex h-8 items-center gap-1.5 px-3 rounded-[3px] border border-white/15 hover:bg-white/10 hover:border-white/30 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80 transition-colors"
+            className="hidden lg:flex h-8 items-center gap-1.5 px-3 rounded-[3px] border border-white/15 hover:bg-white/10 hover:border-white/30 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80 transition-colors"
           >
             <ImagesIcon className="text-[11px]" />
             My Library
@@ -251,7 +252,7 @@ export function TopBarActions({ className }: { className?: string }) {
         <>
           <Link
             to="/pricing"
-            className="hidden lg:flex h-8 items-center gap-1.5 px-3 rounded-[3px] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+            className="hidden xl:flex h-8 items-center gap-1.5 px-3 rounded-[3px] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/70 hover:bg-white/10 hover:text-white transition-colors"
           >
             <GemIcon className="text-[11px]" />
             Pricing

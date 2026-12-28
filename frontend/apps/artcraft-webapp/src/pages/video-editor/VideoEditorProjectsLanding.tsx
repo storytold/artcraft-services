@@ -7,6 +7,7 @@ import {
   showActionReminder,
 } from "@storyteller/ui-action-reminder-modal";
 import type { ProjectMeta } from "@storyteller/ui-video-editor";
+import { useSidebar } from "../../components/ui/sidebar";
 import { TopBarActions } from "../../components/topbar/TopBarActions";
 import { webappToastAdapter } from "./adapters/toast-adapter";
 import type { WebappProjectStorage } from "./adapters/project-storage-adapter";
@@ -37,6 +38,7 @@ export function VideoEditorProjectsLanding({
   onNewProject,
   onOpenProject,
 }: VideoEditorProjectsLandingProps) {
+  const { isMobile } = useSidebar();
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -129,13 +131,14 @@ export function VideoEditorProjectsLanding({
 
   return (
     <div className="relative h-full w-full overflow-y-auto bg-ui-background text-white">
-      {/* The global topbar is hidden on /video-editor routes; surface its
-          actions here like the editor header does. */}
-      <div className="absolute right-4 top-3 z-20">
-        <TopBarActions />
-      </div>
+      {/* Mobile already shows the global top bar. */}
+      {!isMobile && (
+        <div className="relative z-20 flex justify-end px-5 pt-3">
+          <TopBarActions />
+        </div>
+      )}
 
-      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-3 pb-16 pt-10 sm:px-4 md:px-8 lg:px-12">
+      <div className="relative z-10 mx-auto w-full max-w-[1600px] workspace-inset pb-8 pt-6 sm:pb-12">
         <header className="animate-fade-in-up">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/40">
             Video editor
@@ -174,7 +177,7 @@ export function VideoEditorProjectsLanding({
         )}
 
         {status === "ready" && projects.length === 0 && (
-          <div className="animate-fade-in-up flex flex-col items-center justify-center py-28 text-center">
+          <div className="animate-fade-in-up flex flex-col items-center justify-center py-12 text-center sm:py-20 xl:py-28 text-balance">
             <h2 className="text-5xl font-semibold text-white md:text-6xl">
               Make your first{" "}
               <span className="font-serif-italic font-normal">edit</span>
@@ -194,7 +197,7 @@ export function VideoEditorProjectsLanding({
         )}
 
         {status === "error" && (
-          <div className="flex flex-col items-center justify-center gap-4 py-28 text-center">
+          <div className="flex flex-col items-center justify-center gap-4 py-12 text-center sm:py-20 xl:py-28 text-balance">
             <TriangleAlertIcon className="text-3xl text-white/30" />
             <div>
               <div className="text-lg font-medium">

@@ -55,9 +55,7 @@ export function MeshInputsRow({
   const titleIcon = showMultiView ? ImageIcon : BoxIcon;
 
   return (
-    // Title on the left, upload slots right-aligned + top-aligned (matches
-    // ImagePromptRow).
-    <div className="glass flex items-start gap-3 px-3 py-2">
+    <div className={`glass flex items-start gap-3 px-3 py-2 ${showMultiView ? "flex-col min-[480px]:flex-row" : ""}`}>
       <div className="flex grow flex-col gap-1 min-w-32">
         <div className="flex items-center gap-2 text-white/90">
           <DynamicIcon icon={titleIcon} className="h-3.5 w-3.5" />
@@ -67,7 +65,7 @@ export function MeshInputsRow({
         </div>
         <span className="text-[13px] text-white/60">{subtitle}</span>
       </div>
-      <div className="flex flex-wrap items-end justify-end gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2 self-stretch min-[480px]:justify-end min-[480px]:gap-3">
         {showMultiView && (
           <>
             <ImageSlot

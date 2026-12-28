@@ -77,8 +77,8 @@ export function BillingSection({ onCloseModal }: BillingSectionProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
           <p className="text-sm font-medium">
             Current plan: <span className="font-semibold">{planName}</span>
           </p>
@@ -116,8 +116,8 @@ export function BillingSection({ onCloseModal }: BillingSectionProps) {
       {hasPaidPlan && (
         <>
           <hr className="border-ui-panel-border" />
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm font-medium">Switch plans</p>
               <p className="text-xs opacity-70">
                 Compare plans and upgrade or downgrade on the pricing page.

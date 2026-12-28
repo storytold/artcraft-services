@@ -32,6 +32,9 @@
     --st-text-fade: 1;
     --st-icon-filter: invert(1);
 
+    /* Dense tool panes and reading pages have different outer gutters. */
+    --workspace-gutter: 0.75rem;
+
     /* Sidebar tokens (consumed by tailwind colors in tailwind.config.js).
        Brutalist system: near-black surfaces, white/15 hairlines, white
        accent for selection/focus. */
@@ -98,6 +101,32 @@
       --dur-slow: 1ms;
       --dur-page: 1ms;
     }
+  }
+}
+
+@layer components {
+  @screen sm {
+    :root { --workspace-gutter: 1rem; }
+  }
+  @screen md {
+    :root { --workspace-gutter: 2rem; }
+  }
+  @screen lg {
+    :root { --workspace-gutter: 3rem; }
+  }
+
+  .floating-prompt {
+    @apply fixed bottom-3 right-0 z-30 mx-auto max-w-6xl px-4 transition-[left] duration-200 ease-linear;
+    left: var(--ac-sidebar-offset, 0px);
+    animation-delay: 150ms;
+  }
+
+  .workspace-inset {
+    padding-inline: var(--workspace-gutter);
+  }
+
+  .page-inset {
+    @apply px-5 py-8 sm:px-8 sm:py-12;
   }
 }
 
@@ -574,11 +603,6 @@
 
 /* Contained section borders match the landing without decorative extensions. */
 .create-empty-section {
-  margin-inline: 12px;
   border: 1px solid rgb(var(--st-text-rgb) / 0.2);
   background: rgb(var(--st-text-rgb) / 0.015);
-}
-
-@media (min-width: 640px) {
-  .create-empty-section { margin-inline: 32px; }
 }

@@ -142,7 +142,7 @@ export function BaseImageSelector({
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={onDrop}
-        className={`flex h-full w-full cursor-pointer flex-col items-center justify-center gap-4 rounded-[3px] border border-dashed p-8 text-center transition-colors ${
+        className={`flex h-full w-full cursor-pointer flex-col items-center justify-center gap-4 rounded-[3px] border border-dashed p-4 sm:p-8 text-center transition-colors ${
           isDragging
             ? "border-white bg-white/10"
             : "border-white/15 bg-ui-background hover:border-white/40"
@@ -155,7 +155,7 @@ export function BaseImageSelector({
           onChange={onFileInput}
           disabled={busy}
         />
-        <div className="flex h-14 w-14 items-center justify-center border border-primary-400/30 bg-primary/30 text-primary-300">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-primary-400/30 bg-primary/30 text-primary-300">
           <DynamicIcon
             icon={busy ? LoaderCircleIcon : PencilIcon}
             className={`text-xl ${busy ? "animate-spin" : ""}`}

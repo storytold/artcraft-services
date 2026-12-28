@@ -1,3 +1,4 @@
+import { ToolBadge } from "../ui/tool-badge";
 import { useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { SidebarActiveIndicator } from "./sidebar-active-indicator";
@@ -172,15 +173,7 @@ function NavMenuItem({
       />
       <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
       {item.badge && (
-        <span
-          className={`ml-auto border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] leading-none group-data-[collapsible=icon]:hidden ${
-            item.badge === "NEW"
-              ? "border-purple-400/40 text-purple-300"
-              : "border-amber-400/40 text-amber-300"
-          }`}
-        >
-          {item.badge}
-        </span>
+        <ToolBadge label={item.badge} className="ml-auto group-data-[collapsible=icon]:hidden" />
       )}
     </>
   );

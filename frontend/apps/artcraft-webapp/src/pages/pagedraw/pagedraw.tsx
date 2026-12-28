@@ -40,7 +40,7 @@ export default function PageDraw() {
         <PageDrawLib
           adapter={adapter}
           backgroundClassName="bg-ui-background"
-          fillParentHeight={!isMobile}
+          fillParentHeight
           // Cost/help live in the webapp's own chrome, not over the canvas.
           showBottomRightControls={false}
         />

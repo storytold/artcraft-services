@@ -1205,10 +1205,10 @@ const PageDraw = ({
       <div
         className={`${backgroundClassName} flex ${
           fillParentHeight ? "h-full" : "h-[calc(100vh-56px)]"
-        } w-full items-center justify-center p-8`}
+        } w-full overflow-y-auto p-4 sm:p-8`}
       >
-        <div className="w-full max-w-5xl">
-          <div className="aspect-video overflow-hidden rounded-2xl border border-ui-panel-border bg-ui-background shadow-lg">
+        <div className="m-auto w-full min-w-0 max-w-5xl">
+          <div className="aspect-video min-h-[20rem] w-full overflow-hidden rounded-2xl border border-ui-panel-border bg-ui-background shadow-lg">
             {adapter.renderBaseImageSelector({
               onImageSelect: (image: BaseSelectorImage) => {
                 addHistoryImageBundle({ images: [image] });

@@ -87,24 +87,20 @@ import {
 
 const PAGE_SIZE = 60;
 
+const LIBRARY_TABS = [
+  { id: "unsorted", label: "All Assets", icon: Grid3x3Icon, to: "/library" },
+  { id: "folders", label: "Folders", icon: FolderIcon, to: "/library/folders" },
+  { id: "folderless", label: "Unfoldered", icon: FolderOpenIcon, to: "/library/folderless" },
+  { id: "tags", label: "Tags", icon: TagIcon, to: "/library/tags" },
+] as const;
+
 const FILTERS = [
   { id: "all", label: "All", icon: Grid3x3Icon, route: "/library" },
   { id: "image", label: "Images", icon: ImageIcon, route: "/library/images" },
   { id: "video", label: "Videos", icon: VideoIcon, route: "/library/videos" },
   { id: "audio", label: "Audio", icon: MusicIcon, route: "/library/audio" },
-  { id: "meshes", label: "Meshes", icon: BoxIcon, route: "/library/meshes" },
-  { id: "splats", label: "Splats", icon: GlobeIcon, route: "/library/splats" },
-];
-
-// Class scopes for the Unfoldered tab. Local state (not routes): the tab is
-// one page and the filter maps to the endpoint's `filter_media_class` param.
-const FOLDERLESS_CLASS_FILTERS = [
-  { id: "all", label: "All", icon: Grid3x3Icon },
-  { id: "image", label: "Images", icon: ImageIcon },
-  { id: "video", label: "Videos", icon: VideoIcon },
-  { id: "audio", label: "Audio", icon: MusicIcon },
-  { id: "mesh", label: "Meshes", icon: BoxIcon },
-  { id: "splat", label: "Splats", icon: GlobeIcon },
+  { id: "meshes", folderlessId: "mesh", label: "Meshes", icon: BoxIcon, route: "/library/meshes" },
+  { id: "splats", folderlessId: "splat", label: "Splats", icon: GlobeIcon, route: "/library/splats" },
 ];
 
 const ROUTE_TO_FILTER: Record<string, string> = {
@@ -175,8 +171,6 @@ const getScrollParent = (node: HTMLElement | null): HTMLElement | null => {
 
 const GRID_CLASS =
   "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3";
-
-// ── Component ──────────────────────────────────────────────────────────────
 
 export default function Library() {
   const folderDrag = useFolderDrag();
@@ -1111,7 +1105,7 @@ export default function Library() {
       // `select-none` blocks the blue text/image highlight when sweeping a
       // marquee or fat-fingering a click; native selection would otherwise also
       // hijack the drag. Form fields opt back in so dialog inputs stay editable.
-      className="relative min-h-full w-full shrink-0 select-none [&_input]:select-text [&_textarea]:select-text bg-ui-background pb-8 px-3 sm:px-4 md:px-8 lg:px-12"
+      className="relative min-h-full w-full shrink-0 select-none [&_input]:select-text [&_textarea]:select-text bg-ui-background workspace-inset pb-8"
       onPointerDown={handleMarqueePointerDown}
       {...folderDrag}
     >
@@ -1122,90 +1116,43 @@ export default function Library() {
           // z-10 keeps the sticky header above the (static) grid tiles while
           // staying below the app topbar (z-20), so topbar popovers (credits,
           // avatar) aren't painted under this bar.
-          className="sticky top-0 z-10 -mx-3 sm:-mx-4 md:-mx-8 lg:-mx-12 px-3 sm:px-4 md:px-8 lg:px-12 pb-3 pt-3 bg-ui-background mb-4 sm:mb-6"
+          className="workspace-inset sticky top-0 z-10 -mx-[var(--workspace-gutter)] bg-ui-background py-3 sm:py-4"
         >
-          <div className="flex flex-col gap-6">
-            {/* Tabs + actions */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 rounded-[3px] border border-white/15 bg-ui-controls/40 p-1">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <nav
+                aria-label="Library"
+                className="flex w-full items-stretch gap-1 rounded-[3px] border border-white/15 bg-ui-controls/40 p-1 min-[520px]:w-auto"
+              >
+                {LIBRARY_TABS.map(({ id, label, icon: Icon, to }) => (
                   <Link
-                    to="/library"
-                    className={`relative flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
-                      tab === "unsorted"
+                    key={id}
+                    to={to}
+                    aria-current={tab === id ? "page" : undefined}
+                    className={`relative flex grow flex-col items-center justify-center gap-1 px-1 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors min-[520px]:flex-row min-[520px]:gap-2 min-[520px]:px-3 min-[520px]:text-[11px] xl:px-4 min-[520px]:min-h-8 ${
+                      tab === id
                         ? "text-black"
                         : "text-white/60 hover:text-white"
                     }`}
                   >
-                    {tab === "unsorted" && (
+                    {tab === id && (
                       <motion.span
                         layoutId="library-tab-indicator"
                         className="absolute inset-0 rounded-[3px] bg-white"
                         transition={{ duration: 0.32, ease: EASE_EMPHASIS }}
                       />
                     )}
-                    <Grid3x3Icon className="relative z-10 text-xs" />
-                    <span className="relative z-10">All Assets</span>
+                    <Icon className="relative text-xs" />
+                    <span className="relative whitespace-nowrap">{label}</span>
                   </Link>
-                  <Link
-                    to="/library/folders"
-                    className={`relative flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
-                      tab === "folders"
-                        ? "text-black"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    {tab === "folders" && (
-                      <motion.span
-                        layoutId="library-tab-indicator"
-                        className="absolute inset-0 rounded-[3px] bg-white"
-                        transition={{ duration: 0.32, ease: EASE_EMPHASIS }}
-                      />
-                    )}
-                    <FolderIcon className="relative z-10 text-xs" />
-                    <span className="relative z-10">Folders</span>
-                  </Link>
-                  <Link
-                    to="/library/folderless"
-                    className={`relative flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
-                      tab === "folderless"
-                        ? "text-black"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    {tab === "folderless" && (
-                      <motion.span
-                        layoutId="library-tab-indicator"
-                        className="absolute inset-0 rounded-[3px] bg-white"
-                        transition={{ duration: 0.32, ease: EASE_EMPHASIS }}
-                      />
-                    )}
-                    <FolderOpenIcon className="relative z-10 text-xs" />
-                    <span className="relative z-10">Unfoldered</span>
-                  </Link>
-                  <Link
-                    to="/library/tags"
-                    className={`relative flex items-center gap-2 px-3 sm:px-4 py-1 sm:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
-                      tab === "tags"
-                        ? "text-black"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    {tab === "tags" && (
-                      <motion.span
-                        layoutId="library-tab-indicator"
-                        className="absolute inset-0 rounded-[3px] bg-white"
-                        transition={{ duration: 0.32, ease: EASE_EMPHASIS }}
-                      />
-                    )}
-                    <TagIcon className="relative z-10 text-xs" />
-                    <span className="relative z-10">Tags</span>
-                  </Link>
-                </div>
+                ))}
+              </nav>
+
+              <div className="flex max-w-full flex-wrap items-center gap-2 empty:hidden max-[519px]:w-full">
                 {(tab === "unsorted" || tab === "folderless") && (
                   <button
                     onClick={refreshRoot}
-                    className="h-8 w-8 flex items-center justify-center text-white/50 hover:text-white hover:bg-ui-controls/40 transition-colors"
+                    className="h-9 w-9 flex shrink-0 items-center justify-center text-white/50 hover:text-white hover:bg-ui-controls/40 transition-colors"
                     title="Refresh library"
                   >
                     <RefreshCwIcon
@@ -1213,67 +1160,38 @@ export default function Library() {
                     />
                   </button>
                 )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                {tab === "folderless" && (
-                  <div className="flex items-center gap-1 rounded-[3px] border border-white/15 bg-ui-controls/40 p-1 overflow-x-auto">
-                    {FOLDERLESS_CLASS_FILTERS.map((filter) => (
-                      <button
-                        key={filter.id}
-                        onClick={() => setFolderlessClass(filter.id)}
-                        className={`relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1 sm:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
-                          folderlessClass === filter.id
-                            ? "text-black"
-                            : "text-white/60 hover:text-white"
-                        }`}
-                      >
-                        {folderlessClass === filter.id && (
-                          <motion.span
-                            layoutId="library-folderless-filter-indicator"
-                            className="absolute inset-0 rounded-[3px] bg-white"
-                            transition={{ duration: 0.32, ease: EASE_EMPHASIS }}
-                          />
-                        )}
-                        <DynamicIcon
-                          icon={filter.icon}
-                          className="relative z-10 text-xs"
-                        />
-                        <span className="relative z-10 hidden sm:inline">
-                          {filter.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {tab === "unsorted" && (
-                  <div className="flex items-center gap-1 rounded-[3px] border border-white/15 bg-ui-controls/40 p-1 overflow-x-auto">
-                    {FILTERS.map((filter) => (
-                      <button
-                        key={filter.id}
-                        onClick={() => navigate(filter.route)}
-                        className={`relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1 sm:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
-                          activeFilter === filter.id
-                            ? "text-black"
-                            : "text-white/60 hover:text-white"
-                        }`}
-                      >
-                        {activeFilter === filter.id && (
-                          <motion.span
-                            layoutId="library-filter-indicator"
-                            className="absolute inset-0 rounded-[3px] bg-white"
-                            transition={{ duration: 0.32, ease: EASE_EMPHASIS }}
-                          />
-                        )}
-                        <DynamicIcon
-                          icon={filter.icon}
-                          className="relative z-10 text-xs"
-                        />
-                        <span className="relative z-10 hidden sm:inline">
-                          {filter.label}
-                        </span>
-                      </button>
-                    ))}
+                {(tab === "unsorted" || tab === "folderless") && (
+                  <div className="flex items-center gap-1 rounded-[3px] border border-white/15 bg-ui-controls/40 p-1 max-[519px]:flex-1">
+                    {FILTERS.map((filter) => {
+                      const mediaClass = filter.folderlessId ?? filter.id;
+                      const active = tab === "folderless"
+                        ? folderlessClass === mediaClass
+                        : activeFilter === filter.id;
+                      return (
+                        <button
+                          key={filter.id}
+                          title={filter.label}
+                          aria-pressed={active}
+                          onClick={() => {
+                            if (tab === "folderless") setFolderlessClass(mediaClass);
+                            else navigate(filter.route);
+                          }}
+                          className={`relative flex h-8 grow items-center justify-center gap-2 px-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors min-[1400px]:px-2 2xl:px-3 ${
+                            active ? "text-black" : "text-white/60 hover:text-white"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="library-filter-indicator"
+                              className="absolute inset-0 rounded-[3px] bg-white"
+                              transition={{ duration: 0.32, ease: EASE_EMPHASIS }}
+                            />
+                          )}
+                          <DynamicIcon icon={filter.icon} className="relative text-xs" />
+                          <span className="relative sr-only min-[1400px]:not-sr-only">{filter.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
                 {tab === "folders" && !inFolder && (
@@ -1471,11 +1389,11 @@ export default function Library() {
           {tab === "folders" && !inFolder ? (
             /* ── Folders tab, root: cards only (above) ── */
             currentSubfolders.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-20 gap-3">
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-center sm:py-20">
                 <div className="flex h-14 w-14 items-center justify-center border border-white/15 bg-ui-controls/30">
                   <FolderOpenIcon className="text-2xl text-white/40" />
                 </div>
-                <p className="text-white/40 text-sm">No folders yet.</p>
+                <p className="text-sm text-white/60">No folders yet.</p>
                 <Button
                   variant="primary"
                   icon={FolderPlusIcon}
@@ -1495,23 +1413,7 @@ export default function Library() {
                 </div>
               ) : null
             ) : folderEmpty ? (
-              <div className="flex flex-col items-center justify-center py-20">
-                <p className="text-white/40 text-sm mb-4">
-                  This folder is empty.
-                </p>
-                <div className="flex gap-3">
-                  <Link to="/create-image">
-                    <Button variant="primary" className="px-4 py-2">
-                      Create Image
-                    </Button>
-                  </Link>
-                  <Link to="/create-video">
-                    <Button variant="secondary" className="px-4 py-2">
-                      Create Video
-                    </Button>
-                  </Link>
-                </div>
-              </div>
+              <EmptyAssets message="This folder is empty." />
             ) : (
               <>
                 {mediaGrid}
@@ -1529,12 +1431,12 @@ export default function Library() {
                 <LoadingSpinner className="h-8 w-8 text-white/60" />
               </div>
             ) : tags.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 gap-3">
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-center sm:py-20">
                 <div className="flex h-14 w-14 items-center justify-center border border-white/15 bg-ui-controls/30">
                   <TagsIcon className="text-2xl text-white/40" />
                 </div>
-                <p className="text-white/40 text-sm">No tags yet.</p>
-                <p className="text-white/30 text-xs max-w-xs text-center">
+                <p className="text-sm text-white/60">No tags yet.</p>
+                <p className="text-white/50 text-xs max-w-xs text-center">
                   Open any image or video and add tags in the details panel —
                   they'll show up here.
                 </p>
@@ -1644,27 +1546,15 @@ export default function Library() {
               <style>{`@keyframes lib-shimmer {0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
             </div>
           ) : rootEmpty ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <p className="text-white/40 text-sm mb-4">
-                {tab === "folderless"
+            <EmptyAssets
+              message={
+                tab === "folderless"
                   ? folderlessClass === "all"
                     ? "Everything is in a folder — nothing to organize."
                     : "No unfoldered files of this type."
-                  : "No items yet."}
-              </p>
-              <div className="flex gap-3">
-                <Link to="/create-image">
-                  <Button variant="primary" className="px-4 py-2">
-                    Create Image
-                  </Button>
-                </Link>
-                <Link to="/create-video">
-                  <Button variant="secondary" className="px-4 py-2">
-                    Create Video
-                  </Button>
-                </Link>
-              </div>
-            </div>
+                  : "No items yet."
+              }
+            />
           ) : (
             <>
               {mediaGrid}
@@ -1905,6 +1795,29 @@ export default function Library() {
   );
 }
 
+function EmptyAssets({ message }: { message: string }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-12 text-center sm:py-20">
+      <div className="flex h-14 w-14 items-center justify-center border border-white/15 bg-ui-controls/30">
+        <ImagesIcon className="text-2xl text-white/40" />
+      </div>
+      <p className="text-sm text-white/60">{message}</p>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link to="/create-image">
+          <Button variant="primary" className="px-4 py-2">
+            Create Image
+          </Button>
+        </Link>
+        <Link to="/create-video">
+          <Button variant="secondary" className="px-4 py-2">
+            Create Video
+          </Button>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 // ── Tag cloud ─────────────────────────────────────────────────────────────────
 // The default all-tags view: font size and emphasis encode use count, and a
 // deterministic hash shuffle spreads big words among small ones (a stable
@@ -2070,7 +1983,7 @@ const SEND_TO_TARGETS: {
 // Shared styling for the bar's action pills. `whitespace-nowrap` keeps labels
 // on a single line — the bar grows instead of squishing buttons into two rows.
 const BAR_BUTTON_CLASS =
-  "flex items-center gap-2 whitespace-nowrap border border-white/15 bg-ui-controls/60 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white hover:bg-ui-controls/90 transition-colors";
+  "flex items-center gap-2 whitespace-nowrap border border-white/15 bg-ui-controls/60 px-2 py-2 xl:px-3 xl:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white hover:bg-ui-controls/90 transition-colors";
 
 interface BulkSelectionBarProps {
   allItems: GalleryItem[];
@@ -2199,13 +2112,13 @@ function BulkSelectionBar({
   return (
     <div
       data-no-marquee
-      className="fixed bottom-20 sm:bottom-4 z-30 flex w-fit -translate-x-1/2 items-center gap-2 border border-ui-panel-border bg-ui-panel px-2.5 py-2"
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-0 md:bottom-4 z-30 mx-auto flex w-max max-w-[calc(100%_-_var(--ac-sidebar-offset)_-_1.5rem)] flex-wrap items-center justify-center gap-1 sm:gap-2 border border-ui-panel-border bg-ui-panel p-2"
       style={{
         // Center within the content area (viewport minus the app sidebar).
-        left: "calc(50% + var(--ac-sidebar-offset, 0px) / 2)",
+        left: "var(--ac-sidebar-offset, 0px)",
       }}
     >
-      <div className="hidden sm:flex pl-1">
+      <div className="hidden 2xl:flex pl-1">
         {selectedItems.slice(0, 4).map((si) => (
           <BulkThumb key={si.id} item={si} />
         ))}
@@ -2217,14 +2130,14 @@ function BulkSelectionBar({
           </div>
         )}
       </div>
-      <span className="whitespace-nowrap px-1 text-sm font-medium text-white/80">
+      <span className="whitespace-nowrap px-1 text-xs sm:text-sm font-medium text-white/80">
         {ids.size} selected
       </span>
 
       {/* Send to prompt (only when the selection contains images or videos).
           Images can go to either prompt; videos only to the video prompt. */}
       {(hasPromptImages || hasPromptVideos) && (
-        <div className="relative">
+        <div className="xl:relative">
           <button
             type="button"
             title="Send to prompt"
@@ -2236,7 +2149,7 @@ function BulkSelectionBar({
               className="text-xs"
             />
             {/* Icon-only on phones — a fourth labeled button overflows the bar. */}
-            <span className="hidden sm:inline">Send to prompt</span>
+            <span className="sr-only xl:not-sr-only">Send to prompt</span>
           </button>
           {sendToOpen && (
             <>
@@ -2244,7 +2157,7 @@ function BulkSelectionBar({
                 className="fixed inset-0 z-[59]"
                 onClick={() => setSendToOpen(false)}
               />
-              <div className="absolute bottom-full left-0 z-[60] mb-2 w-44 rounded-[3px] border border-ui-panel-border bg-ui-panel p-2">
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-0 z-[60] mb-2 w-44 rounded-[3px] border border-ui-panel-border bg-ui-panel p-2">
                 <div className="px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/40">
                   Use as reference in
                 </div>
@@ -2285,12 +2198,12 @@ function BulkSelectionBar({
             className={BAR_BUTTON_CLASS}
           >
             <ImagesIcon className="text-xs" />
-            <span className="hidden sm:inline">Extract frames</span>
+            <span className="sr-only xl:not-sr-only">Extract frames</span>
           </button>
         )}
 
       {/* Add to folder */}
-      <div className="relative">
+      <div className="xl:relative">
         <button
           type="button"
           title="Add to folder"
@@ -2299,7 +2212,7 @@ function BulkSelectionBar({
         >
           <FolderPlusIcon className="text-xs" />
           {/* Icon-only on phones — five labeled buttons overflow the bar. */}
-          <span className="hidden sm:inline">Add to folder</span>
+          <span className="sr-only xl:not-sr-only">Add to folder</span>
         </button>
         {popoverOpen && (
           <>
@@ -2307,7 +2220,7 @@ function BulkSelectionBar({
               className="fixed inset-0 z-[59]"
               onClick={() => setPopoverOpen(false)}
             />
-            <div className="absolute bottom-full right-0 z-[60] mb-2 max-h-72 w-56 overflow-y-auto rounded-[3px] border border-ui-panel-border bg-ui-panel p-2">
+            <div className="absolute bottom-full left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-auto xl:right-0 z-[60] mb-2 max-h-72 w-56 overflow-y-auto rounded-[3px] border border-ui-panel-border bg-ui-panel p-2">
               <div className="px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/40">
                 Folders
               </div>
@@ -2359,7 +2272,7 @@ function BulkSelectionBar({
       </div>
 
       {/* Add tags */}
-      <div className="relative">
+      <div className="xl:relative">
         <button
           type="button"
           title="Add tags"
@@ -2373,7 +2286,7 @@ function BulkSelectionBar({
           className={BAR_BUTTON_CLASS}
         >
           <TagsIcon className="text-xs" />
-          <span className="hidden sm:inline">Add tags</span>
+          <span className="sr-only xl:not-sr-only">Add tags</span>
         </button>
         {tagsOpen && (
           <>
@@ -2381,7 +2294,7 @@ function BulkSelectionBar({
               className="fixed inset-0 z-[59]"
               onClick={() => setTagsOpen(false)}
             />
-            <div className="absolute bottom-full right-0 z-[60] mb-2 w-72 rounded-[3px] border border-ui-panel-border bg-ui-panel p-2">
+            <div className="absolute bottom-full left-1/2 -translate-x-1/2 xl:translate-x-0 xl:left-auto xl:right-0 z-[60] mb-2 w-72 rounded-[3px] border border-ui-panel-border bg-ui-panel p-2">
               <div className="px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/40">
                 Add tags
               </div>
@@ -2410,6 +2323,7 @@ function BulkSelectionBar({
 
       <button
         type="button"
+        title="Download"
         onClick={handleDownloadSelected}
         disabled={isDownloading}
         className={`${BAR_BUTTON_CLASS} disabled:opacity-60`}
@@ -2418,18 +2332,21 @@ function BulkSelectionBar({
           icon={isDownloading ? LoaderCircleIcon : ArrowDownToLineIcon}
           className={`text-xs ${isDownloading ? "animate-spin" : ""}`}
         />
-        {isDownloading && downloadProgress
-          ? `Downloading ${downloadProgress.done}/${downloadProgress.total}…`
-          : "Download"}
+        <span className={isDownloading ? "" : "sr-only sm:not-sr-only"}>
+          {isDownloading && downloadProgress
+            ? `Downloading ${downloadProgress.done}/${downloadProgress.total}…`
+            : "Download"}
+        </span>
       </button>
 
       <button
         type="button"
+        title="Delete"
         onClick={onDeleteSelected}
-        className="flex items-center gap-2 whitespace-nowrap bg-red/90 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white hover:bg-red transition-colors"
+        className="flex items-center gap-2 whitespace-nowrap bg-red/90 px-2 py-2 xl:px-3 xl:py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white hover:bg-red transition-colors"
       >
         <Trash2Icon className="text-xs" />
-        Delete
+        <span className="sr-only sm:not-sr-only">Delete</span>
       </button>
       <button
         type="button"

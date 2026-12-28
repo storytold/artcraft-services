@@ -50,29 +50,29 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       className="max-w-4xl"
       childPadding={false}
     >
-      <div className="h-[100dvh] sm:h-[600px]">
-        <div className="flex h-full flex-col sm:grid sm:grid-cols-12 sm:gap-3">
-          <div className="relative shrink-0 border-b border-ui-panel-border p-4 sm:col-span-4 sm:border-b-0 sm:p-3 sm:pt-2 sm:after:absolute sm:after:right-0 sm:after:top-0 sm:after:h-full sm:after:w-px sm:after:bg-ui-panel-border">
-            <div className="hidden items-center gap-2.5 py-0.5 sm:flex">
+      <div className="h-dvh sm:h-[min(600px,calc(100dvh-2rem))]">
+        <div className="flex h-full flex-col sm:grid sm:grid-cols-12">
+          <div className="min-w-0 shrink-0 border-b border-ui-panel-border sm:col-span-4 sm:overflow-y-auto sm:border-b-0 sm:border-r">
+            <div className="flex h-12 items-center border-b border-ui-panel-border px-4">
               <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60">
                 Settings
               </h2>
             </div>
-            <hr className="my-2 hidden w-full border-ui-panel-border sm:block" />
-            <div className="flex gap-2 overflow-x-auto pe-10 sm:block sm:space-y-1 sm:overflow-visible sm:pe-0">
+            <div className="grid grid-cols-5 gap-1 p-2 sm:block sm:space-y-1 sm:p-3">
               {TABS.map((t) => (
                 <button
                   key={t.id}
+                  aria-pressed={tab === t.id}
                   onClick={() => setTab(t.id)}
                   className={twMerge(
-                    "h-9 shrink-0 px-3 text-left transition-colors sm:w-full sm:px-2",
+                    "min-h-11 py-1 transition-colors sm:min-h-9 sm:w-full sm:px-2",
                     tab === t.id
                       ? "bg-white/10 text-white"
                       : "text-white/70 hover:bg-white/[0.06] hover:text-white",
                   )}
                 >
-                  <div className="flex items-center gap-2.5 whitespace-nowrap text-sm">
-                    <DynamicIcon icon={t.icon} />
+                  <div className="flex flex-col items-center gap-1 text-[11px] sm:flex-row sm:gap-2.5 sm:text-sm">
+                    <DynamicIcon icon={t.icon} className="h-4 w-4" />
                     {t.label}
                   </div>
                 </button>
@@ -80,19 +80,15 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             </div>
           </div>
 
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto sm:col-span-8 sm:h-full pl-0.5">
-            <div className="w-full border-b border-ui-panel-border px-4 py-2.5 sm:px-0">
+          <div className="relative flex min-h-0 flex-1 flex-col min-w-0 sm:col-span-8 sm:h-full">
+            <div className="hidden h-12 shrink-0 items-center border-b border-ui-panel-border px-4 sm:flex">
               <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80">
                 {activeLabel}
               </h2>
             </div>
-            <div className="h-full p-4 text-sm sm:p-3 sm:ps-0">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 text-sm">
               {tab === "general" && <GeneralPanel />}
-              {tab === "keybinds" && (
-                <div className="pb-4">
-                  <KeybindsSettings />
-                </div>
-              )}
+              {tab === "keybinds" && <KeybindsSettings />}
               {tab === "account" && <AccountPanel />}
               {tab === "billing" && <BillingPanel onCloseModal={onClose} />}
               {tab === "apiKeys" && <ApiKeysPanel />}
@@ -115,74 +111,74 @@ function GeneralPanel() {
   const setCheatsheetSticky = useKeybindsStore((s) => s.setCheatsheetSticky);
 
   return (
-    <div className="space-y-4 text-base-fg">
-      <div className="flex flex-col gap-2 pt-3">
-        <div className="flex flex-col gap-0.5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
-            Enter to generate
-          </p>
-          <p className="text-xs opacity-70">
-            When on, pressing Enter submits the prompt and Shift+Enter adds a
-            new line. When off (default), both Enter and Shift+Enter add a new
-            line, use the button to submit.
-          </p>
-        </div>
-        <Switch
-          enabled={enterToGenerate}
-          setEnabled={setEnterToGenerate}
-          offClassName="bg-white/20"
-        />
+    <div className="divide-y divide-ui-panel-border text-base-fg">
+      <SettingToggle
+        label="Enter to generate"
+        enabled={enterToGenerate}
+        setEnabled={setEnterToGenerate}
+      >
+        When on, pressing Enter submits the prompt and Shift+Enter adds a
+        new line. When off (default), both Enter and Shift+Enter add a new
+        line, use the button to submit.
+      </SettingToggle>
+      <SettingToggle
+        label="Play videos with sound"
+        enabled={lightboxSound}
+        setEnabled={setLightboxSound}
+      >
+        When on (default), videos in the media viewer start unmuted so you
+        don't have to click unmute every time. When off, they start muted.
+      </SettingToggle>
+      <SettingToggle
+        label="Group models by family"
+        enabled={modelPickerStyle === "grouped"}
+        setEnabled={(on) => setModelPickerStyle(on ? "grouped" : "flat")}
+      >
+        When on (default), the model picker groups models into submenus by
+        family, like Seedance or Veo. When off, every model shows in one
+        flat list.
+      </SettingToggle>
+      <SettingToggle
+        label="Keep shortcut cheatsheet open"
+        enabled={cheatsheetSticky}
+        setEnabled={setCheatsheetSticky}
+      >
+        In the editors, holding Ctrl (⌘ on Mac) alone for a few seconds
+        shows a cheatsheet of the keyboard shortcuts. When on, it stays on
+        screen after you release the key until you press Esc or click
+        outside it. When off (default), it disappears as soon as you let
+        go.
+      </SettingToggle>
+    </div>
+  );
+}
+
+function SettingToggle({
+  label,
+  enabled,
+  setEnabled,
+  children,
+}: {
+  label: string;
+  enabled: boolean;
+  setEnabled: (on: boolean) => void;
+  children: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
+      <div>
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
+          {label}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed opacity-70">{children}</p>
       </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-0.5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
-            Play videos with sound
-          </p>
-          <p className="text-xs opacity-70">
-            When on (default), videos in the media viewer start unmuted so you
-            don't have to click unmute every time. When off, they start muted.
-          </p>
-        </div>
-        <Switch
-          enabled={lightboxSound}
-          setEnabled={setLightboxSound}
-          offClassName="bg-white/20"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-0.5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
-            Group models by family
-          </p>
-          <p className="text-xs opacity-70">
-            When on (default), the model picker groups models into submenus by
-            family, like Seedance or Veo. When off, every model shows in one
-            flat list.
-          </p>
-        </div>
-        <Switch
-          enabled={modelPickerStyle === "grouped"}
-          setEnabled={(on) => setModelPickerStyle(on ? "grouped" : "flat")}
-          offClassName="bg-white/20"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-0.5">
-          <p className="text-sm font-medium">Keep shortcut cheatsheet open</p>
-          <p className="text-xs opacity-70">
-            In the editors, holding Ctrl (⌘ on Mac) alone for a few seconds
-            shows a cheatsheet of the keyboard shortcuts. When on, it stays on
-            screen after you release the key until you press Esc or click
-            outside it. When off (default), it disappears as soon as you let
-            go.
-          </p>
-        </div>
-        <Switch
-          enabled={cheatsheetSticky}
-          setEnabled={setCheatsheetSticky}
-          offClassName="bg-white/20"
-        />
-      </div>
+      <Switch
+        label={label}
+        enabled={enabled}
+        setEnabled={setEnabled}
+        className="shrink-0"
+        offClassName="bg-white/20"
+      />
     </div>
   );
 }
@@ -192,23 +188,19 @@ function AccountPanel() {
 
   if (!authChecked) {
     return (
-      <div className="pt-3 text-xs opacity-60">Loading account details...</div>
+      <div className="text-xs opacity-60">Loading account details...</div>
     );
   }
 
   if (!user) {
     return (
-      <div className="pt-3 text-xs opacity-60">
+      <div className="text-xs opacity-60">
         You need to be signed in to manage account settings.
       </div>
     );
   }
 
-  return (
-    <div className="pt-3">
-      <AccountSection user={user} passwordNotSet={passwordNotSet} />
-    </div>
-  );
+  return <AccountSection user={user} passwordNotSet={passwordNotSet} />;
 }
 
 function BillingPanel({ onCloseModal }: { onCloseModal: () => void }) {
@@ -216,43 +208,35 @@ function BillingPanel({ onCloseModal }: { onCloseModal: () => void }) {
 
   if (!authChecked) {
     return (
-      <div className="pt-3 text-xs opacity-60">Loading billing details...</div>
+      <div className="text-xs opacity-60">Loading billing details...</div>
     );
   }
 
   if (!user) {
     return (
-      <div className="pt-3 text-xs opacity-60">
+      <div className="text-xs opacity-60">
         You need to be signed in to manage billing.
       </div>
     );
   }
 
-  return (
-    <div className="pt-3">
-      <BillingSection onCloseModal={onCloseModal} />
-    </div>
-  );
+  return <BillingSection onCloseModal={onCloseModal} />;
 }
 
 function ApiKeysPanel() {
   const { user, authChecked } = useSession();
 
   if (!authChecked) {
-    return <div className="pt-3 text-xs opacity-60">Loading API keys...</div>;
+    return <div className="text-xs opacity-60">Loading API keys...</div>;
   }
 
   if (!user) {
     return (
-      <div className="pt-3 text-xs opacity-60">
+      <div className="text-xs opacity-60">
         You need to be signed in to manage API keys.
       </div>
     );
   }
 
-  return (
-    <div className="pb-4 pt-3">
-      <ApiKeySection user={user} />
-    </div>
-  );
+  return <ApiKeySection user={user} />;
 }

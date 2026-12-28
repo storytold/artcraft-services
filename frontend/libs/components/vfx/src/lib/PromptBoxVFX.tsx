@@ -329,7 +329,7 @@ export const PromptBoxVFX = ({
             onUpload={() => triggerUpload("source")}
             onPickFromLibrary={() => openGallery("source")}
             onClear={() => setSource(undefined)}
-            tileClassName="h-20 aspect-video sm:h-24"
+            tileClassName="h-16 aspect-video min-[360px]:h-20 sm:h-24"
             required
           />
           {/* Mask is hidden for now — backend endpoint doesn't accept it yet. */}
@@ -341,7 +341,7 @@ export const PromptBoxVFX = ({
             onUpload={() => triggerUpload("reference")}
             onPickFromLibrary={() => openGallery("reference")}
             onClear={() => setReference(undefined)}
-            tileClassName="h-20 aspect-video sm:h-24"
+            tileClassName="h-16 aspect-video min-[360px]:h-20 sm:h-24"
             required
           />
         </div>

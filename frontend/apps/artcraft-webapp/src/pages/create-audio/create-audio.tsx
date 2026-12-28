@@ -121,7 +121,7 @@ export default function CreateAudio() {
   const { user, authChecked } = useAuthCheck();
   const { loggedIn, openSignupCta } = useSignupCta();
   const openInsufficientCredits = useInsufficientCredits();
-  const { promptBoxRef, promptHeight } = usePromptHeight();
+  const { promptBoxRef, bottomOffset } = usePromptHeight();
 
   // Fetch models from API
   const { models: apiModels } = useOmniGenAudioModels();
@@ -902,7 +902,7 @@ export default function CreateAudio() {
           </Button>
         )
       }
-      bottomOffset={promptHeight + 24}
+      bottomOffset={bottomOffset}
       modelItems={modelItems}
       onModelChange={handleModelChange}
       promptForm={mobileForm}
@@ -924,11 +924,7 @@ export default function CreateAudio() {
       promptBox={
         <div
           ref={promptBoxRef}
-          className="animate-fade-in-up fixed bottom-2 sm:bottom-3 right-0 z-30 mx-auto max-w-6xl px-2 sm:px-4 transition-[left] duration-200 ease-linear"
-          style={{
-            animationDelay: "150ms",
-            left: "var(--ac-sidebar-offset, 0px)",
-          }}
+          className="floating-prompt animate-fade-in-up"
         >
           <PromptBox
             prompt={prompt}

@@ -6,4 +6,4 @@ export const AUTH_INPUT_CLASSES =
 
 export const AUTH_PASSWORD_INPUT_CLASSES = `${AUTH_INPUT_CLASSES} pr-12`;
 
-export const AUTH_FORM_PADDING = "px-6 py-10 sm:px-10 sm:py-12";
+export const AUTH_FORM_PADDING = "px-5 py-8 sm:px-10 sm:py-12";
