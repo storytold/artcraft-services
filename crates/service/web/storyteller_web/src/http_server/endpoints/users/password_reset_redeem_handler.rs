@@ -51,7 +51,7 @@ impl PasswordResetRedemptionError {
             Self::InvalidRedemption => "The redemption code is invalid, has already been redeemed, or has been replaced by a newer code.",
             Self::PasswordsDoNotMatch => "The passwords do not match.",
             Self::PasswordTooLong => "The password is too long (at most 72 bytes).",
-            Self::PasswordTooShort => "The password is too short (at least 6 characters).",
+            Self::PasswordTooShort => "The password is too short (at least 6 bytes).",
             Self::Internal => "An internal error occurred. Please try again later.",
         }
     }
