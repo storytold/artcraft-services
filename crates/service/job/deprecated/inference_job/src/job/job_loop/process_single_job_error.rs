@@ -63,6 +63,11 @@ impl ProcessSingleJobError {
   }
 
   pub fn from_anyhow_error(error: anyhow::Error) -> Self {
+    // The stored metadata will be the same on every retry. Preserve ordinary
+    // storage and transient I/O failures for the normal retry policy.
+    if error.is::<bucket_paths::legacy::remote_file_manager_paths::remote_cloud_bucket_details::UnknownBucketDetails>() {
+      return ProcessSingleJobError::InvalidJob(error);
+    }
     match error.downcast::<std::io::Error>() {
       Ok(io_error) => {
         if is_filesystem_full_error(&io_error) {
