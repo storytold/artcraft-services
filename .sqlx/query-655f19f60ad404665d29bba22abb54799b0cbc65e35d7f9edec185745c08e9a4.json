@@ -1,0 +1,25 @@
+{
+  "db_name": "MySQL",
+  "query": "SELECT GET_LOCK(SHA2(CONCAT(DATABASE(), ':image-batch:', RTRIM(?)), 256), 10) AS \"held?: i64\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "held?: i64",
+        "type_info": {
+          "type": "Long",
+          "flags": "BINARY",
+          "char_set": 63,
+          "max_size": 1
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "655f19f60ad404665d29bba22abb54799b0cbc65e35d7f9edec185745c08e9a4"
+}

@@ -1,0 +1,25 @@
+{
+  "db_name": "MySQL",
+  "query": "\nSELECT EXISTS(\n  SELECT 1\n  FROM media_files\n  WHERE maybe_batch_token = ?\n  AND NOT (\n    (? IS NOT NULL AND maybe_creator_user_token <=> ?)\n    OR (? IS NOT NULL AND maybe_creator_user_token IS NULL AND maybe_creator_anonymous_visitor_token <=> ?)\n  )\n) AS \"has_others!: i64\"\n  ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "has_others!: i64",
+        "type_info": {
+          "type": "Long",
+          "flags": "NOT_NULL | BINARY",
+          "char_set": 63,
+          "max_size": 1
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "03706dcfea7843e23835b02bdc5e189e90b2de2a74728077b543e71b37ad4bba"
+}

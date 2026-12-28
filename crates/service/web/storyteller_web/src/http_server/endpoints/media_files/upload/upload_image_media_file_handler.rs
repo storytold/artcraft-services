@@ -26,8 +26,8 @@ use http_server_common::request::get_request_ip::get_request_ip;
 use mimetypes::mimetype_for_bytes::get_mimetype_for_bytes;
 use mimetypes::mimetype_to_extension::mimetype_to_extension;
 use mysql_queries::queries::idepotency_tokens::insert_idempotency_token::insert_idempotency_token;
-use mysql_queries::queries::media_files::create::specialized_insert::insert_media_file_from_file_upload::{insert_media_file_from_file_upload, InsertMediaFileFromUploadArgs, UploadType};
-use mysql_queries::queries::media_files::get::batch_has_other_creators::batch_has_other_creators;
+use mysql_queries::queries::media_files::create::specialized_insert::insert_media_file_from_file_upload::{insert_media_file_from_file_upload_on, InsertMediaFileFromUploadArgs, UploadType};
+use mysql_queries::queries::media_files::get::batch_has_other_creators::{batch_has_other_creators, lock_upload_batch, BatchHasOtherCreatorsArgs};
 use tokens::tokens::batch_generations::BatchGenerationToken;
 use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::prompts::PromptToken;
@@ -169,7 +169,45 @@ pub async fn upload_image_media_file_handler(
     return Err(MediaFileUploadError::BadInput(reason));
   }
 
-  insert_idempotency_token(uuid_idempotency_token, &mut *mysql_connection)
+  let maybe_batch_token = form.maybe_batch_token
+      .as_ref()
+      .map(|token| token.0.clone());
+
+  // Never return a connection holding a named lock to the pool. Keep it for
+  // both the early rejection and the transaction committing this upload.
+  let mut detached;
+  let connection = if maybe_batch_token.is_some() {
+    detached = mysql_connection.detach();
+    &mut detached
+  } else {
+    &mut *mysql_connection
+  };
+
+  // NB: Possessing a batch token is not permission to add files to that batch.
+  if let Some(batch_token) = maybe_batch_token.as_ref() {
+    if !lock_upload_batch(connection, batch_token).await.map_err(|err| {
+      error!("Error locking upload batch: {:?}", err);
+      MediaFileUploadError::ServerError
+    })? {
+      return Err(MediaFileUploadError::ServerError);
+    }
+    let has_other_creators = batch_has_other_creators(BatchHasOtherCreatorsArgs {
+      batch_token,
+      maybe_user_token,
+      maybe_avt_token: maybe_avt_token.as_ref(),
+      mysql_executor: &mut *connection,
+    }).await.map_err(|err| {
+      error!("Error checking batch ownership: {:?}", err);
+      MediaFileUploadError::ServerError
+    })?;
+
+    if has_other_creators {
+      warn!("Upload into a batch that belongs to another creator: {:?}", batch_token);
+      return Err(MediaFileUploadError::BadInput("invalid batch token".to_string()));
+    }
+  }
+
+  insert_idempotency_token(uuid_idempotency_token, &mut *connection)
       .await
       .map_err(|err| {
         error!("Error inserting idempotency token: {:?}", err);
@@ -269,28 +307,6 @@ pub async fn upload_image_media_file_handler(
       .as_ref()
       .map(|token| token.0.clone());
   
-  let maybe_batch_token = form.maybe_batch_token
-      .as_ref()
-      .map(|token| token.0.clone());
-
-  // NB: Possessing a batch token is not permission to add files to that batch.
-  if let Some(batch_token) = maybe_batch_token.as_ref() {
-    let has_other_creators = batch_has_other_creators(
-      batch_token,
-      maybe_user_token,
-      maybe_avt_token.as_ref(),
-      &mut mysql_connection,
-    ).await.map_err(|err| {
-      error!("Error checking batch ownership: {:?}", err);
-      MediaFileUploadError::ServerError
-    })?;
-
-    if has_other_creators {
-      warn!("Upload into a batch that belongs to another creator: {:?}", batch_token);
-      return Err(MediaFileUploadError::BadInput("invalid batch token".to_string()));
-    }
-  }
-
   let maybe_generation_provider = form.maybe_generation_provider
       .as_ref()
       .and_then(|text| try_parse_generation_provider(text.as_ref()));
@@ -307,7 +323,7 @@ pub async fn upload_image_media_file_handler(
       .or_else(|| maybe_upload_filename.and_then(MediaFileType::try_from_filename_or_extension))
       .unwrap_or(MediaFileType::Image); // Coarse fallback for unrecognized files
 
-  let (token, record_id) = insert_media_file_from_file_upload(InsertMediaFileFromUploadArgs {
+  let (token, record_id) = insert_media_file_from_file_upload_on(connection, InsertMediaFileFromUploadArgs {
     maybe_media_class: Some(MediaFileClass::Image),
     maybe_project_type: None,
     media_file_type,
