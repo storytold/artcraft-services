@@ -2967,72 +2967,6 @@
       "sha256": "80214e12086c9c2d1ee6b8fbfb2497e65f46df23839134ec9628621afcefc478"
     }
   },
-  "storytold/photocraft@v0.1.1-rc.5": {
-    "photocraft-0.1.1-rc.5-linux-aarch64.AppImage": {
-      "size": 23947784,
-      "sha256": "322d12bf179800a92bacadd590fa49e78f922b2222e550076475840e5a3cb8b2"
-    },
-    "photocraft-0.1.1-rc.5-linux-aarch64.deb": {
-      "size": 26222496,
-      "sha256": "6c11de89ab924c10a374d38fc8a5f01da2c11fda0fd3f5feda22225491f40033"
-    },
-    "photocraft-0.1.1-rc.5-linux-aarch64.rpm": {
-      "size": 25953826,
-      "sha256": "dfbd134baef1226b229803e35f02243a16e78c3618c81704e19e254146f0fe94"
-    },
-    "photocraft-0.1.1-rc.5-linux-aarch64.tar.gz": {
-      "size": 25090696,
-      "sha256": "3df73134ef379e750cf03b47100192a98a3c98fe8197885d686d3a45f15fe42a"
-    },
-    "photocraft-0.1.1-rc.5-linux-x86_64.AppImage": {
-      "size": 25823736,
-      "sha256": "d434179d4e2e33cb80dfa80cdaa39dfd8fccc724b6ab20d5b83710d81094c6d7"
-    },
-    "photocraft-0.1.1-rc.5-linux-x86_64.deb": {
-      "size": 27726288,
-      "sha256": "36091e289c1a954530e31fa1206c733d68be53e6afefef4d9a5d01f235eefb1c"
-    },
-    "photocraft-0.1.1-rc.5-linux-x86_64.rpm": {
-      "size": 27549975,
-      "sha256": "36e1be60148ec72dc13658cc8a90fa5c8a57f158ace56c5c569d4f580087822f"
-    },
-    "photocraft-0.1.1-rc.5-linux-x86_64.tar.gz": {
-      "size": 27113695,
-      "sha256": "17e3993e29572de63129b61c9ec0f0d78825ca18b6499157699950b6fc1f20a2"
-    },
-    "photocraft-0.1.1-rc.5-macos-universal.dmg": {
-      "size": 32826449,
-      "sha256": "20a675214c5d59edd00f037d5ae61ced44fde2d7d0dc5ab06091878b62b30cb6"
-    },
-    "photocraft-0.1.1-rc.5-windows-x64-portable.zip": {
-      "size": 27007220,
-      "sha256": "874fb5b697fe6d0766100e9e91fa459320c5dd56ae31d765f977365f64dba037"
-    },
-    "photocraft-0.1.1-rc.5-windows-x64.msi": {
-      "size": 20463616,
-      "sha256": "2a4afc221356a4ca5a2378fa000badda1bb318ad2497618b6c2b958f27781062"
-    },
-    "photocraft-0.1.1-rc.5-windows-x86-portable.zip": {
-      "size": 25223259,
-      "sha256": "11361871a3b0193f24b259edf85744880719604f5df7799cef6949ef0069c6c9"
-    },
-    "photocraft-0.1.1-rc.5-windows-x86.msi": {
-      "size": 19587072,
-      "sha256": "1f39ef0dab5d0e29d7e5e91360bf71fb026421f392b79431bd688b235e3ff354"
-    },
-    "photocraft-cli-0.1.1-rc.5-macos-universal.zip": {
-      "size": 18036052,
-      "sha256": "638be5942a4697ba421c3825d6341c98b5947115ee3112519d6be07a6603c3e6"
-    },
-    "photocraft-web-0.1.1-rc.5.zip": {
-      "size": 9957125,
-      "sha256": "0d1277d439f1db62602c623ae9f08d380bfb5f551e86c0222e7a412d3a6c7905"
-    },
-    "SHA256SUMS.txt": {
-      "size": 1610,
-      "sha256": "de379d16a188438f5bef9eaa93e6d49a232ba34b2277728344daaf279b8b658f"
-    }
-  },
   "storytold/photocraft@v0.24.6": {
     "photocraft-0.24.6-freebsd-aarch64.pkg": {
       "size": 155079517,
@@ -3249,6 +3183,240 @@
     "SHA256SUMS.txt.asc": {
       "size": 228,
       "sha256": "d27e020f2840425992e5210632ecb4707ca2dfd1831786f53d3be642bd047d1c"
+    }
+  },
+  "storytold/photocraft@v0.25.0": {
+    "photocraft-0.25.0-freebsd-aarch64.pkg": {
+      "size": 191235834,
+      "sha256": "c4e4a4970ce38cf31c4af20250da79230bfea27cd79803167726ce97d30183bc"
+    },
+    "photocraft-0.25.0-freebsd-aarch64.tar.gz": {
+      "size": 251559875,
+      "sha256": "5508304b200edafe66d85b4343f0a1b96af955246d762d0034d5aee6fb56ded7"
+    },
+    "photocraft-0.25.0-freebsd-x86_64.pkg": {
+      "size": 203002070,
+      "sha256": "a9946bd3d33f4b7fcc00ca0ecaec5146f27333726403d8248dbe600f7612b901"
+    },
+    "photocraft-0.25.0-freebsd-x86_64.tar.gz": {
+      "size": 267394163,
+      "sha256": "8168c2066c3f35037dd55ec4d49ef6194bfc615da614acec1229817dfefdef76"
+    },
+    "photocraft-0.25.0-linux-aarch64.AppImage": {
+      "size": 231299592,
+      "sha256": "084f72297f5b5dea5f55642f0640642eeca042f76a7e3341c200db9b86b5e6dc"
+    },
+    "photocraft-0.25.0-linux-aarch64.AppImage.asc": {
+      "size": 228,
+      "sha256": "bd569186eb79575be3f1ee381bd3cef716e8c0dbaedcfded5b6a01c032e2b45d"
+    },
+    "photocraft-0.25.0-linux-aarch64.AppImage.zsync": {
+      "size": 395542,
+      "sha256": "03b04d7fc99f7440042c13d78e89d2c4db71dbdb4e4ab2eed5ad3a25c3e8dabd"
+    },
+    "photocraft-0.25.0-linux-aarch64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "27ef58ae5f5654d7706a6118bf230017eeba84f51c1663c627179390de1e4af2"
+    },
+    "photocraft-0.25.0-linux-aarch64.deb": {
+      "size": 256286598,
+      "sha256": "e03ce6d551c681e62c2d73ca03047dce8d9ed7ee789476c4fe4b82365f04aaf9"
+    },
+    "photocraft-0.25.0-linux-aarch64.deb.asc": {
+      "size": 228,
+      "sha256": "839c2c39a1d990f52651b9e7cbd483c0cc4bf56abf4ab4d3e426099bace4dce2"
+    },
+    "photocraft-0.25.0-linux-aarch64.flatpak": {
+      "size": 165115144,
+      "sha256": "7353065cc7134b936c3a07ccb8cc16081e4b07ea0c8497693b1e9a8417f7d1a4"
+    },
+    "photocraft-0.25.0-linux-aarch64.flatpak.asc": {
+      "size": 228,
+      "sha256": "3af10ffc95e874b150186af0d0084745220e46ac0306727f5eb774f4015444c9"
+    },
+    "photocraft-0.25.0-linux-aarch64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "17a7851011a684e564389bd425ffe5300e425468cbfcd74f1264c5467dd1dd37"
+    },
+    "photocraft-0.25.0-linux-aarch64.oci.sig": {
+      "size": 382,
+      "sha256": "a353e2e3bd07c4b3b4b7b3e9794532fdf2ce30794f2752ea594765845a863c8e"
+    },
+    "photocraft-0.25.0-linux-aarch64.pkg.tar.zst": {
+      "size": 184262243,
+      "sha256": "4579a2804923b9a66ef89b7e478490efe68159a5c993e00fcba086b39dc5f813"
+    },
+    "photocraft-0.25.0-linux-aarch64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "a90ea30b826816bf68527aee98df47ecc582db9b68cb9a504cfb4612b615c3fb"
+    },
+    "photocraft-0.25.0-linux-aarch64.rpm": {
+      "size": 253839477,
+      "sha256": "4d6f79a74d09ae28e6edd183e036678fc77668a192cc58ec3ba7c0af8bafc347"
+    },
+    "photocraft-0.25.0-linux-aarch64.rpm.asc": {
+      "size": 228,
+      "sha256": "f56d9fdc254b296031a51d5b9a49aa0c4d0a69b56bf485823cfeb8dabc53b0d8"
+    },
+    "photocraft-0.25.0-linux-aarch64.tar.gz": {
+      "size": 247957150,
+      "sha256": "0753be65ebcd8dff09de01ce4498232b17230e88925f7094bcd16e9f1fb0d79e"
+    },
+    "photocraft-0.25.0-linux-aarch64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "bd33e5154e7825893208d32567de52592db8dba6159d923741e101fb00861c88"
+    },
+    "photocraft-0.25.0-linux-riscv64.deb": {
+      "size": 259778088,
+      "sha256": "9744a0d4e24196010e1f715859f010dca321a4ab2a9749a85eb15d186323271d"
+    },
+    "photocraft-0.25.0-linux-riscv64.deb.asc": {
+      "size": 228,
+      "sha256": "c10162b8e8fce30a2f28de843f484366298848beb606f50b68fd8de6a54a9fb1"
+    },
+    "photocraft-0.25.0-linux-riscv64.rpm": {
+      "size": 258434461,
+      "sha256": "78ac6f3eca03606b40f35efa6270c38bdc6308ecd0cf4c1e06aae4287f625acd"
+    },
+    "photocraft-0.25.0-linux-riscv64.rpm.asc": {
+      "size": 228,
+      "sha256": "4fc56c4c2a587d223ffe0480ca858ad8e5105cae8e2780ac34321bfd5a0f165f"
+    },
+    "photocraft-0.25.0-linux-riscv64.tar.gz": {
+      "size": 255190913,
+      "sha256": "4b8e5229a36b0c7a4bd5575041e6ab8c53f5d5719b1a767810d69488615c76c8"
+    },
+    "photocraft-0.25.0-linux-riscv64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "3c1516def806677b6ac960691a71afdb05beb2ae33d261c96ceabcdd649953dd"
+    },
+    "photocraft-0.25.0-linux-x86_64.AppImage": {
+      "size": 239184376,
+      "sha256": "0df75b78da252b2f184d140d2aef1b9c392330105d2296c39889fabb0663d3db"
+    },
+    "photocraft-0.25.0-linux-x86_64.AppImage.asc": {
+      "size": 228,
+      "sha256": "e919ce91127ab60f8ae08afb6e149981863d6ad87b0c7977e9efee1b2531b7e4"
+    },
+    "photocraft-0.25.0-linux-x86_64.AppImage.zsync": {
+      "size": 409015,
+      "sha256": "30f063c9d0a1445d01ed29d3ee2a50d31b4b77f40339c88ac7f11cda6b5a462f"
+    },
+    "photocraft-0.25.0-linux-x86_64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "038705ad25accd0431c49e82dc69c800b94e5303b43b80e6e94e38945f61ac80"
+    },
+    "photocraft-0.25.0-linux-x86_64.deb": {
+      "size": 262199576,
+      "sha256": "bcc4da6d04f95f13eb0d93c876d2f1d6ca083bd0c3be47fa90985684534e4eec"
+    },
+    "photocraft-0.25.0-linux-x86_64.deb.asc": {
+      "size": 228,
+      "sha256": "5f316aebe574fabb2afa0ea2406f903cef50f8ce3beee30309651081e5c9a02b"
+    },
+    "photocraft-0.25.0-linux-x86_64.flatpak": {
+      "size": 176734352,
+      "sha256": "55d84d0470126e830bcae4ed5fa83bfecb864a57b3dd806eedab9d67e41c00ce"
+    },
+    "photocraft-0.25.0-linux-x86_64.flatpak.asc": {
+      "size": 228,
+      "sha256": "8673100df213ab5bb1bbe305736a9b757e2e2ea910c498d8198190665c4b5ed3"
+    },
+    "photocraft-0.25.0-linux-x86_64.oci-manifest.json": {
+      "size": 494,
+      "sha256": "ad9eb94da6c56afefbcd624dea929a1205999e43971685609f564e24c8954321"
+    },
+    "photocraft-0.25.0-linux-x86_64.oci.sig": {
+      "size": 386,
+      "sha256": "ec827b9fa4c904350d6fc10a31f7e9438c1142bc605fa1e7a0f3466e6c5a308b"
+    },
+    "photocraft-0.25.0-linux-x86_64.pkg.tar.zst": {
+      "size": 189211859,
+      "sha256": "a90f2952e34a864208c146f1699a367b645de141849fe55f0729410ff068a31f"
+    },
+    "photocraft-0.25.0-linux-x86_64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "e346bac3ab989c9d229f3b00b64546c7014b13cca3ac4aae7b5125870296d75a"
+    },
+    "photocraft-0.25.0-linux-x86_64.rpm": {
+      "size": 260392104,
+      "sha256": "0cf4d76b8454dc2d0d194aff26699ea2ad1dd85da908a179d3c2bb4d2cec914f"
+    },
+    "photocraft-0.25.0-linux-x86_64.rpm.asc": {
+      "size": 228,
+      "sha256": "839503f4f0da2fa505204bdf33bd5c0e0bcd1e00ef7692b0201e771a53a022b9"
+    },
+    "photocraft-0.25.0-linux-x86_64.tar.gz": {
+      "size": 257678602,
+      "sha256": "3fa2fd2bd61b9ed7703b2a7fabf7fe374d3dbf2318388fcf30605d076392038c"
+    },
+    "photocraft-0.25.0-linux-x86_64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "8928ee74f631c90656c1d78fe4b1a541fd41b72bc8afb524564805297e033061"
+    },
+    "photocraft-0.25.0-macos-aarch64.dmg": {
+      "size": 247581633,
+      "sha256": "eaced14c5063d93c93af92d82c4db2bf275cbe3f98300e6314f5a36d2c1d91f0"
+    },
+    "photocraft-0.25.0-macos-universal.dmg": {
+      "size": 509764308,
+      "sha256": "d12736c12a3a2b8b6631437cef6f0317d7451f70b9eac14d2d82d95f8fe93c37"
+    },
+    "photocraft-0.25.0-macos-x86_64.dmg": {
+      "size": 264106487,
+      "sha256": "22da84c5a68903c1c6c8bbc9852ccb199d5334d2550bdaef97c9bdcdb0630f37"
+    },
+    "photocraft-0.25.0-windows-arm64-portable.zip": {
+      "size": 257016068,
+      "sha256": "990072fb0c353d342f52153d981f74e5cd97db89eac7570be5fde97f7f90a7d4"
+    },
+    "photocraft-0.25.0-windows-arm64-symbols.zip": {
+      "size": 11497981,
+      "sha256": "5e14be8c71cd1a8d19b9989d6be084db89ea295046ca7a332487b78a3c5792fb"
+    },
+    "photocraft-0.25.0-windows-arm64.msi": {
+      "size": 198537216,
+      "sha256": "63b571578f8c9b093f453c0a9f205c93f23222defb466749a8d411b8d0c3b403"
+    },
+    "photocraft-0.25.0-windows-x64-portable.zip": {
+      "size": 270937956,
+      "sha256": "02b8f66fe19fbb1f60e7d2754c1edd085d89cc8b0b275e1d56b384235621b9e5"
+    },
+    "photocraft-0.25.0-windows-x64-symbols.zip": {
+      "size": 12261467,
+      "sha256": "b2d2693e1c57b47bb34acdb673eaf26cdee363b951b6a63a8a7b90b8a9a6c344"
+    },
+    "photocraft-0.25.0-windows-x64.msi": {
+      "size": 212623360,
+      "sha256": "6f893ff4bafd72846dca072de77ca591c735fa98b4657253c86a5a323b708ca9"
+    },
+    "photocraft-cli-0.25.0-macos-aarch64.zip": {
+      "size": 82171968,
+      "sha256": "490e1ec3cf9d986b0c23d006ae08ac9a1398d8434061ba2c376ba7d48034b92c"
+    },
+    "photocraft-cli-0.25.0-macos-universal.zip": {
+      "size": 168311048,
+      "sha256": "31c7461aa5e13f9af83cf74a3ed27e56e3428022d7e29f8ea6493c740ad89972"
+    },
+    "photocraft-cli-0.25.0-macos-x86_64.zip": {
+      "size": 86260845,
+      "sha256": "021c26e7bfec8107927c1cb68a0118c6d89bb1a496aa949497ad9158999266d4"
+    },
+    "photocraft-web-0.25.0.zip": {
+      "size": 45074034,
+      "sha256": "8a6709a9627548561374e3d9b07675b28686254c18fe6851835d8c08aaa20c92"
+    },
+    "release-signing-key.asc": {
+      "size": 803,
+      "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
+    },
+    "SHA256SUMS.txt": {
+      "size": 5962,
+      "sha256": "1e3b83d42784c512d32fb2e9309e478aae625f722a2178be10f106a9b643e615"
+    },
+    "SHA256SUMS.txt.asc": {
+      "size": 228,
+      "sha256": "133a91b54f692ba3cbc792454813287b5be00aa6cafd7e640ecf8edc7c4a9928"
     }
   },
   "storytold/soundcraft@v0.21.0": {
