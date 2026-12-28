@@ -185,7 +185,7 @@ async fn download_secondary_video(
 
   let maybe_media_file = all_video_media_files
       .iter()
-      .find(|media_file| media_file.token.eq(desired_token));
+      .find(|media_file| media_file.token.as_str().trim_end_matches(' ') == desired_token.as_str().trim_end_matches(' '));
 
   let media_file = match maybe_media_file {
     Some(media_file) => media_file,
