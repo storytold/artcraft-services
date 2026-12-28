@@ -83,7 +83,7 @@ pub fn ffmpeg_trim_and_resample(args: Args<'_>) -> AnyhowResult<()> {
 
   // Drain stderr while ffmpeg runs (a full pipe would stall it), keeping only the tail.
   let mut stderr_pipe = child.stderr.take();
-  let stderr_reader = std::thread::spawn(move || {
+  let stderr_reader = match std::thread::Builder::new().spawn(move || {
     let mut tail: Vec<u8> = Vec::new();
     if let Some(pipe) = stderr_pipe.as_mut() {
       let mut chunk = [0u8; 8192];
@@ -99,7 +99,14 @@ pub fn ffmpeg_trim_and_resample(args: Args<'_>) -> AnyhowResult<()> {
       }
     }
     tail
-  });
+  }) {
+    Ok(reader) => reader,
+    Err(error) => {
+      let _ = child.kill();
+      let _ = child.wait();
+      return Err(error.into());
+    }
+  };
 
   let started_at = Instant::now();
   let status = loop {
