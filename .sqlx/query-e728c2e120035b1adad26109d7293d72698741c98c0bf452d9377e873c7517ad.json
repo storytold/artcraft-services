@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\nUPDATE user_spend_events\nSET maybe_wallet_ledger_entry_token = ?, maybe_credits_granted = ?, maybe_stripe_event_id = ?\nWHERE payment_source = 'stripe' AND source_object_id = ?\n  AND payments_namespace = 'artcraft' AND maybe_user_token = ?\n  AND event_type = ? AND amount_usd_cents = ? AND is_production = ?\n  AND maybe_wallet_ledger_entry_token IS NULL AND maybe_credits_granted IS NULL\n  AND maybe_stripe_event_id IS NULL\n  AND NOT EXISTS (\n    SELECT 1 FROM wallet_ledger_entries\n    WHERE maybe_entity_ref = ? AND token <> ?\n      AND entry_type IN ('credit_banked', 'credit_monthly')\n  )\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 10
+    },
+    "nullable": []
+  },
+  "hash": "e728c2e120035b1adad26109d7293d72698741c98c0bf452d9377e873c7517ad"
+}

@@ -6,7 +6,7 @@ use mysql_queries::queries::users::user_subscriptions::upsert_user_subscription_
 use mysql_queries::queries::wallets::create_new_artcraft_wallet_for_owner_user::create_new_artcraft_wallet_for_owner_user;
 use mysql_queries::queries::wallets::find_primary_wallet_token_for_owner::find_primary_wallet_token_for_owner_using_transaction;
 use mysql_queries::queries::wallets::refill_monthly_credits_balance_on_wallet::refill_monthly_credits_balance_on_wallet;
-use mysql_queries::queries::user_spend_events::insert_user_spend_event::{insert_user_spend_event, rollback_to_fulfillment_savepoint, set_fulfillment_savepoint, InsertUserSpendEventArgs};
+use mysql_queries::queries::user_spend_events::insert_user_spend_event::{insert_user_spend_event, link_backfilled_grant, rollback_to_fulfillment_savepoint, set_fulfillment_savepoint, BackfilledGrant, InsertUserSpendEventArgs};
 use enums::by_table::user_spend_events::payment_source::PaymentSource;
 use std::marker::PhantomData;
 use reusable_types::stripe::stripe_subscription_status::StripeSubscriptionStatus;
@@ -126,7 +126,22 @@ pub async fn mark_subscription_as_paid(
     phantom: PhantomData,
   }).await?;
 
-  if !is_new_payment {
+  let newly_linked = match (is_new_payment, maybe_ledger_ref, u32::try_from(monthly_credits)) {
+    (false, Some(source_id), Ok(credits)) if !source_id.is_empty() => {
+      link_backfilled_grant(transaction, BackfilledGrant {
+        source_id,
+        owner: details.owner_user_token.as_str(),
+        ledger_token: wallet_update.wallet_ledger_entry_token.as_str(),
+        event_type: details.payment_event_type.to_str(),
+        credits,
+        amount_usd_cents: details.amount_usd_cents,
+        production: details.stripe_is_production,
+        stripe_event: details.maybe_stripe_event_id.as_deref(),
+      }).await?
+    }
+    _ => false,
+  };
+  if !is_new_payment && !newly_linked {
     warn!("Invoice {:?} was already fulfilled; not refilling credits again.", maybe_ledger_ref);
     rollback_to_fulfillment_savepoint(transaction).await?;
   }

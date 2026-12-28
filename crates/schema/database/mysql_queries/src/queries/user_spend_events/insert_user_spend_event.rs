@@ -46,7 +46,7 @@ where
 
   /// The dedup anchor: the Stripe object id (invoice / payment_intent / refund).
   /// For Stripe payments this is ALWAYS set — it's what makes a replayed webhook
-  /// idempotent (see `uq_source_object` and the `ON DUPLICATE KEY UPDATE` below).
+  /// idempotent (see `uq_source_object` and the duplicate-key handling below).
   /// `None` is only for manual/sourceless rows, which intentionally never dedup.
   pub maybe_source_object_id: Option<&'e str>,
 
@@ -70,7 +70,8 @@ where
 ///
 /// A payment that was already recorded collides on `uq_source_object (payment_source,
 /// source_object_id)`. That is reported as `Ok(false)` rather than an error, and callers that
-/// changed a wallet for this payment MUST undo that change (see `rollback_to_fulfillment_savepoint`),
+/// changed a wallet for this payment must undo that change unless `link_backfilled_grant`
+/// confirms the first grant against a matching backfill row,
 /// because a second event for the same payment (a distinct Stripe event id, or a replay) must not
 /// grant anything twice. (Manual rows with a `NULL` source_object_id are exempt and always insert,
 /// since MySQL treats each `NULL` in a unique index as distinct.)
@@ -137,17 +138,13 @@ SET
   }
 }
 
-/// The savepoint that fulfillment transactions take before they change a wallet.
-const FULFILLMENT_SAVEPOINT: &str = "payment_fulfillment";
 
 /// Take a savepoint before changing a wallet for a payment, so that the change can be undone if
 /// the payment turns out to have been recorded already.
 pub async fn set_fulfillment_savepoint(
   transaction: &mut sqlx::Transaction<'_, MySql>,
 ) -> Result<(), sqlx::Error> {
-  sqlx::query(&format!("SAVEPOINT {}", FULFILLMENT_SAVEPOINT))
-      .execute(&mut **transaction)
-      .await?;
+  (&mut **transaction).execute("SAVEPOINT payment_fulfillment").await?;
   Ok(())
 }
 
@@ -155,14 +152,67 @@ pub async fn set_fulfillment_savepoint(
 pub async fn rollback_to_fulfillment_savepoint(
   transaction: &mut sqlx::Transaction<'_, MySql>,
 ) -> Result<(), sqlx::Error> {
-  sqlx::query(&format!("ROLLBACK TO SAVEPOINT {}", FULFILLMENT_SAVEPOINT))
-      .execute(&mut **transaction)
-      .await?;
+  (&mut **transaction).execute("ROLLBACK TO SAVEPOINT payment_fulfillment").await?;
   Ok(())
 }
 
 fn is_duplicate_payment(err: &sqlx::Error) -> bool {
-  err.as_database_error()
-      .map(|db_err| db_err.is_unique_violation())
-      .unwrap_or(false)
+  err.as_database_error().is_some_and(|db| {
+    db.is_unique_violation() && is_payment_key(db.message())
+  })
+}
+
+// MySQL may qualify the index with the table name. Match the final key only,
+// never a token or payment id appearing in the duplicate value.
+fn is_payment_key(message: &str) -> bool {
+  let Some((_, key)) = message.rsplit_once(" for key ") else { return false };
+  key.trim_matches(['\'', '`']).rsplit('.').next() == Some("uq_source_object")
+}
+
+#[cfg(test)]
+#[test]
+fn only_the_source_key_is_a_payment_replay() {
+  assert!(is_payment_key("Duplicate entry 'value' for key 'user_spend_events.uq_source_object'"));
+  assert!(is_payment_key("Duplicate entry 'value' for key 'uq_source_object'"));
+  assert!(!is_payment_key("Duplicate entry 'uq_source_object' for key 'token'"));
+  assert!(!is_payment_key("Duplicate entry '1' for key 'PRIMARY'"));
+}
+
+pub struct BackfilledGrant<'a> {
+  pub source_id: &'a str,
+  pub owner: &'a str,
+  pub ledger_token: &'a str,
+  pub event_type: &'a str,
+  pub credits: u32,
+  pub amount_usd_cents: i64,
+  pub production: bool,
+  pub stripe_event: Option<&'a str>,
+}
+
+/// An imported payment can predate its first successful fulfillment. Link only
+/// an exact, unfulfilled match, in the same transaction as the new ledger row.
+/// A previously credited payment with a missing link must still be refused.
+pub async fn link_backfilled_grant(
+  transaction: &mut sqlx::Transaction<'_, MySql>,
+  grant: BackfilledGrant<'_>,
+) -> Result<bool, sqlx::Error> {
+  let result = sqlx::query!(r#"
+UPDATE user_spend_events
+SET maybe_wallet_ledger_entry_token = ?, maybe_credits_granted = ?, maybe_stripe_event_id = ?
+WHERE payment_source = 'stripe' AND source_object_id = ?
+  AND payments_namespace = 'artcraft' AND maybe_user_token = ?
+  AND event_type = ? AND amount_usd_cents = ? AND is_production = ?
+  AND maybe_wallet_ledger_entry_token IS NULL AND maybe_credits_granted IS NULL
+  AND maybe_stripe_event_id IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM wallet_ledger_entries
+    WHERE maybe_entity_ref = ? AND token <> ?
+      AND entry_type IN ('credit_banked', 'credit_monthly')
+  )
+"#, grant.ledger_token, grant.credits, grant.stripe_event, grant.source_id,
+    grant.owner, grant.event_type, grant.amount_usd_cents, grant.production,
+    grant.source_id, grant.ledger_token)
+      .execute(&mut **transaction)
+      .await?;
+  Ok(result.rows_affected() == 1)
 }

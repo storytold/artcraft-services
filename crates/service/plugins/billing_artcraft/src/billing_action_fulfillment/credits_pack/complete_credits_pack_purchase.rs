@@ -12,7 +12,7 @@ use std::marker::PhantomData;
 use chrono::{DateTime, Utc};
 use enums::by_table::user_spend_events::payment_event_type::PaymentEventType;
 use enums::by_table::user_spend_events::payment_source::PaymentSource;
-use mysql_queries::queries::user_spend_events::insert_user_spend_event::{insert_user_spend_event, rollback_to_fulfillment_savepoint, set_fulfillment_savepoint, InsertUserSpendEventArgs};
+use mysql_queries::queries::user_spend_events::insert_user_spend_event::{insert_user_spend_event, link_backfilled_grant, rollback_to_fulfillment_savepoint, set_fulfillment_savepoint, BackfilledGrant, InsertUserSpendEventArgs};
 
 /// Record the credits pack purchase
 pub async fn complete_credits_pack_purchase(
@@ -84,7 +84,22 @@ pub async fn complete_credits_pack_purchase(
     phantom: PhantomData,
   }).await?;
 
-  if !is_new_payment {
+  let newly_linked = match (is_new_payment, maybe_ledger_ref, u32::try_from(credits_purchased)) {
+    (false, Some(source_id), Ok(credits)) if !source_id.is_empty() => {
+      link_backfilled_grant(transaction, BackfilledGrant {
+        source_id,
+        owner: owner_user_token.as_str(),
+        ledger_token: wallet_update.wallet_ledger_entry_token.as_str(),
+        event_type: PaymentEventType::CreditPackPurchase.to_str(),
+        credits,
+        amount_usd_cents,
+        production: is_production,
+        stripe_event: maybe_stripe_event_id,
+      }).await?
+    }
+    _ => false,
+  };
+  if !is_new_payment && !newly_linked {
     warn!("Credits pack payment {:?} was already fulfilled; not granting credits again.", maybe_ledger_ref);
     rollback_to_fulfillment_savepoint(transaction).await?;
     return Ok(());
