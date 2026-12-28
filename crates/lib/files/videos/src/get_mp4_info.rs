@@ -93,25 +93,27 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
   let mut pending: Vec<(u64, u64, usize)> = vec![(0, file_size, 0)];
 
   while let Some((mut position, end, depth)) = pending.pop() {
-    while position + 8 <= end {
+    while position < end {
+      if end - position < 8 {
+        return Err(anyhow!("mp4 has a truncated box header"));
+      }
       remaining_boxes = remaining_boxes.checked_sub(1)
           .ok_or_else(|| anyhow!("mp4 has too many boxes"))?;
 
       reader.seek(SeekFrom::Start(position))?;
       let mut header = [0u8; 8];
-      if reader.read_exact(&mut header).is_err() {
-        break;
-      }
+      reader.read_exact(&mut header)?;
 
       let declared_size = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as u64;
       let box_type: [u8; 4] = [header[4], header[5], header[6], header[7]];
 
       let (header_len, size) = match declared_size {
         1 => {
-          let mut large = [0u8; 8];
-          if reader.read_exact(&mut large).is_err() {
-            break;
+          if end - position < 16 {
+            return Err(anyhow!("mp4 has a truncated extended header"));
           }
+          let mut large = [0u8; 8];
+          reader.read_exact(&mut large)?;
           (16u64, u64::from_be_bytes(large))
         }
         0 if depth == 0 => (8u64, end - position), // Top level: the box runs to the end of the file.
@@ -123,13 +125,50 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
         return Err(anyhow!("mp4 has a box smaller than its own header"));
       }
 
-      let box_end = position.saturating_add(size).min(end);
+      if size > end - position {
+        return Err(anyhow!("mp4 box extends beyond its container"));
+      }
+      let box_end = position + size;
+      let payload = position + header_len;
+      let children = match &box_type {
+        b"meta" => {
+          // FullBox version and flags precede the children. QuickTime may put
+          // the handler first instead, as supported by mp4's MetaBox reader.
+          if box_end - payload < 4 {
+            return Err(anyhow!("mp4 has a truncated metadata header"));
+          }
+          let mut flags = [0u8; 4];
+          reader.read_exact(&mut flags)?;
+          if flags == [0; 4] {
+            Some(payload + 4)
+          } else {
+            if box_end - payload < 8 {
+              return Err(anyhow!("mp4 has a truncated metadata handler"));
+            }
+            let mut kind = [0u8; 4];
+            reader.read_exact(&mut kind)?;
+            if &kind != b"hdlr" {
+              return Err(anyhow!("mp4 has unsupported metadata flags"));
+            }
+            Some(payload)
+          }
+        }
+        b"dref" => {
+          if box_end - payload < 8 {
+            return Err(anyhow!("mp4 has a truncated data reference header"));
+          }
+          Some(payload + 8) // version, flags and entry count
+        }
+        b"ilst" | b"\xa9nam" | b"\xa9day" | b"covr" | b"desc" => Some(payload),
+        kind if CONTAINER_BOXES.contains(&kind) => Some(payload),
+        _ => None,
+      };
 
-      if CONTAINER_BOXES.iter().any(|container| **container == box_type) {
+      if let Some(start) = children {
         if depth + 1 > MAX_DEPTH {
           return Err(anyhow!("mp4 boxes are nested too deeply"));
         }
-        pending.push((position + header_len, box_end, depth + 1));
+        pending.push((start, box_end, depth + 1));
       }
 
       position = box_end;
@@ -179,6 +218,26 @@ pub mod tests {
     let mut cursor = std::io::Cursor::new(moov.clone());
     assert!(super::ensure_nested_boxes_make_progress(&mut cursor, moov.len() as u64).is_err());
     assert!(get_mp4_info(std::io::Cursor::new(moov.clone()), moov.len() as u64).is_err());
+  }
+
+  #[test]
+  fn metadata_flags_and_parent_boundaries_are_checked() {
+    for child in [
+      vec![0],
+      box_bytes(b"free", 1, &[0; 4]),
+      box_bytes(b"free", 9, &[]),
+      box_bytes(b"meta", 20, &[&[0u8; 4][..], &box_bytes(b"free", 0, &[])].concat()),
+    ] {
+      let moov = box_bytes(b"moov", 8 + child.len() as u32, &child);
+      assert!(super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(&moov), moov.len() as u64).is_err());
+      assert!(super::get_mp4_info_for_bytes_and_len(&moov, moov.len()).is_err());
+    }
+    let handler = box_bytes(b"hdlr", 32, &[0; 24]);
+    for prefix in [vec![], vec![0; 4]] {
+      let body = [prefix, handler.clone()].concat();
+      let meta = box_bytes(b"meta", 8 + body.len() as u32, &body);
+      assert!(super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(&meta), meta.len() as u64).is_ok());
+    }
   }
 
   #[test]
