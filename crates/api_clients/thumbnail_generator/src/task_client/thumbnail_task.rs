@@ -250,7 +250,9 @@ fn may_send_basic_auth(url: &reqwest::Url) -> bool {
     }
     // The parser distinguishes IP literals from DNS names, including bracketed IPv6.
     let Some(domain) = url.domain() else {
-        return matches!(url.host_str(), Some("127.0.0.1" | "[::1]"));
+        return url.host_str().is_some_and(|host| {
+            host == "[::1]" || host.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_loopback())
+        });
     };
     let host = domain.strip_suffix('.').unwrap_or(domain);
     !host.is_empty() && (host == DEFAULT_CLUSTER_HOST
@@ -279,7 +281,7 @@ mod tests {
   #[test]
   fn credentials_are_not_sent_over_public_plaintext_http() {
     for url in ["https://thumbs.example.com/tasks", "http://media-server.thumbnail-generator/tasks",
-        "http://media-server.thumbnail-generator.svc.cluster.local/tasks", "http://127.0.0.1:8080/tasks",
+        "http://media-server.thumbnail-generator.svc.cluster.local/tasks", "http://127.0.0.1:8080/tasks", "http://127.0.0.2/tasks",
         "http://[::1]/", "http://thumbs.svc.cluster.local./", "http://thumbs.svc./"] {
       assert!(may_send_basic_auth(&thumbnail_endpoint(url).unwrap()), "{url}");
     }
