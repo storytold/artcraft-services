@@ -87,7 +87,7 @@ async fn from_media_file(media_file_token: &str, args: &DownloadAudioFileArgs<'_
     Ok(Some(result)) => result,
     Ok(None) => {
       warn!("could not find media file: {:?}", media_file_token);
-      return Err(ProcessSingleJobError::from_anyhow_error(
+      return Err(ProcessSingleJobError::InvalidJob(
         anyhow!("could not find media file : {:?}", media_file_token)))
     }
     Err(e) => {

@@ -48,7 +48,7 @@ async fn download_primary_video(
     Transactor::for_connection(args.mysql_connection),
   ).await?.ok_or_else(|| {
     error!("primary input media_file not found: {:?}", &input_media_file_token);
-    ProcessSingleJobError::Other(anyhow!("primary input media_file not found: {:?}", &input_media_file_token))
+    ProcessSingleJobError::InvalidJob(anyhow!("primary input media_file not found: {:?}", &input_media_file_token))
   })?;
 
   if let Some(source_media_file_token) = &input_media_file.maybe_style_transfer_source_media_file_token {
@@ -61,11 +61,11 @@ async fn download_primary_video(
     info!("Looking up original style transfer source media file...");
     input_media_file =  get_media_file_with_transactor(
       &source_media_file_token,
-      true, // NB: In case the original was deleted, allow this to continue.
+      false,
       Transactor::for_connection(args.mysql_connection),
     ).await?.ok_or_else(|| {
       error!("source input media_file not found: {:?}", &input_media_file_token);
-      ProcessSingleJobError::Other(anyhow!("source input media_file not found: {:?}",
+      ProcessSingleJobError::InvalidJob(anyhow!("source input media_file not found: {:?}",
         &input_media_file_token))
     })?;
   }
@@ -114,7 +114,7 @@ async fn maybe_download_secondary_videos(
   mut video_downloads: VideoPathing,
   args: &mut DownloadInputVideoArgs<'_>,
 ) -> Result<VideoPathing, ProcessSingleJobError> {
-  const CAN_SEE_DELETED : bool = true; // We don't need to care about the deleted flag.
+  const CAN_SEE_DELETED: bool = false;
 
   let mut tokens = Vec::with_capacity(3);
 
