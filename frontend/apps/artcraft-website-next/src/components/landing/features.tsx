@@ -18,7 +18,7 @@ const SHOW_BLOCKING_DEMO = false;
 // reused on other pages where it sits at a different position.
 export default function Features({ index = "01" }: { index?: string }) {
   return (
-    <SectionShell id="features">
+    <SectionShell id="features" className="z-[2]">
       <SectionEyebrow
         index={index}
         label="Studio features"

@@ -6,6 +6,8 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub struct RawPollJobStatusResponse {
   pub status: String,
+  pub error: Option<String>,
+  pub error_type: Option<String>,
   pub request_id: Option<String>,
   pub response_url: Option<String>,
   pub status_url: Option<String>,

@@ -1,13 +1,16 @@
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use enums::common::payments_namespace::PaymentsNamespace;
-use errors::AnyhowResult;
 use log::{error, info};
 use mysql_queries::queries::wallets::create_new_artcraft_wallet_for_owner_user::create_new_artcraft_wallet_for_owner_user;
 use mysql_queries::queries::wallets::find_primary_wallet_token_for_owner::find_primary_wallet_token_for_owner_using_connection;
+use mysql_queries::queries::wallets::generation_charge_recovery::insert_generation_charge_recovery::{
+  insert_generation_charge_recovery, InsertGenerationChargeRecoveryArgs,
+};
 use mysql_queries::queries::wallets::spend::try_to_spend_wallet_balance::try_to_spend_wallet_balance;
 use mysql_queries::queries::wallets::spend::wallet_spend_error::WalletSpendError;
 use sqlx::pool::PoolConnection;
 use sqlx::{Acquire, MySql};
+use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::users::UserToken;
 use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 use tokens::tokens::wallets::WalletToken;
@@ -24,38 +27,35 @@ pub async fn attempt_wallet_deduction_else_common_web_error(
   connection: &mut PoolConnection<MySql>
 ) -> Result<WalletDeductionResult, CommonWebError> {
 
-  let result = try_wallet_deduction(
-    user_token,
-    maybe_reference_token,
-    amount_to_deduct,
-    connection
-  ).await;
+  try_wallet_deduction(user_token, maybe_reference_token, amount_to_deduct, None, connection)
+    .await
+    .map_err(wallet_spend_web_error)
+}
 
-  // Infallible for now.
-  match result {
-    Ok(deduction_result) => Ok(deduction_result),
-    Err(err) => Err(match err {
-      WalletSpendError::InvalidAmountToSpend => {
-        log::error!("invalid spend amount charged");
-        CommonWebError::PaymentRequired
-      }
-      WalletSpendError::InsufficientBalance { requested_to_spend_amount, available_amount } => {
-        log::error!("payment is required - requested: {}, available: {}", requested_to_spend_amount, available_amount);
-        CommonWebError::PaymentRequired
-      }
-      WalletSpendError::SelectError(err) => {
-        log::error!("SQL error (select) in attempt_wallet_deduction: {:?}", err);
-        CommonWebError::from_error(err)
-      }
-      WalletSpendError::SelectOptionalError(err) => {
-        log::error!("SQL error (select optional) in attempt_wallet_deduction: {:?}", err);
-        CommonWebError::from_error(err)
-      }
-      WalletSpendError::SqlxError(err) => {
-        log::error!("SQL error (sqlx) in attempt_wallet_deduction: {:?}", err);
-        CommonWebError::from_error(err)
-      }
-    }),
+pub async fn deduct_recoverable_generation_charge(
+  user_token: &UserToken,
+  job_token: &InferenceJobToken,
+  amount_to_deduct: u64,
+  connection: &mut PoolConnection<MySql>,
+) -> Result<WalletDeductionResult, CommonWebError> {
+  try_wallet_deduction(user_token, Some(job_token.as_str()), amount_to_deduct, Some(job_token), connection)
+    .await
+    .map_err(wallet_spend_web_error)
+}
+
+fn wallet_spend_web_error(err: WalletSpendError) -> CommonWebError {
+  match err {
+    WalletSpendError::InvalidAmountToSpend => {
+      error!("invalid spend amount charged");
+      CommonWebError::PaymentRequired
+    }
+    WalletSpendError::InsufficientBalance { requested_to_spend_amount, available_amount } => {
+      error!("payment is required - requested: {}, available: {}", requested_to_spend_amount, available_amount);
+      CommonWebError::PaymentRequired
+    }
+    WalletSpendError::SelectError(err) => CommonWebError::from_error(err),
+    WalletSpendError::SelectOptionalError(err) => CommonWebError::from_error(err),
+    WalletSpendError::SqlxError(err) => CommonWebError::from_error(err),
   }
 }
 
@@ -63,6 +63,7 @@ async fn try_wallet_deduction(
   owner_user_token: &UserToken,
   maybe_reference_token: Option<&str>,
   amount_to_deduct: u64,
+  recovery_job_token: Option<&InferenceJobToken>,
   connection: &mut PoolConnection<MySql>
 ) -> Result<WalletDeductionResult, WalletSpendError>
 {
@@ -84,6 +85,13 @@ async fn try_wallet_deduction(
 
   match result {
     Ok(deduction_result) => {
+      if let Some(job_token) = recovery_job_token {
+        insert_generation_charge_recovery(InsertGenerationChargeRecoveryArgs {
+          job_token,
+          ledger_entry_token: &deduction_result.ledger_entry_token,
+          mysql_executor: &mut *transaction,
+        }).await?;
+      }
       transaction.commit().await?;
       Ok(deduction_result)
     },
