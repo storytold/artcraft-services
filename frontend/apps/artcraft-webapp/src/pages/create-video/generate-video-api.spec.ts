@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getGenerateWithSound, useCreateVideoStore } from "./create-video-store";
 import { enqueueVideoGeneration } from "./generate-video-api";
 
 const { generateVideo } = vi.hoisted(() => ({ generateVideo: vi.fn() }));
@@ -10,6 +11,54 @@ vi.mock("@storyteller/api", () => ({
   JobsApi: class {},
   HttpApiError: class extends Error {},
 }));
+
+describe("HappyWan output sound", () => {
+  const models = ["happy_wan_1p0", "happy_wan_prime"];
+
+  beforeEach(async () => {
+    useCreateVideoStore.getState().resetAccountState();
+    localStorage.setItem("artcraft-video-batches", JSON.stringify({
+      state: { ui: { generateWithSound: false } },
+      version: 2,
+    }));
+    await useCreateVideoStore.persist.rehydrate();
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_video",
+    });
+  });
+
+  it.each(models)("%s sends audio on for an existing composer draft", async (model) => {
+    const { ui } = useCreateVideoStore.getState();
+    await enqueueVideoGeneration({
+      model,
+      prompt: "A clock ticking in a kitchen",
+      generateAudio: getGenerateWithSound(ui, model),
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model,
+      generate_audio: true,
+    }));
+    expect(getGenerateWithSound(ui, "veo_3p1")).toBe(false);
+  });
+
+  it.each(models)("%s retains an explicit sound-off choice after reload", async (model) => {
+    useCreateVideoStore.getState().setGenerateWithSound(model, false);
+    await useCreateVideoStore.persist.rehydrate();
+    const { ui } = useCreateVideoStore.getState();
+    await enqueueVideoGeneration({
+      model,
+      prompt: "A clock ticking in a kitchen",
+      generateAudio: getGenerateWithSound(ui, model),
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model,
+      generate_audio: false,
+    }));
+    const otherModel = models.find((candidate) => candidate !== model);
+    expect(getGenerateWithSound(ui, otherModel)).toBe(true);
+  });
+});
 
 describe("enqueueVideoGeneration output format", () => {
   beforeEach(() => {
@@ -66,5 +115,130 @@ describe("MAGI-2 Omni Reference", () => {
       reference_video_media_tokens: ["video_1"],
       reference_audio_media_tokens: ["audio_1"],
     }));
+  });
+});
+
+describe("enqueueVideoGeneration Seedance Draft", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_video",
+    });
+  });
+
+  it("sends draft mode with the original reference inputs", async () => {
+    await enqueueVideoGeneration({
+      model: "seedance_2p5",
+      prompt: "Match the movement in @Video1",
+      resolution: "four_eighty_p",
+      referenceVideoMediaTokens: ["m_ref"],
+      referenceAudioMediaTokens: ["m_audio"],
+      seedanceDraft: { operation: "preview" },
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      resolution: "four_eighty_p",
+      reference_video_media_tokens: ["m_ref"],
+      reference_audio_media_tokens: ["m_audio"],
+      seedance_draft: { operation: "preview" },
+    }));
+  });
+
+  it("finishes the selected draft without submitting a new prompt", async () => {
+    await enqueueVideoGeneration({
+      model: "seedance_2p5",
+      resolution: "four_k",
+      seedanceDraft: { operation: "finish", media_token: "m_draft" },
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      prompt: undefined,
+      resolution: "four_k",
+      seedance_draft: { operation: "finish", media_token: "m_draft" },
+    }));
+  });
+});
+
+describe("Muse Video 2", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_muse",
+    });
+  });
+
+  it.each(["edit", "continue"] as const)("sends the %s operation with its source clips", async (operation) => {
+    await enqueueVideoGeneration({
+      model: "muse_video_2",
+      prompt: "Keep the same character",
+      videoTransformOperation: operation,
+      referenceVideoMediaTokens: ["media_source"],
+      referenceImageMediaTokens: ["media_reference"],
+      referenceAudioMediaTokens: ["media_audio"],
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      video_transform_operation: operation,
+      reference_video_media_tokens: ["media_source"],
+      reference_image_media_tokens: ["media_reference"],
+      reference_audio_media_tokens: ["media_audio"],
+      start_frame_image_media_token: null,
+    }));
+  });
+
+  it("sends Omni references without a video operation", async () => {
+    await enqueueVideoGeneration({
+      model: "muse_video_2",
+      referenceImageMediaTokens: ["media_reference"],
+      referenceAudioMediaTokens: ["media_audio"],
+    });
+    const [request] = generateVideo.mock.lastCall!;
+    expect(request).toMatchObject({
+      reference_image_media_tokens: ["media_reference"],
+      reference_audio_media_tokens: ["media_audio"],
+      reference_video_media_tokens: null,
+    });
+    expect(request).not.toHaveProperty("video_transform_operation");
+  });
+});
+
+describe("HappyWan video operations", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_happywan",
+    });
+  });
+
+  it.each([
+    ["happy_wan_1p0", "edit"],
+    ["happy_wan_1p0", "extend"],
+    ["happy_wan_prime", "edit"],
+    ["happy_wan_prime", "extend"],
+  ] as const)("sends %s %s through its own operation field", async (model, operation) => {
+    const isPrime = model === "happy_wan_prime";
+    const referenceVideos = isPrime ? ["media_source", "media_reference"] : ["media_source"];
+    const duration = isPrime && operation === "extend" ? 5 : undefined;
+    const referenceImages = operation === "edit" ? ["media_image"] : undefined;
+    const referenceAudio = operation === "edit" ? ["media_audio"] : undefined;
+    await enqueueVideoGeneration({
+      model,
+      prompt: "Keep the camera motion",
+      happyWanOperation: operation,
+      referenceVideoMediaTokens: referenceVideos,
+      referenceImageMediaTokens: referenceImages,
+      referenceAudioMediaTokens: referenceAudio,
+      duration,
+    });
+
+    const [request] = generateVideo.mock.lastCall!;
+    expect(request).toMatchObject({
+      model,
+      happy_wan_operation: operation,
+      reference_video_media_tokens: referenceVideos,
+      reference_image_media_tokens: referenceImages ?? null,
+      reference_audio_media_tokens: referenceAudio ?? null,
+      duration_seconds: duration ?? null,
+      aspect_ratio: null,
+      start_frame_image_media_token: null,
+    });
+    expect(request).not.toHaveProperty("video_transform_operation");
   });
 });

@@ -1,6 +1,9 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_image_models::{OmniGenImageModelDetails, OmniGenImageModelProviderDetails, OmniGenImageModelsResponse, OmniGenImageProviderModelDetails};
 use artcraft_router::generate::generate_image::providers::fal::flux_3p1_image::MAX_REFERENCE_IMAGES as FLUX_MAX_REFERENCE_IMAGES;
 use artcraft_router::generate::generate_image::providers::fal::nano_banana_2p1_and_3::MAX_REFERENCE_IMAGES;
+use artcraft_router::generate::generate_image::providers::fal::muse_image_2::{
+  MAX_BATCH_COUNT as MUSE_MAX_BATCH_COUNT, MAX_REFERENCE_IMAGES as MUSE_MAX_REFERENCE_IMAGES,
+};
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_image_model::CommonImageModel;
 use enums::common::generation::common_resolution::CommonResolution;
@@ -264,6 +267,22 @@ fn build_omni_gen_image_models() -> Vec<OmniGenImageModelDetails> {
     batch_size_min: Some(1),
     batch_size_max: Some(4),
     batch_size_default: Some(4),
+    ..Default::default()
+  });
+
+  models.push(OmniGenImageModelDetails {
+    model: CommonImageModel::MuseImage2,
+    full_name: Some("Muse Image 2".to_string()),
+    text_prompt_supported: Some(true),
+    image_refs_supported: Some(true),
+    image_edit_supported: Some(true),
+    image_refs_max: Some(MUSE_MAX_REFERENCE_IMAGES),
+    aspect_ratio_options: Some(STANDARD_IMAGE_ASPECT_RATIOS.to_vec()),
+    aspect_ratio_default: Some(CommonAspectRatio::Auto),
+    aspect_ratio_default_when_editing: Some(CommonAspectRatio::Auto),
+    batch_size_min: Some(1),
+    batch_size_max: Some(MUSE_MAX_BATCH_COUNT),
+    batch_size_default: Some(1),
     ..Default::default()
   });
 
@@ -757,6 +776,10 @@ fn build_omni_gen_image_model_providers() -> Vec<OmniGenImageModelProviderDetail
       },
       OmniGenImageProviderModelDetails {
         model: CommonImageModel::NanoBanana2,
+        overrides: None,
+      },
+      OmniGenImageProviderModelDetails {
+        model: CommonImageModel::MuseImage2,
         overrides: None,
       },
       OmniGenImageProviderModelDetails {
