@@ -214,6 +214,20 @@ mod tests {
     assert!(retain_public_addresses(addrs).is_empty());
   }
 
+  // Neither lookup needs the network: `localhost` comes from the hosts file and an address
+  // literal resolves to itself.
+  #[tokio::test]
+  async fn resolver_refuses_names_that_resolve_to_internal_addresses() {
+    let error = PublicOnlyResolver.resolve(Name::from("localhost")).await.err().expect("localhost is loopback");
+    assert_eq!(error.to_string(), "localhost does not resolve to a public address");
+  }
+
+  #[tokio::test]
+  async fn resolver_keeps_public_addresses() {
+    let addrs = PublicOnlyResolver.resolve(Name::from("93.184.216.34")).await.expect("public address").collect::<Vec<_>>();
+    assert_eq!(addrs, vec!["93.184.216.34:0".parse::<SocketAddr>().unwrap()]);
+  }
+
   #[test]
   fn allows_public_destinations() {
     for u in ["https://example.com/a.png", "http://8.8.8.8/", "https://cdn.example.com:8443/x", "http://100.128.0.1/"] {
