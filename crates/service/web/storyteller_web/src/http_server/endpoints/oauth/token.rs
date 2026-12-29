@@ -25,6 +25,9 @@ const ACCESS_TTL_SECONDS: i64 = 3600;
 const REFRESH_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
 
 /// Exchange an authorization code or rotate a refresh token. The body is form-encoded.
+///
+/// This route inherits the application's origin CORS policy and is intended for server-side
+/// or native loopback clients rather than third-party browser origins.
 pub async fn oauth_token_handler(http_request: HttpRequest, body: web::Bytes, server_state: web::Data<Arc<ServerState>>) -> Result<HttpResponse, CommonWebError> {
   if !form_content_type(&http_request) {
     return Ok(oauth_error(StatusCode::BAD_REQUEST, "invalid_request"));

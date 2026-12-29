@@ -5,6 +5,7 @@ use actix_web::HttpRequest;
 use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use tokens::tokens::oauth::OauthClientToken;
+use utoipa::ToSchema;
 
 use http_server_common::request::get_request_ip::get_request_ip;
 use mysql_queries::queries::oauth_client_redirects::insert_oauth_redirect::{insert_oauth_redirect, InsertOauthRedirectArgs};
@@ -19,13 +20,13 @@ use crate::state::server_state::ServerState;
 const MAX_NAME_LEN: usize = 80;
 const MAX_REDIRECTS: usize = 8;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct RegisterOauthClientRequest {
   client_name: String,
   redirect_uris: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct RegisterOauthClientResponse {
   client_id: String,
   client_name: String,
