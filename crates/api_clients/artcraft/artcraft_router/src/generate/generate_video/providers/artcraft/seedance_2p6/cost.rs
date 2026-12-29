@@ -12,8 +12,8 @@ const RETAIL_MARKUP_PERCENT: u64 = 115;
 // is present, the reference rate applies to the combined input and output.
 fn supplier_cost_units(settings: &Seedance2p6Settings) -> u64 {
   let (output_rate, reference_rate) = match (settings.variant, settings.resolution) {
-    (Seedance2p6Variant::Flash, CommonResolution::TenEightyP) => (4_184, 2_570),
-    (Seedance2p6Variant::Flash, _) => (1_678, 1_031),
+    (Seedance2p6Variant::Flash, CommonResolution::TenEightyP) => (4_372, 2_686),
+    (Seedance2p6Variant::Flash, _) => (1_753, 1_077),
     (Seedance2p6Variant::Standard, CommonResolution::FourK) => (10_663, 6_611),
     (Seedance2p6Variant::Standard, CommonResolution::TenEightyP) => (6_611, 3_945),
     (Seedance2p6Variant::Standard, _) => (2_678, 1_611),
@@ -63,8 +63,8 @@ mod tests {
       (RouterVideoModel::Seedance2p6, RouterResolution::SevenTwentyP, 154, 278),
       (RouterVideoModel::Seedance2p6, RouterResolution::TenEightyP, 381, 681),
       (RouterVideoModel::Seedance2p6, RouterResolution::FourK, 614, 1_141),
-      (RouterVideoModel::Seedance2p6Flash, RouterResolution::SevenTwentyP, 97, 178),
-      (RouterVideoModel::Seedance2p6Flash, RouterResolution::TenEightyP, 241, 444),
+      (RouterVideoModel::Seedance2p6Flash, RouterResolution::SevenTwentyP, 101, 186),
+      (RouterVideoModel::Seedance2p6Flash, RouterResolution::TenEightyP, 252, 464),
     ] {
       let builder = GenerateVideoRequestBuilder { model, resolution: Some(resolution), ..Default::default() };
       let settings = Seedance2p6Settings::from_builder(&builder).unwrap();

@@ -5,6 +5,7 @@ import {
   releaseDownloads,
   type CraftDownload,
 } from "./crafting-apps";
+import { LAUNCHER_REPO_NAME } from "./links";
 
 // ArtCraft Launcher: one small native app that installs, updates and opens
 // every Crafting App. The /apps hub's main button downloads it and every
@@ -15,7 +16,7 @@ import {
 // hides every launcher download.
 
 export const CRAFT_LAUNCHER_NAME = "ArtCraft Launcher";
-export const CRAFT_LAUNCHER_REPO = `${CRAFTING_APPS_GITHUB_ORG}/craft-launcher`;
+export const CRAFT_LAUNCHER_REPO = `${CRAFTING_APPS_GITHUB_ORG}/${LAUNCHER_REPO_NAME}`;
 
 /** Every launcher release file, or none while the release is null. */
 export function craftLauncherDownloads(): CraftDownload[] {
