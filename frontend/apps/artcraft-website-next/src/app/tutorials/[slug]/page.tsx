@@ -92,7 +92,7 @@ export default async function TutorialArticlePage({
         </div>
       </PageHeader>
 
-      <SectionShell id="articles">
+      <SectionShell id="articles" className="z-[2]">
         {videoId && (
           <figure className="border-b border-line">
             <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-2.5 md:px-10">

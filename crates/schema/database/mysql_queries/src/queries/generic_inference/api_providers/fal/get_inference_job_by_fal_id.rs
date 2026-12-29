@@ -5,6 +5,7 @@ use sqlx::pool::PoolConnection;
 use sqlx::{MySql, MySqlPool};
 
 use enums::by_table::generic_inference_jobs::inference_job_external_third_party::InferenceJobExternalThirdParty;
+use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
 use enums::common::job_status_plus::JobStatusPlus;
 use enums::common::platform_type::PlatformType;
 use errors::AnyhowResult;
@@ -13,6 +14,7 @@ use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::non_unique::debug_logs_event_token::DebugLogEventToken;
 use tokens::tokens::prompts::PromptToken;
 use tokens::tokens::users::UserToken;
+use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
 
 use crate::helpers::boolean_converters::i8_to_bool;
 use crate::payloads::generic_inference_args::generic_inference_args::{GenericInferenceArgs, PolymorphicInferenceArgs};
@@ -25,6 +27,8 @@ pub struct FalJobDetails {
 
   pub external_third_party: InferenceJobExternalThirdParty,
   pub external_third_party_id: String,
+  pub maybe_model_type: Option<InferenceModelType>,
+  pub maybe_wallet_ledger_entry_token: Option<WalletLedgerEntryToken>,
 
   pub maybe_creator_user_token: Option<UserToken>,
   pub maybe_creator_anonymous_visitor_token: Option<AnonymousVisitorTrackingToken>,
@@ -50,6 +54,8 @@ struct RawJobRecord {
 
   // NB: Nullable, but required to be filled for this query
   external_third_party_id: Option<String>,
+  maybe_model_type: Option<InferenceModelType>,
+  maybe_wallet_ledger_entry_token: Option<WalletLedgerEntryToken>,
 
   maybe_creator_user_token: Option<UserToken>,
   maybe_creator_anonymous_visitor_token: Option<AnonymousVisitorTrackingToken>,
@@ -90,6 +96,8 @@ SELECT
     
     jobs.maybe_external_third_party as `external_third_party: enums::by_table::generic_inference_jobs::inference_job_external_third_party::InferenceJobExternalThirdParty`,
     jobs.maybe_external_third_party_id as `external_third_party_id`,
+    jobs.maybe_model_type as `maybe_model_type: enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType`,
+    jobs.maybe_wallet_ledger_entry_token as `maybe_wallet_ledger_entry_token: tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken`,
 
     jobs.maybe_creator_user_token as `maybe_creator_user_token: tokens::tokens::users::UserToken`,
     jobs.maybe_creator_anonymous_visitor_token as `maybe_creator_anonymous_visitor_token: tokens::tokens::anonymous_visitor_tracking::AnonymousVisitorTrackingToken`,
@@ -136,6 +144,8 @@ fn raw_record_to_public_result(record: RawJobRecord) -> AnyhowResult<FalJobDetai
     status: record.status,
     external_third_party: record.external_third_party.ok_or_else(|| anyhow!("missing external_third_party"))?,
     external_third_party_id: record.external_third_party_id.ok_or_else(|| anyhow!("missing external_third_party_id"))?,
+    maybe_model_type: record.maybe_model_type,
+    maybe_wallet_ledger_entry_token: record.maybe_wallet_ledger_entry_token,
     maybe_creator_user_token: record.maybe_creator_user_token,
     maybe_creator_anonymous_visitor_token: record.maybe_creator_anonymous_visitor_token,
     creator_ip_address: record.creator_ip_address,

@@ -2,4 +2,5 @@ pub mod get_inference_job_by_fal_id;
 pub mod insert_generic_inference_job_for_fal_queue;
 pub mod insert_generic_inference_job_for_fal_queue_mock_failure;
 pub mod insert_generic_inference_job_for_fal_queue_with_apriori_job_token;
+pub mod list_stalled_muse_video_jobs;
 pub mod mark_fal_generic_inference_job_successfully_done;

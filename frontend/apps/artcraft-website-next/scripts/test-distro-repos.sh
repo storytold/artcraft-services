@@ -169,9 +169,11 @@ test_ubuntu() {
   echo ">>> Testing Ubuntu 26.04 (APT) with $UBUNTU_IMAGE against $BASE_URL"
   echo "$BANNER_SEP"
 
-  local apt_pkgs apt_install_pkgs
+  local apt_pkgs apt_install_pkgs apt_bins
   apt_pkgs="$(manifest_info apt-packages)"
   apt_install_pkgs="$(manifest_info apt-install-packages)"
+  # A package may be named differently from its command (ArtCraft Studio's .deb is art-craft).
+  apt_bins="$(manifest_info apt-install-binaries)"
   manifest_info apt-checksums > /tmp/expected-apt.sha256
 
   $CONTAINER_TOOL run --rm --network host --tmpfs /tmp/pkg:exec \
@@ -218,7 +220,7 @@ test_ubuntu() {
     if [[ "'"$INSTALL_NATIVE"'" == 1 ]]; then
     echo "--- Testing real installation of native packages ---"
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends '"$apt_install_pkgs"'
-    for pkg in '"$apt_install_pkgs"'; do
+    for pkg in '"$apt_bins"'; do
       if [[ ! -x "/usr/bin/$pkg" ]]; then
         echo "Error: Binary /usr/bin/$pkg not found or not executable after installation!" >&2
         exit 1
@@ -237,9 +239,11 @@ test_debian() {
   echo ">>> Testing Debian (APT) with $DEBIAN_IMAGE against $BASE_URL"
   echo "$BANNER_SEP"
 
-  local apt_pkgs apt_install_pkgs
+  local apt_pkgs apt_install_pkgs apt_bins
   apt_pkgs="$(manifest_info apt-packages)"
   apt_install_pkgs="$(manifest_info apt-install-packages)"
+  # A package may be named differently from its command (ArtCraft Studio's .deb is art-craft).
+  apt_bins="$(manifest_info apt-install-binaries)"
   manifest_info apt-checksums > /tmp/expected-apt.sha256
 
   $CONTAINER_TOOL run --rm --network host --tmpfs /tmp/pkg:exec \
@@ -269,7 +273,7 @@ test_debian() {
 
     if [[ "'"$INSTALL_NATIVE"'" == 1 ]]; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends '"$apt_install_pkgs"'
-    for pkg in '"$apt_install_pkgs"'; do
+    for pkg in '"$apt_bins"'; do
       [[ -x "/usr/bin/$pkg" ]] || { echo "Error: Binary /usr/bin/$pkg not found or not executable after installation!" >&2; exit 1; }
       echo "  ✓ /usr/bin/$pkg verified executable"
     done

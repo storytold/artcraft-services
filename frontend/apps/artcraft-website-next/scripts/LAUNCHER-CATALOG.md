@@ -46,6 +46,24 @@ missing evidence leaves that optional nightly record unverified so the launcher 
 to GitHub.
 No stable or legacy Linux repository selection is changed.
 
+### Asset sizes for stable and prerelease releases
+
+`SHA256SUMS.txt` has names and hashes but no sizes, so the launcher could not show an install
+size for an app that is not installed. The release reconciliation workflow records the asset
+sizes of each release it selects in `src/lib/craft-release-asset-sizes.json`, keyed
+`owner/repo@tag`, with a byte count and SHA-256 digest for each asset name. `scripts/release-asset-sizes.mjs`
+holds both halves: `collectAssetSizes` for the workflow and `applyRecordedSizes` for the generator.
+
+The launcher may enforce the size during a download. The generator adds `size_bytes` only
+when the recorded name and digest match the current checksum list. Replacing a file under
+the same tag and name invalidates its earlier size.
+
+- An asset with no record has no `size_bytes`. The generator never writes 0.
+- A recorded name that is not in `SHA256SUMS.txt` is ignored. It does not add an asset.
+- A missing, malformed or stale size file never fails the build.
+
+Developer Builds do not use this file. They keep the stricter published asset match above.
+
 `scripts/sign-launcher-catalog.mjs` then signs the final
 `out/launcher-catalog.toml` bytes. It writes `out/launcher-catalog.toml.sig` as a
 base64-encoded, 64-byte Ed25519 detached signature followed by a newline. This
@@ -87,6 +105,34 @@ consumption remain launcher-side work; this PR hosts the compatible data only.
 
 Run signing checks with `npm run test:launcher-catalog`. They use ephemeral keys,
 verify exact bytes, and reject tampering, the wrong key, and invalid configuration.
+
+## Linux repository off switch
+
+ArtCraft Launcher and the Craft apps (craft-libs `craft-update`) silently move Linux installs onto
+the getartcraft.com package repositories. Both read an optional `[linux_repositories]` table from
+this signed catalog as an emergency off switch. With no table, every move is allowed.
+
+The only source is `scripts/launcher-linux-repositories.json`. Its checked-in value is `{}`, which
+emits no table. To stop every move, change it to:
+
+```json
+{ "move": false }
+```
+
+To stop one format only, set just that key, for example `{ "flatpak": false }`. The allowed keys are
+`move`, `deb`, `rpm`, `arch` and `flatpak`, and each value must be `true` or `false`. The generator
+writes exactly the keys you set. Any other key or value, malformed JSON, or a base catalog that sets
+`[linux_repositories]` itself fails the build, and the previous deployment stays live. To turn the
+moves back on, restore `{}`.
+
+Merging the change to `main` runs `.github/workflows/deploy.yml`, which calls the Cloudflare deploy
+hook to rebuild and re-sign the catalog. You can also run that workflow by hand on `main`. The catalog
+is served with `max-age=0, must-revalidate`, so it takes effect as soon as the deployment finishes.
+The launcher reads it at its next start, and apps at their next update check. Clients that are
+already running keep the copy they read until then.
+
+The generator reads no environment variables, so there is no faster override. An environment
+override would also skip review, and the deploy is a merge to `main` either way.
 
 ## Announcements
 

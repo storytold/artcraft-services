@@ -7,7 +7,6 @@ use sqlx::Acquire;
 
 use artcraft_api_defs::omni_api::generate_requests::omni_api_image_generate_request::OmniApiImageGenerateRequest;
 use artcraft_api_defs::omni_gen::generate_response::omni_gen_image_generate_response::OmniGenImageGenerateResponse;
-use artcraft_router::generate::generate_image::generate_image_response::GenerateImageResponse;
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::by_table::prompt_context_items::prompt_context_semantic_type::PromptContextSemanticType;
@@ -19,13 +18,11 @@ use enums::common::generation_provider::GenerationProvider;
 use enums::common::platform_type::PlatformType;
 use http_server_common::request::get_request_ip::get_request_ip;
 use mysql_queries::queries::debug_logs::insert_debug_log::{insert_debug_log, InsertDebugLogArgs};
-use mysql_queries::queries::generic_inference::api_providers::kinovi_web::insert_generic_inference_job_for_kinovi_web_queue_with_apriori_job_token::KinoviVersion;
 use mysql_queries::queries::idepotency_tokens::insert_idempotency_token::insert_idempotency_token;
 use mysql_queries::queries::prompt_context_items::insert_batch_prompt_context_items::{
   insert_batch_prompt_context_items, InsertBatchArgs, PromptContextItem,
 };
 use mysql_queries::queries::prompts::insert_prompt::{insert_prompt, InsertPromptArgs};
-use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::non_unique::debug_logs_event_token::DebugLogEventToken;
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
@@ -34,10 +31,9 @@ use crate::http_server::endpoints::generate::common::payments_error_test::paymen
 use crate::http_server::endpoints::omni_api::generate::image::check_request::check_request;
 use crate::http_server::endpoints::omni_api::generate::image::hydrate_to_router_request::hydrate_to_router_request;
 use crate::http_server::endpoints::omni_api::generate::image::ingest_url_inputs::ingest_url_inputs;
-use crate::http_server::endpoints::omni_api::generate::image::insert_db_job::insert_fal_job::{insert_fal_job, InsertFalJobArgs};
-use crate::http_server::endpoints::omni_api::generate::image::insert_db_job::insert_kinovi_web_jobs::{insert_kinovi_web_jobs, InsertKinoviWebJobsArgs};
-use crate::http_server::endpoints::omni_api::generate::image::insert_db_job::shared_job_args::SharedJobArgs;
-use crate::http_server::endpoints::omni_api::generate::image::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
+use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::insert_image_generation_job::insert_image_generation_job;
+use crate::http_server::endpoints::omni_gen::generate::image::insert_db_job::shared_job_args::SharedJobArgs;
+use crate::http_server::endpoints::omni_gen::generate::image::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use crate::http_server::endpoints::omni_api::shared_utils::kinovi_account::KinoviAccount;
 use crate::http_server::user_lookup::api_keys::require_api_key_user::require_api_key_user;
 use crate::http_server::user_lookup::user_session::session_utils::lookup::user_session_feature_flags::UserSessionFeatureFlags;
@@ -86,8 +82,6 @@ pub async fn omni_api_image_generate_handler(
   let api_session = require_api_key_user(&http_request, &mut *mysql_connection).await?;
 
   let user_token = &api_session.user_token;
-
-  // ==================== MODEL ACCESS CHECK ==================== //
 
   // API-key users have no per-user feature flags today.
   let user_feature_flags = UserSessionFeatureFlags::new(None);
@@ -298,63 +292,20 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // so the row lands on the correct queue (the KinoviWeb/Kinovi worker
   // for Midjourney; the Fal worker for everything else).
 
-  let job_token: InferenceJobToken = match &pipeline_result.response {
-    GenerateImageResponse::KinoviWeb(payload) => {
-      info!("Inserting kinovi_web image job(s) with token: {:?}", pipeline_result.apriori_job_token);
-
-      let kinovi_version = match kinovi_account {
-        KinoviAccount::Volcengine => KinoviVersion::Volcengine,
-        KinoviAccount::BytePlus => KinoviVersion::BytePlus,
-        KinoviAccount::BytePlusUltra => KinoviVersion::BytePlusUltra,
-      };
-
-      let result = insert_kinovi_web_jobs(InsertKinoviWebJobsArgs {
-        primary_order_id: &payload.order_id,
-        maybe_additional_order_ids: payload.maybe_order_ids.as_deref(),
-        maybe_wallet_ledger_entry_token: pipeline_result.maybe_wallet_ledger_entry_token.as_ref(),
-        kinovi_version,
-        shared: SharedJobArgs {
-          apriori_job_token: &pipeline_result.apriori_job_token,
-          idempotency_token: &idempotency_token,
-          user_token,
-          maybe_avt_token: None, // AVT tokens are web-session only; API-key callers have none.
-          maybe_model_type: request.model.map(|v| v.to_common_model_type()),
-          maybe_prompt_token: prompt_token.as_ref(),
-          maybe_debug_log_event_token: Some(&debug_log_event_token),
-          maybe_platform_type,
-          ip_address: &ip_address,
-          transaction: &mut transaction,
-        },
-      }).await?;
-      result.primary_job_token
-    }
-    GenerateImageResponse::Fal(payload) => {
-      info!("Inserting fal image job with token: {:?}", pipeline_result.apriori_job_token);
-      let external_job_id = payload.request_id.clone().unwrap_or_default();
-      insert_fal_job(InsertFalJobArgs {
-        external_job_id: &external_job_id,
-        shared: SharedJobArgs {
-          apriori_job_token: &pipeline_result.apriori_job_token,
-          idempotency_token: &idempotency_token,
-          user_token,
-          maybe_avt_token: None, // AVT tokens are web-session only; API-key callers have none.
-          maybe_model_type: request.model.map(|v| v.to_common_model_type()),
-          maybe_prompt_token: prompt_token.as_ref(),
-          maybe_debug_log_event_token: Some(&debug_log_event_token),
-          maybe_platform_type,
-          ip_address: &ip_address,
-          transaction: &mut transaction,
-        },
-      }).await?
-    }
-    GenerateImageResponse::Artcraft(payload) => {
-      // The omni image pipeline never dispatches via the Artcraft provider
-      // itself today (everything routes to Fal or Kinovi), but the response
-      // variant exists so we cover it defensively — Artcraft jobs come back
-      // already inserted server-side, so just propagate the token.
-      payload.inference_job_token.clone()
-    }
+  let shared = SharedJobArgs {
+    apriori_job_token: &pipeline_result.apriori_job_token,
+    idempotency_token: &idempotency_token,
+    user_token,
+    maybe_avt_token: None, // AVT tokens are web-session only; API-key callers have none.
+    maybe_model_type: request.model.map(|v| v.to_common_model_type()),
+    maybe_prompt_token: prompt_token.as_ref(),
+    maybe_debug_log_event_token: Some(&debug_log_event_token),
+    maybe_platform_type,
+    ip_address: &ip_address,
+    transaction: &mut transaction,
   };
+
+  let job_token = insert_image_generation_job(&pipeline_result, kinovi_account, shared).await?;
 
   transaction.commit().await.map_err(|err| {
     error!("Error committing transaction: {:?}", err);

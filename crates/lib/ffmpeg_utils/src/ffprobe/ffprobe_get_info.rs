@@ -52,6 +52,16 @@ pub fn ffprobe_get_info_from_bytes(bytes: &[u8]) -> AnyhowResult<VideoInfo> {
   ffprobe_get_info(file.path())
 }
 
+/// Read the duration of the first audio track, using the container as a fallback.
+pub fn ffprobe_get_audio_duration_millis(path: impl AsRef<Path>) -> AnyhowResult<Option<u32>> {
+  let result = ffprobe::ffprobe(path)?;
+  let Some(stream) = result.streams.iter().find(|stream| stream.codec_type.as_deref() == Some("audio")) else {
+    return Ok(None);
+  };
+  Ok([stream.duration.as_deref(), result.format.duration.as_deref()]
+    .into_iter().flatten().find_map(|seconds| parse_seconds(seconds).ok()))
+}
+
 fn info_from_probe(result: FfProbe) -> VideoInfo {
   let Some(stream) = result.streams.iter().find(|stream| {
     stream.codec_type.as_deref() == Some("video") && stream.disposition.attached_pic == 0

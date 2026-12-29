@@ -138,3 +138,57 @@ describe("buildAudioRequest capability gating", () => {
     expect(first.idempotency_token).not.toBe(second.idempotency_token);
   });
 });
+
+describe("Seed Audio 1.5 mode requests", () => {
+  const model = { ...SEED_AUDIO, model: "seed_audio_1p5", audio_references_max: 6 };
+
+  it("passes image and voice reference options through the existing text mode", () => {
+    const withImage = buildAudioRequest(model, {
+      ...BASE_SETTINGS,
+      seedAudioMode: "text_to_audio",
+      audioMediaTokens: [],
+    });
+    expect(withImage.image_media_tokens).toEqual(["mf_image1"]);
+    const withVoice = buildAudioRequest(model, {
+      ...BASE_SETTINGS,
+      seedAudioMode: "text_to_audio",
+      imageMediaTokens: [],
+      audioMediaTokens: ["mf_audio1", "mf_audio2"],
+    });
+    expect(withVoice.audio_media_tokens).toEqual(["mf_audio1", "mf_audio2"]);
+    expect(withVoice.video_media_token).toBeUndefined();
+  });
+
+  it("sends the complete script, video and voice references for dubbing", () => {
+    const request = buildAudioRequest(model, {
+      ...BASE_SETTINGS,
+      seedAudioMode: "video_dubbing",
+      videoMediaToken: "mf_video",
+    });
+    expect(request.video_media_token).toBe("mf_video");
+    expect(request.audio_media_tokens).toEqual(["mf_audio1"]);
+    expect(request.prompt).toBe(BASE_SETTINGS.prompt);
+    expect(request.image_media_tokens).toBeNull();
+  });
+
+  it("sends only source and language options for translation", () => {
+    const request = buildAudioRequest(model, {
+      ...BASE_SETTINGS,
+      seedAudioMode: "video_translation",
+      videoMediaToken: "mf_video",
+      targetLanguage: "es-MX",
+    });
+    expect(request.video_media_token).toBe("mf_video");
+    expect(request.target_language).toBe("es-MX");
+    expect(request.audio_media_tokens).toBeNull();
+    expect(request.prompt).toBeNull();
+    expect(request.speed).toBeNull();
+  });
+
+  it("sends the source audio without a prompt for stem separation", () => {
+    const request = buildAudioRequest(model, { ...BASE_SETTINGS, seedAudioMode: "stem_separation" });
+    expect(request.audio_media_tokens).toEqual(["mf_audio1"]);
+    expect(request.image_media_tokens).toBeNull();
+    expect(request.prompt).toBeNull();
+  });
+});
