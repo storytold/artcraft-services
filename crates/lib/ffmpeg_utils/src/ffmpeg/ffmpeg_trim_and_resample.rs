@@ -140,10 +140,51 @@ pub fn ffmpeg_trim_and_resample(args: Args<'_>) -> AnyhowResult<()> {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use tempdir::TempDir;
+  use test_utils::test_file_path::test_file_path;
 
   #[test]
   fn output_frames_are_capped_by_the_frame_rate() {
     assert_eq!(max_output_frames(24), 24 * 7200);
     assert_eq!(max_output_frames(255), 255 * 7200);
+  }
+
+  #[test]
+  fn trims_and_resamples_a_video() {
+    let input_path = test_file_path("test_data/video/mov/majoras_mask_intro.mov")
+        .expect("test video should exist");
+    let temp_dir = TempDir::new_in("/tmp", "ffmpeg_trim_and_resample_test")
+        .expect("should create temp dir");
+    let output_path = temp_dir.path().join("resampled.mp4");
+
+    ffmpeg_trim_and_resample(Args {
+      video_input_path: &input_path,
+      video_output_path: &output_path,
+      maybe_new_frame_rate: Some(12),
+      maybe_start_offset: Some(Duration::from_secs(0)),
+      maybe_end_offset: Some(Duration::from_secs(1)),
+    }).expect("ffmpeg should succeed");
+
+    let probe = ffprobe::ffprobe(&output_path).expect("ffprobe should read the output");
+    let video_stream = probe.streams.iter()
+        .find(|s| s.codec_type.as_deref() == Some("video"))
+        .expect("should have a video stream");
+    assert_eq!(video_stream.r_frame_rate, "12/1");
+    let duration: f64 = probe.format.duration.as_deref().expect("duration").parse().expect("number");
+    assert!(duration <= 1.5, "output should be trimmed to about a second, got {duration}");
+  }
+
+  #[test]
+  fn a_failed_ffmpeg_run_is_an_error() {
+    let temp_dir = TempDir::new_in("/tmp", "ffmpeg_trim_and_resample_test")
+        .expect("should create temp dir");
+    let error = ffmpeg_trim_and_resample(Args {
+      video_input_path: &temp_dir.path().join("missing.mov"),
+      video_output_path: &temp_dir.path().join("out.mp4"),
+      maybe_new_frame_rate: None,
+      maybe_start_offset: None,
+      maybe_end_offset: None,
+    }).expect_err("ffmpeg cannot read a missing input");
+    assert!(error.to_string().contains("ffmpeg failed"), "{error}");
   }
 }
