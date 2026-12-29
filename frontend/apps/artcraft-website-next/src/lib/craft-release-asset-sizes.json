@@ -4739,256 +4739,6 @@
       "sha256": "56a050f5a3cf6e1ef9fa88a2ba355bb5d095c3c02c611d60dec3bda5856d5f8f"
     }
   },
-  "tangency-labs/solidcraft@v0.75.0-nightly.20261228.250.1": {
-    "SHA256SUMS.txt": {
-      "size": 7162,
-      "sha256": "5be61b01c17f45ac48928114d13d161524daa4e70930e829cffc340af5e9a524"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-freebsd-x86_64.tar.gz": {
-      "size": 249559214,
-      "sha256": "e860dee23592df34a979298f1732ec78aba16811fe1970085e7009383068be6f"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.AppImage": {
-      "size": 212408840,
-      "sha256": "6b1e672d8b50be6e9217910c313aca6453b699faf9fbd6d9b829ba1b604de2a3"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.AppImage.zsync": {
-      "size": 363304,
-      "sha256": "2144434c8226115b3731b412297853d4868cc5498429302fbd49547aece7a940"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.deb": {
-      "size": 189867076,
-      "sha256": "a8c2053e8b0765a95f80e74274a730038be77d6450334cce87c42ac92999b4ac"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.flatpak": {
-      "size": 137289056,
-      "sha256": "931ba88ca995c3c4c7419c2f687338a5d5b8321368c5297485cb55dc923c6da9"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.pkg.tar.zst": {
-      "size": 157806702,
-      "sha256": "5b220c5067d872413a0cb0a9ebc95d1ad80be89bc758943c955b000f695a155e"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.rpm": {
-      "size": 189877236,
-      "sha256": "7ef5f63e7873994a12d9c1e94591865743c7431d366c920accad5c881c7e3d43"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.snap": {
-      "size": 250347520,
-      "sha256": "8e4049b5c4462b239aeac0bd9cc270eacc4bf5e97ab4e7e84849c23f16206b13"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-aarch64.tar.gz": {
-      "size": 231598224,
-      "sha256": "c9cfa4172ccc6529fedc729ff665db8d4b66ba3fbdc733993244e8b654659009"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.AppImage": {
-      "size": 228682232,
-      "sha256": "caec29783315b5503b6517ab9141214416641d142556459315956e7fd4696fee"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.AppImage.zsync": {
-      "size": 391113,
-      "sha256": "8527f4498f909925e067433795a407004c852c514c4323e40931c29546c15739"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.deb": {
-      "size": 220859904,
-      "sha256": "eb7bc58fb7e0eb4154ce3634846309a7a5ea72fcd4956c28772ac9590cc925ca"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.flatpak": {
-      "size": 157715160,
-      "sha256": "8cc4cb3d5faa22ae8047d189ce1ac53c891b0188947bb3ebc109e2d724a5156b"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.pkg.tar.zst": {
-      "size": 169866332,
-      "sha256": "157767fe4ea7022a457d1763fdf7b1acc8abd62c13e1f9c86b7d664edcaaefb7"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.rpm": {
-      "size": 220870152,
-      "sha256": "1b206fc30cc0d43aa0a63a47bdd16fefc63bd635956f457491394943344b0420"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.snap": {
-      "size": 269410304,
-      "sha256": "2c0b11cc5077613764d29286179670cf7d574339c549c2b3e9ee050dfefa6dbb"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-linux-x86_64.tar.gz": {
-      "size": 251047362,
-      "sha256": "808a20ab1f9f86e3f6e8a3f89f1177a7f8c0ea016fe6b4fd0db214cd0c970d78"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-macos-aarch64.dmg": {
-      "size": 168213196,
-      "sha256": "fba85c1af7868a4d9b20b6999ce70f254235888658e87be84afd36017ed7e14c"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-macos-universal.dmg": {
-      "size": 361943394,
-      "sha256": "d4110b601e8e81f513258e73a563454e4c488dd2d00c5759a41250fc8ddfc646"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-macos-x86_64.dmg": {
-      "size": 195998979,
-      "sha256": "67d4fae1c5531b9a785eaaacfe1903c7ef348305ca1e33c5401342ae6e44a4b5"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-arm64-portable.zip": {
-      "size": 229255216,
-      "sha256": "bb81415aa9c6f5a29558e9104c7b64e42d3da8e04d18df0eff0f70aaf99763ee"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-arm64.msi": {
-      "size": 169979904,
-      "sha256": "07862e3a4e91d880f85664f63836a5381a8b4842fd5902ec5963d90f4bc06f53"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-arm64.pdb.zip": {
-      "size": 570972869,
-      "sha256": "4aeb4b7545879690119fcd812ae8f3ea78d33e80bf03b8e2cf35449dda35ab15"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-policy-templates.zip": {
-      "size": 10911,
-      "sha256": "16eae4bb2dc746acd2a6ba614f31f7bdfc1961ee7990076fbe95f726c6403f05"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-x64-portable.zip": {
-      "size": 252193237,
-      "sha256": "c9f8322d4e489ef1d73974ad8458c9aee3afc0e162308f19cd52e8efa91c6a7a"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-x64.msi": {
-      "size": 191217664,
-      "sha256": "e9f4c779e69c09dadce78f22e1d43843f81bf0bf714093600a58f1be7995e2f6"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-x64.pdb.zip": {
-      "size": 581028387,
-      "sha256": "657ecf84e9710b2b2484f11931e9b287522ef65deb4dc4251c6a71e1662f7c46"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-x86-portable.zip": {
-      "size": 222427210,
-      "sha256": "e7af07018ecda978d666bdca88471919ea8a9b76d86900e42bf2dfa80cf07bcf"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-x86.msi": {
-      "size": 173768704,
-      "sha256": "f610dd2b9b1bf34532e4e7cead953318ba264bb9373de9e1c9964ba7c8614ae2"
-    },
-    "solidcraft-0.75.0-nightly.20261228.250.1-windows-x86.pdb.zip": {
-      "size": 583963737,
-      "sha256": "fb3f222f8f1a52657af2a314fca9ddc3d1cb90bae613f4eb42108a45837da31e"
-    },
-    "solidcraft-0.75.0.dev202612282501-py3-none-any.whl": {
-      "size": 843391,
-      "sha256": "4875530c051954af94ff02e56db8dc85051b901618d3deb57a14010e091f0090"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-freebsd-x86_64.tar.gz": {
-      "size": 188233727,
-      "sha256": "31b71dca4c27474a2702686018a60d4427f8065912adc24f75bc4cc57f73d6e7"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-linux-aarch64.tar.gz": {
-      "size": 171347919,
-      "sha256": "06f7f400a2cdda0e1dfef045dd0aaa1e63420021a29ae0ef34be8d39c17664a5"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-linux-x86_64.tar.gz": {
-      "size": 189141250,
-      "sha256": "c69077db19ce9bfb706165e6f5e05197d6ae56698b8040ffe9ec581fbc199f13"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-macos-aarch64.zip": {
-      "size": 168290785,
-      "sha256": "41a339e50ea9359662ec0f6158bde58ed42249ffc69a0081e38ee11c19083c63"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-macos-x86_64.zip": {
-      "size": 188051431,
-      "sha256": "8c5e9fee01ecbcf12bbac75285f9eba7b459c06f2ddec312b3d915e8624d5a20"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-windows-arm64.zip": {
-      "size": 183440541,
-      "sha256": "cc6ebf5ba09d1d2fb91bd165c38f82a0da600538ab18743a4f5f547c1eef4553"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-windows-x64.zip": {
-      "size": 203317659,
-      "sha256": "9bfba775430a18ddf85fe5adb70877f10dfbf04a54cde6cd8719d9049b062feb"
-    },
-    "solidcraft-cli-0.75.0-nightly.20261228.250.1-windows-x86.zip": {
-      "size": 177522912,
-      "sha256": "6c91688ec15ddc34d3dc2a18672c3039d1dcf865c0414fcdeb0c1463723e17d7"
-    },
-    "solidcraft-linux-aarch64.AppImage": {
-      "size": 212408840,
-      "sha256": "6b1e672d8b50be6e9217910c313aca6453b699faf9fbd6d9b829ba1b604de2a3"
-    },
-    "solidcraft-linux-aarch64.deb": {
-      "size": 189867076,
-      "sha256": "a8c2053e8b0765a95f80e74274a730038be77d6450334cce87c42ac92999b4ac"
-    },
-    "solidcraft-linux-aarch64.flatpak": {
-      "size": 137289056,
-      "sha256": "931ba88ca995c3c4c7419c2f687338a5d5b8321368c5297485cb55dc923c6da9"
-    },
-    "solidcraft-linux-aarch64.pkg.tar.zst": {
-      "size": 157806702,
-      "sha256": "5b220c5067d872413a0cb0a9ebc95d1ad80be89bc758943c955b000f695a155e"
-    },
-    "solidcraft-linux-aarch64.rpm": {
-      "size": 189877236,
-      "sha256": "7ef5f63e7873994a12d9c1e94591865743c7431d366c920accad5c881c7e3d43"
-    },
-    "solidcraft-linux-aarch64.snap": {
-      "size": 250347520,
-      "sha256": "8e4049b5c4462b239aeac0bd9cc270eacc4bf5e97ab4e7e84849c23f16206b13"
-    },
-    "solidcraft-linux-x86_64.AppImage": {
-      "size": 228682232,
-      "sha256": "caec29783315b5503b6517ab9141214416641d142556459315956e7fd4696fee"
-    },
-    "solidcraft-linux-x86_64.deb": {
-      "size": 220859904,
-      "sha256": "eb7bc58fb7e0eb4154ce3634846309a7a5ea72fcd4956c28772ac9590cc925ca"
-    },
-    "solidcraft-linux-x86_64.flatpak": {
-      "size": 157715160,
-      "sha256": "8cc4cb3d5faa22ae8047d189ce1ac53c891b0188947bb3ebc109e2d724a5156b"
-    },
-    "solidcraft-linux-x86_64.pkg.tar.zst": {
-      "size": 169866332,
-      "sha256": "157767fe4ea7022a457d1763fdf7b1acc8abd62c13e1f9c86b7d664edcaaefb7"
-    },
-    "solidcraft-linux-x86_64.rpm": {
-      "size": 220870152,
-      "sha256": "1b206fc30cc0d43aa0a63a47bdd16fefc63bd635956f457491394943344b0420"
-    },
-    "solidcraft-linux-x86_64.snap": {
-      "size": 269410304,
-      "sha256": "2c0b11cc5077613764d29286179670cf7d574339c549c2b3e9ee050dfefa6dbb"
-    },
-    "solidcraft-macos-aarch64.dmg": {
-      "size": 168213196,
-      "sha256": "fba85c1af7868a4d9b20b6999ce70f254235888658e87be84afd36017ed7e14c"
-    },
-    "solidcraft-macos-universal.dmg": {
-      "size": 361943394,
-      "sha256": "d4110b601e8e81f513258e73a563454e4c488dd2d00c5759a41250fc8ddfc646"
-    },
-    "solidcraft-macos-x86_64.dmg": {
-      "size": 195998979,
-      "sha256": "67d4fae1c5531b9a785eaaacfe1903c7ef348305ca1e33c5401342ae6e44a4b5"
-    },
-    "solidcraft-web-0.75.0-nightly.20261228.250.1.zip": {
-      "size": 128809531,
-      "sha256": "97343df9869e9e05ef6f939ec05f41d9190d5a27b9e85dcef78a4848c7c60d56"
-    },
-    "solidcraft-windows-arm64-portable.zip": {
-      "size": 229255216,
-      "sha256": "bb81415aa9c6f5a29558e9104c7b64e42d3da8e04d18df0eff0f70aaf99763ee"
-    },
-    "solidcraft-windows-arm64.msi": {
-      "size": 169979904,
-      "sha256": "07862e3a4e91d880f85664f63836a5381a8b4842fd5902ec5963d90f4bc06f53"
-    },
-    "solidcraft-windows-x64-portable.zip": {
-      "size": 252193237,
-      "sha256": "c9f8322d4e489ef1d73974ad8458c9aee3afc0e162308f19cd52e8efa91c6a7a"
-    },
-    "solidcraft-windows-x64.msi": {
-      "size": 191217664,
-      "sha256": "e9f4c779e69c09dadce78f22e1d43843f81bf0bf714093600a58f1be7995e2f6"
-    },
-    "solidcraft-windows-x86-portable.zip": {
-      "size": 222427210,
-      "sha256": "e7af07018ecda978d666bdca88471919ea8a9b76d86900e42bf2dfa80cf07bcf"
-    },
-    "solidcraft-windows-x86.msi": {
-      "size": 173768704,
-      "sha256": "f610dd2b9b1bf34532e4e7cead953318ba264bb9373de9e1c9964ba7c8614ae2"
-    }
-  },
   "tangency-labs/solidcraft@v0.76.0": {
     "SHA256SUMS.txt": {
       "size": 6249,
@@ -5237,6 +4987,256 @@
     "solidcraft-windows-x86.msi": {
       "size": 173953024,
       "sha256": "5148451ebf26cabfc995622310fe0e5d63167e29c8f9b808d42089f6804f90d0"
+    }
+  },
+  "tangency-labs/solidcraft@v0.77.0-nightly.20261229.253.1": {
+    "SHA256SUMS.txt": {
+      "size": 7162,
+      "sha256": "b44d4e318546815fd0d2e1dfd06c86fcc39a429adaf31ab8bd9d475c30f94798"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-freebsd-x86_64.tar.gz": {
+      "size": 251242406,
+      "sha256": "3115a8c55a8fe420cff6756ba48fbab7bfdf7d1048e92383ce0092e9483a32fb"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.AppImage": {
+      "size": 213559816,
+      "sha256": "83c2c6f8a189d646b5020b52d1782036d81dea47c9e499bfb0f8ba4f0243f250"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.AppImage.zsync": {
+      "size": 365271,
+      "sha256": "bc7c2d1f45e474ae13cc7cb4c97de628ed7d8a3b66f1bbd0e7d53412f1540b8b"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.deb": {
+      "size": 190808846,
+      "sha256": "04ac824497c6e3121ce13cdda3b94c0d9ecc646bb63aa291a957b8cf07b2cecf"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.flatpak": {
+      "size": 137897216,
+      "sha256": "8665a76481caef1cacda678c1096dcca48e7b80902966731283f9eda3a1c561c"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.pkg.tar.zst": {
+      "size": 158532604,
+      "sha256": "b98f12c29dfa73341f918836d6d3b29e972b5d93d86e71ea18e383dee51d487d"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.rpm": {
+      "size": 190819084,
+      "sha256": "294f8208e35c137881f16a47a3cbdbe012f7637e37162d91f9c51b06d19a8048"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.snap": {
+      "size": 251445248,
+      "sha256": "92b93912f7c82586a442c8b5929d030cece3f08d10837b19b6998fdb91a862bb"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-aarch64.tar.gz": {
+      "size": 232668371,
+      "sha256": "5af2821accf7c6b038c519f703ab860aa516bca9274ce89750fa89c366f0f714"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.AppImage": {
+      "size": 230394360,
+      "sha256": "fda11dcf5984adc77a5e22e3fb3b82367fa09d26857806bebe309669f03ecfa3"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.AppImage.zsync": {
+      "size": 394039,
+      "sha256": "f613cd35f91f7378a70ce55398bfa2f0cb7b10f27374e43e050dac491b4ec0d7"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.deb": {
+      "size": 222802592,
+      "sha256": "0b74bdcf2fdbb7fe690e55d55adc92266e4a60aab8e707fba33982880fe9d3d1"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.flatpak": {
+      "size": 158825424,
+      "sha256": "eca9ac9a4f4723c1f433c4ff422e66ffc7b8c07bc01c209ef488b383e3fc4067"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.pkg.tar.zst": {
+      "size": 171031882,
+      "sha256": "ecca8492817f2ee92c37e2d510f96005e5acacf9be48943b77bd16ddba000af1"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.rpm": {
+      "size": 222812720,
+      "sha256": "aebc8f75a310373ae048e02bc405127eb78ccaa5da621bdea013618c5ce4d4d4"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.snap": {
+      "size": 271233024,
+      "sha256": "67ad6ef4c3a6b12a0402eac380bd2e1bd39b57679d013d3dc0c8f7b6c2bc2384"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-linux-x86_64.tar.gz": {
+      "size": 252806803,
+      "sha256": "453f5a477878e12736b780de2f3273d747b5e0e671348c0914fd8e44dd6ded66"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-macos-aarch64.dmg": {
+      "size": 169511022,
+      "sha256": "ca5f2849a39af7cda3d4763ea649b67447784250e80d738c77ea478f37aa54f1"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-macos-universal.dmg": {
+      "size": 364465125,
+      "sha256": "1f11c4566eae8d9575e4ed5ab03871febb29a131e53ff540c2354de773db7b31"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-macos-x86_64.dmg": {
+      "size": 197404191,
+      "sha256": "5e28dcec6eb6b34bd6de88450988097a7f8a99321f7ddff59e7c1465aaf809ed"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-arm64-portable.zip": {
+      "size": 229865022,
+      "sha256": "e4ad04f86d363c78c3ad12b6adf616763191f869b5d1d65587f2b6a3667fe5b2"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-arm64.msi": {
+      "size": 170536960,
+      "sha256": "eb5846c07957fba92448925d84a796d3c7feca7393636204d878bfcaead84e62"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-arm64.pdb.zip": {
+      "size": 568004309,
+      "sha256": "02e0ea7b7e5f871ba0554f4e64821a5fd1c1897e46c7abedfda71572d86ec244"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-policy-templates.zip": {
+      "size": 10911,
+      "sha256": "99b4880b97f1a305f0b9fb7d0736e4b3f46bf6cc2b270af923f6b3b8fd55c875"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-x64-portable.zip": {
+      "size": 253020406,
+      "sha256": "7d8070e8c0e6ce827a1cf183e8fda03042a9e1d018a1ac9bbcf148fa8ebceab5"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-x64.msi": {
+      "size": 191848448,
+      "sha256": "13afa840d1663ccba9e29dcb2a077c90fb05f3a8d224d6d675c24adcd9abd070"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-x64.pdb.zip": {
+      "size": 579085202,
+      "sha256": "25d1a2920f5ba99d1cf0db9212e22ff8de399efbff1eb39b9b23d46492b6e2db"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-x86-portable.zip": {
+      "size": 224075890,
+      "sha256": "8b3330dee146127620554d36d5f183970b226b522c96b76d251014f672d2e1a1"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-x86.msi": {
+      "size": 175243264,
+      "sha256": "8088f1074f62fbfbcca4dbd85f342af05956fbef2097f974e862e23b4cf3b703"
+    },
+    "solidcraft-0.77.0-nightly.20261229.253.1-windows-x86.pdb.zip": {
+      "size": 584223116,
+      "sha256": "efa837c81b362b01d088199816de6e751d12ce1e5d9fb9839f13f87ce13b9332"
+    },
+    "solidcraft-0.77.0.dev202612292531-py3-none-any.whl": {
+      "size": 850788,
+      "sha256": "63d2a5b2b3d2d168e7a6e5123ce9e23ffc8edce6249f7238fe3980ff90c558e4"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-freebsd-x86_64.tar.gz": {
+      "size": 190761559,
+      "sha256": "54cb6a7818159782ff1c039fb5119fdb3fc75d17bcf1577cdbbfc695eaa61a4f"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-linux-aarch64.tar.gz": {
+      "size": 173199960,
+      "sha256": "eaab10bed515653be64d92b10dc1fe251aca78c77dd12fcc8429ece37d849645"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-linux-x86_64.tar.gz": {
+      "size": 191693998,
+      "sha256": "b1ed7044067d6ca26d0e948b59dcccec0561819fadf229d7b471935ce839b508"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-macos-aarch64.zip": {
+      "size": 170442916,
+      "sha256": "e093cff036282ea87182d8733e3942758336eac7e7237c0b247d3660892d29cd"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-macos-x86_64.zip": {
+      "size": 190732791,
+      "sha256": "daf2ff8f1932a8e2a1f53c1e0543c987c67244fc377a33c2f8a4d052196189d7"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-windows-arm64.zip": {
+      "size": 185507850,
+      "sha256": "872c5d54d9f39435d2737575cb814417c8b725fff14102c1945b3136a9f6f920"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-windows-x64.zip": {
+      "size": 205876862,
+      "sha256": "68fdfb0c2c173e20a84229827fcf585d9dad65852339a01d3b34a0e4f541ff84"
+    },
+    "solidcraft-cli-0.77.0-nightly.20261229.253.1-windows-x86.zip": {
+      "size": 180401148,
+      "sha256": "58dc775704f05a3775bb74cfaea090875cd1e59580f7dbe749313e2f48144e3d"
+    },
+    "solidcraft-linux-aarch64.AppImage": {
+      "size": 213559816,
+      "sha256": "83c2c6f8a189d646b5020b52d1782036d81dea47c9e499bfb0f8ba4f0243f250"
+    },
+    "solidcraft-linux-aarch64.deb": {
+      "size": 190808846,
+      "sha256": "04ac824497c6e3121ce13cdda3b94c0d9ecc646bb63aa291a957b8cf07b2cecf"
+    },
+    "solidcraft-linux-aarch64.flatpak": {
+      "size": 137897216,
+      "sha256": "8665a76481caef1cacda678c1096dcca48e7b80902966731283f9eda3a1c561c"
+    },
+    "solidcraft-linux-aarch64.pkg.tar.zst": {
+      "size": 158532604,
+      "sha256": "b98f12c29dfa73341f918836d6d3b29e972b5d93d86e71ea18e383dee51d487d"
+    },
+    "solidcraft-linux-aarch64.rpm": {
+      "size": 190819084,
+      "sha256": "294f8208e35c137881f16a47a3cbdbe012f7637e37162d91f9c51b06d19a8048"
+    },
+    "solidcraft-linux-aarch64.snap": {
+      "size": 251445248,
+      "sha256": "92b93912f7c82586a442c8b5929d030cece3f08d10837b19b6998fdb91a862bb"
+    },
+    "solidcraft-linux-x86_64.AppImage": {
+      "size": 230394360,
+      "sha256": "fda11dcf5984adc77a5e22e3fb3b82367fa09d26857806bebe309669f03ecfa3"
+    },
+    "solidcraft-linux-x86_64.deb": {
+      "size": 222802592,
+      "sha256": "0b74bdcf2fdbb7fe690e55d55adc92266e4a60aab8e707fba33982880fe9d3d1"
+    },
+    "solidcraft-linux-x86_64.flatpak": {
+      "size": 158825424,
+      "sha256": "eca9ac9a4f4723c1f433c4ff422e66ffc7b8c07bc01c209ef488b383e3fc4067"
+    },
+    "solidcraft-linux-x86_64.pkg.tar.zst": {
+      "size": 171031882,
+      "sha256": "ecca8492817f2ee92c37e2d510f96005e5acacf9be48943b77bd16ddba000af1"
+    },
+    "solidcraft-linux-x86_64.rpm": {
+      "size": 222812720,
+      "sha256": "aebc8f75a310373ae048e02bc405127eb78ccaa5da621bdea013618c5ce4d4d4"
+    },
+    "solidcraft-linux-x86_64.snap": {
+      "size": 271233024,
+      "sha256": "67ad6ef4c3a6b12a0402eac380bd2e1bd39b57679d013d3dc0c8f7b6c2bc2384"
+    },
+    "solidcraft-macos-aarch64.dmg": {
+      "size": 169511022,
+      "sha256": "ca5f2849a39af7cda3d4763ea649b67447784250e80d738c77ea478f37aa54f1"
+    },
+    "solidcraft-macos-universal.dmg": {
+      "size": 364465125,
+      "sha256": "1f11c4566eae8d9575e4ed5ab03871febb29a131e53ff540c2354de773db7b31"
+    },
+    "solidcraft-macos-x86_64.dmg": {
+      "size": 197404191,
+      "sha256": "5e28dcec6eb6b34bd6de88450988097a7f8a99321f7ddff59e7c1465aaf809ed"
+    },
+    "solidcraft-web-0.77.0-nightly.20261229.253.1.zip": {
+      "size": 129651214,
+      "sha256": "2844706d82897be651eb544b24d33a07515819701a0f50b1cc2e9caf0d11b984"
+    },
+    "solidcraft-windows-arm64-portable.zip": {
+      "size": 229865022,
+      "sha256": "e4ad04f86d363c78c3ad12b6adf616763191f869b5d1d65587f2b6a3667fe5b2"
+    },
+    "solidcraft-windows-arm64.msi": {
+      "size": 170536960,
+      "sha256": "eb5846c07957fba92448925d84a796d3c7feca7393636204d878bfcaead84e62"
+    },
+    "solidcraft-windows-x64-portable.zip": {
+      "size": 253020406,
+      "sha256": "7d8070e8c0e6ce827a1cf183e8fda03042a9e1d018a1ac9bbcf148fa8ebceab5"
+    },
+    "solidcraft-windows-x64.msi": {
+      "size": 191848448,
+      "sha256": "13afa840d1663ccba9e29dcb2a077c90fb05f3a8d224d6d675c24adcd9abd070"
+    },
+    "solidcraft-windows-x86-portable.zip": {
+      "size": 224075890,
+      "sha256": "8b3330dee146127620554d36d5f183970b226b522c96b76d251014f672d2e1a1"
+    },
+    "solidcraft-windows-x86.msi": {
+      "size": 175243264,
+      "sha256": "8088f1074f62fbfbcca4dbd85f342af05956fbef2097f974e862e23b4cf3b703"
     }
   },
   "UCSLabs/mailcraft@v0.19.0": {
