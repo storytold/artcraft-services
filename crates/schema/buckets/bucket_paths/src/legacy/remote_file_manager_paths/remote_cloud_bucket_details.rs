@@ -126,4 +126,24 @@ mod tests {
         assert!(details("rvc_", ".safetensors").try_file_descriptor_from_bucket_details().is_ok());
         assert!(details("loRA_", ".safetensors").try_file_descriptor_from_bucket_details().is_ok());
     }
+
+    #[test]
+    fn every_suffix_checked_prefix_reports_an_unknown_suffix() {
+        for prefix in ["sd15_", "rvc_", "image_", "video_", "upload_"] {
+            let result = details(prefix, ".bin").try_file_descriptor_from_bucket_details();
+            assert_eq!(result.err(), Some(UnknownBucketDetails::Suffix(".bin".to_string())), "prefix {prefix}");
+        }
+    }
+
+    #[test]
+    fn errors_name_the_unknown_part() {
+        assert_eq!(UnknownBucketDetails::Prefix("nope_".to_string()).to_string(), "Unknown prefix: nope_");
+        assert_eq!(UnknownBucketDetails::Suffix(".pt".to_string()).to_string(), "Unknown suffix: .pt");
+    }
+
+    #[test]
+    #[should_panic(expected = "Unknown suffix: .pt")]
+    fn panicking_lookup_reports_the_unknown_part() {
+        details("rvc_", ".pt").file_descriptor_from_bucket_details();
+    }
 }
