@@ -13,7 +13,7 @@ import { DynamicIcon, DiscordIcon } from "@storyteller/icons";
 import { Button } from "@storyteller/ui-button";
 import { Link, useSearchParams } from "react-router-dom";
 import { isMobile, isMacOs } from "react-device-detect";
-import { DOWNLOAD_LINKS } from "../../config/github_download_links";
+import { DOWNLOAD_LINKS, MAC_DOWNLOAD_URL, MACOS_SPLIT } from "../../config/github_download_links";
 import { SOCIAL_LINKS } from "../../config/links";
 import Seo from "../../components/seo";
 import { UsersApi } from "@storyteller/api";
@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 
 const CheckoutSuccess = () => {
   const [searchParams] = useSearchParams();
-  const downloadUrl = isMacOs ? DOWNLOAD_LINKS.MACOS : DOWNLOAD_LINKS.WINDOWS;
+  const downloadUrl = isMacOs ? MAC_DOWNLOAD_URL : DOWNLOAD_LINKS.WINDOWS;
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
 
   useEffect(() => {
@@ -85,7 +85,7 @@ const CheckoutSuccess = () => {
       <main className="relative z-10 pt-12 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
         {/* Success Card */}
         <div className="max-w-4xl w-full">
-          <div className="bg-[#101014] border border-white/15 p-8 md:p-12 text-center">
+          <div className="bg-ui-panel border border-white/15 p-8 md:p-12 text-center">
             {/* Success Icon */}
             <div className="mb-6">
               <div className="w-20 h-20 mx-auto border border-white/15 bg-green-500/10 flex items-center justify-center">
@@ -208,8 +208,13 @@ const CheckoutSuccess = () => {
                   className="hover:text-white transition-colors flex items-center gap-2"
                 >
                   <span className="w-1.5 h-1.5 bg-current"></span>
-                  Mac
+                  {MACOS_SPLIT ? "Mac (Apple silicon)" : "Mac"}
                 </a>
+                {MACOS_SPLIT && (
+                  <a href={DOWNLOAD_LINKS.MACOS_INTEL} className="hover:text-white transition-colors">
+                    Mac (Intel)
+                  </a>
+                )}
               </div>
             )}
 

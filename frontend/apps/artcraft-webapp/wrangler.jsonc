@@ -1,0 +1,18 @@
+{
+  // Static-assets-only Worker for app.getartcraft.com. Build and deploy from the
+  // repository root with ARTCRAFT_APP=artcraft-webapp (see script/website/cloudflare_app.sh).
+  "name": "artcraft-webapp",
+  "compatibility_date": "2026-11-06",
+  "assets": {
+    "directory": "./dist",
+    // React Router owns every path that is not a file in dist/.
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    {
+      "pattern": "app.getartcraft.com",
+      "custom_domain": true
+    }
+  ],
+  "previews": {}
+}

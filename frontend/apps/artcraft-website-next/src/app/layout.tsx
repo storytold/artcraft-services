@@ -7,12 +7,15 @@ import {
 } from "next/font/google";
 import SiteNav from "@/components/site-nav";
 import SiteFooter from "@/components/site-footer";
+import SiteSnow from "@/components/site-snow";
 import IntroConductor from "@/components/intro-conductor";
 import LandingContext from "@/components/landing-context";
 import Analytics from "@/components/analytics";
 import MotionProvider from "@/components/motion-provider";
 import ScrollRuler from "@/components/ruler/scroll-ruler";
 import TunerPanel from "@/components/dev/tuner-panel";
+import { CRAFTING_APPS_COUNT_WORD } from "@/lib/crafting-apps";
+import { fetchStarCounts } from "@/lib/github-stars";
 import { SITE_URL } from "@/lib/links";
 import "./globals.css";
 
@@ -49,21 +52,21 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+const DESCRIPTION = `ArtCraft builds capable open source tools: ${CRAFTING_APPS_COUNT_WORD.toLowerCase()} native Crafting Apps and ArtCraft Studio, our AI image and video app.`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "ArtCraft - Capable tools for artists",
+    default: "ArtCraft - Capable open source tools",
     template: "%s - ArtCraft",
   },
-  description:
-    "ArtCraft is the open-source desktop app for generating AI video and images — built for artists who want real control.",
+  description: DESCRIPTION,
   openGraph: {
     type: "website",
     url: SITE_URL,
     siteName: "ArtCraft",
-    title: "ArtCraft — Controllable AI for Artists",
-    description:
-      "ArtCraft is the open-source desktop app for generating AI video and images — built for artists who want real control.",
+    title: "ArtCraft — Capable open source tools",
+    description: DESCRIPTION,
     images: [{ url: "/images/og-image.png", width: 1200, height: 630 }],
   },
   twitter: {
@@ -87,8 +90,7 @@ const JSON_LD = {
   name: "ArtCraft",
   applicationCategory: "DesignApplication",
   operatingSystem: "macOS, Windows, Web",
-  description:
-    "Open-source desktop app for generating AI video and images — built for artists who want real control.",
+  description: DESCRIPTION,
   url: SITE_URL,
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   publisher: { "@type": "Organization", name: "ArtCraft", url: SITE_URL },
@@ -111,7 +113,7 @@ const JSON_LD = {
 // before initialization" — fixed by the Next 16.2.12 patch bump.)
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("artcraft-theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.setAttribute("data-intro","");}}catch(e){}addEventListener("pageshow",function(e){if(e.persisted)location.reload();});})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -128,11 +130,12 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
         />
+        <SiteSnow />
         <MotionProvider>
           {/* First child: its effect must run before every intro consumer
               (the ruler cascade reads introClock.scale at mount). */}
           <IntroConductor />
-          <SiteNav />
+          <SiteNav starCounts={await fetchStarCounts()} />
           <main id="main">{children}</main>
           <SiteFooter />
           <ScrollRuler />

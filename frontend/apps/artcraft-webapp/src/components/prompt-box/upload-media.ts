@@ -78,7 +78,7 @@ export const getVideoDurationFromUrl = (url: string): Promise<number> =>
   new Promise((resolve) => {
     const video = document.createElement("video");
     video.preload = "metadata";
-    video.onloadedmetadata = () => resolve(Math.round(video.duration));
+    video.onloadedmetadata = () => resolve(video.duration);
     video.onerror = () => resolve(0);
     video.src = url;
   });

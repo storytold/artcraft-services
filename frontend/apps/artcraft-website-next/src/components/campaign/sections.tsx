@@ -31,7 +31,7 @@ export function CampaignSection({
   children?: ReactNode;
 }) {
   return (
-    <SectionShell id={id}>
+    <SectionShell id={id} className="z-[2]">
       <SectionEyebrow index={index} label={label} annotation={annotation} />
       <div className="px-6 py-14 md:px-10 md:py-20">
         <h2

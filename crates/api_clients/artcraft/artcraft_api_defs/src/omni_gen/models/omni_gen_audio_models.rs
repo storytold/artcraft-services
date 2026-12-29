@@ -1,11 +1,18 @@
 use enums::common::generation::common_audio_model::CommonAudioModel;
 use enums::common::generation::model_creator::ModelCreator;
 use enums::common::generation_provider::GenerationProvider;
-use serde_derive::Serialize;
-use utoipa::ToSchema;
+use serde_derive::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 
 /// Audio model to default to if none is specified
 const DEFAULT_AUDIO_MODEL : CommonAudioModel = CommonAudioModel::SunoMusic;
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct OmniGenAudioModelsQuery {
+  /// Catalog version 2 adds Seed Audio 1.5.
+  pub catalog_version: Option<u16>,
+}
 
 /// Response body for the audio models endpoint.
 #[derive(Serialize, ToSchema, Clone)]

@@ -42,6 +42,7 @@ import {
 } from "./PromptFullscreenModal";
 import { PromptFullscreenButton } from "./PromptFullscreenButton";
 import { PromptClearAllButton } from "./PromptClearAllButton";
+import { PromptLengthCounter, isOverPromptLimit } from "./PromptLengthCounter";
 
 interface PromptBox3DProps {
   cameras: Camera[];
@@ -144,6 +145,7 @@ export const PromptBox3D = ({
   const promptHistory = usePrompt3DStore((s) => s.promptHistory);
   const pushPromptHistory = usePrompt3DStore((s) => s.pushPromptHistory);
   const useSystemPrompt = usePrompt3DStore((s) => s.useSystemPrompt);
+  const setEstimateAspectRatio = usePrompt3DStore((s) => s.setAspectRatio);
   const resolution = usePrompt3DStore((s) => s.resolution);
   const setResolution = usePrompt3DStore((s) => s.setResolution);
   const [isEnqueueing, setIsEnqueueing] = useState(false);
@@ -208,6 +210,16 @@ export const PromptBox3D = ({
   const [commonAspectRatio, setCommonAspectRatio] = useState<
     CommonAspectRatio | undefined
   >(undefined);
+
+  const aspectRatio = selectedImageModel?.supportsNewAspectRatio()
+    ? commonAspectRatio && selectedImageModel.aspectRatios.includes(commonAspectRatio)
+      ? commonAspectRatio
+      : selectedImageModel.defaultAspectRatio
+    : getCurrentAspectRatio();
+
+  useEffect(() => {
+    setEstimateAspectRatio(aspectRatio);
+  }, [aspectRatio, setEstimateAspectRatio]);
 
   // Drives both the API request payload (commonAspectRatio) and the 3D
   // editor letterbox in one shot. Auto* ratios have no fixed shape, so
@@ -328,7 +340,7 @@ export const PromptBox3D = ({
     if (onBeforeSubmit && !onBeforeSubmit()) return;
     const trimmed = prompt.trim();
     if (!trimmed) return;
-    if (isFinite(maxLen) && trimmed.length > maxLen) {
+    if (isOverPromptLimit(trimmed.length, maxLen)) {
       toast.error(`Prompt exceeds the ${maxLen} character limit for this model`);
       return;
     }
@@ -341,7 +353,7 @@ export const PromptBox3D = ({
     if (onBeforeSubmit && !onBeforeSubmit()) {
       return;
     }
-    if (isFinite(maxLen) && prompt.length > maxLen) {
+    if (isOverPromptLimit(prompt.length, maxLen)) {
       toast.error(
         `Prompt exceeds the ${maxLen} character limit for this model`,
       );
@@ -404,11 +416,6 @@ export const PromptBox3D = ({
         ...(snapshotToken ? [snapshotToken] : []),
         ...referenceTokens,
       ];
-
-      const aspectRatio =
-        selectedImageModel.supportsNewAspectRatio() && commonAspectRatio
-          ? commonAspectRatio
-          : getCurrentAspectRatio();
 
       const request: OmniGenImageRequest = {
         model: selectedImageModel.id,
@@ -475,15 +482,12 @@ export const PromptBox3D = ({
 
         console.log("snapshotResult", snapshotResult);
 
-        const aspectRatio =
-          selectedImageModel?.supportsNewAspectRatio() && commonAspectRatio
-            ? commonAspectRatio
-            : getCurrentAspectRatio();
-
         const request: GenerateImageRequest = {
           model: selectedImageModel,
           scene_image_media_token: snapshotResult.data!,
-          image_media_tokens: referenceImages.map((image) => image.mediaToken),
+          image_media_tokens: referenceImages
+            .map((image) => image.mediaToken)
+            .filter(Boolean),
           enable_system_prompt: useSystemPrompt,
           prompt: prompt,
           batch_size: 1,
@@ -562,7 +566,7 @@ export const PromptBox3D = ({
     }
   };
 
-  const getCurrentAspectRatio = (): CommonAspectRatio => {
+  function getCurrentAspectRatio(): CommonAspectRatio {
     switch (cameraAspectRatio) {
       case CameraAspectRatio.HORIZONTAL_3_2:
         return CommonAspectRatio.Wide;
@@ -573,11 +577,11 @@ export const PromptBox3D = ({
       default:
         return CommonAspectRatio.Square;
     }
-  };
+  }
 
   const getCurrentResolution = (): CommonResolution | undefined => {
-    const selected = resolutionList.find((item) => item.selected);
-    switch (selected?.label) {
+    if (selectedImageModel?.canChangeResolution === false) return undefined;
+    switch (resolution) {
       case "1k":
         return CommonResolution.OneK;
       case "2k":
@@ -746,11 +750,7 @@ export const PromptBox3D = ({
                 }}
               />
               <PromptFullscreenButton onClick={openFullscreen} />
-              <span
-                className={`absolute -bottom-1 right-0 text-[10px] tabular-nums ${isFinite(maxLen) && prompt.length > maxLen ? "text-red-500" : "text-base-fg/40"}`}
-              >
-                {prompt.length} / {isFinite(maxLen) ? maxLen : "∞"}
-              </span>
+              <PromptLengthCounter prompt={prompt} maxLen={maxLen} />
             </div>
           </div>
           {buildMode === "manual" && (
