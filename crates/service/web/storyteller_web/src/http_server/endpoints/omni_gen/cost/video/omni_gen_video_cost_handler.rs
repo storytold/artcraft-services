@@ -19,6 +19,10 @@ use artcraft_router::generate::generate_video::providers::kling_4p0::{
 use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{
   set_measured_muse_video_durations, validate_muse_inputs,
 };
+use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::{
+  build::{validate_kinovi_minimax_h3_media, validate_kinovi_minimax_h3_reference_durations},
+  cost::estimate_kinovi_minimax_h3_retail,
+};
 use artcraft_router::generate::generate_video::providers::happy_wan_1p0::{
   reference_video_input_seconds, set_measured_reference_video_durations, validate_reference_inputs,
 };
@@ -91,6 +95,29 @@ pub async fn omni_gen_video_cost_handler(
     builder.resolution = Some(RouterResolution::FourEightyP);
   }
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation
+
+  if request.model == Some(CommonVideoModel::MinimaxH3) {
+    if let Some(server_state) = maybe_server_state.as_ref()
+      .filter(|state| state.inference_providers.minimax_h3_kinovi_web_enabled)
+    {
+      validate_kinovi_minimax_h3_media(&builder).map_err(map_router_cost_error)?;
+      if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
+        // Studio quotes from the selected clips' durations before their tokens
+        // are available. Generation still measures the actual uploaded files.
+        let hint = request.estimate_only.and_then(|estimate| estimate.total_input_video_duration_millis);
+        builder.total_reference_video_input_millis = if let Some(millis) = hint {
+          Some(u64::from(millis))
+        } else {
+          probe_reference_videos(&http_request, server_state, video_tokens, request.model).await?
+            .map(|probed| validate_kinovi_minimax_h3_reference_durations(&probed.durations_millis))
+            .transpose()
+            .map_err(map_router_cost_error)?
+        };
+      }
+      let estimate = estimate_kinovi_minimax_h3_retail(&builder).map_err(map_router_cost_error)?;
+      return Ok(Json(cost_response(estimate)));
+    }
+  }
 
   // Seedance 2.5, HappyWan and Kling 4.0 use the combined reference-video
   // duration to calculate the price. Prefer the
@@ -200,7 +227,9 @@ async fn probe_reference_videos(
   let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_muse = model == Some(CommonVideoModel::MuseVideo2);
   let is_seedance_2p6 = matches!(model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
-  let requires_measurement = is_seedance_2p6 || is_happy_wan || is_muse || model == Some(CommonVideoModel::Kling4p0);
+  let is_minimax_h3 = model == Some(CommonVideoModel::MinimaxH3);
+  let requires_measurement = is_minimax_h3 || is_seedance_2p6 || is_happy_wan || is_muse
+    || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
     let mut mysql_connection = match server_state.mysql_pool.acquire().await {
@@ -221,7 +250,9 @@ async fn probe_reference_videos(
       .ok()
       .flatten();
 
-    let api_session = if (is_seedance_2p6 || is_happy_wan || is_muse) && http_request.headers().contains_key(header::AUTHORIZATION) {
+    let api_session = if (is_minimax_h3 || is_seedance_2p6 || is_happy_wan || is_muse)
+      && http_request.headers().contains_key(header::AUTHORIZATION)
+    {
       Some(require_any_session_or_key(
         http_request, &server_state.session_checker, &server_state.avt_cookie_manager, &mut *mysql_connection,
       ).await?)

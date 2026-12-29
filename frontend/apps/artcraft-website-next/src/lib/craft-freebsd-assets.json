@@ -3,11 +3,11 @@
     "anicraft-0.3.0-freebsd-aarch64.tar.gz",
     "anicraft-0.3.0-freebsd-x86_64.tar.gz"
   ],
-  "artcraft-launcher@v0.21.0": [
-    "artcraft-launcher-0.21.0-freebsd-aarch64.pkg",
-    "artcraft-launcher-0.21.0-freebsd-aarch64.tar.gz",
-    "artcraft-launcher-0.21.0-freebsd-x86_64.pkg",
-    "artcraft-launcher-0.21.0-freebsd-x86_64.tar.gz"
+  "artcraft-launcher@v0.21.3": [
+    "artcraft-launcher-0.21.3-freebsd-aarch64.pkg",
+    "artcraft-launcher-0.21.3-freebsd-aarch64.tar.gz",
+    "artcraft-launcher-0.21.3-freebsd-x86_64.pkg",
+    "artcraft-launcher-0.21.3-freebsd-x86_64.tar.gz"
   ],
   "cadcraft@v0.22.1": [
     "cadcraft-0.22.1-freebsd-aarch64.pkg",
@@ -19,9 +19,11 @@
     "craft-anything-0.7.0-freebsd-aarch64.tar.gz",
     "craft-anything-0.7.0-freebsd-x86_64.tar.gz"
   ],
-  "deckcraft@v0.20.0": [
-    "deckcraft-0.20.0-freebsd-aarch64.tar.gz",
-    "deckcraft-0.20.0-freebsd-x86_64.tar.gz"
+  "deckcraft@v0.21.0": [
+    "deckcraft-0.21.0-freebsd-aarch64.pkg",
+    "deckcraft-0.21.0-freebsd-aarch64.tar.gz",
+    "deckcraft-0.21.0-freebsd-x86_64.pkg",
+    "deckcraft-0.21.0-freebsd-x86_64.tar.gz"
   ],
   "designcraft@v0.23.0": [
     "designcraft-0.23.0-freebsd-aarch64.pkg",
@@ -49,11 +51,11 @@
     "gridcraft-0.20.0-freebsd-aarch64.tar.gz",
     "gridcraft-0.20.0-freebsd-x86_64.tar.gz"
   ],
-  "lightcraft@v0.23.0": [
-    "lightcraft-0.23.0-freebsd-aarch64.pkg",
-    "lightcraft-0.23.0-freebsd-aarch64.tar.gz",
-    "lightcraft-0.23.0-freebsd-x86_64.pkg",
-    "lightcraft-0.23.0-freebsd-x86_64.tar.gz"
+  "lightcraft@v0.24.0": [
+    "lightcraft-0.24.0-freebsd-aarch64.pkg",
+    "lightcraft-0.24.0-freebsd-aarch64.tar.gz",
+    "lightcraft-0.24.0-freebsd-x86_64.pkg",
+    "lightcraft-0.24.0-freebsd-x86_64.tar.gz"
   ],
   "materialcraft@v0.5.0": [
     "materialcraft-0.5.0-freebsd-aarch64.tar.gz",
@@ -73,6 +75,12 @@
     "soundcraft-0.21.0-freebsd-aarch64.tar.gz",
     "soundcraft-0.21.0-freebsd-x86_64.tar.gz"
   ],
+  "stencilcraft@v0.1.1": [
+    "stencilcraft-0.1.1-freebsd-aarch64.pkg",
+    "stencilcraft-0.1.1-freebsd-aarch64.tar.gz",
+    "stencilcraft-0.1.1-freebsd-x86_64.pkg",
+    "stencilcraft-0.1.1-freebsd-x86_64.tar.gz"
+  ],
   "texturecraft@v0.7.4": [
     "texturecraft-0.7.4-freebsd-aarch64.pkg",
     "texturecraft-0.7.4-freebsd-aarch64.tar.gz",
@@ -85,10 +93,10 @@
     "vectorcraft-0.27.0-freebsd-x86_64.pkg",
     "vectorcraft-0.27.0-freebsd-x86_64.tar.gz"
   ],
-  "wordcraft@v0.21.0": [
-    "wordcraft-0.21.0-freebsd-aarch64.pkg",
-    "wordcraft-0.21.0-freebsd-aarch64.tar.gz",
-    "wordcraft-0.21.0-freebsd-x86_64.pkg",
-    "wordcraft-0.21.0-freebsd-x86_64.tar.gz"
+  "wordcraft@v0.22.0": [
+    "wordcraft-0.22.0-freebsd-aarch64.pkg",
+    "wordcraft-0.22.0-freebsd-aarch64.tar.gz",
+    "wordcraft-0.22.0-freebsd-x86_64.pkg",
+    "wordcraft-0.22.0-freebsd-x86_64.tar.gz"
   ]
 }

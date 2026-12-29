@@ -51,9 +51,12 @@ export type SeedanceDraftOperation =
   | { operation: "preview" }
   | { operation: "finish"; media_token: string };
 
+export type HappyWanOperation = "edit" | "extend";
+
 export type VideoTransformOperation = "edit" | "continue";
 
 export interface OmniGenVideoRequest {
+  happy_wan_operation?: HappyWanOperation;
   video_transform_operation?: VideoTransformOperation;
   seedance_draft?: SeedanceDraftOperation;
   model: string;
@@ -226,6 +229,7 @@ export interface OmniGenImageModelsResponse {
 // ── Video model info (from GET /v1/omni_gen/models/video) ────────────────
 
 export interface OmniGenVideoModelInfo {
+  happy_wan_operations?: HappyWanOperation[] | null;
   video_transform_operations?: VideoTransformOperation[] | null;
   seedance_draft_supported?: boolean;
   model: string;

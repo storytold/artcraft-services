@@ -39,12 +39,15 @@ use crate::state::server_state::ServerState;
 
 // The charge recovery worker can refund unregistered jobs after five minutes.
 const RECOVERABLE_FAL_SUBMISSION_TIMEOUT: Duration = Duration::from_secs(90);
+// Kinovi submission has its own 60-second timeout. Leave time for registration.
+const MINIMAX_H3_UPLOAD_TIMEOUT: Duration = Duration::from_secs(180);
 
 pub struct RunPipelineV2Args<'a> {
   pub router_builder: &'a GenerateVideoRequestBuilder,
   pub is_seedance_preview: bool,
   pub finish_seedance_draft: Option<FinishSeedanceDraft>,
   pub recover_submission_charge: bool,
+  pub minimax_h3_on_kinovi: bool,
   pub server_state: &'a ServerState,
   pub user_token: &'a UserToken,
   pub media_file_to_url_map: &'a Option<HashMap<MediaFileToken, String>>,
@@ -73,6 +76,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     is_seedance_preview,
     finish_seedance_draft,
     recover_submission_charge,
+    minimax_h3_on_kinovi,
     server_state,
     user_token,
     media_file_to_url_map,
@@ -86,6 +90,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   let router_builder = router_builder.clone();
 
   let provider = match router_builder.model {
+    RouterVideoModel::MinimaxH3 if minimax_h3_on_kinovi => RouterProvider::KinoviWeb,
     RouterVideoModel::Kling4p5 | RouterVideoModel::Magi2 | RouterVideoModel::HappyWan1p0 | RouterVideoModel::Wan3p0 | RouterVideoModel::Wan3p0Prime => RouterProvider::KinoviWeb,
     RouterVideoModel::HappyHorse1p0 => RouterProvider::KinoviWeb,
     RouterVideoModel::Seedance2p0 => RouterProvider::KinoviWeb,
@@ -161,10 +166,12 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   };
 
   // 2. Calculate cost.
-  //    For Artcraft-billable models, swap provider to Artcraft so credits = cents.
-  //    For GmiCloud, use the execution request's cost directly (no Artcraft equivalent).
+  //    Kinovi H3 uses the marked-up cost of the planned provider request.
+  //    Other ArtCraft-billable models use their own retail schedule.
   let system_cost_estimate = if let Some(cost) = finish_cost {
     cost
+  } else if let VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviMinimaxH3(draft)) = &execution {
+    draft.estimate_retail_cost().map_err(map_router_error_to_web_error)?
   } else {
     let mut cost_builder = router_builder.clone();
     cost_builder.provider = RouterProvider::Artcraft;
@@ -209,6 +216,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
   // Leave time for job registration after fal acknowledges the submission.
   let fal_submission_deadline = (recover_submission_charge && matches!(provider, RouterProvider::Fal))
     .then(|| Instant::now() + RECOVERABLE_FAL_SUBMISSION_TIMEOUT);
+  let minimax_upload_deadline = minimax_h3_on_kinovi.then(|| Instant::now() + MINIMAX_H3_UPLOAD_TIMEOUT);
 
   // 3. Bill wallet on the handler's connection (same pre-request DB phase).
   let billing = bill_wallet_for_registration(user_token, cost, recover_submission_charge, &mut mysql_connection).await?;
@@ -240,6 +248,7 @@ pub async fn run_pipeline_v2(args: RunPipelineV2Args<'_>) -> Result<PipelineResu
     kinovi_character_id_map.as_ref(),
     kinovi_account,
     predownloaded_media_paths,
+    minimax_upload_deadline,
   );
   let result = match fal_submission_deadline {
     Some(deadline) => await_fal_submission(deadline, submission).await,
@@ -290,6 +299,7 @@ async fn upload_and_generate(
   kinovi_character_ids: Option<&HashMap<CharacterToken, String>>,
   kinovi_account: KinoviAccount,
   predownloaded_media_paths: Option<&HashMap<String, PathBuf>>,
+  minimax_upload_deadline: Option<Instant>,
 ) -> Result<GenerateVideoResponse, CommonWebError> {
 
   let provider = draft_or_request.get_provider();
@@ -305,12 +315,19 @@ async fn upload_and_generate(
         predownloaded_media_paths,
       };
 
-      draft.finalize(draft_context)
-          .await
-          .map_err(|err| {
-            warn!("Failed to finalize v2 draft: {:?}", err);
-            map_router_error_to_web_error(err)
-          })?
+      let finalize = draft.finalize(draft_context);
+      // Bound uploads before submission without cancelling an in-flight provider job.
+      let result = match minimax_upload_deadline {
+        Some(deadline) => timeout_at(deadline, finalize).await.map_err(|_| {
+          warn!("MiniMax H3 upload reached the deadline for a recoverable charge");
+          CommonWebError::server_error_with_message("MiniMax H3 media upload timed out")
+        })?,
+        None => finalize.await,
+      };
+      result.map_err(|err| {
+        warn!("Failed to finalize v2 draft: {:?}", err);
+        map_router_error_to_web_error(err)
+      })?
     }
   };
 

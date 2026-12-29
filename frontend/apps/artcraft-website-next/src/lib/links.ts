@@ -34,11 +34,16 @@ export function cdnMediaUrl(path: string): string {
   return `${CDN_MEDIA_BASE}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+export const GITHUB_ORG_URL = "https://github.com/storytold";
+export const STUDIO_REPO_NAME = "artcraft";
+export const LAUNCHER_REPO_NAME = "craft-launcher";
+
 export const SOCIAL_LINKS = {
   DISCORD: "https://discord.gg/artcraft",
+  X: "https://x.com/get_artcraft",
   YOUTUBE: "https://www.youtube.com/@OfficialArtCraftStudios",
   TIKTOK: "https://www.tiktok.com/@artcraft.studios",
-  GITHUB: "https://github.com/storytold/artcraft",
+  GITHUB: `${GITHUB_ORG_URL}/${STUDIO_REPO_NAME}`,
   INSTAGRAM: "https://www.instagram.com/get_artcraft",
   LINKEDIN: "https://www.linkedin.com/company/artcraft-ai",
   REDDIT: "https://www.reddit.com/r/ArtCraftAI/",
