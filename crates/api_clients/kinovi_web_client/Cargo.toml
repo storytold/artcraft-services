@@ -11,6 +11,9 @@ normal = ["workspace-build-acceleration"]
 name = "kinovi_web_client"
 path = "src/lib.rs"
 
+[features]
+test-support = []
+
 [dependencies]
 # Workspace hack (faster compile times)
 workspace-build-acceleration.workspace = true

@@ -81,6 +81,24 @@ mod tests {
   }
 
   #[test]
+  fn seed_audio_15_extracts_all_stems() {
+    use crate::webhook_payload::hydrated::success_case_extractors::extract_contents_from_payload;
+
+    let contents = extract_contents_from_payload(&serde_json::json!({
+      "stems": [
+        {"audio": {"url": "vocals.mp3", "bitrate": "192k"}, "type": "speaker", "description": "vocals"},
+        {"audio": {"url": "effects.mp3"}, "type": "sfx", "description": "effects"},
+        {"audio": {"url": "music.mp3"}, "type": "bgm", "description": "music"}
+      ]
+    })).unwrap();
+
+    let stems = contents.stems.unwrap();
+    assert_eq!(stems.len(), 3);
+    assert_eq!(stems[0].audio.bitrate, Some(192_000));
+    assert_eq!(stems[2].audio.url.as_deref(), Some("music.mp3"));
+  }
+
+  #[test]
   fn audio_url_only() {
     let obj: serde_json::Map<String, serde_json::Value> = serde_json::from_str(r#"{
       "audio": {"url": "https://cdn.example.com/speech.wav"}

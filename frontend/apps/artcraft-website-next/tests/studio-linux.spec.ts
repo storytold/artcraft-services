@@ -1,6 +1,7 @@
 import { getFlatpakOciAppIds } from "../src/lib/flatpak-oci";
 import { expect, test } from "@playwright/test";
 import { ARTCRAFT_STUDIO_RELEASE, artcraftStudioDownloads } from "../src/lib/artcraft-studio";
+import macosSplitReleases from "../src/lib/craft-macos-split-releases.json";
 import { DOWNLOAD_LINKS, DOWNLOAD_VERSIONS } from "../src/lib/download-links";
 import {
   generatePacmanDesc,
@@ -14,7 +15,10 @@ test("Studio Linux catalog matches every package target and keeps all three plat
   expect(DOWNLOAD_VERSIONS.MACOS).toBe(ARTCRAFT_STUDIO_RELEASE.version);
   expect(DOWNLOAD_VERSIONS.LINUX).toBe(ARTCRAFT_STUDIO_RELEASE.version);
   expect(DOWNLOAD_LINKS.WINDOWS).toContain(`artcraft-v${ARTCRAFT_STUDIO_RELEASE.version}/ArtCraft_${ARTCRAFT_STUDIO_RELEASE.version}_x64-setup.exe`);
-  expect(DOWNLOAD_LINKS.MACOS).toContain(`artcraft-v${ARTCRAFT_STUDIO_RELEASE.version}/ArtCraft_${ARTCRAFT_STUDIO_RELEASE.version}_universal.dmg`);
+  const version = ARTCRAFT_STUDIO_RELEASE.version;
+  const split = (macosSplitReleases as readonly string[]).includes(`artcraft@artcraft-v${version}`);
+  expect(DOWNLOAD_LINKS.MACOS).toContain(`artcraft-v${version}/ArtCraft_${version}_${split ? "aarch64" : "universal"}.dmg`);
+  expect(DOWNLOAD_LINKS.MACOS_INTEL).toContain(`artcraft-v${version}/ArtCraft_${version}_${split ? "x64" : "universal"}.dmg`);
   expect(getFlatpakOciAppIds()).toContain("ai.artcraft.app");
   const downloads = artcraftStudioDownloads();
   for (const arch of ["x86_64", "aarch64", "riscv64"]) {

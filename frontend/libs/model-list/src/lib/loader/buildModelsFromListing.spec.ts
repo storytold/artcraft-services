@@ -10,6 +10,7 @@ import {
   videoDurationRange,
   videoResolutionValue,
 } from "../classes/videoOptions.js";
+import { ModelTag } from "../classes/metadata/ModelTag.js";
 import { IMAGE_MODELS } from "../lists/ImageModels.js";
 import { VIDEO_MODELS } from "../lists/VideoModels.js";
 import { SPLAT_MODELS } from "../lists/SplatModels.js";
@@ -62,6 +63,15 @@ describe("desktop catalog", () => {
     expect(model.qualityOptions).toEqual(["ultra"]);
     expect(model.canUseImagePrompt).toBe(true);
     expect(model.canEditImages).toBe(false);
+  });
+
+  it("makes the new image models available to editing surfaces with no static overlay", () => {
+    const ids = ["gpt_image_2p6_flare", "gpt_image_2p6_sunburst", "seedream_5p5"];
+    const models = buildImageModelsFromListing([], ids.map((model) => ({
+      model, image_edit_supported: true, image_refs_supported: true,
+    })));
+    expect(models.filter((model) => model.canEditImages).map((model) => model.tauriId)).toEqual(ids);
+    expect(models.every((model) => model.tags?.includes(ModelTag.InstructiveEdit))).toBe(true);
   });
 
   it("routes the generic Grok overlays through ArtCraft", () => {

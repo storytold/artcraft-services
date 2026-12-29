@@ -1,0 +1,9 @@
+.dark { display: none; }
+
+:global(:root[data-theme="dark"]) .light { display: none; }
+:global(:root[data-theme="dark"]) .dark { display: block; }
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .light { display: none; }
+  :global(:root:not([data-theme="light"])) .dark { display: block; }
+}

@@ -26,7 +26,7 @@ import { ClosingCta, CampaignSection, TipGrid } from "@/components/campaign/sect
 import CampaignHero from "@/components/campaign/campaign-hero";
 import { BookOpenIcon } from "lucide-react";
 import DiscordButton from "@/components/discord-button";
-import { GitHubIcon } from "@/components/icons";
+import HeroSocialLinks from "@/components/hero-social-links";
 import RevealManager from "@/components/reveal-manager";
 import { Button } from "@/components/ui";
 import {
@@ -104,37 +104,11 @@ export default async function CraftAppPage({ params }: { params: Params }) {
       Documentation
     </Button>
   );
-  const gitHubButton = (
-    <Button
-      href={craftAppRepo(app)}
-      variant="secondary"
-      size="lg"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <GitHubIcon className="h-4 w-4" />
-      View on GitHub
-    </Button>
-  );
-  const discordButton = (
-    <DiscordButton
-      size="lg"
-      variant={hasDownload ? "secondary" : "primary"}
-    >
-      Join the Discord
-    </DiscordButton>
-  );
-  const communityButtons = hasDownload ? (
+  const communityButtons = (
     <>
+      {!hasDownload && <DiscordButton size="lg">Join the Discord</DiscordButton>}
       {documentationButton}
-      {discordButton}
-      {gitHubButton}
-    </>
-  ) : (
-    <>
-      {discordButton}
-      {documentationButton}
-      {gitHubButton}
+      <HeroSocialLinks />
     </>
   );
   const [hero] = app.shots;

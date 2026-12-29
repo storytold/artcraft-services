@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { buildFreebsdRepo } from "./freebsd/build-repo.mjs";
 import { artcraftStudioDownloads } from "../src/lib/artcraft-studio.ts";
 import { getTutorialItems } from "../src/lib/content.ts";
 import { craftLauncherDownloads } from "../src/lib/craft-launcher.ts";
@@ -11,6 +12,7 @@ import {
   craftReleaseDownloads,
 } from "../src/lib/crafting-apps.ts";
 import { getFlatpakOciIndex } from "../src/lib/flatpak-oci.ts";
+import { SITE_URL } from "../src/lib/links.ts";
 import { buildOciSignaturePayload } from "../src/lib/flatpak-signatures.ts";
 import {
   RPM_REPO_TIMESTAMP,
@@ -49,7 +51,7 @@ function writeOut(relPath, content) {
 
 console.info("Generating static Linux repositories and Flatpak OCI catalog...");
 
-const [signingConfigured, publicKey, , flatpakIndex] = await Promise.all([
+const [signingConfigured, publicKey, repoApps, flatpakIndex] = await Promise.all([
   isRepoSigningConfigured(),
   getSigningPublicKey(),
   getLinuxRepoApps({ deb: true, rpm: true, arch: true }),
@@ -146,7 +148,9 @@ async function buildPacmanRepos() {
 }
 
 /**
- * Generates Flatpak OCI lookaside OpenPGP signature packets (`signature-1`) for every indexed image digest.
+ * Generates Flatpak OCI lookaside OpenPGP signature packets for every indexed image digest:
+ * `signature-1` names the registry, `signature-2` the remote host Flatpak >= 1.18.1 checks for
+ * system-wide installs (flatpak/flatpak#6962).
  */
 async function buildFlatpakSignatures() {
   if (!signingConfigured) return;
@@ -158,13 +162,16 @@ async function buildFlatpakSignatures() {
       seenDigests.add(image.Digest);
       tasks.push(
         (async () => {
-          const payload = buildOciSignaturePayload(image.Digest, repo.Repository);
-          const sig = await signInlineBinary(Buffer.from(payload, "utf-8"));
-          if (!sig) {
-            throw new Error(`Failed to sign Flatpak OCI digest ${image.Digest} for ${repo.Repository}`);
-          }
           const hex = image.Digest.slice("sha256:".length);
-          writeOut(`oci-signatures/${repo.Repository}@sha256=${hex}/signature-1`, Buffer.from(sig));
+          const identityHosts = [undefined, new URL(SITE_URL).host];
+          for (const [i, identityHost] of identityHosts.entries()) {
+            const payload = buildOciSignaturePayload(image.Digest, repo.Repository, undefined, identityHost);
+            const sig = await signInlineBinary(Buffer.from(payload, "utf-8"));
+            if (!sig) {
+              throw new Error(`Failed to sign Flatpak OCI digest ${image.Digest} for ${repo.Repository}`);
+            }
+            writeOut(`oci-signatures/${repo.Repository}@sha256=${hex}/signature-${i + 1}`, Buffer.from(sig));
+          }
         })(),
       );
     }
@@ -174,6 +181,7 @@ async function buildFlatpakSignatures() {
 
 await Promise.all([
   buildAptRepo(),
+  signingConfigured && buildFreebsdRepo(writeOut),
   buildRpmRepos(),
   buildPacmanRepos(),
   buildFlatpakSignatures(),
@@ -204,6 +212,22 @@ for (const item of allDownloads) {
     const sigName = `${item.fileName}.sig`;
     const sigUrl = resolvePackageDownloadUrl(sigName);
     if (sigUrl) packageRedirects[sigName] = sigUrl;
+  }
+}
+
+// Nightly packages are only in the repositories, not the download manifest.
+for (const app of repoApps) {
+  for (const asset of [...app.debAssets, ...app.rpmAssets, ...app.archAssets]) {
+    const names = [asset.filename];
+    if (asset.signed) names.push(`${asset.filename}${asset.filename.endsWith(".rpm") ? ".asc" : ".sig"}`);
+    for (const name of names) {
+      const url = packageRedirects[name] ?? resolvePackageDownloadUrl(name);
+      if (url) packageRedirects[name] = url;
+    }
+    // Every package a repository lists must download; a missing redirect 404s for every user.
+    if (!packageRedirects[asset.filename]) {
+      throw new Error(`Repository package ${asset.filename} has no download redirect`);
+    }
   }
 }
 
