@@ -28,6 +28,7 @@ const LINK_COLUMNS: {
   {
     heading: "Resources",
     links: [
+      { name: "FreeBSD Packages", href: "/freebsd" },
       { name: "Linux Repositories", href: "/linux" },
       { name: "Wiki", href: "https://craft.wiki", external: true },
       { name: "Tutorials", href: "/tutorials" },
@@ -41,6 +42,7 @@ const LINK_COLUMNS: {
     heading: "Community",
     links: [
       { name: "Discord", href: SOCIAL_LINKS.DISCORD, external: true },
+      { name: "X", href: SOCIAL_LINKS.X, external: true },
       { name: "GitHub", href: SOCIAL_LINKS.GITHUB, external: true },
       { name: "YouTube", href: SOCIAL_LINKS.YOUTUBE, external: true },
       { name: "Instagram", href: SOCIAL_LINKS.INSTAGRAM, external: true },

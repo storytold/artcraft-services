@@ -31,6 +31,8 @@ pub enum FalJobStatus {
 pub struct PollJobStatusResponse {
   /// The job's current status.
   pub status: FalJobStatus,
+  /// Whether the queue response reports a failure.
+  pub reported_failure: bool,
   /// The request ID for this job.
   pub request_id: Option<String>,
   /// URL to retrieve the completed result.
@@ -77,6 +79,10 @@ pub async fn poll_job_status(args: PollJobStatusArgs<'_>) -> Result<PollJobStatu
       },
     ))?;
 
+  Ok(build_status_response(raw, body))
+}
+
+fn build_status_response(raw: RawPollJobStatusResponse, raw_body: String) -> PollJobStatusResponse {
   let status = match raw.status.as_str() {
     "IN_QUEUE" => FalJobStatus::InQueue,
     "IN_PROGRESS" => FalJobStatus::InProgress,
@@ -87,14 +93,15 @@ pub async fn poll_job_status(args: PollJobStatusArgs<'_>) -> Result<PollJobStatu
   let maybe_inference_time = raw.metrics
     .and_then(|m| m.inference_time);
 
-  Ok(PollJobStatusResponse {
+  PollJobStatusResponse {
     status,
+    reported_failure: [raw.error, raw.error_type].iter().flatten().any(|error| !error.trim().is_empty()),
     request_id: raw.request_id,
     response_url: raw.response_url,
     maybe_queue_position: raw.queue_position,
     maybe_inference_time,
-    raw_body: body,
-  })
+    raw_body,
+  }
 }
 
 #[cfg(test)]
@@ -144,6 +151,21 @@ mod tests {
   mod parsing {
     use super::*;
     use crate::polling::poll_job_status::raw_response::RawPollJobStatusResponse;
+
+    #[test]
+    fn reads_failure_from_completed_queue_status() {
+      for (response, expected_failure) in [
+        (r#"{"status":"COMPLETED","request_id":"abc","error":"Generation failed"}"#, true),
+        (r#"{"status":"COMPLETED","request_id":"abc","error_type":"request_timeout"}"#, true),
+        (r#"{"status":"COMPLETED","request_id":"abc","error":null}"#, false),
+      ] {
+        let raw = serde_json::from_str(response).unwrap();
+        let status = build_status_response(raw, response.to_owned());
+        assert_eq!(status.status, FalJobStatus::Completed);
+        assert_eq!(status.request_id.as_deref(), Some("abc"));
+        assert_eq!(status.reported_failure, expected_failure);
+      }
+    }
 
     #[test]
     fn parse_completed_response() {

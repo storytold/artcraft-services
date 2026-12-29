@@ -115,7 +115,7 @@ test.describe("Flatpak OCI Registry Index Protocol", () => {
 
     for (const slug of ["craft-anything", "texturecraft", "materialcraft"]) {
       const repo = index.Results.find((r) => r.Repository === `storytold/${slug}`);
-      expect(repo?.Images).toHaveLength(2);
+      expect(stableImages(repo?.Images)).toHaveLength(2);
       for (const image of repo?.Images ?? []) {
         expect(image.Labels).toEqual(imageLabels(`storytold/${slug}`, image.Tags[0]));
       }
@@ -127,8 +127,9 @@ test.describe("Flatpak OCI Registry Index Protocol", () => {
     const index = await getFlatpakOciIndex(params);
 
     expect(index.Results).toHaveLength(1);
-    expect(index.Results[0].Images).toHaveLength(1);
-    expect(index.Results[0].Images[0].Architecture).toBe("amd64");
+    // The catalog's live nightlies add a nightly image beside the stable one.
+    expect(stableImages(index.Results[0].Images)).toHaveLength(1);
+    expect(index.Results[0].Images.every((image) => image.Architecture === "amd64")).toBe(true);
   });
 
   test("filters by org.flatpak.ref label", async () => {
@@ -300,3 +301,8 @@ test.describe("Flatpak OCI Registry Index Protocol", () => {
     }
   });
 });
+
+/** The catalog's live nightlies add `<app>.nightly` images; count only the stable app's images. */
+function stableImages<T extends { Labels: Record<string, string> }>(images: T[] | undefined): T[] {
+  return (images ?? []).filter((image) => !image.Labels["org.flatpak.ref"]?.split("/")[1]?.endsWith(".nightly"));
+}

@@ -16,6 +16,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   // Flux (Black Forest Labs)
   flux_1_dev: "Flux 1 Dev",
   flux_1_schnell: "Flux 1 Schnell",
+  flux_3p1_image: "FLUX 3.1 Image",
   flux_pro_1p1: "Flux Pro 1.1",
   flux_pro_1p1_ultra: "Flux Pro 1.1 Ultra",
   flux_pro_kontext_max: "Flux Pro Kontext Max",
@@ -33,6 +34,8 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   gpt_image_2: "GPT Image 2",
   gpt_image_2p5_flare: "GPT Image 2.5 Flare",
   gpt_image_2p5_sunburst: "GPT Image 2.5 Sunburst",
+  gpt_image_2p6_flare: "GPT Image 2.6 Flare",
+  gpt_image_2p6_sunburst: "GPT Image 2.6 Sunburst",
   sora_2: "Sora 2",
   sora_2_pro: "Sora 2 Pro",
 
@@ -44,6 +47,8 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   kling_2p6_pro: "Kling 2.6 Pro",
   kling_3p0_standard: "Kling 3.0 Standard",
   kling_3p0_pro: "Kling 3.0 Pro",
+  kling_4p0: "Kling 4.0",
+  kling_4p5: "Kling 4.5 Preview",
   kling_1_6_pro: "Kling 1.6 Pro",
   kling_2_1_pro: "Kling 2.1 Pro",
   kling_2_1_master: "Kling 2.1 Master",
@@ -62,6 +67,7 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   seedance_2p0_bpu_fast: "Seedance 2.0 Plus Ultra Fast",
   seedance_2p0_bpu_mini: "Seedance 2.0 Plus Ultra Mini",
   seedance_2p5: "Seedance 2.5",
+  seedance_2p5_flash: "Seedance 2.5 Flash",
   seedance_2p5_preview: "Seedance 2.5 Preview",
   seedance_1_0_lite: "Seedance 1.0 Lite",
   preview_model: "Preview Model",
@@ -73,11 +79,18 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   seedream_5_lite: "Seedream 5 Lite",
   seedream_5p0_pro: "Seedream 5.0 Pro",
   seedream_5p0_pro_u: "Seedream 5.0 Pro Ultra",
+  seedream_5p5: "Seedream 5.5",
   seededit_3: "SeedEdit 3",
   seed_audio_1p0: "Seed Audio 1.0",
 
   // Alibaba
   happy_horse_1p0: "Happy Horse 1.0",
+  happy_wan_1p0: "HappyWan 1.0 (Wan 4.0)",
+  happy_wan_prime: "HappyWan Prime",
+  magi_2: "MAGI-2",
+  seedance_2p6: "Seedance 2.6",
+  seedance_2p6_flash: "Seedance 2.6 Flash",
+  muse_video_2: "Muse Video 2",
   qwen_edit_2511_angles: "Qwen Edit 2511 Angles",
 
   // MiniMax (Hailuo)
@@ -99,6 +112,8 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   gemini_25_flash: "Nano Banana",
   nano_banana: "Nano Banana",
   nano_banana_2: "Nano Banana 2",
+  nano_banana_2p1: "Nano Banana 2.1",
+  nano_banana_3: "Nano Banana 3",
   nano_banana_pro: "Nano Banana Pro",
 
   // Recraft

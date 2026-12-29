@@ -35,6 +35,27 @@ const nextConfig: NextConfig = {
             { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
           ],
         },
+        {
+          source: "/launcher-nightly-icons/:name.png",
+          headers: [
+            { key: "Access-Control-Allow-Origin", value: "*" },
+            { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          ],
+        },
+        ...["/launcher-nightly-icons/SOURCES.json", "/launcher-nightly-icons/ATTRIBUTION.md", "/launcher-nightly-icons/LICENSE-:name.txt"].map((source) => ({
+          source,
+          headers: [
+            { key: "Access-Control-Allow-Origin", value: "*" },
+            { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+          ],
+        })),
+        {
+          source: "/launcher-screenshots/:path*",
+          headers: [
+            { key: "Access-Control-Allow-Origin", value: "*" },
+            { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          ],
+        },
       ];
     },
     async redirects() {

@@ -46,6 +46,9 @@ pub struct ExtractedContents {
   /// Parsed from `payload.audio` (e.g. Seed Audio 1.0 speech results).
   pub audio: Option<AudioData>,
 
+  /// Parsed from Seed Audio 1.5 stem separation.
+  pub stems: Option<Vec<AudioStemData>>,
+
   /// Parsed from `payload.model_glb`.
   pub model_glb: Option<ModelGlbData>,
 
@@ -106,6 +109,9 @@ pub struct ImagesData {
 #[derive(Debug, Deserialize)]
 pub struct VideoData {
   pub url: Option<String>,
+  pub duration: Option<f64>,
+  pub width: Option<u32>,
+  pub height: Option<u32>,
   pub content_type: Option<String>,
   pub file_name: Option<String>,
   pub file_size: Option<u64>,
@@ -118,11 +124,32 @@ pub struct AudioData {
   pub content_type: Option<String>,
   pub file_name: Option<String>,
   pub file_size: Option<u64>,
+  #[serde(default, deserialize_with = "deserialize_audio_bitrate")]
   pub bitrate: Option<u64>,
   pub channels: Option<u64>,
   /// Duration in seconds.
   pub duration: Option<f64>,
   pub sample_rate: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AudioStemData {
+  pub audio: AudioData,
+  #[serde(rename = "type")]
+  pub kind: String,
+  pub description: String,
+}
+
+fn deserialize_audio_bitrate<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<u64>, D::Error> {
+  let value = Value::deserialize(deserializer)?;
+  Ok(value.as_u64().or_else(|| {
+    let text = value.as_str()?;
+    if let Some(kbps) = text.strip_suffix('k') {
+      kbps.parse::<u64>().ok()?.checked_mul(1000)
+    } else {
+      text.parse().ok()
+    }
+  }))
 }
 
 /// Data under `payload.model_glb` (there may be other sibling keys too).

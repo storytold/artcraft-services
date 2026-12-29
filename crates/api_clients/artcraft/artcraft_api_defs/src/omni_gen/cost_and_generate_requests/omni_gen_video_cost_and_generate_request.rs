@@ -10,6 +10,15 @@ use enums::common::generation::common_video_output_format::CommonVideoOutputForm
 use tokens::tokens::characters::CharacterToken;
 use tokens::tokens::media_files::MediaFileToken;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HappyWanOperation {
+  Edit,
+  Extend,
+}
+
+pub use enums::common::generation::video_transform_operation::VideoTransformOperation;
+
 /// Shared request body for both the video cost estimate and video generation endpoints.
 #[derive(Clone, Serialize, Deserialize, ToSchema, Debug)]
 pub struct OmniGenVideoCostAndGenerateRequest {
@@ -20,6 +29,16 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// REQUIRED (even if marked optional)
   /// Which model to use.
   pub model: Option<CommonVideoModel>,
+
+  /// HappyWan edit or extend. The first video is the source. Prime accepts up to nine additional reference videos.
+  /// Edit also accepts image and audio references. Prime Extend accepts a duration for the new segment.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub happy_wan_operation: Option<HappyWanOperation>,
+
+  /// Edit the supplied videos or continue a single source clip. Supported by Muse Video 2.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_transform_operation: Option<VideoTransformOperation>,
+
 
   /// The text prompt for the video generation.
   pub prompt: Option<String>,
@@ -56,13 +75,17 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// Not all models support this; models that don't simply ignore it.
   pub bitrate: Option<CommonBitrate>,
 
-  /// Output container for Seedance 2.5 (including Ultra). Other models ignore it.
-  /// Use "mp4" or "mov" (QuickTime). Omitted or null defaults to MP4.
+  /// HappyWan Standard and Seedance 2.5 (including Ultra) accept "mp4" or "mov" (QuickTime).
+  /// HappyWan Prime accepts "mp4". These models default to MP4. Other models ignore this field.
   #[serde(rename = "output_format", skip_serializing_if = "Option::is_none")]
   pub maybe_output_format: Option<CommonVideoOutputFormat>,
 
   /// The quality to use.
   pub quality: Option<CommonQuality>,
+
+  /// Seedance 2.5's preview or finish operation.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seedance_draft: Option<SeedanceDraftOperation>,
 
   /// How many seconds to generate.
   pub duration_seconds: Option<u16>,
@@ -80,6 +103,13 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// generation — the generate endpoints measure inputs themselves (e.g.
   /// ffprobing reference videos) and bill from those measurements.
   pub estimate_only: Option<EstimateFields>,
+}
+
+#[derive(Clone, Serialize, Deserialize, ToSchema, Debug)]
+#[serde(tag = "operation", rename_all = "snake_case")]
+pub enum SeedanceDraftOperation {
+  Preview,
+  Finish { media_token: MediaFileToken },
 }
 
 /// These fields are ignored by generation. They're only used by the frontend

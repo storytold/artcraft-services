@@ -1,6 +1,7 @@
 use actix_web::web::Json;
 use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
+use enums::by_table::generic_inference_jobs::inference_model_type::InferenceModelType;
 use fal_client::webhook_payload::hydrated::hydrated_webhook_contents::WebhookSuccessData;
 use http_server_common::response::response_success_helpers::SimpleGenericJsonSuccess;
 use log::{info, warn};
@@ -20,7 +21,8 @@ use super::process_images_payload::process_images_payload;
 use super::process_model_glb_payload::process_model_glb_payload;
 use super::process_model_mesh_payload::{process_model_mesh_payload, process_model_obj_payload};
 use super::process_result_files_payload::process_result_files_payload;
-use super::process_video_payload::process_video_payload;
+use super::process_video_payload::{process_muse_video_payload, process_video_payload};
+use super::process_seed_audio_15_payload::process_seed_audio_15_payload;
 
 pub async fn handle_successful_fal_webhook(
   server_state: &ServerState,
@@ -65,6 +67,17 @@ pub async fn handle_successful_fal_webhook(
     }).await {
       warn!("Failed to insert Fal webhook debug log: {:?}", err);
     }
+  }
+
+  if job.maybe_model_type == Some(InferenceModelType::SeedAudio1p5) {
+    process_seed_audio_15_payload(success_data, &job, server_state, mysql_connection).await?;
+    return Ok(SimpleGenericJsonSuccess::wrapped(true));
+  }
+
+  if job.maybe_model_type == Some(InferenceModelType::MuseVideo2) {
+    let maybe_video = success_data.extracted_contents.as_ref().and_then(|contents| contents.video.as_ref());
+    process_muse_video_payload(maybe_video, &job, server_state, mysql_connection).await?;
+    return Ok(SimpleGenericJsonSuccess::wrapped(true));
   }
 
   let mut maybe_media_token = None;
