@@ -2,6 +2,7 @@ use log::{error, warn};
 
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use enums::common::visibility::Visibility;
+use mysql_queries::payloads::generic_inference_args::generic_inference_args::GenericInferenceArgs;
 use mysql_queries::queries::generic_inference::api_providers::kinovi_web::insert_generic_inference_job_for_kinovi_web_queue_with_apriori_job_token::{insert_generic_inference_job_for_kinovi_web_queue_with_apriori_job_token, InsertGenericInferenceForKinoviWebWithAprioriJobTokenArgs, KinoviVersion};
 use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::wallet_ledger_entries::WalletLedgerEntryToken;
@@ -11,6 +12,7 @@ use super::shared_job_args::SharedJobArgs;
 
 pub struct InsertKinoviWebJobsArgs<'a, 'tx> {
   pub primary_order_id: &'a str,
+  pub maybe_inference_args: Option<GenericInferenceArgs>,
   pub maybe_additional_order_ids: Option<&'a [String]>,
   pub maybe_wallet_ledger_entry_token: Option<&'a WalletLedgerEntryToken>,
   pub kinovi_version: KinoviVersion,
@@ -25,6 +27,7 @@ pub struct InsertKinoviWebJobsResult {
 pub async fn insert_kinovi_web_jobs(args: InsertKinoviWebJobsArgs<'_, '_>) -> Result<InsertKinoviWebJobsResult, CommonWebError> {
   let InsertKinoviWebJobsArgs {
     primary_order_id,
+    maybe_inference_args,
     maybe_additional_order_ids,
     maybe_wallet_ledger_entry_token,
     kinovi_version,
@@ -69,7 +72,7 @@ pub async fn insert_kinovi_web_jobs(args: InsertKinoviWebJobsArgs<'_, '_>) -> Re
         maybe_cost_estimates: shared.maybe_cost_estimates,
         maybe_debug_log_event_token: shared.maybe_debug_log_event_token,
         mysql_executor: &mut **shared.transaction,
-        maybe_inference_args: None,
+        maybe_inference_args: if i == 0 { maybe_inference_args.clone() } else { None },
         phantom: Default::default(),
       }
     ).await;

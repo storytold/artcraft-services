@@ -1,4 +1,4 @@
-use crate::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::HappyWanOperation;
+use crate::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::{HappyWanOperation, VideoTransformOperation};
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_quality::CommonQuality;
 use enums::common::generation::common_resolution::CommonResolution;
@@ -19,7 +19,9 @@ const DEFAULT_VIDEO_MODEL : CommonVideoModel = CommonVideoModel::Seedance2p0;
 pub struct OmniGenVideoModelsQuery {
   /// Which provider's models to list. Defaults to "artcraft" if absent.
   pub provider: Option<OmniGenVideoModelsProvider>,
-  /// Version 4 includes HappyWan Omni Reference, edit and extend when enabled.
+  /// Version 6 includes Seedance 2.6 and Seedance 2.6 Flash.
+  /// Version 5 includes Muse Video 2.
+  /// Version 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.
   pub catalog_version: Option<u16>,
 }
 
@@ -72,6 +74,10 @@ pub struct OmniGenVideoModelDetails {
   #[serde(skip_serializing_if = "Option::is_none")]
   pub happy_wan_operations: Option<Vec<HappyWanOperation>>,
 
+  /// Operations available when a source video is supplied.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_transform_operations: Option<Vec<VideoTransformOperation>>,
+
   pub model: CommonVideoModel,
   
   #[serde(skip_serializing_if = "Option::is_none")]
@@ -87,6 +93,9 @@ pub struct OmniGenVideoModelDetails {
   /// Additional details about the model. (Brief; only a few words.)
   #[serde(skip_serializing_if = "Option::is_none")]
   pub extra_info_short: Option<String>,
+
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seedance_draft_supported: Option<bool>,
 
   /// Whether a pure text-to-video modality is supported
   #[serde(skip_serializing_if = "Option::is_none")]
@@ -214,10 +223,12 @@ impl Default for OmniGenVideoModelDetails {
     Self {
       model: DEFAULT_VIDEO_MODEL,
       happy_wan_operations: None,
+      video_transform_operations: None,
       model_creator: None,
       full_name: None,
       extra_info: None,
       extra_info_short: None,
+      seedance_draft_supported: None,
       text_to_video_supported: None,
       text_prompt_supported: None,
       text_prompt_max_length: None,

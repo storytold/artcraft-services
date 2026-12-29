@@ -107,6 +107,7 @@ impl InferenceModelType {
       CommonModelType::Qwen => Self::Qwen,
       CommonModelType::QwenEdit2511Angles => Self::QwenEdit2511Angles,
       CommonModelType::Gemini25Flash => Self::Gemini25Flash,
+      CommonModelType::MuseImage2 => Self::MuseImage2,
       CommonModelType::NanoBanana => Self::NanoBanana,
       CommonModelType::NanoBanana2 => Self::NanoBanana2,
       CommonModelType::NanoBanana2p1 => Self::NanoBanana2p1,
@@ -144,9 +145,11 @@ impl InferenceModelType {
       CommonModelType::Kling3p0Standard => Self::Kling3p0Standard,
       CommonModelType::Kling3p0Pro => Self::Kling3p0Pro,
       CommonModelType::Kling4p0 => Self::Kling4p0,
+      CommonModelType::Kling4p5 => Self::Kling4p5,
       CommonModelType::HappyWan1p0 => Self::HappyWan1p0,
       CommonModelType::HappyWanPrime => Self::HappyWanPrime,
       CommonModelType::Magi2 => Self::Magi2,
+      CommonModelType::MuseVideo2 => Self::MuseVideo2,
       CommonModelType::HappyHorse1p0 => Self::HappyHorse1p0,
       CommonModelType::Wan3p0 => Self::Wan3p0,
       CommonModelType::Wan3p0Prime => Self::Wan3p0Prime,
@@ -169,7 +172,10 @@ impl InferenceModelType {
       CommonModelType::Seedance2p0BytePlusUltraMini => Self::Seedance2p0BytePlusUltraMini,
       CommonModelType::Seedance2p5Preview => Self::Seedance2p5Preview,
       CommonModelType::Seedance2p5 => Self::Seedance2p5,
+      CommonModelType::Seedance2p5Flash => Self::Seedance2p5Flash,
       CommonModelType::Seedance2p5Ultra => Self::Seedance2p5Ultra,
+      CommonModelType::Seedance2p6 => Self::Seedance2p6,
+      CommonModelType::Seedance2p6Flash => Self::Seedance2p6Flash,
       CommonModelType::Sora2 => Self::Sora2,
       CommonModelType::Sora2Pro => Self::Sora2Pro,
       CommonModelType::Veo2 => Self::Veo2,
@@ -187,6 +193,7 @@ impl InferenceModelType {
       CommonModelType::SunoSounds => Self::SunoSounds,
       CommonModelType::SunoSample => Self::SunoSample,
       CommonModelType::SeedAudio1p0 => Self::SeedAudio1p0,
+      CommonModelType::SeedAudio1p5 => Self::SeedAudio1p5,
 
       CommonModelType::PreviewModel => Self::PreviewModel,
       CommonModelType::PreviewModelFast => Self::PreviewModelFast,
@@ -304,6 +311,7 @@ mod tests {
       assert_serialization(InferenceModelType::Kling3p0Standard, "kling_3p0_standard");
       assert_serialization(InferenceModelType::Kling3p0Pro, "kling_3p0_pro");
       assert_serialization(InferenceModelType::Kling4p0, "kling_4p0");
+      assert_serialization(InferenceModelType::Kling4p5, "kling_4p5");
       assert_serialization(InferenceModelType::HappyHorse1p0, "happy_horse_1p0");
       assert_serialization(InferenceModelType::Wan3p0, "wan_3p0");
       assert_serialization(InferenceModelType::Wan3p0Prime, "wan_3p0_prime");
@@ -326,7 +334,10 @@ mod tests {
       assert_serialization(InferenceModelType::Seedance2p0BytePlusUltraMini, "seedance_2p0_bpu_mini");
       assert_serialization(InferenceModelType::Seedance2p5Preview, "seedance_2p5_preview");
       assert_serialization(InferenceModelType::Seedance2p5, "seedance_2p5");
+      assert_serialization(InferenceModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(InferenceModelType::Seedance2p5Ultra, "seedance_2p5_u");
+      assert_serialization(InferenceModelType::Seedance2p6, "seedance_2p6");
+      assert_serialization(InferenceModelType::Seedance2p6Flash, "seedance_2p6_flash");
       assert_serialization(InferenceModelType::Sora2, "sora_2");
       assert_serialization(InferenceModelType::Sora2Pro, "sora_2_pro");
       assert_serialization(InferenceModelType::Veo2, "veo_2");
@@ -343,6 +354,7 @@ mod tests {
       assert_serialization(InferenceModelType::SunoSounds, "suno_sounds");
       assert_serialization(InferenceModelType::SunoSample, "suno_sample");
       assert_serialization(InferenceModelType::SeedAudio1p0, "seed_audio_1p0");
+      assert_serialization(InferenceModelType::SeedAudio1p5, "seed_audio_1p5");
       assert_serialization(InferenceModelType::PreviewModel, "preview_model");
       assert_serialization(InferenceModelType::PreviewModelFast, "preview_model_fast");
       assert_serialization(InferenceModelType::SwitchX, "switch_x");
@@ -448,6 +460,7 @@ mod tests {
       assert_eq!(InferenceModelType::Kling3p0Standard.to_str(), "kling_3p0_standard");
       assert_eq!(InferenceModelType::Kling3p0Pro.to_str(), "kling_3p0_pro");
       assert_eq!(InferenceModelType::Kling4p0.to_str(), "kling_4p0");
+      assert_eq!(InferenceModelType::Kling4p5.to_str(), "kling_4p5");
       assert_eq!(InferenceModelType::HappyHorse1p0.to_str(), "happy_horse_1p0");
       assert_eq!(InferenceModelType::Wan3p0.to_str(), "wan_3p0");
       assert_eq!(InferenceModelType::Wan3p0Prime.to_str(), "wan_3p0_prime");
@@ -470,7 +483,10 @@ mod tests {
       assert_eq!(InferenceModelType::Seedance2p0BytePlusUltraMini.to_str(), "seedance_2p0_bpu_mini");
       assert_eq!(InferenceModelType::Seedance2p5Preview.to_str(), "seedance_2p5_preview");
       assert_eq!(InferenceModelType::Seedance2p5.to_str(), "seedance_2p5");
+      assert_eq!(InferenceModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(InferenceModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
+      assert_eq!(InferenceModelType::Seedance2p6.to_str(), "seedance_2p6");
+      assert_eq!(InferenceModelType::Seedance2p6Flash.to_str(), "seedance_2p6_flash");
       assert_eq!(InferenceModelType::Sora2.to_str(), "sora_2");
       assert_eq!(InferenceModelType::Sora2Pro.to_str(), "sora_2_pro");
       assert_eq!(InferenceModelType::Veo2.to_str(), "veo_2");
@@ -488,6 +504,7 @@ mod tests {
       assert_eq!(InferenceModelType::SunoSounds.to_str(), "suno_sounds");
       assert_eq!(InferenceModelType::SunoSample.to_str(), "suno_sample");
       assert_eq!(InferenceModelType::SeedAudio1p0.to_str(), "seed_audio_1p0");
+      assert_eq!(InferenceModelType::SeedAudio1p5.to_str(), "seed_audio_1p5");
 
       assert_eq!(InferenceModelType::PreviewModel.to_str(), "preview_model");
       assert_eq!(InferenceModelType::PreviewModelFast.to_str(), "preview_model_fast");
@@ -594,6 +611,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("kling_3p0_standard").unwrap(), InferenceModelType::Kling3p0Standard);
       assert_eq!(InferenceModelType::from_str("kling_3p0_pro").unwrap(), InferenceModelType::Kling3p0Pro);
       assert_eq!(InferenceModelType::from_str("kling_4p0").unwrap(), InferenceModelType::Kling4p0);
+      assert_eq!(InferenceModelType::from_str("kling_4p5").unwrap(), InferenceModelType::Kling4p5);
       assert_eq!(InferenceModelType::from_str("happy_horse_1p0").unwrap(), InferenceModelType::HappyHorse1p0);
       assert_eq!(InferenceModelType::from_str("wan_3p0").unwrap(), InferenceModelType::Wan3p0);
       assert_eq!(InferenceModelType::from_str("wan_3p0_prime").unwrap(), InferenceModelType::Wan3p0Prime);
@@ -616,7 +634,10 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("seedance_2p0_bpu_mini").unwrap(), InferenceModelType::Seedance2p0BytePlusUltraMini);
       assert_eq!(InferenceModelType::from_str("seedance_2p5_preview").unwrap(), InferenceModelType::Seedance2p5Preview);
       assert_eq!(InferenceModelType::from_str("seedance_2p5").unwrap(), InferenceModelType::Seedance2p5);
+      assert_eq!(InferenceModelType::from_str("seedance_2p5_flash").unwrap(), InferenceModelType::Seedance2p5Flash);
       assert_eq!(InferenceModelType::from_str("seedance_2p5_u").unwrap(), InferenceModelType::Seedance2p5Ultra);
+      assert_eq!(InferenceModelType::from_str("seedance_2p6").unwrap(), InferenceModelType::Seedance2p6);
+      assert_eq!(InferenceModelType::from_str("seedance_2p6_flash").unwrap(), InferenceModelType::Seedance2p6Flash);
       assert_eq!(InferenceModelType::from_str("sora_2").unwrap(), InferenceModelType::Sora2);
       assert_eq!(InferenceModelType::from_str("sora_2_pro").unwrap(), InferenceModelType::Sora2Pro);
       assert_eq!(InferenceModelType::from_str("veo_2").unwrap(), InferenceModelType::Veo2);
@@ -633,6 +654,7 @@ mod tests {
       assert_eq!(InferenceModelType::from_str("suno_sounds").unwrap(), InferenceModelType::SunoSounds);
       assert_eq!(InferenceModelType::from_str("suno_sample").unwrap(), InferenceModelType::SunoSample);
       assert_eq!(InferenceModelType::from_str("seed_audio_1p0").unwrap(), InferenceModelType::SeedAudio1p0);
+      assert_eq!(InferenceModelType::from_str("seed_audio_1p5").unwrap(), InferenceModelType::SeedAudio1p5);
       assert_eq!(InferenceModelType::from_str("preview_model").unwrap(), InferenceModelType::PreviewModel);
       assert_eq!(InferenceModelType::from_str("preview_model_fast").unwrap(), InferenceModelType::PreviewModelFast);
       assert_eq!(InferenceModelType::from_str("switch_x").unwrap(), InferenceModelType::SwitchX);

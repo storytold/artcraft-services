@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { OmniGenApi } from "@storyteller/api";
 import type {
+  HappyWanOperation,
   OmniGenImageRequest,
   OmniGenVideoRequest,
+  VideoTransformOperation,
   OmniGenMeshRequest,
   OmniGenSplatRequest,
 } from "@storyteller/api";
@@ -130,6 +132,9 @@ export {
 // ── Video cost estimate hook ─────────────────────────────────────────────
 
 export interface VideoCostParams {
+  seedanceDraft?: boolean;
+  happyWanOperation?: HappyWanOperation;
+  videoTransformOperation?: VideoTransformOperation;
   model: string;
   aspectRatio?: string;
   resolution?: string | null;
@@ -141,6 +146,9 @@ export interface VideoCostParams {
   isReferenceMode: boolean;
   referenceImageCount: number;
   referenceVideoCount?: number;
+  /** HappyWan Prime quotes with multiple videos probe the actual media. */
+  referenceVideoMediaTokens?: string[];
+  referenceAudioCount?: number;
   generateAudio?: boolean;
   /**
    * Combined duration of the attached reference videos, in milliseconds.
@@ -158,15 +166,17 @@ export function useVideoCostEstimate(params: VideoCostParams): number | null {
   const abortRef = useRef(0);
 
   useEffect(() => {
+    const id = ++abortRef.current;
     if (!params.model) {
       setCredits(null);
       return;
     }
 
-    const id = ++abortRef.current;
-
     const body: OmniGenVideoRequest = {
       model: params.model,
+      ...(params.seedanceDraft && { seedance_draft: { operation: "preview" } }),
+      ...(params.happyWanOperation && { happy_wan_operation: params.happyWanOperation }),
+      ...(params.videoTransformOperation && { video_transform_operation: params.videoTransformOperation }),
       aspect_ratio: params.aspectRatio ?? null,
       resolution: params.resolution ?? null,
       bitrate: params.bitrate ?? null,
@@ -183,7 +193,11 @@ export function useVideoCostEstimate(params: VideoCostParams): number | null {
       // Video references change the rate on models that bill input seconds
       // (e.g. Seedance 2.5), so the quote must know they're attached.
       if ((params.referenceVideoCount ?? 0) > 0) {
-        body.reference_video_media_tokens = new Array(params.referenceVideoCount).fill("placeholder");
+        body.reference_video_media_tokens = params.referenceVideoMediaTokens ??
+          new Array(params.referenceVideoCount).fill("placeholder");
+      }
+      if ((params.referenceAudioCount ?? 0) > 0) {
+        body.reference_audio_media_tokens = new Array(params.referenceAudioCount).fill("placeholder");
       }
     } else {
       if (params.hasStartFrame) {
@@ -225,6 +239,9 @@ export function useVideoCostEstimate(params: VideoCostParams): number | null {
     params.aspectRatio,
     params.resolution,
     params.bitrate,
+    params.seedanceDraft,
+    params.happyWanOperation,
+    params.videoTransformOperation,
     params.duration,
     params.numVideos,
     params.hasStartFrame,
@@ -232,6 +249,8 @@ export function useVideoCostEstimate(params: VideoCostParams): number | null {
     params.isReferenceMode,
     params.referenceImageCount,
     params.referenceVideoCount,
+    params.referenceVideoMediaTokens,
+    params.referenceAudioCount,
     params.generateAudio,
     params.totalInputVideoDurationMillis,
     params.totalInputAudioDurationMillis,

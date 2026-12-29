@@ -1,5 +1,8 @@
 use crate::generate::generate_video::providers::kinovi::happy_wan_1p0::draft::KinoviHappyWan1p0Draft;
 use crate::generate::generate_video::providers::kinovi::magi_2::draft::KinoviMagi2Draft;
+use crate::generate::generate_video::providers::kinovi::kling_4p5::draft::KinoviKling4p5Draft;
+use crate::generate::generate_video::providers::kinovi::minimax_h3::draft::KinoviMinimaxH3Draft;
+use crate::generate::generate_video::providers::kinovi::seedance_2p6::draft::KinoviSeedance2p6Draft;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::cost::KinoviWan3p0CostState;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::draft::KinoviWan3p0DraftState;
 use crate::api::router_provider::RouterProvider;
@@ -30,6 +33,9 @@ pub enum VideoGenerationDraftRequest {
   KinoviHappyHorse1p0(KinoviHappyHorse1p0DraftState),
   KinoviHappyWan1p0(KinoviHappyWan1p0Draft),
   KinoviMagi2(KinoviMagi2Draft),
+  KinoviKling4p5(KinoviKling4p5Draft),
+  KinoviMinimaxH3(KinoviMinimaxH3Draft),
+  KinoviSeedance2p6(KinoviSeedance2p6Draft),
   KinoviSeedance2p0(KinoviSeedance2p0DraftState),
   KinoviSeedance2p0Fast(KinoviSeedance2p0FastDraftState),
   KinoviSeedance2p0Mini(KinoviSeedance2p0MiniDraftState),
@@ -45,6 +51,9 @@ impl VideoGenerationDraftRequest {
       Self::KinoviWan3p0Prime(_) => RouterProvider::KinoviWeb,
       Self::KinoviHappyHorse1p0(_) | Self::KinoviHappyWan1p0(_) => RouterProvider::KinoviWeb,
       Self::KinoviMagi2(_) => RouterProvider::KinoviWeb,
+      Self::KinoviKling4p5(_) => RouterProvider::KinoviWeb,
+      Self::KinoviMinimaxH3(_) => RouterProvider::KinoviWeb,
+      Self::KinoviSeedance2p6(_) => RouterProvider::KinoviWeb,
       Self::KinoviSeedance2p0(_) => RouterProvider::KinoviWeb,
       Self::KinoviSeedance2p0Fast(_) => RouterProvider::KinoviWeb,
       Self::KinoviSeedance2p0Mini(_) => RouterProvider::KinoviWeb,
@@ -60,6 +69,9 @@ impl VideoGenerationDraftRequest {
       VideoGenerationDraftRequest::KinoviWan3p0Prime(state) => Ok(KinoviWan3p0CostState::from_draft(state).estimate_cost()),
       VideoGenerationDraftRequest::KinoviHappyWan1p0(draft) => Ok(draft.estimate_cost()),
       VideoGenerationDraftRequest::KinoviMagi2(draft) => Ok(draft.estimate_cost()),
+      VideoGenerationDraftRequest::KinoviKling4p5(draft) => Ok(draft.estimate_cost()),
+      VideoGenerationDraftRequest::KinoviMinimaxH3(draft) => Ok(draft.estimate_cost()),
+      VideoGenerationDraftRequest::KinoviSeedance2p6(draft) => Ok(draft.estimate_cost()),
       VideoGenerationDraftRequest::KinoviHappyHorse1p0(draft) => Ok(KinoviHappyHorse1p0CostState::from_draft(draft).estimate_cost()),
       VideoGenerationDraftRequest::KinoviSeedance2p0(draft) => Ok(KinoviSeedance2p0CostState::from_draft(draft).estimate_cost()),
       VideoGenerationDraftRequest::KinoviSeedance2p0Fast(draft) => Ok(KinoviSeedance2p0FastCostState::from_draft(draft).estimate_cost()),
@@ -84,6 +96,15 @@ impl VideoGenerationDraftRequest {
       },
       VideoGenerationDraftRequest::KinoviMagi2(draft) => {
         Ok(VideoGenerationRequest::KinoviMagi2(draft.to_request(&draft_context).await?))
+      },
+      VideoGenerationDraftRequest::KinoviKling4p5(draft) => {
+        Ok(VideoGenerationRequest::KinoviKling4p5(draft.to_request(&draft_context).await?))
+      },
+      VideoGenerationDraftRequest::KinoviMinimaxH3(draft) => {
+        Ok(VideoGenerationRequest::KinoviMinimaxH3(draft.to_request(&draft_context).await?))
+      },
+      VideoGenerationDraftRequest::KinoviSeedance2p6(draft) => {
+        Ok(VideoGenerationRequest::KinoviSeedance2p6(draft.to_request(&draft_context).await?))
       },
       VideoGenerationDraftRequest::KinoviHappyHorse1p0(mut draft) => {
         let result = draft.to_request(&draft_context).await?;

@@ -40,7 +40,7 @@ pub async fn insert_image_generation_job(
     GenerateImageResponse::Fal(payload) => {
       info!("Inserting fal image job with token: {:?}", pipeline_result.apriori_job_token);
       let external_job_id = payload.request_id.as_deref().unwrap_or_default();
-      let maybe_wallet_ledger_entry_token = if matches!(shared.maybe_model_type, Some(CommonModelType::NanoBanana2p1 | CommonModelType::NanoBanana3)) {
+      let maybe_wallet_ledger_entry_token = if matches!(shared.maybe_model_type, Some(CommonModelType::NanoBanana2p1 | CommonModelType::NanoBanana3 | CommonModelType::MuseImage2)) {
         if external_job_id.is_empty() {
           return Err(CommonWebError::server_error_with_message("Fal did not return a request ID"));
         }
