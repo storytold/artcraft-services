@@ -1040,24 +1040,23 @@ class Scene {
     onComplete: () => void,
     signal?: AbortSignal,
   ): Promise<GLTF> {
-    return new Promise<GLTF>(async (resolve, reject) => {
-      let buffer;
-      try {
-        // Host-supplied CORS-bypassed binary fetch (FetchProxy under
-        // Tauri; plain fetch under web hosts that allow it).
-        buffer = await (
-          await this.deps.fetchAsset(media_url, { signal })
-        ).arrayBuffer();
-      } catch (error) {
-        if ((error as { name?: string })?.name !== "AbortError") {
-          console.error("load GLB from Tauri error:", error);
-        }
-        reject(error);
-        return;
+    let buffer;
+    try {
+      // Host-supplied CORS-bypassed binary fetch (FetchProxy under
+      // Tauri; plain fetch under web hosts that allow it).
+      buffer = await (
+        await this.deps.fetchAsset(media_url, { signal })
+      ).arrayBuffer();
+    } catch (error) {
+      if ((error as { name?: string })?.name !== "AbortError") {
+        console.error("load GLB from Tauri error:", error);
       }
-      // Reject accessor counts that would decode past the memory budget
-      // before GLTFLoader allocates for them.
-      const glbLoader = applyGltfBudget(new GLTFLoader());
+      throw error;
+    }
+    // Reject accessor counts that would decode past the memory budget
+    // before GLTFLoader allocates for them.
+    const glbLoader = applyGltfBudget(new GLTFLoader());
+    return new Promise<GLTF>((resolve, reject) => {
       glbLoader.parse(
         buffer,
         "", // NB: No relative path to load additional assets!
@@ -1084,31 +1083,29 @@ class Scene {
     onComplete: () => void,
     signal?: AbortSignal,
   ): Promise<SplatMesh> {
-    return new Promise(async (resolve, reject) => {
-      let buffer;
-      try {
-        // Host-supplied CORS-bypassed binary fetch (FetchProxy under
-        // Tauri; plain fetch under web hosts that allow it).
-        buffer = await (
-          await this.deps.fetchAsset(media_url, { signal })
-        ).arrayBuffer();
-      } catch (error) {
-        if ((error as { name?: string })?.name !== "AbortError") {
-          console.error("load Splat from Tauri error:", error);
-        }
-        reject(error);
-        return;
+    let buffer;
+    try {
+      // Host-supplied CORS-bypassed binary fetch (FetchProxy under
+      // Tauri; plain fetch under web hosts that allow it).
+      buffer = await (
+        await this.deps.fetchAsset(media_url, { signal })
+      ).arrayBuffer();
+    } catch (error) {
+      if ((error as { name?: string })?.name !== "AbortError") {
+        console.error("load Splat from Tauri error:", error);
       }
+      throw error;
+    }
 
-      try {
-        // The SPZ decoder sizes its storage from the header's splat count.
-        await assertSpzWithinBudget(buffer);
-      } catch (error) {
-        console.error("Splat rejected:", error);
-        reject(error);
-        return;
-      }
+    try {
+      // The SPZ decoder sizes its storage from the header's splat count.
+      await assertSpzWithinBudget(buffer);
+    } catch (error) {
+      console.error("Splat rejected:", error);
+      throw error;
+    }
 
+    return new Promise<SplatMesh>((resolve) => {
       new SplatMesh({
         fileBytes: buffer,
         onLoad: (mesh) => {
