@@ -198,3 +198,47 @@ describe("Muse Video 2", () => {
     expect(request).not.toHaveProperty("video_transform_operation");
   });
 });
+
+describe("HappyWan video operations", () => {
+  beforeEach(() => {
+    generateVideo.mockReset().mockResolvedValue({
+      success: true,
+      inference_job_token: "jinf_happywan",
+    });
+  });
+
+  it.each([
+    ["happy_wan_1p0", "edit"],
+    ["happy_wan_1p0", "extend"],
+    ["happy_wan_prime", "edit"],
+    ["happy_wan_prime", "extend"],
+  ] as const)("sends %s %s through its own operation field", async (model, operation) => {
+    const isPrime = model === "happy_wan_prime";
+    const referenceVideos = isPrime ? ["media_source", "media_reference"] : ["media_source"];
+    const duration = isPrime && operation === "extend" ? 5 : undefined;
+    const referenceImages = operation === "edit" ? ["media_image"] : undefined;
+    const referenceAudio = operation === "edit" ? ["media_audio"] : undefined;
+    await enqueueVideoGeneration({
+      model,
+      prompt: "Keep the camera motion",
+      happyWanOperation: operation,
+      referenceVideoMediaTokens: referenceVideos,
+      referenceImageMediaTokens: referenceImages,
+      referenceAudioMediaTokens: referenceAudio,
+      duration,
+    });
+
+    const [request] = generateVideo.mock.lastCall!;
+    expect(request).toMatchObject({
+      model,
+      happy_wan_operation: operation,
+      reference_video_media_tokens: referenceVideos,
+      reference_image_media_tokens: referenceImages ?? null,
+      reference_audio_media_tokens: referenceAudio ?? null,
+      duration_seconds: duration ?? null,
+      aspect_ratio: null,
+      start_frame_image_media_token: null,
+    });
+    expect(request).not.toHaveProperty("video_transform_operation");
+  });
+});

@@ -5,6 +5,7 @@ use crate::generate::generate_video::providers::artcraft::kling_4p5::build::buil
 use crate::generate::generate_video::providers::artcraft::seedance_2p6::build::build_artcraft_seedance_2p6;
 use crate::generate::generate_video::providers::kinovi::magi_2::build::build_kinovi_magi_2;
 use crate::generate::generate_video::providers::kinovi::kling_4p5::build::build_kinovi_kling_4p5;
+use crate::generate::generate_video::providers::kinovi::minimax_h3::build::build_kinovi_minimax_h3;
 use crate::generate::generate_video::providers::kinovi::seedance_2p6::build::build_kinovi_seedance_2p6;
 use crate::generate::generate_video::providers::kinovi::wan_3p0::build::build_kinovi_wan_3p0;
 use crate::generate::generate_video::providers::artcraft::wan_3p0::build::build_artcraft_wan_3p0;
@@ -237,6 +238,7 @@ impl GenerateVideoRequestBuilder {
       (RouterProvider::Artcraft, RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash) => build_artcraft_seedance_2p6(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Magi2) => build_kinovi_magi_2(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Kling4p5) => build_kinovi_kling_4p5(self),
+      (RouterProvider::KinoviWeb, RouterVideoModel::MinimaxH3) => build_kinovi_minimax_h3(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash) => build_kinovi_seedance_2p6(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo) => build_artcraft_grok_imagine_video(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo1p5) => build_artcraft_grok_imagine_video_1p5(self),

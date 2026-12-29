@@ -1,5 +1,5 @@
 import { HttpApiError, JobsApi, OmniGenApi } from "@storyteller/api";
-import type { OmniGenVideoRequest, SeedanceDraftOperation, VideoTransformOperation } from "@storyteller/api";
+import type { HappyWanOperation, OmniGenVideoRequest, SeedanceDraftOperation, VideoTransformOperation } from "@storyteller/api";
 import type { GeneratedVideo } from "./create-video-store";
 
 // ── Request params ───────────────────────────────────────────────────────
@@ -7,6 +7,7 @@ import type { GeneratedVideo } from "./create-video-store";
 export interface GenerateVideoParams {
   prompt?: string;
   seedanceDraft?: SeedanceDraftOperation;
+  happyWanOperation?: HappyWanOperation;
   videoTransformOperation?: VideoTransformOperation;
   model: string;
   numVideos?: number;
@@ -38,6 +39,7 @@ export async function enqueueVideoGeneration(
     model: params.model,
     prompt: params.prompt,
     ...(params.seedanceDraft && { seedance_draft: params.seedanceDraft }),
+    ...(params.happyWanOperation && { happy_wan_operation: params.happyWanOperation }),
     ...(params.videoTransformOperation && { video_transform_operation: params.videoTransformOperation }),
     idempotency_token: crypto.randomUUID(),
     aspect_ratio: params.aspectRatio ?? null,

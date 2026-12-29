@@ -503,7 +503,8 @@ fn spawn_stub_server() -> String {
             let request = &payload["0"]["json"];
             let requires_fixture_id = matches!(request["businessType"].as_str(),
               Some("happywan-video-generation" | "magi-2-generation" | "seedance26-video-generation"
-                | "seedance26-flash-video-generation" | "kling-45-generation" | "kling-45-reference-generation"));
+                | "seedance26-flash-video-generation" | "kling-45-generation" | "kling-45-reference-generation"
+                | "minimax-h3-sg-generation"));
             let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
             stub_traffic().lock().unwrap().workflows.push(payload);
             if requires_fixture_id && fixture_job.is_none() {
@@ -759,6 +760,7 @@ pub(crate) fn build_test_server_state(pool: MySqlPool, media_cdn_override_url: S
     inference_providers: InferenceProviders {
       happy_wan_enabled: false,
       seedance_2p6_flash_enabled: false,
+      minimax_h3_kinovi_web_enabled: false,
       fal: FalData {
         api_key: fal_client::creds::fal_api_key::FalApiKey::new("test".to_string()),
         webhook_url: "http://localhost/webhook".to_string(),

@@ -32,3 +32,7 @@ jobs:
       - run: npm run typecheck
       - run: ./node_modules/.bin/playwright install --with-deps chromium
       - run: npm run test:downloads
+      - name: Verify the other macOS release layout
+        env:
+          TEST_ALTERNATE_MACOS_RELEASES: "1"
+        run: ./node_modules/.bin/playwright test tests/app-downloads.spec.ts --grep 'macOS with|iPadOS'
