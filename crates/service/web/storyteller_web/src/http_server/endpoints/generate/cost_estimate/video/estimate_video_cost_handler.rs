@@ -1,11 +1,12 @@
 use std::fmt::{Display, Formatter};
+use std::sync::Arc;
 
 use actix_http::StatusCode;
-use actix_web::web::Json;
+use actix_web::web::{Data, Json};
 use actix_web::{HttpResponse, ResponseError};
 use artcraft_api_defs::generate::cost_estimate::estimate_video_cost::{
   EstimateVideoCostError, EstimateVideoCostErrorType, EstimateVideoCostRequest,
-  EstimateVideoCostResponse,
+  EstimateVideoCostResponse, GenerationMode,
 };
 use artcraft_router::api::router_aspect_ratio::RouterAspectRatio;
 use artcraft_router::api::router_resolution::RouterResolution;
@@ -13,10 +14,13 @@ use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
+use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::cost::estimate_kinovi_minimax_h3_image_retail;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation_provider::GenerationProvider;
+
+use crate::state::server_state::ServerState;
 
 
 /// Estimate the credit and USD cost of a video generation request.
@@ -32,6 +36,7 @@ use enums::common::generation_provider::GenerationProvider;
 )]
 pub async fn estimate_video_cost_handler(
   request: Json<EstimateVideoCostRequest>,
+  maybe_server_state: Option<Data<Arc<ServerState>>>,
 ) -> Result<Json<EstimateVideoCostResponse>, HandlerError> {
   let router_provider = map_provider(request.provider, request.model)?;
   let router_model = map_video_model(request.model)?;
@@ -64,10 +69,17 @@ pub async fn estimate_video_cost_handler(
     idempotency_token: None,
   };
 
-  let estimate = router_request.build2()
-    .map_err(|e| HandlerError::InvalidInput(format!("{}", e)))?
-    .estimate_cost()
-    .map_err(|e| HandlerError::InvalidInput(format!("{}", e)))?;
+  let estimate = if request.model == CommonVideoModel::MinimaxH3
+    && maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.minimax_h3_kinovi_web_enabled)
+  {
+    let reference_image_count = match &request.generation_mode {
+      GenerationMode::ReferenceImageToVideo { count } => *count as usize,
+      _ => 0,
+    };
+    estimate_kinovi_minimax_h3_image_retail(&router_request, reference_image_count)
+  } else {
+    router_request.build2().and_then(|request| request.estimate_cost())
+  }.map_err(|error| HandlerError::InvalidInput(error.to_string()))?;
 
   Ok(Json(EstimateVideoCostResponse {
     success: true,

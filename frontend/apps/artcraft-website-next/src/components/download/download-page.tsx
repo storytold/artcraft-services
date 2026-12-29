@@ -103,10 +103,14 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
   const linuxDownload = desktop?.platform === "Linux"
     ? studioLinuxDownloads.find((asset) => asset.recommended && asset.arch === desktop.arch)
     : undefined;
+  const splitMac = DOWNLOAD_LINKS.MACOS !== DOWNLOAD_LINKS.MACOS_INTEL;
+  const intelMac = desktop?.platform === "macOS" && desktop.arch === "x86_64";
   const systems = SYSTEMS.map((system) =>
     system.id === "linux" && linuxDownload
       ? { ...system, link: linuxDownload.href }
-      : system,
+      : system.id === "macos" && splitMac
+        ? { ...system, short: intelMac ? "Mac (Intel)" : "Mac (Apple silicon)", link: intelMac ? DOWNLOAD_LINKS.MACOS_INTEL : DOWNLOAD_LINKS.MACOS }
+        : system,
   );
   const detectedSystemId: System["id"] | undefined = linuxDownload
     ? "linux"
@@ -142,11 +146,11 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
         aside={aside}
       >
         <div data-reveal className="mt-8 flex flex-wrap items-center gap-3">
-          <PrimaryDownloadButton
-            system={detectedSystem}
-            isMobile={isMobile}
-            onClick={onDownloadClick}
-          />
+          {detectedSystem.id === "macos" && detected?.downloadUrl === "/download#platforms" && !isMobile && DOWNLOADS_ENABLED ? (
+            <Button href="#platforms" size="lg">Choose a Mac download</Button>
+          ) : (
+            <PrimaryDownloadButton system={detectedSystem} isMobile={isMobile} onClick={onDownloadClick} />
+          )}
           <Button href={webappUrl("/")} variant="secondary" size="lg">
             Use on web
           </Button>
@@ -180,7 +184,7 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
       </SectionShell>
 
       <SectionShell id="platforms">
-        <SectionEyebrow index="02" label="Platforms" annotation="Universal macOS · x64 Windows · Linux" />
+        <SectionEyebrow index="02" label="Platforms" annotation="macOS · x64 Windows · Linux" />
         <div className="grid gap-px bg-line md:grid-cols-3">
           {systems.map((system, i) => {
             const isDetected = detectedSystemId === system.id && !isMobile;
@@ -236,6 +240,11 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
                       </Button>
                     )}
                   </div>
+                  {system.id === "macos" && splitMac && DOWNLOADS_ENABLED && !isMobile && (
+                    <Button href={intelMac ? DOWNLOAD_LINKS.MACOS : DOWNLOAD_LINKS.MACOS_INTEL} variant="secondary" onClick={onDownloadClick}>
+                      Download for Mac ({intelMac ? "Apple silicon" : "Intel"})
+                    </Button>
+                  )}
                   {system.id === "linux" && (
                     <div className="mt-6 flex flex-col gap-3 border-t border-line pt-4">
                       <Link
