@@ -1,11 +1,11 @@
-//! Download + ffprobe reference videos for billing and duration validation.
+//! Download and probe reference media for billing and duration validation.
 //!
 //! Models that bill reference-video input seconds (e.g. Seedance 2.5) need
 //! ACCURATE durations. The `media_files` row's stored duration isn't always
 //! set and isn't always correct, so every reference video is downloaded and
 //! ffprobed — the database is never trusted for billing.
 //!
-//! The downloaded files are kept on disk inside [`ProbedReferenceVideos`]
+//! The downloaded files are kept on disk inside [`ProbedReferenceMedia`]
 //! and handed to the router (via `predownloaded_media_paths` on the draft
 //! context) so the subsequent provider upload reuses the bytes instead of
 //! downloading them a second time. Dropping the struct deletes the files, so
@@ -16,7 +16,7 @@
 //!
 //! 1. [`fetch_reference_video_sources`] — DB fetch (CDN URLs) on the
 //!    caller's connection.
-//! 2. [`download_and_probe_reference_videos`] — downloads each unique file
+//! 2. [`download_and_probe_reference_media`] — downloads each unique file
 //!    once and ffprobes it. Callers should DROP their pooled connection
 //!    before this phase and re-acquire after.
 //!
@@ -25,11 +25,9 @@
 //! The TOTAL is what gets billed; the router clamps it to the model's
 //! billing range (e.g. 4..=30 seconds for Seedance 2.5).
 //!
-//! This helper returns partial results when a download or ffprobe fails.
-//! Seedance billing uses a fallback; Wan rejects unmeasurable references.
-//! For input-seconds billing, a file whose download or ffprobe fails
-//! is billed at the worst-case [`MAX_BILLED_INPUT_SECONDS`] instead (and is
-//! not kept on disk — the provider upload re-downloads it itself).
+//! This helper returns the measured duration separately from the fallback
+//! used by legacy video billing. Models that require a measurement can
+//! reject an entry with no duration. Unmeasurable files are not kept on disk.
 
 use std::collections::HashMap;
 use std::convert::TryFrom;
@@ -37,10 +35,10 @@ use std::path::PathBuf;
 
 use actix_web::HttpRequest;
 use bucket_paths::legacy::typified_paths::public::media_files::bucket_file_path::MediaFileBucketPath;
-use ffmpeg_utils::ffprobe::ffprobe_get_info::ffprobe_get_info;
+use ffmpeg_utils::ffprobe::ffprobe_get_info::{ffprobe_get_audio_duration_millis, ffprobe_get_info};
 use kinovi_web_client::generate::video::generate_seedance_2p5::MAX_BILLED_INPUT_SECONDS;
 use log::{error, info, warn};
-use mysql_queries::queries::media_files::get::batch_get_media_files_by_tokens::batch_get_media_files_by_tokens_with_connection;
+use mysql_queries::queries::media_files::get::batch_get_media_files_by_tokens::{batch_get_media_files_by_tokens_with_connection, MediaReadScope};
 use server_environment::ServerEnvironment;
 use sqlx::pool::PoolConnection;
 use sqlx::MySql;
@@ -56,11 +54,11 @@ use crate::util::http_download_url_to_tempfile::http_download_url_to_tempfile;
 use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::apply_media_cdn_override;
 
 
-/// Downloaded + ffprobed reference videos.
+/// Downloaded and probed reference media.
 ///
 /// Keep this alive until the provider upload completes — dropping it deletes
 /// the downloaded temp files.
-pub struct ProbedReferenceVideos {
+pub struct ProbedReferenceMedia {
   /// Sum of per-file ffprobed durations, each rounded UP to a whole second,
   /// counted once per reference (duplicates bill per reference).
   pub total_input_seconds: u16,
@@ -78,14 +76,29 @@ pub struct ProbedReferenceVideos {
   _temp_files: Vec<NamedTempFile>,
 }
 
-impl ProbedReferenceVideos {
+impl ProbedReferenceMedia {
   pub fn local_paths_by_url(&self) -> &HashMap<String, PathBuf> {
     &self.local_paths_by_url
   }
 }
 
-/// One requested reference video (duplicates preserved, in request order).
-pub struct ReferenceVideoSource {
+#[derive(Clone, Copy)]
+pub enum ReferenceMediaKind {
+  Audio,
+  Video,
+}
+
+impl ReferenceMediaKind {
+  fn label(self) -> &'static str {
+    match self {
+      Self::Audio => "audio",
+      Self::Video => "video",
+    }
+  }
+}
+
+/// One requested reference file (duplicates preserved, in request order).
+pub struct ReferenceMediaSource {
   pub media_token: MediaFileToken,
   pub cdn_url: String,
 }
@@ -101,7 +114,8 @@ pub async fn fetch_reference_video_sources(
   server_environment: ServerEnvironment,
   maybe_media_cdn_override_url: Option<&str>,
   mysql_connection: &mut PoolConnection<MySql>,
-) -> Result<Vec<ReferenceVideoSource>, CommonWebError> {
+  scope: &MediaReadScope<'_>,
+) -> Result<Vec<ReferenceMediaSource>, CommonWebError> {
   const CAN_SEE_DELETED: bool = false;
 
   if video_tokens.is_empty() {
@@ -119,6 +133,7 @@ pub async fn fetch_reference_video_sources(
     mysql_connection,
     &unique_tokens,
     CAN_SEE_DELETED,
+    scope,
   ).await.map_err(|err| {
     error!("Error getting reference video media files by tokens: {:?}", err);
     CommonWebError::from_anyhow_error(err)
@@ -159,7 +174,7 @@ pub async fn fetch_reference_video_sources(
   Ok(video_tokens
     .iter()
     .filter_map(|token| {
-      cdn_urls_by_token.get(token).map(|cdn_url| ReferenceVideoSource {
+      cdn_urls_by_token.get(token).map(|cdn_url| ReferenceMediaSource {
         media_token: token.clone(),
         cdn_url: cdn_url.clone(),
       })
@@ -171,13 +186,13 @@ pub async fn fetch_reference_video_sources(
 /// billed input seconds. Callers must not hold a pooled DB connection across
 /// this call.
 ///
-/// Infallible by design: a file that can't be downloaded or probed is billed
-/// at the worst-case [`MAX_BILLED_INPUT_SECONDS`] rather than failing the
-/// generation, and its temp file isn't kept (the provider upload re-downloads
-/// files that aren't in the predownloaded map).
-pub async fn download_and_probe_reference_videos(
-  sources: &[ReferenceVideoSource],
-) -> ProbedReferenceVideos {
+/// An unmeasurable reference receives no raw duration and no predownloaded
+/// file. The legacy video billing total uses [`MAX_BILLED_INPUT_SECONDS`] for
+/// such references.
+pub async fn download_and_probe_reference_media(
+  sources: &[ReferenceMediaSource],
+  kind: ReferenceMediaKind,
+) -> ProbedReferenceMedia {
   let mut temp_files: Vec<NamedTempFile> = Vec::new();
   let mut local_paths_by_url: HashMap<String, PathBuf> = HashMap::new();
   let mut seconds_by_url: HashMap<String, u64> = HashMap::new();
@@ -188,17 +203,17 @@ pub async fn download_and_probe_reference_videos(
       continue; // Already downloaded and probed this file.
     }
 
-    let (billed_seconds, maybe_duration_millis) = match download_and_probe_one(source).await {
+    let (billed_seconds, maybe_duration_millis) = match download_and_probe_one(source, kind).await {
       Ok((temp_file, duration_millis)) => {
-        info!("Probed reference video {} at {}ms", source.media_token, duration_millis);
+        info!("Probed reference {} {} at {}ms", kind.label(), source.media_token, duration_millis);
         local_paths_by_url.insert(source.cdn_url.clone(), temp_file.path().to_path_buf());
         temp_files.push(temp_file);
         (duration_millis.div_ceil(1_000), Some(duration_millis))
       }
       Err(err) => {
         warn!(
-          "Failed to download/probe reference video {}; using the {}s billing fallback: {:?}",
-          source.media_token, MAX_BILLED_INPUT_SECONDS, err,
+          "Failed to download/probe reference {} {}: {:?}",
+          kind.label(), source.media_token, err,
         );
         (u64::from(MAX_BILLED_INPUT_SECONDS), None)
       }
@@ -210,7 +225,7 @@ pub async fn download_and_probe_reference_videos(
 
   let total_input_seconds = total_billed_seconds(sources, &seconds_by_url);
 
-  ProbedReferenceVideos {
+  ProbedReferenceMedia {
     total_input_seconds,
     durations_millis: sources.iter().map(|source| durations_by_url[&source.cdn_url]).collect(),
     local_paths_by_url,
@@ -221,7 +236,7 @@ pub async fn download_and_probe_reference_videos(
 /// Sum per-reference (so duplicates bill per reference), saturating at
 /// `u16::MAX`.
 fn total_billed_seconds(
-  sources: &[ReferenceVideoSource],
+  sources: &[ReferenceMediaSource],
   seconds_by_url: &HashMap<String, u64>,
 ) -> u16 {
   let total: u64 = sources
@@ -232,44 +247,23 @@ fn total_billed_seconds(
 }
 
 async fn download_and_probe_one(
-  source: &ReferenceVideoSource,
+  source: &ReferenceMediaSource,
+  kind: ReferenceMediaKind,
 ) -> Result<(NamedTempFile, u64), CommonWebError> {
-  let temp_file = download_reference_video(source).await?;
-  let duration_millis = probe_video_duration_millis(source, &temp_file)?;
-  Ok((temp_file, duration_millis))
-}
-
-async fn download_reference_video(source: &ReferenceVideoSource) -> Result<NamedTempFile, CommonWebError> {
-  let mut temp_file = NamedTempFile::new().map_err(|err| {
-    error!("Failed to create temp file for reference video {}: {:?}", source.media_token, err);
-    CommonWebError::server_error_with_message("failed to probe reference video duration")
-  })?;
-
+  let mut temp_file = NamedTempFile::new().map_err(CommonWebError::from_error)?;
   http_download_url_to_tempfile(&source.cdn_url, &mut temp_file)
     .await
-    .map_err(|err| {
-      error!("Failed to download reference video {} for probing: {:?}", source.media_token, err);
-      CommonWebError::server_error_with_message("failed to probe reference video duration")
-    })?;
+    .map_err(CommonWebError::from_anyhow_error)?;
 
-  Ok(temp_file)
-}
+  let millis = match kind {
+    ReferenceMediaKind::Audio => ffprobe_get_audio_duration_millis(temp_file.path()),
+    ReferenceMediaKind::Video => ffprobe_get_info(temp_file.path()).map(|info| info.duration.map(|d| d.millis)),
+  }.map_err(CommonWebError::from_anyhow_error)?;
 
-fn probe_video_duration_millis(
-  source: &ReferenceVideoSource,
-  temp_file: &NamedTempFile,
-) -> Result<u64, CommonWebError> {
-  let video_info = ffprobe_get_info(&temp_file.path()).map_err(|err| {
-    error!("ffprobe failed for reference video {}: {:?}", source.media_token, err);
-    CommonWebError::server_error_with_message("failed to probe reference video duration")
-  })?;
-
-  video_info.duration
-    .map(|duration| duration.millis as u64)
-    .ok_or_else(|| {
-      error!("ffprobe returned no duration for reference video {}", source.media_token);
-      CommonWebError::server_error_with_message("failed to probe reference video duration")
-    })
+  let millis = millis.ok_or_else(|| CommonWebError::BadInputWithSimpleMessage(
+    format!("Missing duration for reference {}", kind.label()),
+  ))?;
+  Ok((temp_file, u64::from(millis)))
 }
 
 #[cfg(test)]
@@ -304,8 +298,8 @@ mod tests {
     assert_eq!(total_billed_seconds(&sources, &seconds), u16::MAX);
   }
 
-  fn source(token: &str, url: &str) -> ReferenceVideoSource {
-    ReferenceVideoSource {
+  fn source(token: &str, url: &str) -> ReferenceMediaSource {
+    ReferenceMediaSource {
       media_token: MediaFileToken::new(token.to_string()),
       cdn_url: url.to_string(),
     }

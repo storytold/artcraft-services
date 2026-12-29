@@ -1,3 +1,4 @@
+use std::convert::TryFrom;
 use chrono::{DateTime, Utc};
 use sqlx::mysql::MySqlRow;
 use sqlx::{Acquire, FromRow, MySql, MySqlPool, QueryBuilder, Row};
@@ -64,6 +65,8 @@ pub struct MediaFilesByTokensRecord {
   pub maybe_prompt_args: Option<PromptInnerPayload>,
 
   pub maybe_duration_millis: Option<u64>,
+  #[serde(skip_serializing)]
+  pub maybe_file_size_bytes: Option<u64>,
 
   pub maybe_file_cover_image_public_bucket_hash: Option<String>,
   pub maybe_file_cover_image_public_bucket_prefix: Option<String>,
@@ -75,34 +78,51 @@ pub struct MediaFilesByTokensRecord {
   pub updated_at: DateTime<Utc>,
 }
 
+/// Who is asking, which decides whether private records are returned. `viewer_user_token` is the
+/// authenticated user (none for anonymous callers); `is_mod` grants moderator access.
+pub struct MediaReadScope<'a> {
+  pub viewer_user_token: Option<&'a str>,
+  pub is_mod: bool,
+}
+
+impl MediaReadScope<'_> {
+  /// An anonymous, unprivileged reader: only public, hidden and creator-less records are returned.
+  pub const ANONYMOUS: MediaReadScope<'static> = MediaReadScope { viewer_user_token: None, is_mod: false };
+}
+
 pub async fn batch_get_media_files_by_tokens(
   mysql_pool: &MySqlPool,
   media_file_tokens: &[MediaFileToken],
-  can_see_deleted: bool
+  can_see_deleted: bool,
+  scope: &MediaReadScope<'_>,
 ) -> AnyhowResult<Vec<MediaFilesByTokensRecord>> {
   batch_get_media_files_by_tokens_with_transactor(
     Transactor::Pool { pool: mysql_pool },
     media_file_tokens,
-    can_see_deleted
+    can_see_deleted,
+    scope,
   ).await
 }
 
 pub async fn batch_get_media_files_by_tokens_with_connection(
   mysql_connection: &mut PoolConnection<MySql>,
   media_file_tokens: &[MediaFileToken],
-  can_see_deleted: bool
+  can_see_deleted: bool,
+  scope: &MediaReadScope<'_>,
 ) -> AnyhowResult<Vec<MediaFilesByTokensRecord>> {
   batch_get_media_files_by_tokens_with_transactor(
     Transactor::Connection{ connection: mysql_connection },
     media_file_tokens,
-    can_see_deleted
+    can_see_deleted,
+    scope,
   ).await
 }
 
 pub async fn batch_get_media_files_by_tokens_with_transactor(
   transactor: Transactor<'_, '_>,
   media_file_tokens: &[MediaFileToken],
-  can_see_deleted: bool
+  can_see_deleted: bool,
+  scope: &MediaReadScope<'_>,
 ) -> AnyhowResult<Vec<MediaFilesByTokensRecord>> {
   if media_file_tokens.is_empty() {
     // NB: We should always eagerly return, but if we don't, the query builder will build an
@@ -110,7 +130,8 @@ pub async fn batch_get_media_files_by_tokens_with_transactor(
     return Ok(vec![]);
   }
 
-  let raw_media_files: Vec<RawMediaFileJoinUser> = get_raw_media_files_by_tokens(transactor, media_file_tokens, can_see_deleted).await?;
+  let raw_media_files: Vec<RawMediaFileJoinUser> =
+      get_raw_media_files_by_tokens(transactor, media_file_tokens, can_see_deleted, scope).await?;
 
   Ok(map_to_media_files(raw_media_files))
 }
@@ -118,7 +139,8 @@ pub async fn batch_get_media_files_by_tokens_with_transactor(
 async fn get_raw_media_files_by_tokens(
   mut transactor: Transactor<'_, '_>,
   media_file_tokens: &[MediaFileToken],
-  can_see_deleted: bool
+  can_see_deleted: bool,
+  scope: &MediaReadScope<'_>,
 ) -> AnyhowResult<Vec<RawMediaFileJoinUser>> {
 
   let mut query_builder : QueryBuilder<MySql> = if can_see_deleted {
@@ -157,6 +179,7 @@ async fn get_raw_media_files_by_tokens(
           m.maybe_text_transcript,
           prompts.maybe_other_args as maybe_other_prompt_args,
           m.maybe_duration_millis,
+          m.file_size_bytes,
 
           entity_stats.ratings_positive_count as maybe_ratings_positive_count,
           entity_stats.ratings_negative_count as maybe_ratings_negative_count,
@@ -224,6 +247,7 @@ async fn get_raw_media_files_by_tokens(
           m.maybe_text_transcript,
           prompts.maybe_other_args as maybe_other_prompt_args,
           m.maybe_duration_millis,
+          m.file_size_bytes,
 
           entity_stats.ratings_positive_count as maybe_ratings_positive_count,
           entity_stats.ratings_negative_count as maybe_ratings_negative_count,
@@ -273,6 +297,19 @@ async fn get_raw_media_files_by_tokens(
   }
 
   query_builder.push(")");
+
+  if !scope.is_mod {
+    // NB: A private record belongs to its creator. Records with no creator are system
+    // intermediates that generation depends on, not anyone's private media.
+    query_builder.push(" AND (m.creator_set_visibility <> ");
+    query_builder.push_bind(Visibility::Private.to_str());
+    query_builder.push(" OR m.maybe_creator_user_token IS NULL");
+    if let Some(viewer_user_token) = scope.viewer_user_token {
+      query_builder.push(" OR m.maybe_creator_user_token = ");
+      query_builder.push_bind(viewer_user_token);
+    }
+    query_builder.push(")");
+  }
 
   let query = query_builder.build_query_as::<RawMediaFileJoinUser>();
 
@@ -338,6 +375,7 @@ fn map_to_media_files(dataset:Vec<RawMediaFileJoinUser>) -> Vec<MediaFilesByToke
               .flatten(),
 
           maybe_duration_millis: media_file.maybe_duration_millis.map(|d| d as u64),
+          maybe_file_size_bytes: u64::try_from(media_file.file_size_bytes).ok().filter(|size| *size > 0),
 
           maybe_file_cover_image_public_bucket_hash: media_file.maybe_file_cover_image_public_bucket_hash,
           maybe_file_cover_image_public_bucket_prefix: media_file.maybe_file_cover_image_public_bucket_prefix,
@@ -392,6 +430,7 @@ fn map_to_media_files(dataset:Vec<RawMediaFileJoinUser>) -> Vec<MediaFilesByToke
     pub maybe_text_transcript: Option<String>,
     pub maybe_other_prompt_args: Option<String>,
     pub maybe_duration_millis: Option<i32>,
+    pub file_size_bytes: i32,
 
     pub maybe_file_cover_image_public_bucket_hash: Option<String>,
     pub maybe_file_cover_image_public_bucket_prefix: Option<String>,
@@ -446,6 +485,7 @@ impl FromRow<'_, MySqlRow> for RawMediaFileJoinUser {
       maybe_text_transcript: row.try_get("maybe_text_transcript")?,
       maybe_other_prompt_args: row.try_get("maybe_other_prompt_args")?,
       maybe_duration_millis: row.try_get("maybe_duration_millis")?,
+      file_size_bytes: row.try_get("file_size_bytes")?,
       maybe_file_cover_image_public_bucket_hash: row.try_get("maybe_file_cover_image_public_bucket_hash")?,
       maybe_file_cover_image_public_bucket_prefix: row.try_get("maybe_file_cover_image_public_bucket_prefix")?,
       maybe_file_cover_image_public_bucket_extension: row.try_get("maybe_file_cover_image_public_bucket_extension")?,

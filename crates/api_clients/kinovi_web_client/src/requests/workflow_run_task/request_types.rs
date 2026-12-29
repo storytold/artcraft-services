@@ -21,6 +21,8 @@ pub (super) struct BatchRequestJson {
 
 #[derive(Serialize, Debug)]
 pub (super) struct ApiParams {
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub draft: Option<bool>,
   pub prompt: String,
   /// Aspect ratio as pixel dimensions (e.g. "1280x720"). Most Kinovi
   /// models carry the aspect ratio here. None for models that use the
@@ -31,10 +33,10 @@ pub (super) struct ApiParams {
   /// Mini instead of `resolution`. None for models that use `resolution`.
   #[serde(rename = "aspectRatio", skip_serializing_if = "Option::is_none")]
   pub aspect_ratio: Option<&'static str>,
-  #[serde(rename = "contentMode")]
-  pub content_mode: &'static str,
+  #[serde(rename = "contentMode", skip_serializing_if = "Option::is_none")]
+  pub content_mode: Option<&'static str>,
   pub model: &'static str,
-  pub duration: String,
+  pub duration: WorkflowDuration,
   /// Generation mode ("keyframe" / "reference"). Omitted for models that use
   /// `happyhorseMode` instead (Happy Horse).
   #[serde(skip_serializing_if = "Option::is_none")]
@@ -72,6 +74,35 @@ pub (super) struct ApiParams {
   pub maybe_output_format: Option<&'static str>,
   #[serde(rename = "generate_audio", skip_serializing_if = "Option::is_none")]
   pub maybe_generate_audio: Option<bool>,
+}
+
+#[derive(Serialize, Debug)]
+#[serde(untagged)]
+pub(super) enum WorkflowDuration {
+  Formatted(String),
+  Seconds(u8),
+}
+
+#[derive(Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct SeedanceFlashParams {
+  pub model: &'static str,
+  pub prompt: String,
+  pub mode: &'static str,
+  pub duration: u8,
+  pub output_resolution: &'static str,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub aspect_ratio: Option<&'static str>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub image_urls: Option<Vec<String>>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_urls: Option<Vec<String>>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub audio_urls: Option<Vec<String>>,
+  #[serde(rename = "generate_audio")]
+  pub generate_audio: bool,
+  #[serde(rename = "omni_reference_task_type", skip_serializing_if = "Option::is_none")]
+  pub omni_reference_task_type: Option<&'static str>,
 }
 
 #[derive(Deserialize, Debug)]

@@ -1,3 +1,4 @@
+import type { VideoTransformOperation } from "../OmniGenApi";
 export interface PromptContextImage {
   media_links: {
     cdn_url: string;
@@ -24,6 +25,7 @@ export interface Prompts {
   maybe_frame_skip: number | null;
   maybe_generate_audio: boolean | null;
   maybe_generation_mode: string | null;
+  video_transform_operation?: VideoTransformOperation;
   maybe_generation_provider: string | null;
   maybe_global_ipa_image_token: string | null;
   maybe_inference_duration_millis: number | null;

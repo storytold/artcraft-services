@@ -198,6 +198,95 @@ The website runs at `http://localhost:3000`. Repository-root launchers are in
 [`script/website`](./script/website). For desktop development, use the
 [ArtCraft desktop repository](https://github.com/storytold/artcraft).
 
+### Cloudflare deployment
+
+All three frontends and the API docs site deploy to Cloudflare Workers from this repository. Each
+Worker's build command is its app-specific `npm run build:<app>` and its deploy
+command is `npm run deploy:<app>`; those scripts select the app in
+[`cloudflare_app.sh`](./script/website/cloudflare_app.sh), so no build variable
+is needed to tell the projects apart:
+
+| Worker                 | Build / deploy commands                  | Hostname                         | Wrangler config                                     | Build secrets                                                  |
+|------------------------|------------------------------------------|----------------------------------|-----------------------------------------------------|----------------------------------------------------------------|
+| `artcraft-services`    | `build:website` / `deploy:website`       | `getartcraft.com`                | `wrangler.jsonc`                                    | `LAUNCHER_CATALOG_SIGNING_KEY`; optional `LINUX_SIGNING_KEY`   |
+| `artcraft-webapp`      | `build:webapp` / `deploy:webapp`         | `app.getartcraft.com`            | `frontend/apps/artcraft-webapp/wrangler.jsonc`      | none                                                           |
+| `artcraft-dashboard`   | `build:dashboard` / `deploy:dashboard`   | `dashboard.artcraft.team`        | `frontend/apps/artcraft-dashboard/wrangler.jsonc`   | none                                                           |
+| `storyteller-docs`     | `build:docs` / `deploy:docs`             | `storyteller-docs.artcraft.team` | `frontend/api_docs/wrangler.jsonc`                  | none                                                           |
+
+The bare `npm run build` / `npm run deploy` pair falls back to the website and
+needs an `ARTCRAFT_APP` build variable, and the default `npx wrangler deploy`
+deploy command resolves the root config no matter which app was built. Do not use
+either for the other two Workers: the website's build runs the launcher-catalog
+signing step, and its `assets.directory`
+(`frontend/apps/artcraft-website-next/out`) does not exist in those builds.
+
+Only the website builds the website, so it is the only Worker that needs signing
+keys. The webapp's `VITE_*` variables (for example `VITE_GOOGLE_CLIENT_ID`) are
+build variables, not runtime secrets. The admin dashboard is a standalone pnpm
+app and sets `NODE_VERSION=22`; see
+[its README](./frontend/apps/artcraft-dashboard/README.md).
+
+The API docs Worker is the exception to the build/deploy pairing: its Swagger UI
+page and OpenAPI document are committed under
+[`frontend/api_docs/public`](./frontend/api_docs), because the document comes from
+a Rust binary (`cargo run --bin docs-cli`) that Workers Builds cannot run. Its
+build command only validates those files; regenerate them with
+`bash script/build_api_docs.sh` when the HTTP API changes. See
+[the API docs README](./frontend/api_docs/README.md).
+
+## HappyWan and Nano Banana
+
+Apply the [generation charge recovery migration](./_database/sql/migrations/2026-12-09-170000-0000_create_generation_charge_recovery)
+before starting the updated API or worker. The worker recovers charges if a
+provider submission still lacks a registered job after five minutes.
+
+HappyWan (Wan 4.0) uses the existing Kinovi BytePlus Ultra web session and
+order worker for text, keyframe, and Omni Reference generation. Reference
+mode accepts up to 50 images, 10 videos, and 10 audio clips. The videos can
+total up to 45 seconds. Pricing adds the total reference
+video duration to the output duration at the existing 15% markup. Enable
+it with `HAPPYWAN_ENABLED=true`. The website requests video catalog v4 for
+Omni Reference support. When disabling the model, let the worker finish
+pending orders.
+
+The Omni model ID is `happy_wan_1p0`, with `happy_wan1p0` accepted as an alias. Discover capabilities with
+`GET /v1/omni_gen/models/video?catalog_version=4`. The generation endpoints
+accept images, videos and audio in the corresponding `reference_*_media_tokens`
+fields. API-key callers can also use `reference_image_urls`,
+`reference_video_urls` and `reference_audio_urls` on
+`POST /v1/omni_api/generate/video`.
+
+Omni Gen and Omni API accept `happy_wan_operation: "edit"` or `"extend"`
+with a prompt and a source video in the reference video field. Edit can also
+take reference images and audio. Standard takes one source video and uses it
+to determine framing and reserve output seconds. The 15% markup applies to
+the source plus reserved output seconds. Standard accepts
+`output_format: "mov"` to request QuickTime.
+
+HappyWan Prime is available as `happy_wan_prime` through fal's existing queue.
+Prime returns MP4 and accepts a last frame on its own. For Prime Edit and
+Extend, the first video is the source and up to nine more can be supplied as
+references. The videos can total up to 45 seconds. The input rate applies to
+all of those videos. The output rate applies to the source length for Edit
+and to `duration_seconds` (default 5) for Extend, which returns the new segment.
+
+Use `reference_image_media_tokens` or `reference_image_urls` for sketches,
+storyboard grids, and stills rendered from 3D scenes. For a timed edit,
+describe the range in the prompt, for example “From 00:02 to 00:04, change
+the jacket to blue.” The HappyWan routes submit one video per request.
+
+Nano Banana 2.1 and 3 use the existing fal queue and webhook configuration.
+They are listed in the v3 catalog. Quotes use fal's token rates with the same
+15% and 5% markups, respectively. A text-only 1K/2K/4K request is estimated
+at 5/7/16 credits for 2.1 and 5/7/15 credits for 3.
+
+## MAGI-2
+
+MAGI-2 uses the existing Kinovi BytePlus Ultra web session and order worker.
+Create Video lists the model in video catalog v4 with text-to-video, Start/End,
+and Omni Reference. The quote uses Kinovi's published $0.08 per second of
+output with ArtCraft's 15% markup, rounded up to whole credits.
+
 ## Automated Craft Release Version Updates
 
 The `.github/workflows/update-craft-release-versions.yml` workflow automatically updates the release versions of the Craft Launcher and Crafting Apps.

@@ -289,6 +289,12 @@ function inferInputMode(
   promptData: Prompts,
   referenceImages: RefImage[],
 ): VideoInputMode {
+  const operation = promptData.video_transform_operation;
+  if (operation === "edit") return operation;
+  if (operation === "continue") {
+    const model = promptData.maybe_model_type;
+    return model === "happy_wan_1p0" || model === "happy_wan_prime" ? "extend" : "continue";
+  }
   const mode = promptData.maybe_generation_mode;
   if (mode === "keyframe" || mode === "reference") return mode;
   const hasKeyframeSemantics = (promptData.maybe_context_images || []).some(

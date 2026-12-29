@@ -1,10 +1,12 @@
+import macosSplitReleases from "./craft-macos-split-releases.json";
+import freebsdAssetCatalog from "./craft-freebsd-assets.json";
 import type { Tip } from "./campaign-data";
 import {
   CRAFT_APP_RELEASES,
   type CraftRelease,
   type CraftReleaseAsset,
 } from "./crafting-app-releases";
-import { cdnMediaUrl, mediaUrl } from "./links";
+import { cdnMediaUrl, GITHUB_ORG_URL, mediaUrl } from "./links";
 
 // The Crafting Apps family: open-source native apps from the ArtCraft team,
 // each in its own storytold/<slug> repo. One entry drives the /apps hub card,
@@ -37,6 +39,7 @@ export type CraftAppSlug =
   | "soundcraft"
   | "deckcraft"
   | "cadcraft"
+  | "stencilcraft"
   | "gridcraft"
   | "craft-anything";
 
@@ -110,7 +113,7 @@ export type CraftDownload = Omit<CraftReleaseAsset, "file"> & {
   href: string;
 };
 
-export const CRAFTING_APPS_GITHUB_ORG = "https://github.com/storytold";
+export const CRAFTING_APPS_GITHUB_ORG = GITHUB_ORG_URL;
 export const CRAFT_WIKI_URL = "https://craft.wiki";
 
 export const CRAFTING_APPS: CraftApp[] = [
@@ -926,76 +929,6 @@ export const CRAFTING_APPS: CraftApp[] = [
     ],
   },
   {
-    slug: "wordcraft",
-    prefix: "Word",
-    category: "Word processing",
-    status: "In development",
-    headline: ["A fast, open-source ", "word processor", ", rebuilt in pure Rust."],
-    pitch: "Fast, open-source word processing, rebuilt in pure Rust.",
-    lede: "The ribbon, styles, tables, track changes, references and mail merge in a native word processor that reads and writes .docx. Open source, offline, and fast.",
-    schemaCategory: "BusinessApplication",
-    platforms: ["macOS", "Windows", "Linux", "Web"],
-    rustVersion: "1.90",
-    features: [
-      {
-        title: "The ribbon you know",
-        body: "Tabs, groups, shortcuts and the live Styles gallery. Enter continues a list, Tab demotes it, and formatting works as your hands expect.",
-      },
-      {
-        title: "Real document formats",
-        body: "Opens and saves .docx natively, imports and exports .odt, .rtf, .html, .md and .txt, and exports clean PDF with selectable text.",
-      },
-      {
-        title: "Instant layout",
-        body: "Paragraph layout is cached: typing in a 188-page document re-lays it out in about 1.4 ms, with pages rendered on demand.",
-      },
-      {
-        title: "Track changes & review",
-        body: "Comment balloons in the margin, accept and reject changes, document comparison, plus offline spelling and grammar as you type.",
-      },
-      {
-        title: "Academic & business references",
-        body: "Generate tables of contents, footnotes, citations and bibliographies in APA, MLA, Chicago and IEEE styles, indexes, and captions.",
-      },
-      {
-        title: "Agent-ready commands",
-        body: "389 discrete commands drive the ribbon, keyboard shortcuts, a command-line tool, a JSON control channel and an MCP server.",
-      },
-    ],
-    shots: [
-      {
-        file: "hero.webp",
-        source: "hero.png",
-        caption: "The Open Studio Handbook — ribbon, styles and navigation",
-        alt: "WordCraft with the Home tab of the ribbon open over a two-page document titled The Open Studio Handbook, the Navigation pane on the left, and the Styles gallery showing live previews",
-      },
-      {
-        file: "review.webp",
-        source: "review.png",
-        caption: "Review and track changes",
-        alt: "WordCraft's Review tab with Track Changes on, inline insertions and deletions, and margin comment balloons",
-      },
-      {
-        file: "references.webp",
-        source: "references.png",
-        caption: "Table of contents and citations",
-        alt: "WordCraft's References tab showing a table of contents with dot leaders on page one and citations on page two",
-      },
-      {
-        file: "layout.webp",
-        source: "layout.png",
-        caption: "Drop caps and text wrap",
-        alt: "WordCraft layout tab showing a three-line drop cap, text wrapping around an object, and margin line numbers",
-      },
-      {
-        file: "dark.webp",
-        source: "dark.png",
-        caption: "Dark mode with formatting marks",
-        alt: "WordCraft in dark mode with the Insert tab open and formatting marks visible",
-      },
-    ],
-  },
-  {
     slug: "soundcraft",
     prefix: "Sound",
     category: "Digital audio workstation",
@@ -1062,6 +995,76 @@ export const CRAFTING_APPS: CraftApp[] = [
         source: "surround.png",
         caption: "Immersive surround renderer",
         alt: "SoundCraft Renderer window displaying a 7.1.4 surround speaker layout and spatial panners",
+      },
+    ],
+  },
+  {
+    slug: "wordcraft",
+    prefix: "Word",
+    category: "Word processing",
+    status: "In development",
+    headline: ["A fast, open-source ", "word processor", ", rebuilt in pure Rust."],
+    pitch: "Fast, open-source word processing, rebuilt in pure Rust.",
+    lede: "The ribbon, styles, tables, track changes, references and mail merge in a native word processor that reads and writes .docx. Open source, offline, and fast.",
+    schemaCategory: "BusinessApplication",
+    platforms: ["macOS", "Windows", "Linux", "Web"],
+    rustVersion: "1.90",
+    features: [
+      {
+        title: "The ribbon you know",
+        body: "Tabs, groups, shortcuts and the live Styles gallery. Enter continues a list, Tab demotes it, and formatting works as your hands expect.",
+      },
+      {
+        title: "Real document formats",
+        body: "Opens and saves .docx natively, imports and exports .odt, .rtf, .html, .md and .txt, and exports clean PDF with selectable text.",
+      },
+      {
+        title: "Instant layout",
+        body: "Paragraph layout is cached: typing in a 188-page document re-lays it out in about 1.4 ms, with pages rendered on demand.",
+      },
+      {
+        title: "Track changes & review",
+        body: "Comment balloons in the margin, accept and reject changes, document comparison, plus offline spelling and grammar as you type.",
+      },
+      {
+        title: "Academic & business references",
+        body: "Generate tables of contents, footnotes, citations and bibliographies in APA, MLA, Chicago and IEEE styles, indexes, and captions.",
+      },
+      {
+        title: "Agent-ready commands",
+        body: "389 discrete commands drive the ribbon, keyboard shortcuts, a command-line tool, a JSON control channel and an MCP server.",
+      },
+    ],
+    shots: [
+      {
+        file: "hero.webp",
+        source: "hero.png",
+        caption: "The Open Studio Handbook — ribbon, styles and navigation",
+        alt: "WordCraft with the Home tab of the ribbon open over a two-page document titled The Open Studio Handbook, the Navigation pane on the left, and the Styles gallery showing live previews",
+      },
+      {
+        file: "review.webp",
+        source: "review.png",
+        caption: "Review and track changes",
+        alt: "WordCraft's Review tab with Track Changes on, inline insertions and deletions, and margin comment balloons",
+      },
+      {
+        file: "references.webp",
+        source: "references.png",
+        caption: "Table of contents and citations",
+        alt: "WordCraft's References tab showing a table of contents with dot leaders on page one and citations on page two",
+      },
+      {
+        file: "layout.webp",
+        source: "layout.png",
+        caption: "Drop caps and text wrap",
+        alt: "WordCraft layout tab showing a three-line drop cap, text wrapping around an object, and margin line numbers",
+      },
+      {
+        file: "dark.webp",
+        source: "dark.png",
+        caption: "Dark mode with formatting marks",
+        alt: "WordCraft in dark mode with the Insert tab open and formatting marks visible",
       },
     ],
   },
@@ -1194,6 +1197,70 @@ export const CRAFTING_APPS: CraftApp[] = [
     ],
   },
   {
+    slug: "stencilcraft",
+    prefix: "Stencil",
+    category: "Stencil & cut preparation",
+    status: "In development",
+    headline: ["Cut-ready stencils, ", "built", " in pure Rust."],
+    pitch: "Open-source stencil and cut-preparation studio for laser, vinyl and blade cutters.",
+    lede: "Prepare vector art for laser, vinyl and blade cutters with kerf compensation, sheet tiling, layered cut operations and G-code preview, in a native Rust app that is open source and yours.",
+    schemaCategory: "DesignApplication",
+    platforms: ["macOS", "Windows", "Linux"],
+    rustVersion: "1.95",
+    features: [
+      {
+        title: "Cut-ready geometry",
+        body: "Kerf compensation with miter, round or bevel joins, path offsets, boolean path operations, replicate arrays and node editing in millimetres.",
+      },
+      {
+        title: "Layered cut operations",
+        body: "Group artwork into named cut, score and engrave passes with per-material profiles, cutting mats and live kerf preview.",
+      },
+      {
+        title: "Oversized sheet tiling",
+        body: "Split large designs across sheets with configurable overlap, registration marks and page or artwork bounds.",
+      },
+      {
+        title: "Safe dry-run workflow",
+        body: "Preview exact G-code and device command streams before sending a job; hardware output is always an explicit, deliberate step.",
+      },
+      {
+        title: "Open formats",
+        body: "Plain JSON .stencilcraft documents, SVG import and export, DXF R2000 and G-code output, plus direct copy-paste with other Craft apps.",
+      },
+      {
+        title: "Agent-ready",
+        body: "Every edit is an undoable engine command reachable from the CLI, a JSON-lines control channel and an MCP server.",
+      },
+    ],
+    shots: [
+      {
+        file: "hero.webp",
+        source: "stencilcraft-editor-rosette-dark.png",
+        caption: "Art Deco rosette — four layered cut operations",
+        alt: "StencilCraft in dark mode displaying a layered Art Deco rosette in teal, gold, ivory and jade with four named vinyl cut operations and transform controls on the right",
+      },
+      {
+        file: "botanical.webp",
+        source: "stencilcraft-botanical-stencil-dark.png",
+        caption: "Botanical stencil — 33 closed cut paths",
+        alt: "StencilCraft in dark mode showing a botanical stencil of three flowers and six diamonds as 33 closed red cut paths in a single cut operation",
+      },
+      {
+        file: "herbs-dark.webp",
+        source: "stencilcraft-editor-herbs-label-dark.png",
+        caption: "Fresh Herbs label — lettering and layered borders",
+        alt: "StencilCraft in dark mode displaying a forest green, gold and cream Fresh Herbs label split across four layered cut operations",
+      },
+      {
+        file: "herbs-light.webp",
+        source: "stencilcraft-editor-herbs-label-light.png",
+        caption: "Light theme — Fresh Herbs label",
+        alt: "StencilCraft in its light theme displaying the Fresh Herbs label with the Geometry, Operations and Transform panels on the right",
+      },
+    ],
+  },
+  {
     slug: "gridcraft",
     prefix: "Grid",
     category: "Spreadsheets & data analysis",
@@ -1311,6 +1378,7 @@ const COUNT_WORDS = [
   "Fifteen",
   "Sixteen",
   "Seventeen",
+  "Eighteen",
 ];
 
 /** "Seven" — the family size as a capitalized word, for headlines. */
@@ -1446,12 +1514,58 @@ export function releaseDownloads(
   release: CraftRelease,
 ): CraftDownload[] {
   const base = `${repo}/releases/download/${craftReleaseTag(release)}`;
-  return release.assets.map(({ file, ...asset }) => {
+  const catalog: Record<string, string[]> = freebsdAssetCatalog;
+  const freebsdFiles = catalog[`${fileSlug}@${craftReleaseTag(release)}`] ?? [];
+  const split = (macosSplitReleases as readonly string[]).includes(`${fileSlug}@${craftReleaseTag(release)}`);
+  const assets = [...(split ? nativeMacosAssets(release.assets) : release.assets), ...freebsdReleaseAssets(freebsdFiles)];
+  return assets.map(({ file, ...asset }) => {
     const fileName = file
       .replaceAll("{slug}", release.fileSlug ?? fileSlug)
       .replaceAll("{version}", release.version);
     return { ...asset, fileName, href: `${base}/${fileName}` };
   });
+}
+
+/** Expand the universal templates only for tags where release sync verified both CPUs. */
+export function nativeMacosAssets(assets: readonly CraftReleaseAsset[]): CraftReleaseAsset[] {
+  return assets.flatMap((asset) => {
+    if (asset.group !== "macOS" || asset.arch !== "universal") return [asset];
+    const studio = asset.file.startsWith("ArtCraft_") && asset.file.endsWith("_universal.dmg");
+    if (!studio && !asset.file.includes("-macos-universal.")) return [asset];
+    return (["aarch64", "x86_64"] as const).map((arch) => {
+      const chip = arch === "aarch64" ? "Apple silicon" : "Intel";
+      const file = studio
+        ? asset.file.replace(/_universal\.dmg$/, `_${arch === "x86_64" ? "x64" : arch}.dmg`)
+        : asset.file.replace("-macos-universal.", `-macos-${arch}.`);
+      return {
+        ...asset, arch, file,
+        label: asset.label.replace("Universal", chip),
+        description: `For ${chip} Macs.`,
+      };
+    });
+  });
+}
+
+/** Prefer a published package for each CPU, and keep the archive available. */
+export function freebsdReleaseAssets(files: readonly string[]): CraftReleaseAsset[] {
+  const assets: CraftReleaseAsset[] = [];
+  for (const arch of ["x86_64", "aarch64"] as const) {
+    const builds = files.filter((file) => file.includes(`-freebsd-${arch}.`));
+    const pkg = builds.find((file) => file.endsWith(".pkg"));
+    const archive = builds.find((file) => file.endsWith(".tar.gz"));
+    for (const file of [pkg, archive]) {
+      if (!file) continue;
+      assets.push({
+        file,
+        arch,
+        group: "FreeBSD",
+        label: `${file === pkg ? "Package" : "Tarball"} (${arch})`,
+        description: file === pkg ? "Install with pkg add." : "Plain binaries for FreeBSD 15.1.",
+        recommended: file === (pkg ?? archive),
+      });
+    }
+  }
+  return assets;
 }
 
 export function craftAppOgImage(app: CraftApp): string {

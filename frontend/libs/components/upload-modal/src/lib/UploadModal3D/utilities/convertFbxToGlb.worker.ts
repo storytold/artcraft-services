@@ -1,5 +1,6 @@
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { assertFbxWithinBudget } from "./fbxBudget";
 
 // Runs the CPU-heavy FBX parse + GLTF export off the main thread so big
 // files can't freeze the UI. One message in ({ id, buffer }) → one message
@@ -23,26 +24,30 @@ const scope = self as unknown as {
   postMessage: (message: ConvertResponse, transfer?: Transferable[]) => void;
 };
 
-scope.onmessage = async (event) => {
-  const { id, buffer } = event.data;
-  try {
-    const group = new FBXLoader().parse(buffer, "");
-    const glb = await new Promise<ArrayBuffer>((resolve, reject) => {
-      new GLTFExporter().parse(
-        group,
-        (result) => {
-          if (result instanceof ArrayBuffer) {
-            resolve(result);
-          } else {
-            reject(new Error("GLTF export did not produce binary output."));
-          }
-        },
-        (error) => reject(error),
-        { binary: true, animations: group.animations ?? [] },
-      );
-    });
-    scope.postMessage({ id, ok: true, glb }, [glb]);
-  } catch (error) {
-    scope.postMessage({ id, ok: false, error: String(error) });
-  }
+scope.onmessage = (event) => {
+  void (async () => {
+    const { id, buffer } = event.data;
+    try {
+      // Reject decompression bombs before FBXLoader's unbounded inflate.
+      await assertFbxWithinBudget(buffer);
+      const group = new FBXLoader().parse(buffer, "");
+      const glb = await new Promise<ArrayBuffer>((resolve, reject) => {
+        new GLTFExporter().parse(
+          group,
+          (result) => {
+            if (result instanceof ArrayBuffer) {
+              resolve(result);
+            } else {
+              reject(new Error("GLTF export did not produce binary output."));
+            }
+          },
+          (error) => reject(error),
+          { binary: true, animations: group.animations ?? [] },
+        );
+      });
+      scope.postMessage({ id, ok: true, glb }, [glb]);
+    } catch (error) {
+      scope.postMessage({ id, ok: false, error: String(error) });
+    }
+  })();
 };

@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fetchLauncherAssets } from "./fetch-launcher-assets.mjs";
+import { signLauncherCatalog } from "./sign-launcher-catalog.mjs";
 
 const ROOT = process.cwd();
 const APP_DIR = join(ROOT, "src", "app");
@@ -9,6 +11,8 @@ const STASH_DIR = join(ROOT, ".build-route-stash");
 // Dynamic route handlers that Next.js dev/Playwright tests use directly,
 // but that are replaced in production by build-time static files + the Cloudflare Worker.
 const DYNAMIC_ROUTE_PATHS = [
+  "pkg",
+  "freebsd-setup",
   "apt",
   "rpm",
   "arch",
@@ -75,3 +79,15 @@ execFileSync(process.execPath, ["--no-warnings", jitiBin, join(ROOT, "scripts", 
   stdio: "inherit",
   env: process.env,
 });
+
+fetchLauncherAssets(join(ROOT, "out"));
+
+// Enrich out/launcher-catalog.toml with static release metadata (stable, prerelease, nightly)
+// before signing the final exported bytes.
+execFileSync(process.execPath, ["--no-warnings", jitiBin, join(ROOT, "scripts", "generate-launcher-catalog.mjs")], {
+  stdio: "inherit",
+  env: process.env,
+});
+
+// Sign the final exported bytes; missing/invalid secrets fail the deployment build.
+signLauncherCatalog(join(ROOT, "out"));

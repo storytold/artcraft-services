@@ -42,7 +42,8 @@ sqlx = { version = "0.7.4", features = [ "mysql", "runtime-tokio-rustls", "chron
 tokio = { workspace = true, features = ["time"] }
 
 # Redis
-r2d2_redis.workspace = true
+r2d2.workspace = true
+redis.workspace = true
 
 # HTTP Server
 actix-web = { workspace = true }

@@ -37,7 +37,6 @@ use errors::AnyhowResult;
 use log::{info, warn};
 use server_environment::ServerEnvironment;
 use shared_env_var_config::logging::DEFAULT_RUST_LOG;
-use shared_env_var_config::redis::env_get_redis_0_connection_string_or_default;
 use tokio::runtime::Runtime;
 use user_traits_component::traits::internal_session_cache_purge::InternalSessionCachePurge;
 
@@ -53,13 +52,13 @@ use crate::http_server::routes::add_routes::add_routes;
 use crate::http_server::web_utils::handle_multipart_error::handle_multipart_error;
 use crate::startup::build_dependencies::setup_dependencies;
 use crate::startup::setup_disabled_endpoints::read_disabled_endpoints;
-use crate::startup::setup_metrics::build_metrics;
 use crate::state::server_state::ServerState;
 use crate::threads::db_health_checker_thread::db_health_checker_thread::db_health_checker_thread;
 use crate::threads::expire_login_challenges::expire_login_challenges;
-use crate::threads::poll_craft_app_releases_thread::config::CraftAppsPollConfig;
-use crate::threads::poll_craft_app_releases_thread::poll_craft_app_releases::poll_craft_app_releases;
-use crate::threads::poll_craft_app_releases_thread::shared_store::build_poller_redis_pool;
+use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::{
+  reconcile_muse_video_job_by_token, reconcile_muse_video_jobs,
+};
+use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use crate::threads::poll_ip_banlist_thread::poll_ip_bans;
 use crate::threads::poll_model_token_info_thread::poll_model_token_info_thread;
 
@@ -106,14 +105,24 @@ async fn main() -> AnyhowResult<()> {
   // ==================== Setup all dependencies ==================== //
 
   let setup = setup_dependencies(&server_hostname).await?;
-  let server_state = setup.server_state;
+  let mut args = std::env::args().skip(1);
+  if args.next().as_deref() == Some("--reconcile-muse-video-job") {
+    let token = args.next().filter(|token| token.starts_with("jinf_") && args.next().is_none())
+      .ok_or_else(|| anyhow::anyhow!("Usage: storyteller-web --reconcile-muse-video-job <jinf_token>"))?;
+    reconcile_muse_video_job_by_token(&setup.server_state, &InferenceJobToken::new_from_str(&token)).await
+      .map_err(|error| anyhow::anyhow!("Muse Video 2 replay failed for {}: {}", token, error))?;
+    return Ok(());
+  }
+  let server_state = Arc::new(setup.server_state);
   let health_check_interval = setup.health_check_interval;
   let pager_worker = setup.pager_worker;
+  let maybe_metrics_worker = setup.maybe_metrics_worker;
 
   // ==================== Background threads ==================== //
 
   let tokio_runtime = Runtime::new()?;
   tokio_runtime.spawn(expire_login_challenges(server_state.mysql_pool.clone()));
+  tokio_runtime.spawn(reconcile_muse_video_jobs(server_state.clone()));
 
   info!("Spawning pager worker thread.");
 
@@ -154,22 +163,9 @@ async fn main() -> AnyhowResult<()> {
     poll_model_token_info_thread(model_token_info_cache_clone, mysql_pool_clone).await;
   });
 
-  info!("Spawning craft app release polling thread.");
-
-  let craft_apps_release_cache_clone = server_state.craft_apps_release_cache.clone();
-  let craft_apps_poll_config = CraftAppsPollConfig::from_env();
-  // Its own small pool with I/O timeouts, so a hung Redis can't tie up the handlers' pool.
-  let craft_apps_redis_pool = build_poller_redis_pool(&env_get_redis_0_connection_string_or_default())?;
-  let hostname_clone = server_state.hostname.clone();
-
-  tokio_runtime.spawn(async move {
-    poll_craft_app_releases(craft_apps_release_cache_clone, craft_apps_poll_config, craft_apps_redis_pool, hostname_clone).await;
-  });
-
   // ==================== Metrics worker ==================== //
 
-  let (metrics_collector, maybe_metrics_worker) =
-    build_metrics(server_state.server_environment, &server_state.hostname);
+  let metrics_collector = server_state.metrics.clone();
 
   let maybe_metrics_shutdown = maybe_metrics_worker.map(|worker| {
     info!("Spawning metrics worker thread.");
@@ -205,7 +201,7 @@ async fn main() -> AnyhowResult<()> {
 }
 
 pub async fn serve(
-  server_state: ServerState,
+  server_state: Arc<ServerState>,
   metrics_collector: metrics::collector::MetricsCollector,
 ) -> AnyhowResult<()>
 {
@@ -224,7 +220,7 @@ pub async fn serve(
     info!("Error alerting middleware is ENABLED (ENABLE_PAGING=true, ENABLE_PAGING_FOR_500S=true).");
   }
 
-  let server_state_arc = web::Data::new(Arc::new(server_state));
+  let server_state_arc = web::Data::new(server_state);
 
   let disabled_endpoints = read_disabled_endpoints();
 

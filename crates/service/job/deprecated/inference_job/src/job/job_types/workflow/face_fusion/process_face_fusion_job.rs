@@ -338,7 +338,7 @@ pub async fn process_face_fusion_job(
 
   if let Some(sleep_millis) = job_payload.sleep_millis {
     info!("Sleeping for millis: {sleep_millis}");
-    tokio::time::sleep(Duration::from_millis(sleep_millis)).await;
+    tokio::time::sleep(crate::util::debug_sleep::debug_sleep_duration(sleep_millis)).await;
   }
 
   // ==================== GENERATE THUMBNAILS ==================== //

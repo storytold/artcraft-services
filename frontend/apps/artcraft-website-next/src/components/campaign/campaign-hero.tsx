@@ -29,7 +29,7 @@ export default function CampaignHero({
   mediaTag?: string;
 }) {
   return (
-    <SectionShell id={id}>
+    <SectionShell id={id} className="z-[2]">
       <SectionEyebrow index="01" label={label} annotation={annotation} />
       <div data-reveal-group className="flex flex-col items-center px-6 py-14 text-center md:px-10 md:py-20">
         {kicker && (

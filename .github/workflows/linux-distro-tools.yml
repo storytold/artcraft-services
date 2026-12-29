@@ -1,4 +1,4 @@
-name: Linux package repository tools
+name: Package repository tools
 
 on:
   pull_request:
@@ -11,6 +11,8 @@ permissions:
 jobs:
   wait-for-deploy:
     name: Wait for Cloudflare deploy
+    # Fork branches have no automatic preview. Both deployment test jobs depend on this job.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -20,6 +22,10 @@ jobs:
     outputs:
       deploy-url: ${{ steps.wait.outputs.deploy_url }}
     steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
       - name: Await Cloudflare deploy
         id: wait
         env:
@@ -38,7 +44,8 @@ jobs:
             BRANCH_SLUG="$(echo "${BRANCH_NAME}" | tr '/_.' '-' | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+//g; s/^-+|-+$//g')"
             # A DNS label is at most 63 characters: past that the preview host is not this slug, so wait for the bot comment's URL instead.
             DEPLOY_URL=""
-            if [[ ${#BRANCH_SLUG} -le 63 ]]; then DEPLOY_URL="https://${BRANCH_SLUG}.getartcraft.dev"; fi
+            PREVIEW_LABEL="${BRANCH_SLUG}-artcraft-services"
+            if [[ ${#PREVIEW_LABEL} -le 63 ]]; then DEPLOY_URL="https://${PREVIEW_LABEL}.brandon-396.workers.dev"; fi
             echo "Awaiting Cloudflare deploy preview for PR #${PR_NUMBER} (branch ${BRANCH_NAME}, commit ${TARGET_SHA})..."
           else
             TARGET_SHA="$COMMIT_SHA"
@@ -47,6 +54,8 @@ jobs:
             echo "Testing the production deployment of ${TARGET_SHA} at ${DEPLOY_URL}..."
           fi
 
+          FAILURE_GRACE_SECONDS=120
+          failure_started_at=""
           for i in {1..90}; do
             # For PRs, extract the preview URL directly from the Cloudflare bot comment if present for this commit
             if [[ "$EVENT_NAME" == "pull_request" ]]; then
@@ -76,8 +85,17 @@ jobs:
             CHECK_CONCLUSION=$(echo "$CHECK_DATA" | jq -r '.conclusion // empty' 2>/dev/null || true)
 
             if [[ "$CHECK_CONCLUSION" == "failure" || "$CHECK_CONCLUSION" == "timed_out" || "$CHECK_CONCLUSION" == "cancelled" ]]; then
-              echo "Error: the Cloudflare deploy check reported ${CHECK_CONCLUSION}!" >&2
-              exit 1
+              # Cloudflare may retry a failed build for this commit shortly afterward.
+              if [[ -z "$failure_started_at" ]]; then
+                failure_started_at=$SECONDS
+                echo "Cloudflare reported ${CHECK_CONCLUSION}; allowing ${FAILURE_GRACE_SECONDS}s for a retry..."
+              fi
+              if (( SECONDS - failure_started_at >= FAILURE_GRACE_SECONDS )); then
+                echo "Error: the Cloudflare deploy check still reports ${CHECK_CONCLUSION} after the ${FAILURE_GRACE_SECONDS}s grace period!" >&2
+                exit 1
+              fi
+            elif [[ "$CHECK_STATUS" == "in_progress" || "$CHECK_STATUS" == "queued" || "$CHECK_CONCLUSION" == "success" ]]; then
+              failure_started_at=""
             fi
 
             ready=0
@@ -100,6 +118,50 @@ jobs:
           echo "Error: timed out waiting for ${DEPLOY_URL} (${TARGET_SHA})" >&2
           exit 1
 
+  # Run local package checks on every PR, including forks.
+  generated-repos:
+    name: Generated repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend/apps/artcraft-website-next
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Test OCI signature verification
+        run: node --test scripts/verify-flatpak-signatures.test.mjs scripts/flatpak-oci-ready.test.mjs
+      # Fails on a malformed pacman entry or a repository package without a download redirect.
+      - name: Generate repositories
+        run: node --no-warnings node_modules/.bin/jiti scripts/generate-static-repos.mjs
+      - name: Load the pacman databases with pacman
+        run: |
+          docker run --rm -v "$PWD/out/arch:/repo:ro" archlinux:latest bash -c '
+            set -euo pipefail
+            for arch in x86_64 aarch64; do
+              mkdir -p /var/lib/pacman/sync
+              cp "/repo/$arch/artcraft.db" /var/lib/pacman/sync/artcraft.db
+              grep -q "^\[artcraft\]" /etc/pacman.conf || printf "[artcraft]\nSigLevel = Never\nServer = file:///repo/\$arch\n" >> /etc/pacman.conf
+              # pacman reports an inconsistent database on stderr but still exits 0.
+              pacman -Sl artcraft >/tmp/packages 2>/tmp/errors
+              if grep -q "^error:" /tmp/errors; then
+                cat /tmp/errors >&2
+                echo "Error: pacman reports the $arch database as invalid" >&2
+                exit 1
+              fi
+              echo "$arch: $(wc -l </tmp/packages) packages, no errors"
+            done
+          '
+
   test-distro-tools:
     name: ${{ matrix.name }}
     needs: wait-for-deploy
@@ -110,14 +172,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: "Ubuntu 26.04 (APT)"
-            distro: ubuntu
-          - name: "Debian (APT)"
-            distro: debian
-          - name: "Fedora 45 (DNF)"
-            distro: fedora
-          - name: "RHEL (DNF)"
-            distro: rhel
+          # One job per architecture: every APT/DNF package for every architecture no longer fits
+          # on one runner. Only the x86_64 jobs install the packages natively.
+          - { name: "Ubuntu 26.04 (APT, x86_64)", distro: ubuntu, arch: x86_64 }
+          - { name: "Ubuntu 26.04 (APT, aarch64)", distro: ubuntu, arch: aarch64 }
+          - { name: "Ubuntu 26.04 (APT, riscv64)", distro: ubuntu, arch: riscv64 }
+          - { name: "Debian (APT, x86_64)", distro: debian, arch: x86_64 }
+          - { name: "Debian (APT, aarch64)", distro: debian, arch: aarch64 }
+          - { name: "Debian (APT, riscv64)", distro: debian, arch: riscv64 }
+          - { name: "Fedora 45 (DNF, x86_64)", distro: fedora, arch: x86_64 }
+          - { name: "Fedora 45 (DNF, aarch64)", distro: fedora, arch: aarch64 }
+          - { name: "Fedora 45 (DNF, riscv64)", distro: fedora, arch: riscv64 }
+          - { name: "RHEL (DNF, x86_64)", distro: rhel, arch: x86_64 }
+          - { name: "RHEL (DNF, aarch64)", distro: rhel, arch: aarch64 }
+          - { name: "RHEL (DNF, riscv64)", distro: rhel, arch: riscv64 }
           # libzypp rejects hostnames containing "--", so this leg reaches a deploy preview through
           # the script's forwarder while every other leg talks to the deployment directly.
           - name: "openSUSE Tumbleweed (Zypper)"
@@ -130,7 +198,14 @@ jobs:
       run:
         working-directory: frontend/apps/artcraft-website-next
     steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Cloudflare builds the PR head, including its pinned nightly release manifest.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -139,8 +214,62 @@ jobs:
       # itself comes from the deployment.
       - name: Install dependencies
         run: npm ci --ignore-scripts
-      - name: Test OCI signature verification
-        if: matrix.distro == 'flatpak'
-        run: node --test scripts/verify-flatpak-signatures.test.mjs
       - name: Verify repository via ${{ matrix.name }}
-        run: ./scripts/test-distro-repos.sh ${{ matrix.distro }} "${{ needs.wait-for-deploy.outputs.deploy-url }}"
+        run: ./scripts/test-distro-repos.sh ${{ matrix.distro }} "${{ needs.wait-for-deploy.outputs.deploy-url }}" ${{ matrix.arch }}
+
+  freebsd:
+    name: FreeBSD 15.1 (pkg, ${{ matrix.arch }})
+    needs: wait-for-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Cloudflare builds the PR head, including its pinned nightly release manifest.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            frontend/apps/artcraft-website-next/src/lib
+      - name: List expected native packages
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          jq -r --arg suffix "-freebsd-$ARCH.pkg" 'to_entries[] | select(any(.value[]; endswith($suffix))) | .key | sub("@v"; " ")' \
+            frontend/apps/artcraft-website-next/src/lib/craft-freebsd-assets.json | sort > expected-pkgs
+          test -s expected-pkgs
+      - name: Install packages by name from the deployment
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        env:
+          DEPLOY_URL: ${{ needs.wait-for-deploy.outputs.deploy-url }}
+        with:
+          release: '15.1'
+          arch: ${{ matrix.arch }}
+          envs: DEPLOY_URL
+          copyback: false
+          run: |
+            set -eu
+            export ASSUME_ALWAYS_YES=yes
+            pkg bootstrap -f
+            mkdir -p /usr/local/etc/pkg/repos /usr/local/etc/pkg/keys
+            conf=/usr/local/etc/pkg/repos/ArtCraft.conf
+            fetch -o "$conf" "$DEPLOY_URL/freebsd-setup/ArtCraft.conf"
+            grep -F "$DEPLOY_URL/pkg/" "$conf"
+            grep -F 'signature_type: "pubkey"' "$conf"
+            fetch -o /usr/local/etc/pkg/keys/artcraft.pub "$DEPLOY_URL/pkg/artcraft.pub"
+            pkg update -f
+            pkg rquery -r ArtCraft '%n %v' | sort > actual-pkgs
+            diff -u expected-pkgs actual-pkgs
+            while read -r name version; do
+              # An upstream FreeBSD package can have the same name and a newer version.
+              pkg install -y "$name-$version"
+              test "$(pkg query '%v %R' "$name")" = "$version ArtCraft"
+              pkg check -ds "$name"
+            done < expected-pkgs
