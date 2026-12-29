@@ -73,7 +73,7 @@ export default function MediaPage({ token: propToken }: { token: string }) {
   const title = media ? mediaTitle(media) : "Shared creation";
 
   return (
-    <SectionShell className="min-h-[70vh] overflow-x-clip md:overflow-x-visible">
+    <SectionShell className="z-[2] min-h-[70vh] overflow-x-clip md:overflow-x-visible">
       <SectionEyebrow index="01" label="Shared creation" annotation={kind ? MEDIA_LABELS[kind] : "Made with ArtCraft"} />
       <header className="flex flex-col items-start gap-6 px-6 py-8 sm:flex-row sm:items-end sm:justify-between md:px-10 md:py-10">
         <div className="w-full min-w-0 flex-1 sm:w-auto">

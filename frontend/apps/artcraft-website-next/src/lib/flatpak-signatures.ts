@@ -15,6 +15,10 @@ import {
  * payload is the atomic signature JSON. The payload names the exact manifest digest and the
  * repository the image came from, and Flatpak compares both against what it is installing, so the
  * signature is built from the index's resolved digest rather than from the request.
+ *
+ * `signature-2` signs the same digest for the remote's own host (`getartcraft.com/storytold/...`):
+ * since Flatpak 1.18.1 the system helper checks the identity against the remote URL's host instead
+ * of the index's registry (flatpak/flatpak#6962), and Flatpak accepts any one valid signature.
  */
 
 /** Path the Flatpak descriptors point at for signatures. */
@@ -27,20 +31,21 @@ export type OciSignatureLookasideRequest = {
   repository: string;
   /** The digest in `sha256:<hex>` form. */
   digest: string;
-  /** `signature-<n>` index; one signature per image, so only 1 is published. */
+  /** `signature-<n>` index; 1 names the registry, 2 the remote host. */
   index: number;
 };
 
 /**
  * containers/image atomic signature payload, with the identity Flatpak expects: the registry host
- * from the index plus the OCI repository name (`ghcr.io/storytold/pdfcraft`).
+ * from the index plus the OCI repository name (`ghcr.io/storytold/pdfcraft`), or `registryHost`
+ * for the remote-host signature.
  */
 export function buildOciSignaturePayload(
   digest: string,
   repository: string,
   createdAt: Date = new Date(),
+  registryHost: string = new URL(getFlatpakOciRegistryOrigin()).host,
 ): string {
-  const registryHost = new URL(getFlatpakOciRegistryOrigin()).host;
   return JSON.stringify({
     critical: {
       type: "atomic container signature",
@@ -97,8 +102,9 @@ export function parseSignatureLookasidePath(segments: string[]): OciSignatureLoo
 export async function getOciImageSignature(
   repository: string,
   digest: string,
+  identityHost?: string,
 ): Promise<Uint8Array | null> {
-  const key = `${repository}@${digest}`;
+  const key = `${identityHost ?? ""}/${repository}@${digest}`;
   const cached = signatureCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.signature;
@@ -116,7 +122,8 @@ export async function getOciImageSignature(
     if (!published?.includes(digest)) {
       return null;
     }
-    return signInlineBinary(Buffer.from(buildOciSignaturePayload(digest, repository), "utf-8"));
+    const payload = buildOciSignaturePayload(digest, repository, undefined, identityHost);
+    return signInlineBinary(Buffer.from(payload, "utf-8"));
   })();
 
   signatureCache.set(key, { signature, expiresAt: Date.now() + SIGNATURE_CACHE_MS });

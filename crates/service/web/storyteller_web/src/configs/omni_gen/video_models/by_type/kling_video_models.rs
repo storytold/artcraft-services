@@ -1,4 +1,7 @@
 use artcraft_api_defs::omni_gen::models::omni_gen_video_models::OmniGenVideoModelDetails;
+use artcraft_router::generate::generate_video::providers::kling_4p5::{
+  DEFAULT_DURATION_SECONDS, MAX_DURATION_SECONDS, MAX_PROMPT_CHARS, MAX_REFERENCE_IMAGES, MIN_DURATION_SECONDS,
+};
 use enums::common::generation::common_resolution::CommonResolution;
 
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
@@ -8,6 +11,34 @@ use enums::common::generation::model_creator::ModelCreator;
 /// Active Kling video models (shown in the list).
 pub fn kling_video_models() -> Vec<OmniGenVideoModelDetails> {
   let mut models = Vec::new();
+
+  models.push(OmniGenVideoModelDetails {
+    model: CommonVideoModel::Kling4p5,
+    model_creator: Some(ModelCreator::Kling),
+    full_name: Some("Kling 4.5 Preview".to_owned()),
+    text_prompt_supported: Some(true),
+    text_prompt_max_length: Some(MAX_PROMPT_CHARS),
+    text_to_video_supported: Some(true),
+    starting_keyframe_supported: Some(true),
+    ending_keyframe_supported: Some(true),
+    image_references_supported: Some(true),
+    image_references_max: Some(MAX_REFERENCE_IMAGES),
+    show_generate_with_sound_toggle: Some(false),
+    aspect_ratio_options: Some(vec![
+      CommonAspectRatio::WideSixteenByNine, CommonAspectRatio::TallNineBySixteen,
+      CommonAspectRatio::Square, CommonAspectRatio::WideFourByThree,
+      CommonAspectRatio::TallThreeByFour, CommonAspectRatio::WideTwentyOneByNine,
+    ]),
+    aspect_ratio_default: Some(CommonAspectRatio::WideSixteenByNine),
+    resolution_options: Some(vec![CommonResolution::FourEightyP, CommonResolution::TenEightyP]),
+    resolution_default: Some(CommonResolution::TenEightyP),
+    duration_seconds_min: Some(MIN_DURATION_SECONDS),
+    duration_seconds_max: Some(MAX_DURATION_SECONDS),
+    duration_seconds_default: Some(DEFAULT_DURATION_SECONDS),
+    batch_size_options: Some(vec![1]),
+    batch_size_default: Some(1),
+    ..Default::default()
+  });
 
   models.push(OmniGenVideoModelDetails {
     model: CommonVideoModel::Kling4p0,

@@ -17,6 +17,8 @@ pub enum HappyWanOperation {
   Extend,
 }
 
+pub use enums::common::generation::video_transform_operation::VideoTransformOperation;
+
 /// Shared request body for both the video cost estimate and video generation endpoints.
 #[derive(Clone, Serialize, Deserialize, ToSchema, Debug)]
 pub struct OmniGenVideoCostAndGenerateRequest {
@@ -32,6 +34,11 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// Edit also accepts image and audio references. Prime Extend accepts a duration for the new segment.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub happy_wan_operation: Option<HappyWanOperation>,
+
+  /// Edit the supplied videos or continue a single source clip. Supported by Muse Video 2.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub video_transform_operation: Option<VideoTransformOperation>,
+
 
   /// The text prompt for the video generation.
   pub prompt: Option<String>,
@@ -76,6 +83,10 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// The quality to use.
   pub quality: Option<CommonQuality>,
 
+  /// Seedance 2.5's preview or finish operation.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub seedance_draft: Option<SeedanceDraftOperation>,
+
   /// How many seconds to generate.
   pub duration_seconds: Option<u16>,
 
@@ -92,6 +103,13 @@ pub struct OmniGenVideoCostAndGenerateRequest {
   /// generation — the generate endpoints measure inputs themselves (e.g.
   /// ffprobing reference videos) and bill from those measurements.
   pub estimate_only: Option<EstimateFields>,
+}
+
+#[derive(Clone, Serialize, Deserialize, ToSchema, Debug)]
+#[serde(tag = "operation", rename_all = "snake_case")]
+pub enum SeedanceDraftOperation {
+  Preview,
+  Finish { media_token: MediaFileToken },
 }
 
 /// These fields are ignored by generation. They're only used by the frontend
