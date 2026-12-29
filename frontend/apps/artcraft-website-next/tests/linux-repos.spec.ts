@@ -17,6 +17,10 @@ import {
   getLinuxRepoApps,
   getNightlyRepoEntries,
   resetLinuxRepoCachesForTests,
+  retryAfterDelayMs,
+  retryBackoffMs,
+  nextRetryDelayMs,
+  SHA_SUMS_RETRY_BUDGET_MS,
   resolvePackageDownloadUrl,
   withholdUnsignedPackages,
   RPM_REPO_TIMESTAMP,
@@ -79,6 +83,36 @@ const pdfcraft = catalogRelease("pdfcraft");
 const craftAnything = catalogRelease("craft-anything");
 const launcherVersion = CRAFT_LAUNCHER_RELEASE!.version;
 const pdf = pdfcraft.version;
+
+test("Retry-After supports delay-seconds and HTTP dates with a bounded delay", () => {
+  const now = Date.UTC(2026, 11, 2, 5, 0, 0);
+  expect(retryAfterDelayMs("10", now)).toBe(10_000);
+  expect(retryAfterDelayMs("30", now)).toBe(15_000);
+  expect(retryAfterDelayMs(new Date(now + 10_000).toUTCString(), now)).toBe(10_000);
+  expect(retryAfterDelayMs(new Date(now + 30_000).toUTCString(), now)).toBe(15_000);
+  expect(retryAfterDelayMs(new Date(now - 10_000).toUTCString(), now)).toBe(0);
+  expect(retryAfterDelayMs("invalid", now)).toBe(0);
+  expect(retryAfterDelayMs(null, now)).toBe(0);
+});
+
+test("retryBackoffMs grows exponentially with bounded jitter and honors Retry-After", () => {
+  for (let i = 0; i < 50; i += 1) {
+    const first = retryBackoffMs(1);
+    expect(first).toBeGreaterThanOrEqual(500);
+    expect(first).toBeLessThan(1_000);
+    const third = retryBackoffMs(3);
+    expect(third).toBeGreaterThanOrEqual(2_000);
+    expect(third).toBeLessThan(2_500);
+  }
+  expect(retryBackoffMs(1, 10_000)).toBe(10_000);
+});
+
+test("nextRetryDelayMs stops retrying once the wait would exceed the retry budget", () => {
+  expect(nextRetryDelayMs(1, 10_000, 0)).toBe(10_000);
+  expect(nextRetryDelayMs(2, 15_000, SHA_SUMS_RETRY_BUDGET_MS - 15_000)).toBe(15_000);
+  expect(nextRetryDelayMs(2, 15_000, SHA_SUMS_RETRY_BUDGET_MS - 14_999)).toBeUndefined();
+  expect(nextRetryDelayMs(4, 15_000, 25_000)).toBeUndefined();
+});
 
 test.describe("Linux Package Repositories (APT, RPM & Pacman)", () => {
   test.beforeEach(() => {

@@ -76,3 +76,22 @@ jobs:
         type=raw,value=latest
         type=raw,value=${{ github.sha }}
         type=raw,value=${{ needs.short-sha.outputs.sha }}
+      # Block Harden-Runner egress to the shared list (craft-common-actions#611)
+      # plus the hosts this app's build reached in the audit logs.
+      egress-policy: block
+      allowed-endpoints: >
+        *.amazontrust.com:80
+        archive.ubuntu.com:443
+        archive.ubuntu.com:80
+        azure.archive.ubuntu.com:443
+        azure.archive.ubuntu.com:80
+        esm.ubuntu.com:443
+        ftp.tu-chemnitz.de:443
+        mirrors.dotsrc.org:443
+        mirrors.edge.kernel.org:443
+        motd.ubuntu.com:443
+        packages.microsoft.com:443
+        ports.ubuntu.com:443
+        ports.ubuntu.com:80
+        security.ubuntu.com:443
+        security.ubuntu.com:80
