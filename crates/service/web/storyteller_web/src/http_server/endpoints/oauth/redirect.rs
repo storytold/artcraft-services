@@ -87,6 +87,7 @@ pub fn redirect_with_query(uri: &str, pairs: &[(&str, &str)]) -> String {
 mod tests {
   use super::*;
 
+  /// Allow HTTPS redirect URIs and loopback HTTP redirect URIs.
   #[test]
   fn https_and_loopback_are_allowed() {
     assert!(redirect_uri_is_allowed("https://example.com/callback"));
@@ -95,6 +96,7 @@ mod tests {
     assert!(redirect_uri_is_allowed("http://localhost/callback"));
   }
 
+  /// Reject redirect URIs containing queries, fragments, userinfo, or remote HTTP.
   #[test]
   fn query_fragment_userinfo_and_remote_http_are_rejected() {
     assert!(!redirect_uri_is_allowed("https://example.com/callback?next=1"));

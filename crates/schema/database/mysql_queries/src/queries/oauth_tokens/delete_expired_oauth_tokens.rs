@@ -26,6 +26,7 @@ fn token_row_may_be_deleted(access_expired: bool, refresh_expired: bool, spent_h
 mod tests {
   use super::token_row_may_be_deleted;
 
+  /// Keep a token row while its spent refresh hash has not yet expired.
   #[test]
   fn an_unexpired_spent_hash_keeps_the_token_row() {
     assert!(!token_row_may_be_deleted(true, true, true));

@@ -111,16 +111,19 @@ fn scope_order(scope: Scope) -> u8 {
 mod tests {
   use super::*;
 
+  /// Normalize the generation scope alias to generate.
   #[test]
   fn generation_is_an_alias_of_generate() {
     assert_eq!(canonicalize_scopes("generation library:read", API_AUDIENCE).as_deref(), Some("generate library:read"),);
   }
 
+  /// Reject unrecognized OAuth scope names.
   #[test]
   fn unknown_scope_is_rejected() {
     assert_eq!(canonicalize_scopes("generate admin", API_AUDIENCE), None);
   }
 
+  /// Restrict the connector audience to the connector scope.
   #[test]
   fn connector_audience_is_only_the_connector_scope() {
     assert_eq!(canonicalize_scopes("connector", CONNECTOR_AUDIENCE).as_deref(), Some("connector"),);
@@ -128,6 +131,7 @@ mod tests {
     assert_eq!(canonicalize_scopes("generate", CONNECTOR_AUDIENCE), None);
   }
 
+  /// Reject the connector scope when targeting the API audience.
   #[test]
   fn api_audience_rejects_the_connector_scope() {
     assert_eq!(canonicalize_scopes("connector", API_AUDIENCE), None);

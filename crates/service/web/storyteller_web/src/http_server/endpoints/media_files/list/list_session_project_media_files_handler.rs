@@ -40,6 +40,7 @@ const MAX_PAGE_SIZE: usize = 1000;
     (status = 500, description = "Server error"),
   ),
 )]
+/// List project media files for the authenticated session user or API key.
 pub async fn list_session_project_media_files_handler(
   http_request: HttpRequest,
   query: Query<ListSessionProjectMediaFilesQueryParams>,

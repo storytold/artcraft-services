@@ -58,6 +58,7 @@ fn page(title: &str, body: &str) -> String {
 mod tests {
   use super::*;
 
+  /// Escape HTML markup embedded in a client display name on the consent page.
   #[test]
   fn markup_in_a_client_name_is_escaped() {
     let page = consent_page("<script>", "", "");

@@ -255,11 +255,13 @@ fn redirect_response(location: &str) -> HttpResponse {
 mod tests {
   use super::*;
 
+  /// Accept an authorization request using S256 PKCE with a state parameter.
   #[test]
   fn s256_request_with_a_state_is_accepted() {
     assert!(authorize_request_from_parts(AuthorizeParts { maybe_response_type: Some("code"), maybe_client_id: Some("oauth_client_example"), maybe_redirect_uri: Some("https://example.com/callback"), maybe_scope: Some("generate"), maybe_state: Some("state"), maybe_code_challenge: Some("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"), maybe_code_challenge_method: Some("S256"), maybe_audience: Some("https://api.storyteller.ai") }).is_some());
   }
 
+  /// Reject plain PKCE challenges and authorization requests missing state.
   #[test]
   fn plain_pkce_and_a_missing_state_are_rejected() {
     assert!(authorize_request_from_parts(AuthorizeParts { maybe_response_type: Some("code"), maybe_client_id: Some("oauth_client_example"), maybe_redirect_uri: Some("https://example.com/callback"), maybe_scope: Some("generate"), maybe_state: Some("state"), maybe_code_challenge: Some("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"), maybe_code_challenge_method: Some("plain"), maybe_audience: Some("https://api.storyteller.ai") }).is_none());

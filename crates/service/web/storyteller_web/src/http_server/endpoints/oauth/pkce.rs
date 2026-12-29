@@ -87,6 +87,7 @@ fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
 mod tests {
   use super::*;
 
+  /// Verify the RFC 7636 S256 test vector.
   #[test]
   fn rfc7636_s256_vector() {
     let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
@@ -95,6 +96,7 @@ mod tests {
     assert!(verify_s256(verifier, challenge).expect("hash"));
   }
 
+  /// Reject mismatched verifiers and the plain challenge method.
   #[test]
   fn wrong_verifier_and_plain_challenge_are_rejected() {
     let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
@@ -102,6 +104,7 @@ mod tests {
     assert!(!verify_s256("short", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM").expect("hash"));
   }
 
+  /// Accept only full-length base64url-encoded S256 digests as challenges.
   #[test]
   fn only_a_full_s256_digest_is_a_valid_challenge() {
     let challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
@@ -111,6 +114,7 @@ mod tests {
     assert!(!code_challenge_is_valid("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw.cM"));
   }
 
+  /// Reject S256 challenges whose final base64url character sets padding bits.
   #[test]
   fn a_noncanonical_s256_final_character_is_rejected() {
     let challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";

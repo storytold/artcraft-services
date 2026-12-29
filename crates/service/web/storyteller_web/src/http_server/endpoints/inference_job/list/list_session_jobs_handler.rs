@@ -55,6 +55,7 @@ use utoipa::IntoParams;
     ListSessionJobsQueryParams
   )
 )]
+/// List inference jobs for the authenticated session user or API key.
 pub async fn list_session_jobs_handler(
   http_request: HttpRequest,
   query: Query<ListSessionJobsQueryParams>,
