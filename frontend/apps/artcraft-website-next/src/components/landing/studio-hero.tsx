@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { AppleIcon } from "lucide-react";
+import HeroSocialLinks from "@/components/hero-social-links";
 import { LinuxIcon, WindowsIcon } from "@/components/icons";
 import { Button } from "@/components/ui";
-import { SOCIAL_LINKS, WEBAPP_URL } from "@/lib/links";
+import { WEBAPP_URL } from "@/lib/links";
 import { HERO_LINK_CLASSES, HeroPoster } from "./hero";
 
 // ArtCraft Studio's own landing: the showcase clips ride the galaxy.
@@ -20,7 +21,7 @@ export default function StudioHero() {
       }
       lede="ArtCraft Studio is our generative app: compose scenes yourself, then render them with the latest image and video models."
       actions={
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex w-full flex-wrap items-center justify-center gap-3 max-sm:*:w-full">
           <Button href="/download" size="lg">
             <AppleIcon aria-hidden className="h-4 w-4" />
             <WindowsIcon className="h-4 w-4" />
@@ -30,6 +31,7 @@ export default function StudioHero() {
           <Button href={WEBAPP_URL} variant="secondary" size="lg">
             Use on web
           </Button>
+          <HeroSocialLinks />
         </div>
       }
       note={
@@ -41,8 +43,7 @@ export default function StudioHero() {
           .
         </>
       }
-      githubHref={SOCIAL_LINKS.GITHUB}
-      facts={["macOS · Windows · Linux · Web", "No subscription required"]}
+      facts={["Open source", "macOS · Windows · Linux · Web", "No subscription required"]}
     />
   );
 }

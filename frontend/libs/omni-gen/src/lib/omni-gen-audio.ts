@@ -6,6 +6,7 @@ import type {
   OmniGenAudioGenerateResponse,
   OmniGenAudioCostResponse,
   OmniGenMusicalKey,
+  SeedAudio15Mode,
 } from "@storyteller/api";
 
 // Audio request building + enqueue + cost estimation, shared by the webapp
@@ -37,6 +38,9 @@ export interface AudioGenerationSettings {
   speed: number;
   volume: number;
   pitch: number;
+  seedAudioMode?: SeedAudio15Mode;
+  videoMediaToken?: string;
+  targetLanguage?: string;
 }
 
 // ── Request builder ──────────────────────────────────────────────────────
@@ -49,21 +53,27 @@ export function buildAudioRequest(
   model: OmniGenAudioModelDetails,
   settings: AudioGenerationSettings,
 ): OmniGenAudioRequest {
+  const mode = model.model === "seed_audio_1p5" ? settings.seedAudioMode : undefined;
+  const sourceOnly = mode === "stem_separation" || mode === "video_translation";
+  const needsVideo = mode === "video_dubbing" || mode === "video_translation";
   return {
     model: model.model,
+    ...(mode ? { seed_audio_mode: mode } : {}),
+    ...(needsVideo ? { video_media_token: settings.videoMediaToken } : {}),
+    ...(mode === "video_translation" ? { target_language: settings.targetLanguage } : {}),
     idempotency_token: crypto.randomUUID(),
-    prompt: settings.prompt.trim() || null,
+    prompt: sourceOnly ? null : settings.prompt.trim() || null,
     style_prompt:
       supports(model.style_prompt_supported) && settings.stylePrompt.trim()
         ? settings.stylePrompt.trim()
         : null,
     audio_media_tokens:
-      supports(model.audio_references_supported) &&
+      mode !== "video_translation" && supports(model.audio_references_supported) &&
       settings.audioMediaTokens.length
         ? settings.audioMediaTokens
         : null,
     image_media_tokens:
-      supports(model.image_references_supported) &&
+      (!mode || mode === "text_to_audio") && supports(model.image_references_supported) &&
       settings.imageMediaTokens.length
         ? settings.imageMediaTokens
         : null,
@@ -83,12 +93,12 @@ export function buildAudioRequest(
     musical_key: supports(model.musical_key_supported)
       ? (settings.musicalKey as OmniGenMusicalKey)
       : null,
-    sample_rate_hz: model.sample_rate_hz_options?.length
+    sample_rate_hz: !sourceOnly && model.sample_rate_hz_options?.length
       ? settings.sampleRateHz
       : null,
-    speed: supports(model.speed_supported) ? settings.speed : null,
-    volume: supports(model.volume_supported) ? settings.volume : null,
-    pitch: supports(model.pitch_supported) ? settings.pitch : null,
+    speed: !sourceOnly && supports(model.speed_supported) ? settings.speed : null,
+    volume: !sourceOnly && supports(model.volume_supported) ? settings.volume : null,
+    pitch: !sourceOnly && supports(model.pitch_supported) ? settings.pitch : null,
   };
 }
 
@@ -143,6 +153,9 @@ export interface AudioCostParams {
   audioReferenceCount: number;
   hasImageReference: boolean;
   sampleRateHz?: number | null;
+  seedAudioMode?: SeedAudio15Mode;
+  sourceDurationMillis?: number;
+  speed?: number;
 }
 
 const generateAudioOverHttp = (body: OmniGenAudioRequest) => new OmniGenApi().generateAudio(body);
@@ -169,8 +182,12 @@ export function useAudioCostEstimate(
         : null,
       image_media_tokens: params.hasImageReference ? ["placeholder"] : null,
       sample_rate_hz: params.sampleRateHz ?? null,
+      seed_audio_mode: params.seedAudioMode,
+      source_duration_millis: params.sourceDurationMillis,
+      speed: params.speed,
     };
 
+    setCredits(null);
     estimate(body).then(
       (response) => {
         if (id !== abortRef.current) return;
@@ -192,6 +209,9 @@ export function useAudioCostEstimate(
     params.audioReferenceCount,
     params.hasImageReference,
     params.sampleRateHz,
+    params.seedAudioMode,
+    params.sourceDurationMillis,
+    params.speed,
   ]);
 
   return credits;

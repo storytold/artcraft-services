@@ -30,6 +30,9 @@ pub fn hydrate_to_router_request(
     ))?;
 
   let model = convert_model(api_model)?;
+  if request.video_transform_operation.is_some() && !matches!(model, RouterVideoModel::MuseVideo2) {
+    return Err(CommonWebError::BadInputWithSimpleMessage("video_transform_operation requires Muse Video 2".to_owned()));
+  }
   if request.happy_wan_operation.is_some() && !matches!(model, RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime) {
     return Err(CommonWebError::BadInputWithSimpleMessage("happy_wan_operation requires HappyWan".to_owned()));
   }
@@ -50,7 +53,7 @@ pub fn hydrate_to_router_request(
     .transpose()?;
 
   let output_format = match model {
-    RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Magi2 =>
+    RouterVideoModel::Seedance2p5 | RouterVideoModel::Seedance2p5Ultra | RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash | RouterVideoModel::Magi2 =>
       Some(request.maybe_output_format.unwrap_or(CommonVideoOutputFormat::Mp4)),
     RouterVideoModel::HappyWan1p0 | RouterVideoModel::HappyWanPrime => request.maybe_output_format,
     _ => None,
@@ -90,6 +93,7 @@ pub fn hydrate_to_router_request(
     // models that bill input seconds use it).
     total_reference_video_input_seconds: None,
     total_reference_video_input_millis: None,
+    video_transform_operation: request.video_transform_operation,
     happy_wan_transform: request.happy_wan_operation.map(|operation| HappyWanTransform {
       operation,
       source_duration_millis: None,
@@ -313,6 +317,7 @@ mod tests {
 
   fn base_request() -> OmniGenVideoCostAndGenerateRequest {
     OmniGenVideoCostAndGenerateRequest {
+      seedance_draft: None,
       idempotency_token: None,
       model: Some(CommonVideoModelEnum::Seedance2p0),
       prompt: None,
@@ -332,6 +337,7 @@ mod tests {
       video_batch_count: None,
       generate_audio: None,
       happy_wan_operation: None,
+      video_transform_operation: None,
       estimate_only: None,
     }
   }

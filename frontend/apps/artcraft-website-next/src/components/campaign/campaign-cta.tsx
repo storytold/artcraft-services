@@ -57,8 +57,8 @@ export default function CampaignCta({
           DOWNLOADS_ENABLED && (
             <Button
               href={detected?.downloadUrl ?? "/download"}
-              external={!!detected}
-              onClick={onDownloadClick}
+              external={detected?.downloadUrl.startsWith("https://")}
+              onClick={detected?.downloadUrl.startsWith("https://") ? onDownloadClick : undefined}
               size="lg"
               variant="secondary"
             >

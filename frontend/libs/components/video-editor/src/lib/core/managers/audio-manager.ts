@@ -545,7 +545,7 @@ export class AudioManager {
   }): Promise<AudioBuffer | null> {
     const cacheKey = this.buildPreparedClipCacheKey({ clip });
     const existing = this.preparedClipBuffers.get(cacheKey);
-    if (existing) {
+    if (existing !== undefined) {
       return existing;
     }
 
@@ -589,7 +589,7 @@ export class AudioManager {
       retime: clip.retime ?? null,
     });
     const existing = this.decodedBuffers.get(cacheKey);
-    if (existing) {
+    if (existing !== undefined) {
       return existing;
     }
 

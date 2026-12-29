@@ -13,6 +13,7 @@ use enums::by_table::debug_logs::debug_log_level::DebugLogLevel;
 use enums::by_table::debug_logs::debug_log_type::DebugLogType;
 use enums::by_table::prompt_context_items::prompt_context_semantic_type::PromptContextSemanticType;
 use enums::by_table::prompts::prompt_type::PromptType;
+use enums::common::generation::common_audio_model::CommonAudioModel;
 use enums::common::generation::common_generation_mode::CommonGenerationMode;
 use enums::common::generation::common_model_type::CommonModelType;
 use enums::common::generation_provider::GenerationProvider;
@@ -29,6 +30,7 @@ use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::media_files::MediaFileToken;
 use tokens::tokens::non_unique::debug_logs_event_token::DebugLogEventToken;
 
+use crate::billing::wallets::recover_generation_charge::require_charge_for_job_registration;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::GenerationDebugLogContext;
 use crate::http_server::endpoints::generate::common::payments_error_test::payments_error_test;
@@ -38,7 +40,7 @@ use crate::http_server::endpoints::omni_gen::generate::audio::insert_db_job::ins
 use crate::http_server::endpoints::omni_gen::generate::audio::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs;
 use crate::http_server::endpoints::omni_gen::shared_utils::kinovi_account::KinoviAccount;
-use crate::http_server::endpoints::omni_gen::shared_utils::audio::validate_audio_request::validate_audio_request;
+use crate::http_server::endpoints::omni_gen::shared_utils::audio::validate_audio_request::{validate_audio_request, validate_seed_audio_15_media};
 use crate::http_server::user_lookup::api_or_web_session::require_any_session_or_key::{require_any_session_or_key, AnySessionType};
 use crate::http_server::validations::validate_idempotency_token_format::validate_idempotency_token_format;
 use crate::http_server::web_utils::get_request_platform_type::get_request_platform_type;
@@ -117,6 +119,8 @@ pub async fn omni_gen_audio_generate_handler(
 
   // ==================== RESOLVE MEDIA TOKENS ==================== //
 
+  let is_seed_audio_15 = request.model == Some(CommonAudioModel::SeedAudio1p5);
+  let mut router_builder = hydrate_to_router_request(&request)?;
   let mut all_tokens: Vec<MediaFileToken> = Vec::new();
 
   if let Some(tokens) = &request.audio_media_tokens {
@@ -126,6 +130,8 @@ pub async fn omni_gen_audio_generate_handler(
     all_tokens.extend(tokens.iter().cloned());
   }
 
+  all_tokens.extend(request.video_media_token.iter().cloned());
+
   let media_file_to_url_map: Option<HashMap<MediaFileToken, String>> = if all_tokens.is_empty() {
     None
   } else {
@@ -134,16 +140,15 @@ pub async fn omni_gen_audio_generate_handler(
       &http_request,
       &mut mysql_connection,
       server_state.server_environment,
-server_state.maybe_media_cdn_override_url.as_deref(),
+      server_state.maybe_media_cdn_override_url.as_deref(),
       &all_tokens,
       &crate::util::lookup::media_read_policy::scope_for_user_token(user_token, false),
     ).await?;
+    if is_seed_audio_15 {
+      router_builder.source_duration_millis = validate_seed_audio_15_media(&request, &resolved.metadata_by_token)?;
+    }
     Some(resolved.token_to_url_map)
   };
-
-  // ==================== HYDRATE ROUTER REQUEST ==================== //
-
-  let router_builder = hydrate_to_router_request(&request)?;
 
   // ==================== PIPELINE DISPATCH ==================== //
 
@@ -285,6 +290,13 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       }
     }
 
+    if let Some(media_token) = &request.video_media_token {
+      context_items.push(PromptContextItem {
+        media_token: media_token.clone(),
+        context_semantic_type: PromptContextSemanticType::VidRef,
+      });
+    }
+
     if !context_items.is_empty() {
       if let Err(err) = insert_batch_prompt_context_items(InsertBatchArgs {
         prompt_token: token.clone(),
@@ -297,6 +309,14 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   }
 
   // -- Inference job --
+
+  if is_seed_audio_15 {
+    if let Some(ledger_entry_token) = &pipeline_result.billing.maybe_wallet_ledger_entry_token {
+      require_charge_for_job_registration(
+        &pipeline_result.billing.apriori_job_token, ledger_entry_token, &mut transaction,
+      ).await?;
+    }
+  }
 
   let (primary_job_token, all_job_tokens): (InferenceJobToken, Vec<InferenceJobToken>) =
     match &pipeline_result.response {
@@ -378,7 +398,8 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
 fn determine_generation_mode(request: &OmniGenAudioCostAndGenerateRequest) -> CommonGenerationMode {
   let has_reference = request.audio_media_tokens.as_ref().is_some_and(|t| !t.is_empty())
-    || request.image_media_tokens.as_ref().is_some_and(|t| !t.is_empty());
+    || request.image_media_tokens.as_ref().is_some_and(|t| !t.is_empty())
+    || request.video_media_token.is_some();
 
   if has_reference {
     return CommonGenerationMode::Reference;

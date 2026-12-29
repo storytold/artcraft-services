@@ -182,6 +182,7 @@ pub async fn get_prompt_handler(
       maybe_positive_prompt: result.maybe_positive_prompt,
       maybe_negative_prompt: result.maybe_negative_prompt,
       maybe_generation_mode: result.maybe_generation_mode,
+      video_transform_operation: result.maybe_other_args.as_ref().and_then(|args| args.video_transform_operation),
       maybe_aspect_ratio: result.maybe_aspect_ratio,
       maybe_resolution: result.maybe_resolution,
       maybe_bitrate: result.maybe_bitrate,

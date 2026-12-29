@@ -11472,6 +11472,22 @@
         ],
         "summary": "List available audio models.",
         "operationId": "omni_gen_audio_models_handler",
+        "parameters": [
+          {
+            "name": "catalog_version",
+            "in": "query",
+            "description": "Catalog version 2 adds Seed Audio 1.5.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -11620,7 +11636,7 @@
           {
             "name": "catalog_version",
             "in": "query",
-            "description": "Version 4 includes HappyWan Omni Reference, edit and extend when enabled.",
+            "description": "Version 6 includes Seedance 2.6 and Seedance 2.6 Flash.\nVersion 5 includes Muse Video 2.\nVersion 4 includes Seedance 2.5 Flash and Draft, and HappyWan Omni Reference, edit and extend when enabled.",
             "required": false,
             "schema": {
               "type": [
@@ -17716,7 +17732,8 @@
           "suno_remix",
           "suno_sounds",
           "suno_sample",
-          "seed_audio_1p0"
+          "seed_audio_1p0",
+          "seed_audio_1p5"
         ]
       },
       "CommonBitrate": {
@@ -17886,9 +17903,11 @@
           "kling_3p0_standard",
           "kling_3p0_pro",
           "kling_4p0",
+          "kling_4p5",
           "happy_wan_1p0",
           "happy_wan_prime",
           "magi_2",
+          "muse_video_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -17909,7 +17928,10 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
+          "seedance_2p6",
+          "seedance_2p6_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",
@@ -17925,6 +17947,7 @@
           "suno_sounds",
           "suno_sample",
           "seed_audio_1p0",
+          "seed_audio_1p5",
           "preview_model",
           "preview_model_fast",
           "switch_x",
@@ -18027,9 +18050,11 @@
           "kling_3p0_standard",
           "kling_3p0_pro",
           "kling_4p0",
+          "kling_4p5",
           "happy_wan_1p0",
           "happy_wan_prime",
           "magi_2",
+          "muse_video_2",
           "happy_horse_1p0",
           "minimax_h3",
           "minimax_h3_turbo",
@@ -18049,7 +18074,10 @@
           "seedance_2p0_bpu_mini",
           "seedance_2p5_preview",
           "seedance_2p5",
+          "seedance_2p5_flash",
           "seedance_2p5_u",
+          "seedance_2p6",
+          "seedance_2p6_flash",
           "sora_2",
           "sora_2_pro",
           "veo_2",
@@ -31996,6 +32024,16 @@
               }
             ]
           },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation"
+              }
+            ]
+          },
           "start_frame_image_media_token": {
             "oneOf": [
               {
@@ -32022,6 +32060,17 @@
             "format": "int32",
             "description": "How many videos to generate.",
             "minimum": 0
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation",
+                "description": "Edit the supplied videos or continue a single source clip. Supported by Muse Video 2."
+              }
+            ]
           }
         }
       },
@@ -32037,7 +32086,7 @@
             "items": {
               "$ref": "#/components/schemas/MediaFileToken"
             },
-            "description": "Reference audio (optional).\nThe remix/sample source, or Seed Audio @Audio references (up to 3)."
+            "description": "Reference audio (optional).\nThe source for remix, sampling, or stem separation, or Seed Audio voice references."
           },
           "bpm": {
             "type": [
@@ -32132,6 +32181,26 @@
             "description": "Output sample rate in Hz (Seed Audio: 8000/16000/24000/32000/44100/48000).",
             "minimum": 0
           },
+          "seed_audio_mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedAudio15Mode",
+                "description": "Seed Audio 1.5 operation. Defaults to text-to-audio."
+              }
+            ]
+          },
+          "source_duration_millis": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Source length for cost estimates. Generation uses stored media metadata.",
+            "minimum": 0
+          },
           "speed": {
             "type": [
               "number",
@@ -32146,6 +32215,24 @@
               "null"
             ],
             "description": "Style/genre direction (Suno's \"tags\")."
+          },
+          "target_language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Target language for video translation (e.g. \"es-MX\")."
+          },
+          "video_media_token": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaFileToken",
+                "description": "Source video for Seed Audio 1.5 dubbing or translation."
+              }
+            ]
           },
           "volume": {
             "type": [
@@ -33862,6 +33949,17 @@
               }
             ]
           },
+          "seedance_draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SeedanceDraftOperation",
+                "description": "Seedance 2.5's preview or finish operation."
+              }
+            ]
+          },
           "start_frame_image_media_token": {
             "oneOf": [
               {
@@ -33881,6 +33979,17 @@
             "format": "int32",
             "description": "How many videos to generate.",
             "minimum": 0
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation",
+                "description": "Edit the supplied videos or continue a single source clip. Supported by Muse Video 2."
+              }
+            ]
           }
         }
       },
@@ -34244,6 +34353,12 @@
               "$ref": "#/components/schemas/CommonResolution"
             }
           },
+          "seedance_draft_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "show_generate_with_sound_toggle": {
             "type": [
               "boolean",
@@ -34304,6 +34419,16 @@
               "boolean",
               "null"
             ]
+          },
+          "video_transform_operations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/VideoTransformOperation"
+            },
+            "description": "Operations available when a source video is supplied."
           }
         }
       },
@@ -35309,6 +35434,16 @@
           "used_upscaler": {
             "type": "boolean",
             "description": "If an upscaling pass was used.\nThis might not be present for all types of inference\nand typically only applies to video style transfer."
+          },
+          "video_transform_operation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoTransformOperation"
+              }
+            ]
           }
         }
       },
@@ -36743,6 +36878,42 @@
           "ten_eighty_p"
         ]
       },
+      "SeedanceDraftOperation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "operation"
+            ],
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "preview"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "media_token",
+              "operation"
+            ],
+            "properties": {
+              "media_token": {
+                "$ref": "#/components/schemas/MediaFileToken"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "finish"
+                ]
+              }
+            }
+          }
+        ]
+      },
       "SeedanceVideoInfo": {
         "type": "object",
         "description": "Seedance (ByteDance) provenance from an embedded C2PA manifest.",
@@ -37138,6 +37309,15 @@
             "type": "string"
           }
         }
+      },
+      "SeedAudio15Mode": {
+        "type": "string",
+        "enum": [
+          "text_to_audio",
+          "video_dubbing",
+          "video_translation",
+          "stem_separation"
+        ]
       },
       "SetFolderColorCodeRequest": {
         "type": "object",
@@ -41339,6 +41519,14 @@
           "dreamina",
           "kling",
           "unrecognized"
+        ]
+      },
+      "VideoTransformOperation": {
+        "type": "string",
+        "description": "A video-to-video operation using the supplied videos as source clips.",
+        "enum": [
+          "edit",
+          "continue"
         ]
       },
       "Visibility": {
