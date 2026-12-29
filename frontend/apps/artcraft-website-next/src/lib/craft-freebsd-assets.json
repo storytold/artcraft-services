@@ -65,11 +65,11 @@
     "pdfcraft-0.23.2-freebsd-aarch64.tar.gz",
     "pdfcraft-0.23.2-freebsd-x86_64.tar.gz"
   ],
-  "photocraft@v0.24.6": [
-    "photocraft-0.24.6-freebsd-aarch64.pkg",
-    "photocraft-0.24.6-freebsd-aarch64.tar.gz",
-    "photocraft-0.24.6-freebsd-x86_64.pkg",
-    "photocraft-0.24.6-freebsd-x86_64.tar.gz"
+  "photocraft@v0.25.0": [
+    "photocraft-0.25.0-freebsd-aarch64.pkg",
+    "photocraft-0.25.0-freebsd-aarch64.tar.gz",
+    "photocraft-0.25.0-freebsd-x86_64.pkg",
+    "photocraft-0.25.0-freebsd-x86_64.tar.gz"
   ],
   "soundcraft@v0.21.0": [
     "soundcraft-0.21.0-freebsd-aarch64.tar.gz",
