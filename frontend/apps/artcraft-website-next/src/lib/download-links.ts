@@ -1,3 +1,4 @@
+import macosSplitReleases from "./craft-macos-split-releases.json";
 import { ARTCRAFT_STUDIO_RELEASE } from "./artcraft-studio";
 
 // Desktop installer links, ported from the Vite site's
@@ -27,6 +28,7 @@ export const DOWNLOADS_ENABLED = true;
 export const DOWNLOAD_LINKS = {
   WINDOWS: DOWNLOAD_HISTORY[WINDOWS_VERSION].WINDOWS,
   MACOS: DOWNLOAD_HISTORY[MAC_VERSION].MACOS,
+  MACOS_INTEL: DOWNLOAD_HISTORY[MAC_VERSION].MACOS_INTEL,
 } as const;
 
 export const DOWNLOAD_VERSIONS = {
@@ -40,8 +42,10 @@ export const DOWNLOAD_VERSIONS = {
  */
 function githubDownloadLinks(version: string) {
   const baseUrl = `https://github.com/storytold/artcraft/releases/download/artcraft-v${version}`;
+  const split = (macosSplitReleases as readonly string[]).includes(`artcraft@artcraft-v${version}`);
   return {
     WINDOWS: `${baseUrl}/ArtCraft_${version}_x64-setup.exe`,
-    MACOS: `${baseUrl}/ArtCraft_${version}_universal.dmg`,
+    MACOS: `${baseUrl}/ArtCraft_${version}_${split ? "aarch64" : "universal"}.dmg`,
+    MACOS_INTEL: `${baseUrl}/ArtCraft_${version}_${split ? "x64" : "universal"}.dmg`,
   } as const;
 }

@@ -93,6 +93,7 @@ pub fn build_happy_wan_1p0(builder: GenerateVideoRequestBuilder) -> Result<Video
   }
   let idempotency_token = builder.get_or_generate_idempotency_token();
   let request = OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: None,
     model: Some(if is_prime { CommonVideoModel::HappyWanPrime } else { CommonVideoModel::HappyWan1p0 }),
     idempotency_token: Some(idempotency_token),
     prompt: builder.prompt,
@@ -113,6 +114,7 @@ pub fn build_happy_wan_1p0(builder: GenerateVideoRequestBuilder) -> Result<Video
     maybe_output_format: settings.output_format,
     quality: None,
     happy_wan_operation: settings.operation,
+    video_transform_operation: None,
     estimate_only: None,
   };
   Ok(VideoGenerationDraftOrRequest::Request(VideoGenerationRequest::ArtcraftHappyWan1p0(

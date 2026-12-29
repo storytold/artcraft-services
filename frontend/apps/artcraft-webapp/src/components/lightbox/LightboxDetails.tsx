@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dayjs from "dayjs";
 import { Button } from "@storyteller/ui-button";
 import { toast } from "../toast/toast";
@@ -60,6 +60,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 
 export interface LightboxDetailsProps {
   promptData: PromptData;
+  extraActions?: ReactNode;
   mediaToken?: string | null;
   mediaUrl?: string | null;
   mediaWidth?: number;
@@ -77,6 +78,7 @@ export interface LightboxDetailsProps {
 
 export function LightboxDetails({
   promptData,
+  extraActions,
   mediaToken,
   mediaUrl,
   mediaWidth,
@@ -513,6 +515,7 @@ export function LightboxDetails({
             Extract Frames
           </Button>
         )}
+        {extraActions}
         {onRecreate && promptData.hasToken && (
           <Button
             icon={RotateCwIcon}

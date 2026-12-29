@@ -80,6 +80,7 @@ impl CommonModelType {
       Self::Qwen => CommonModelClass::Image,
       Self::QwenEdit2511Angles => CommonModelClass::Image,
       Self::Gemini25Flash => CommonModelClass::Image,
+      Self::MuseImage2 => CommonModelClass::Image,
       Self::NanoBanana => CommonModelClass::Image,
       Self::NanoBanana2 => CommonModelClass::Image,
       Self::NanoBanana2p1 => CommonModelClass::Image,
@@ -117,8 +118,10 @@ impl CommonModelType {
       Self::Kling3p0Standard => CommonModelClass::Video,
       Self::Kling3p0Pro => CommonModelClass::Video,
       Self::Kling4p0 => CommonModelClass::Video,
+      Self::Kling4p5 => CommonModelClass::Video,
       Self::HappyWan1p0 | Self::HappyWanPrime => CommonModelClass::Video,
       Self::Magi2 => CommonModelClass::Video,
+      Self::MuseVideo2 => CommonModelClass::Video,
       Self::HappyHorse1p0 => CommonModelClass::Video,
       Self::Wan3p0 => CommonModelClass::Video,
       Self::Wan3p0Prime => CommonModelClass::Video,
@@ -141,7 +144,10 @@ impl CommonModelType {
       Self::Seedance2p0BytePlusUltraMini => CommonModelClass::Video,
       Self::Seedance2p5Preview => CommonModelClass::Video,
       Self::Seedance2p5 => CommonModelClass::Video,
+      Self::Seedance2p5Flash => CommonModelClass::Video,
       Self::Seedance2p5Ultra => CommonModelClass::Video,
+      Self::Seedance2p6 => CommonModelClass::Video,
+      Self::Seedance2p6Flash => CommonModelClass::Video,
       Self::Sora2 => CommonModelClass::Video,
       Self::Sora2Pro => CommonModelClass::Video,
       Self::Veo2 => CommonModelClass::Video,
@@ -159,6 +165,7 @@ impl CommonModelType {
       Self::SunoSounds => CommonModelClass::Audio,
       Self::SunoSample => CommonModelClass::Audio,
       Self::SeedAudio1p0 => CommonModelClass::Audio,
+      Self::SeedAudio1p5 => CommonModelClass::Audio,
 
       Self::PreviewModel => CommonModelClass::Video,
       Self::PreviewModelFast => CommonModelClass::Video,
@@ -261,6 +268,7 @@ mod tests {
       assert_serialization(CommonModelType::Kling3p0Standard, "kling_3p0_standard");
       assert_serialization(CommonModelType::Kling3p0Pro, "kling_3p0_pro");
       assert_serialization(CommonModelType::Kling4p0, "kling_4p0");
+      assert_serialization(CommonModelType::Kling4p5, "kling_4p5");
       assert_serialization(CommonModelType::HappyHorse1p0, "happy_horse_1p0");
       assert_serialization(CommonModelType::Wan3p0, "wan_3p0");
       assert_serialization(CommonModelType::Wan3p0Prime, "wan_3p0_prime");
@@ -283,7 +291,10 @@ mod tests {
       assert_serialization(CommonModelType::Seedance2p0BytePlusUltraMini, "seedance_2p0_bpu_mini");
       assert_serialization(CommonModelType::Seedance2p5Preview, "seedance_2p5_preview");
       assert_serialization(CommonModelType::Seedance2p5, "seedance_2p5");
+      assert_serialization(CommonModelType::Seedance2p5Flash, "seedance_2p5_flash");
       assert_serialization(CommonModelType::Seedance2p5Ultra, "seedance_2p5_u");
+      assert_serialization(CommonModelType::Seedance2p6, "seedance_2p6");
+      assert_serialization(CommonModelType::Seedance2p6Flash, "seedance_2p6_flash");
       assert_serialization(CommonModelType::Sora2, "sora_2");
       assert_serialization(CommonModelType::Sora2Pro, "sora_2_pro");
       assert_serialization(CommonModelType::Veo2, "veo_2");
@@ -300,6 +311,7 @@ mod tests {
       assert_serialization(CommonModelType::SunoSounds, "suno_sounds");
       assert_serialization(CommonModelType::SunoSample, "suno_sample");
       assert_serialization(CommonModelType::SeedAudio1p0, "seed_audio_1p0");
+      assert_serialization(CommonModelType::SeedAudio1p5, "seed_audio_1p5");
       assert_serialization(CommonModelType::PreviewModel, "preview_model");
       assert_serialization(CommonModelType::PreviewModelFast, "preview_model_fast");
       assert_serialization(CommonModelType::SwitchX, "switch_x");
@@ -388,6 +400,7 @@ mod tests {
       assert_eq!(CommonModelType::Kling3p0Standard.to_str(), "kling_3p0_standard");
       assert_eq!(CommonModelType::Kling3p0Pro.to_str(), "kling_3p0_pro");
       assert_eq!(CommonModelType::Kling4p0.to_str(), "kling_4p0");
+      assert_eq!(CommonModelType::Kling4p5.to_str(), "kling_4p5");
       assert_eq!(CommonModelType::HappyHorse1p0.to_str(), "happy_horse_1p0");
       assert_eq!(CommonModelType::Wan3p0.to_str(), "wan_3p0");
       assert_eq!(CommonModelType::Wan3p0Prime.to_str(), "wan_3p0_prime");
@@ -410,7 +423,10 @@ mod tests {
       assert_eq!(CommonModelType::Seedance2p0BytePlusUltraMini.to_str(), "seedance_2p0_bpu_mini");
       assert_eq!(CommonModelType::Seedance2p5Preview.to_str(), "seedance_2p5_preview");
       assert_eq!(CommonModelType::Seedance2p5.to_str(), "seedance_2p5");
+      assert_eq!(CommonModelType::Seedance2p5Flash.to_str(), "seedance_2p5_flash");
       assert_eq!(CommonModelType::Seedance2p5Ultra.to_str(), "seedance_2p5_u");
+      assert_eq!(CommonModelType::Seedance2p6.to_str(), "seedance_2p6");
+      assert_eq!(CommonModelType::Seedance2p6Flash.to_str(), "seedance_2p6_flash");
       assert_eq!(CommonModelType::Sora2.to_str(), "sora_2");
       assert_eq!(CommonModelType::Sora2Pro.to_str(), "sora_2_pro");
       assert_eq!(CommonModelType::Veo2.to_str(), "veo_2");
@@ -428,6 +444,7 @@ mod tests {
       assert_eq!(CommonModelType::SunoSounds.to_str(), "suno_sounds");
       assert_eq!(CommonModelType::SunoSample.to_str(), "suno_sample");
       assert_eq!(CommonModelType::SeedAudio1p0.to_str(), "seed_audio_1p0");
+      assert_eq!(CommonModelType::SeedAudio1p5.to_str(), "seed_audio_1p5");
 
       assert_eq!(CommonModelType::PreviewModel.to_str(), "preview_model");
       assert_eq!(CommonModelType::PreviewModelFast.to_str(), "preview_model_fast");
@@ -517,6 +534,7 @@ mod tests {
       assert_eq!(CommonModelType::from_str("kling_3p0_standard").unwrap(), CommonModelType::Kling3p0Standard);
       assert_eq!(CommonModelType::from_str("kling_3p0_pro").unwrap(), CommonModelType::Kling3p0Pro);
       assert_eq!(CommonModelType::from_str("kling_4p0").unwrap(), CommonModelType::Kling4p0);
+      assert_eq!(CommonModelType::from_str("kling_4p5").unwrap(), CommonModelType::Kling4p5);
       assert_eq!(CommonModelType::from_str("happy_horse_1p0").unwrap(), CommonModelType::HappyHorse1p0);
       assert_eq!(CommonModelType::from_str("wan_3p0").unwrap(), CommonModelType::Wan3p0);
       assert_eq!(CommonModelType::from_str("wan_3p0_prime").unwrap(), CommonModelType::Wan3p0Prime);
@@ -539,7 +557,10 @@ mod tests {
       assert_eq!(CommonModelType::from_str("seedance_2p0_bpu_mini").unwrap(), CommonModelType::Seedance2p0BytePlusUltraMini);
       assert_eq!(CommonModelType::from_str("seedance_2p5_preview").unwrap(), CommonModelType::Seedance2p5Preview);
       assert_eq!(CommonModelType::from_str("seedance_2p5").unwrap(), CommonModelType::Seedance2p5);
+      assert_eq!(CommonModelType::from_str("seedance_2p5_flash").unwrap(), CommonModelType::Seedance2p5Flash);
       assert_eq!(CommonModelType::from_str("seedance_2p5_u").unwrap(), CommonModelType::Seedance2p5Ultra);
+      assert_eq!(CommonModelType::from_str("seedance_2p6").unwrap(), CommonModelType::Seedance2p6);
+      assert_eq!(CommonModelType::from_str("seedance_2p6_flash").unwrap(), CommonModelType::Seedance2p6Flash);
       assert_eq!(CommonModelType::from_str("sora_2").unwrap(), CommonModelType::Sora2);
       assert_eq!(CommonModelType::from_str("sora_2_pro").unwrap(), CommonModelType::Sora2Pro);
       assert_eq!(CommonModelType::from_str("veo_2").unwrap(), CommonModelType::Veo2);
@@ -556,6 +577,7 @@ mod tests {
       assert_eq!(CommonModelType::from_str("suno_sounds").unwrap(), CommonModelType::SunoSounds);
       assert_eq!(CommonModelType::from_str("suno_sample").unwrap(), CommonModelType::SunoSample);
       assert_eq!(CommonModelType::from_str("seed_audio_1p0").unwrap(), CommonModelType::SeedAudio1p0);
+      assert_eq!(CommonModelType::from_str("seed_audio_1p5").unwrap(), CommonModelType::SeedAudio1p5);
       assert_eq!(CommonModelType::from_str("preview_model").unwrap(), CommonModelType::PreviewModel);
       assert_eq!(CommonModelType::from_str("preview_model_fast").unwrap(), CommonModelType::PreviewModelFast);
       assert_eq!(CommonModelType::from_str("switch_x").unwrap(), CommonModelType::SwitchX);
@@ -584,7 +606,7 @@ mod tests {
     #[test]
     fn all_variants() {
       let mut variants = CommonModelType::all_variants();
-      assert_eq!(variants.len(), 120);
+      assert_eq!(variants.len(), 127);
       // Image models
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Dev));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Flux1Schnell));
@@ -610,6 +632,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Qwen));
       assert_eq!(variants.pop_first(), Some(CommonModelType::QwenEdit2511Angles));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Gemini25Flash));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::MuseImage2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::NanoBanana));
       assert_eq!(variants.pop_first(), Some(CommonModelType::NanoBanana2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::NanoBanana2p1));
@@ -646,9 +669,11 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling3p0Standard));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling3p0Pro));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Kling4p0));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Kling4p5));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWan1p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyWanPrime));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Magi2));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::MuseVideo2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::HappyHorse1p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Wan3p0Prime));
@@ -671,7 +696,10 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p0BytePlusUltraMini));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Preview));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Flash));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p5Ultra));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p6));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::Seedance2p6Flash));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Sora2Pro));
       assert_eq!(variants.pop_first(), Some(CommonModelType::Veo2));
@@ -688,6 +716,7 @@ mod tests {
       assert_eq!(variants.pop_first(), Some(CommonModelType::SunoSounds));
       assert_eq!(variants.pop_first(), Some(CommonModelType::SunoSample));
       assert_eq!(variants.pop_first(), Some(CommonModelType::SeedAudio1p0));
+      assert_eq!(variants.pop_first(), Some(CommonModelType::SeedAudio1p5));
       assert_eq!(variants.pop_first(), Some(CommonModelType::PreviewModel));
       assert_eq!(variants.pop_first(), Some(CommonModelType::PreviewModelFast));
       assert_eq!(variants.pop_first(), Some(CommonModelType::SwitchX));
@@ -792,6 +821,7 @@ mod tests {
       assert_eq!(CommonModelType::Sora2.get_model_class(), CommonModelClass::Video);
       assert_eq!(CommonModelType::Kling3p0Pro.get_model_class(), CommonModelClass::Video);
       assert_eq!(CommonModelType::Kling4p0.get_model_class(), CommonModelClass::Video);
+      assert_eq!(CommonModelType::Kling4p5.get_model_class(), CommonModelClass::Video);
       assert_eq!(CommonModelType::Seedance2p0Mini.get_model_class(), CommonModelClass::Video);
       assert_eq!(CommonModelType::Seedance2p0BytePlusMini.get_model_class(), CommonModelClass::Video);
       assert_eq!(CommonModelType::Seedance2p0BytePlusUltraMini.get_model_class(), CommonModelClass::Video);

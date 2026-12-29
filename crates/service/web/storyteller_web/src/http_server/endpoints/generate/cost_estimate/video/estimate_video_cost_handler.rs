@@ -1,11 +1,12 @@
 use std::fmt::{Display, Formatter};
+use std::sync::Arc;
 
 use actix_http::StatusCode;
-use actix_web::web::Json;
+use actix_web::web::{Data, Json};
 use actix_web::{HttpResponse, ResponseError};
 use artcraft_api_defs::generate::cost_estimate::estimate_video_cost::{
   EstimateVideoCostError, EstimateVideoCostErrorType, EstimateVideoCostRequest,
-  EstimateVideoCostResponse,
+  EstimateVideoCostResponse, GenerationMode,
 };
 use artcraft_router::api::router_aspect_ratio::RouterAspectRatio;
 use artcraft_router::api::router_resolution::RouterResolution;
@@ -13,10 +14,13 @@ use artcraft_router::api::router_video_model::RouterVideoModel;
 use artcraft_router::api::router_provider::RouterProvider;
 use artcraft_router::client::request_mismatch_mitigation_strategy::RequestMismatchMitigationStrategy;
 use artcraft_router::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
+use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::cost::estimate_kinovi_minimax_h3_image_retail;
 use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
 use enums::common::generation::common_video_model::CommonVideoModel;
 use enums::common::generation::common_resolution::CommonResolution;
 use enums::common::generation_provider::GenerationProvider;
+
+use crate::state::server_state::ServerState;
 
 
 /// Estimate the credit and USD cost of a video generation request.
@@ -32,6 +36,7 @@ use enums::common::generation_provider::GenerationProvider;
 )]
 pub async fn estimate_video_cost_handler(
   request: Json<EstimateVideoCostRequest>,
+  maybe_server_state: Option<Data<Arc<ServerState>>>,
 ) -> Result<Json<EstimateVideoCostResponse>, HandlerError> {
   let router_provider = map_provider(request.provider, request.model)?;
   let router_model = map_video_model(request.model)?;
@@ -58,15 +63,23 @@ pub async fn estimate_video_cost_handler(
     generate_audio: request.generate_audio,
     total_reference_video_input_seconds: None,
     total_reference_video_input_millis: None,
+    video_transform_operation: None,
     happy_wan_transform: None,
     request_mismatch_mitigation_strategy: RequestMismatchMitigationStrategy::PayLessDowngrade,
     idempotency_token: None,
   };
 
-  let estimate = router_request.build2()
-    .map_err(|e| HandlerError::InvalidInput(format!("{}", e)))?
-    .estimate_cost()
-    .map_err(|e| HandlerError::InvalidInput(format!("{}", e)))?;
+  let estimate = if request.model == CommonVideoModel::MinimaxH3
+    && maybe_server_state.as_ref().is_some_and(|state| state.inference_providers.minimax_h3_kinovi_web_enabled)
+  {
+    let reference_image_count = match &request.generation_mode {
+      GenerationMode::ReferenceImageToVideo { count } => *count as usize,
+      _ => 0,
+    };
+    estimate_kinovi_minimax_h3_image_retail(&router_request, reference_image_count)
+  } else {
+    router_request.build2().and_then(|request| request.estimate_cost())
+  }.map_err(|error| HandlerError::InvalidInput(error.to_string()))?;
 
   Ok(Json(EstimateVideoCostResponse {
     success: true,
@@ -146,7 +159,7 @@ fn map_video_model(model: CommonVideoModel) -> Result<RouterVideoModel, HandlerE
     CommonVideoModel::Kling2p6Pro => RouterVideoModel::Kling2p6Pro,
     CommonVideoModel::Kling3p0Standard => RouterVideoModel::Kling3p0Standard,
     CommonVideoModel::Kling3p0Pro => RouterVideoModel::Kling3p0Pro,
-    CommonVideoModel::Kling4p0 | CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime | CommonVideoModel::Magi2 => {
+    CommonVideoModel::Kling4p0 | CommonVideoModel::Kling4p5 | CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime | CommonVideoModel::Magi2 | CommonVideoModel::MuseVideo2 | CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash => {
       return Err(HandlerError::InvalidInput("Use /v1/omni_gen/cost/video for this model".to_string()));
     }
     CommonVideoModel::Seedance10Lite => RouterVideoModel::Seedance10Lite,
@@ -168,6 +181,7 @@ fn map_video_model(model: CommonVideoModel) -> Result<RouterVideoModel, HandlerE
     CommonVideoModel::Seedance2p0BytePlusUltraMini => RouterVideoModel::Seedance2p0BytePlusUltraMini,
     CommonVideoModel::Seedance2p5Preview => RouterVideoModel::Seedance2p5Preview,
     CommonVideoModel::Seedance2p5 => RouterVideoModel::Seedance2p5,
+    CommonVideoModel::Seedance2p5Flash => RouterVideoModel::Seedance2p5Flash,
     CommonVideoModel::Seedance2p5Ultra => RouterVideoModel::Seedance2p5Ultra,
     CommonVideoModel::HappyHorse1p0 => RouterVideoModel::HappyHorse1p0,
     CommonVideoModel::Wan3p0 => RouterVideoModel::Wan3p0,
