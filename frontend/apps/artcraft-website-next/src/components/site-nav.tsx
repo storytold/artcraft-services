@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 import * as NavigationMenu from "@radix-ui/react-navigation-menu";
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import { twMerge } from "tailwind-merge";
-import { SOCIAL_LINKS, WEBAPP_URL, webappUrl } from "@/lib/links";
-import { DiscordIcon } from "@/components/icons";
+import type { StarCounts } from "@/lib/github-stars";
+import { WEBAPP_URL, webappUrl } from "@/lib/links";
 import { Button } from "@/components/ui";
+import SocialLinks from "./social-links";
 import ThemeToggle from "./theme-toggle";
 
 // `dividerBefore` sets a hairline before the entry, separating ArtCraft
@@ -71,7 +72,7 @@ function isEntryActive(pathname: string, entry: NavEntry): boolean {
   return isPathActive(pathname, entry.href);
 }
 
-export default function SiteNav() {
+export default function SiteNav({ starCounts }: { starCounts: StarCounts }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -97,7 +98,7 @@ export default function SiteNav() {
 
           <NavigationMenu.Root
             delayDuration={120}
-            className="hidden min-w-0 items-stretch lg:flex"
+            className="hidden min-w-0 items-stretch min-[1120px]:flex"
           >
             <NavigationMenu.List className="flex h-full flex-wrap items-stretch">
               {NAV_ITEMS.map((entry) => {
@@ -208,16 +209,7 @@ export default function SiteNav() {
             >
               <span className={NAV_LABEL_CLASSES}>Pricing</span>
             </Link>
-            <a
-              href={SOCIAL_LINKS.DISCORD}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Join the ArtCraft Discord"
-              title="Join the ArtCraft Discord"
-              className="flex w-12 items-center justify-center border-l border-line text-muted hover:bg-invert-bg hover:text-invert-fg"
-            >
-              <DiscordIcon className="h-4 w-4" />
-            </a>
+            <SocialLinks starCounts={starCounts} />
             <ThemeToggle className="w-12 border-l border-line" />
             <Button
               href={WEBAPP_URL}
@@ -231,7 +223,7 @@ export default function SiteNav() {
           <div className="flex items-stretch md:hidden">
             <ThemeToggle className="w-12 border-l border-line" />
           </div>
-          <div className="flex items-stretch lg:hidden">
+          <div className="flex items-stretch min-[1120px]:hidden">
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
@@ -256,7 +248,7 @@ export default function SiteNav() {
       {mobileOpen && (
         <div
           id="mobile-nav"
-          className="max-h-[calc(100svh-3rem)] overflow-y-auto border-t border-line lg:hidden"
+          className="max-h-[calc(100svh-3rem)] overflow-y-auto border-t border-line min-[1120px]:hidden"
         >
           <div className="flex flex-col">
             {NAV_ITEMS.map((entry) => {
@@ -348,18 +340,11 @@ export default function SiteNav() {
             <Link
               href="/pricing"
               onClick={() => setMobileOpen(false)}
-              className="hud-label flex h-10 flex-1 items-center justify-center gap-1.5 border-r border-line text-[11px] text-muted active:bg-invert-bg active:text-invert-fg"
+              className="hud-label flex h-11 flex-1 items-center justify-center gap-1.5 text-[11px] text-muted active:bg-invert-bg active:text-invert-fg"
             >
               Pricing
             </Link>
-            <a
-              href={SOCIAL_LINKS.DISCORD}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hud-label flex h-10 flex-1 items-center justify-center gap-1.5 text-[11px] text-muted active:bg-invert-bg active:text-invert-fg"
-            >
-              Discord
-            </a>
+            <SocialLinks starCounts={starCounts} />
           </div>
         </div>
       )}

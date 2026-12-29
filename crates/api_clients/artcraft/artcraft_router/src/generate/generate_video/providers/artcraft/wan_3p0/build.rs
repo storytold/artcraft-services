@@ -32,6 +32,7 @@ pub fn build_artcraft_wan_3p0(builder: GenerateVideoRequestBuilder) -> Result<Vi
   };
   let idempotency_token = builder.get_or_generate_idempotency_token();
   let request = OmniGenVideoCostAndGenerateRequest {
+    seedance_draft: None,
     model: Some(if prime { CommonVideoModel::Wan3p0Prime } else { CommonVideoModel::Wan3p0 }),
     idempotency_token: Some(idempotency_token),
     prompt: builder.prompt,
@@ -50,6 +51,8 @@ pub fn build_artcraft_wan_3p0(builder: GenerateVideoRequestBuilder) -> Result<Vi
     bitrate: None,
     maybe_output_format: None,
     quality: None,
+    happy_wan_operation: None,
+    video_transform_operation: None,
     estimate_only: None,
   };
   let state = ArtcraftWan3p0RequestState { request };

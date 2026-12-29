@@ -69,7 +69,7 @@ export default async function FaqArticlePage({ params }: { params: Params }) {
         </div>
       </PageHeader>
 
-      <SectionShell id="articles">
+      <SectionShell id="articles" className="z-[2]">
         {item.thumbnail && (
           <figure className="border-b border-line bg-bg-sunken">
             {/* eslint-disable-next-line @next/next/no-img-element */}

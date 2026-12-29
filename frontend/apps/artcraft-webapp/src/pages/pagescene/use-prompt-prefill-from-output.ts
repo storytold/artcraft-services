@@ -20,9 +20,9 @@
 // Wire-format reminder: `prompt.maybe_model_type` matches `ImageModel.id`
 // (the canonical wire-format key).
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { MediaFilesApi, PromptsApi } from "@storyteller/api";
-import { IMAGE_MODELS_BY_ID } from "@storyteller/model-list";
+import { useImageModels } from "@storyteller/tauri-api";
 import {
   ModelPage,
   useClassyModelSelectorStore,
@@ -32,6 +32,9 @@ import { usePrompt3DStore } from "@storyteller/ui-promptbox";
 export function usePromptPrefillFromOutput(
   outputToken: string | null | undefined,
 ): void {
+  const imageModels = useImageModels();
+  const [prefill, setPrefill] = useState<{ outputToken: string; modelId: string }>();
+
   useEffect(() => {
     if (!outputToken) return;
     let cancelled = false;
@@ -53,7 +56,9 @@ export function usePromptPrefillFromOutput(
         if (!promptData) return;
 
         applyPromptText(promptData.maybe_positive_prompt);
-        applyModel(promptData.maybe_model_type);
+        if (promptData.maybe_model_type) {
+          setPrefill({ outputToken, modelId: promptData.maybe_model_type });
+        }
       } catch {
         // Best-effort — leaving the prefill untouched is OK; the splash
         // example simply opens with an empty prompt box.
@@ -64,18 +69,17 @@ export function usePromptPrefillFromOutput(
       cancelled = true;
     };
   }, [outputToken]);
+
+  useEffect(() => {
+    if (!prefill || prefill.outputToken !== outputToken) return;
+    const model = imageModels.find((model) => model.id === prefill.modelId);
+    if (!model) return;
+    useClassyModelSelectorStore.getState().setSelectedModel(ModelPage.Stage3D, model);
+    setPrefill(undefined);
+  }, [imageModels, outputToken, prefill]);
 }
 
 function applyPromptText(text: string | null | undefined): void {
   if (!text) return;
   usePrompt3DStore.getState().setPrompt(text);
-}
-
-function applyModel(modelType: string | null | undefined): void {
-  if (!modelType) return;
-  const model = IMAGE_MODELS_BY_ID.get(modelType);
-  if (!model) return;
-  useClassyModelSelectorStore
-    .getState()
-    .setSelectedModel(ModelPage.Stage3D, model);
 }

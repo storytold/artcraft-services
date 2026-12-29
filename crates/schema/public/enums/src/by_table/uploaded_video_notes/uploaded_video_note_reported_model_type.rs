@@ -41,6 +41,8 @@ pub enum UploadedVideoNoteReportedModelType {
   Kling3p0Standard,
   #[serde(rename = "kling_3p0_pro")]
   Kling3p0Pro,
+  #[serde(rename = "kling_4p0")]
+  Kling4p0,
   #[serde(rename = "happy_horse_1p0")]
   HappyHorse1p0,
   #[serde(rename = "seedance_1p0_lite")]
@@ -100,6 +102,7 @@ impl UploadedVideoNoteReportedModelType {
       Self::Kling2p6Pro => "kling_2p6_pro",
       Self::Kling3p0Standard => "kling_3p0_standard",
       Self::Kling3p0Pro => "kling_3p0_pro",
+      Self::Kling4p0 => "kling_4p0",
       Self::HappyHorse1p0 => "happy_horse_1p0",
       Self::Seedance10Lite => "seedance_1p0_lite",
       Self::Seedance1p5Pro => "seedance_1p5_pro",
@@ -133,6 +136,7 @@ impl UploadedVideoNoteReportedModelType {
       "kling_2p6_pro" => Ok(Self::Kling2p6Pro),
       "kling_3p0_standard" => Ok(Self::Kling3p0Standard),
       "kling_3p0_pro" => Ok(Self::Kling3p0Pro),
+      "kling_4p0" => Ok(Self::Kling4p0),
       "happy_horse_1p0" => Ok(Self::HappyHorse1p0),
       "seedance_1p0_lite" => Ok(Self::Seedance10Lite),
       "seedance_1p5_pro" => Ok(Self::Seedance1p5Pro),
@@ -170,6 +174,7 @@ impl UploadedVideoNoteReportedModelType {
       Self::Kling2p6Pro,
       Self::Kling3p0Standard,
       Self::Kling3p0Pro,
+      Self::Kling4p0,
       Self::HappyHorse1p0,
       Self::Seedance10Lite,
       Self::Seedance1p5Pro,
@@ -228,7 +233,7 @@ mod tests {
   fn variant_count() {
     use strum::IntoEnumIterator;
     assert_eq!(UploadedVideoNoteReportedModelType::all_variants().len(), UploadedVideoNoteReportedModelType::iter().len());
-    assert_eq!(UploadedVideoNoteReportedModelType::COUNT, 28);
+    assert_eq!(UploadedVideoNoteReportedModelType::COUNT, 29);
   }
 
   /// Retired `preview_model*` values must still decode, collapsing onto Seedance 2.0.
