@@ -1,6 +1,5 @@
 use std::fs::read_to_string;
 use std::path::{Path, PathBuf};
-use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Result};
@@ -39,6 +38,7 @@ use crate::job::job_types::workflow::video_style_transfer::util::process_preview
 use crate::job::job_types::workflow::video_style_transfer::util::video_pathing::{PrimaryInputVideoAndPaths, SecondaryInputVideoAndPaths, VideoPathing};
 use crate::job::job_types::workflow::video_style_transfer::util::write_workflow_prompt::{write_workflow_prompt, WorkflowPromptArgs};
 use crate::state::job_dependencies::JobDependencies;
+use crate::util::debug_sleep::debug_sleep;
 
 pub async fn process_video_style_transfer_job(deps: &JobDependencies, job: &AvailableInferenceJob) -> Result<JobSuccessResult, ProcessSingleJobError> {
 
@@ -557,7 +557,7 @@ pub async fn process_video_style_transfer_job(deps: &JobDependencies, job: &Avai
 
     if let Some(sleep_millis) = comfy_args.sleep_millis {
         info!("Sleeping for millis: {sleep_millis}");
-        thread::sleep(crate::util::debug_sleep::debug_sleep_duration(sleep_millis));
+        debug_sleep(sleep_millis).await;
     }
 
     // ==================== CLEANUP/ DELETE TEMP FILES ==================== //
