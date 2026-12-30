@@ -55,6 +55,7 @@ import {
   startVideoPolling,
   type GenerateVideoParams,
 } from "./generate-video-api";
+import { h3MaxReferences } from "./h3-max-references";
 import {
   AspectRatioIcon,
   AutoIcon,
@@ -633,8 +634,11 @@ export default function CreateVideo() {
   const lightbox = useLightboxNav(flatItems);
 
   // The cost API takes whole-millisecond hints. Generation measures the files server-side.
+  const h3Max = isH3Max && isReferenceMode
+    ? h3MaxReferences(referenceVideos, referenceAudios)
+    : undefined;
   const totalInputVideoDurationMillis =
-    isReferenceMode && supportsVideoRefs && referenceVideos.length > 0
+    isReferenceMode && supportsVideoRefs && referenceVideos.length > 0 && !h3Max?.probeVideos
       ? Math.round(referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000)
       : undefined;
   const totalInputAudioDurationMillis =
@@ -647,7 +651,7 @@ export default function CreateVideo() {
     [referenceVideos],
   );
   // A combined duration alone cannot tell the quote which part belongs to the source.
-  const quoteVideoTokens = happyWanOperation && isHappyWanPrime && referenceVideos.length > 1
+  const quoteVideoTokens = h3Max?.probeVideos || (happyWanOperation && isHappyWanPrime && referenceVideos.length > 1)
     ? usedVideoTokens
     : undefined;
 
@@ -678,12 +682,8 @@ export default function CreateVideo() {
     } else if (videoTransformOperation === "edit" && (totalInputVideoDurationMillis ?? 0) > 30_000) {
       videoInputError = "Source videos for editing must total 30 seconds or less.";
     }
-  } else if (isH3Max && isReferenceMode) {
-    if ([...referenceVideos, ...referenceAudios].some(({ duration }) => !Number.isFinite(duration) || duration < 2)) {
-      videoInputError = "Each MiniMax H3 Max video or audio reference must be at least 2 seconds.";
-    } else if ((totalInputVideoDurationMillis ?? 0) > 15_000 || (totalInputAudioDurationMillis ?? 0) > 15_000) {
-      videoInputError = "Use up to 15 seconds of video and 15 seconds of audio.";
-    }
+  } else if (h3Max) {
+    videoInputError = h3Max.error;
   } else if (isSeedance26 && isReferenceMode) {
     if ([...referenceVideos, ...referenceAudios].some(({ duration }) => duration > 0 && duration < 2)) {
       videoInputError = "Each Seedance 2.6 reference video or audio clip must be at least 2 seconds.";
@@ -1334,7 +1334,7 @@ export default function CreateVideo() {
         if (!url) continue;
         const duration =
           item.durationMillis != null
-            ? Math.round(item.durationMillis / 1000)
+            ? item.durationMillis / 1000
             : await getAudioDurationFromUrl(url);
         if (duration <= 0) {
           toast.error("Could not read audio file");
@@ -1342,7 +1342,7 @@ export default function CreateVideo() {
         }
         if (total + duration > maxAudioRefDurationTotal) {
           toast.error(
-            `Audio too long — max ${maxAudioRefDurationTotal}s total (${maxAudioRefDurationTotal - total}s remaining)`,
+            `Audio too long — max ${maxAudioRefDurationTotal}s total (${Number((maxAudioRefDurationTotal - total).toFixed(2))}s remaining)`,
           );
           continue;
         }

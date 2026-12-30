@@ -78,6 +78,19 @@ describe("QuickTime reference uploads", () => {
     expect(uploadVideo).toHaveBeenCalledWith(expect.objectContaining({ assetFile: file }));
   });
 
+  it("keeps fractional seconds when checking video and audio caps", async () => {
+    const { result, uploadVideo, uploadAudio } = setup();
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get")
+      .mockReturnValueOnce(30.4).mockReturnValueOnce(15.4);
+    await act(async () => {
+      await result.current.processVideoFiles([new File(["v"], "ref.mp4", { type: "video/mp4" })]);
+      await result.current.processAudioFiles([new File(["a"], "ref.mp3", { type: "audio/mpeg" })]);
+    });
+    expect(uploadVideo).not.toHaveBeenCalled();
+    expect(uploadAudio).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Total audio duration cannot exceed 15s");
+  });
+
   it("still enforces video duration limits for QuickTime", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(31);
     const { result, uploadVideo } = setup(true);
@@ -91,6 +104,7 @@ describe("QuickTime reference uploads", () => {
 
 function setup(allowQuicktimeUploads?: boolean) {
   const uploadVideo = vi.fn(async () => {});
+  const uploadAudio = vi.fn(async () => {});
   const hook = renderHook(() => useDeckMedia({
     referenceImages: [],
     setReferenceImages: vi.fn(),
@@ -100,6 +114,9 @@ function setup(allowQuicktimeUploads?: boolean) {
     maxVideoTotalSec: 30,
     allowQuicktimeUploads,
     uploadVideo,
+    referenceAudios: [],
+    setReferenceAudios: vi.fn(),
+    uploadAudio,
   }));
-  return { ...hook, uploadVideo };
+  return { ...hook, uploadVideo, uploadAudio };
 }

@@ -80,7 +80,7 @@ const getVideoDurationFromSrc = (src: string): Promise<number> =>
   new Promise((resolve) => {
     const video = document.createElement("video");
     video.preload = "metadata";
-    video.onloadedmetadata = () => resolve(Math.round(video.duration));
+    video.onloadedmetadata = () => resolve(video.duration);
     video.onerror = () => resolve(0);
     video.src = src;
   });
@@ -94,7 +94,7 @@ const getAudioDurationFromSrc = (src: string): Promise<number> =>
   new Promise((resolve) => {
     const audio = document.createElement("audio");
     audio.preload = "metadata";
-    audio.onloadedmetadata = () => resolve(Math.round(audio.duration));
+    audio.onloadedmetadata = () => resolve(audio.duration);
     audio.onerror = () => resolve(0);
     audio.src = src;
   });
@@ -105,7 +105,7 @@ const getAudioDuration = (file: File): Promise<number> =>
     audio.preload = "metadata";
     audio.onloadedmetadata = () => {
       URL.revokeObjectURL(audio.src);
-      resolve(Math.round(audio.duration));
+      resolve(audio.duration);
     };
     audio.onerror = () => {
       URL.revokeObjectURL(audio.src);
@@ -644,7 +644,7 @@ export function useDeckMedia<
         const durations = await Promise.all(
           itemsToProcess.map((item) =>
             item.durationMillis != null
-              ? Promise.resolve(Math.round(item.durationMillis / 1000))
+              ? Promise.resolve(item.durationMillis / 1000)
               : getAudioDurationFromSrc(item.fullImage),
           ),
         );

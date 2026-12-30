@@ -164,7 +164,7 @@ export const MediaReferenceRow = ({
     const currentTotal = baseAudios.reduce((sum, a) => sum + a.duration, 0);
     if (currentTotal + duration > maxAudioRefDuration) {
       toast.error(
-        `Audio too long — max ${maxAudioRefDuration}s total (${maxAudioRefDuration - currentTotal}s remaining)`,
+        `Audio too long — max ${maxAudioRefDuration}s total (${Number((maxAudioRefDuration - currentTotal).toFixed(2))}s remaining)`,
       );
       return;
     }
@@ -295,7 +295,7 @@ export const MediaReferenceRow = ({
                 </span>
               </div>
               <span className="text-[13px] text-white/60">
-                {totalAudioDuration}/{maxAudioRefDuration}s
+                {Number(totalAudioDuration.toFixed(2))}/{maxAudioRefDuration}s
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -404,7 +404,7 @@ const AudioRefTile = ({
         />
       </button>
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center bg-black/70 py-0.5 text-[10px] font-bold text-white">
-        #{index + 1} · {audio.duration}s
+        #{index + 1} · {Number(audio.duration.toFixed(2))}s
       </div>
       <button
         onClick={(e) => {
