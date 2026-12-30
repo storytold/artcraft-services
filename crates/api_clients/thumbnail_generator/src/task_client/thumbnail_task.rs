@@ -282,11 +282,14 @@ mod tests {
   fn credentials_are_not_sent_over_public_plaintext_http() {
     for url in ["https://thumbs.example.com/tasks", "http://media-server.thumbnail-generator/tasks",
         "http://media-server.thumbnail-generator.svc.cluster.local/tasks", "http://127.0.0.1:8080/tasks", "http://127.0.0.2/tasks",
-        "http://[::1]/", "http://thumbs.svc.cluster.local./", "http://thumbs.svc./"] {
+        "http://[::1]/", "http://[::1]:8080/tasks", "http://thumbs/tasks", "http://thumbs.svc.cluster.local./",
+        "http://thumbs.svc./"] {
       assert!(may_send_basic_auth(&thumbnail_endpoint(url).unwrap()), "{url}");
     }
+    // 134744072 is the integer form of 8.8.8.8; the backslash ends the host at thumbs.example.com.
     for url in ["http://thumbs.example.com/tasks", "http:///thumbs.example.com/tasks",
-        "http://thumbs.svc.example.com/", "http://[2001:db8::1]/", "http://192.0.2.1/"] {
+        "http://thumbs.svc.example.com/", "http://[2001:db8::1]/", "http://192.0.2.1/", "http://134744072/tasks",
+        "http://thumbs.example.com\\.svc"] {
       assert!(!may_send_basic_auth(&thumbnail_endpoint(url).unwrap()), "{url}");
     }
     for url in ["http://user@thumbs.example.com/tasks", "https://user@localhost/", "ftp://thumbs.example.com/tasks"] {
