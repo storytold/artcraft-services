@@ -119,8 +119,11 @@ pub async fn http_download_url_to_bytes(url: &str) -> Result<Bytes, DownloadFile
   };
   let url = url.as_str();
 
+  // No proxy (including HTTP(S)_PROXY from the environment): a proxy would resolve the target
+  // name itself and bypass `PublicOnlyResolver`.
   let client = Client::builder()
       .gzip(true)
+      .no_proxy()
       .dns_resolver(PublicOnlyResolver)
       .redirect(Policy::custom(redirect_policy))
       .build()?;
