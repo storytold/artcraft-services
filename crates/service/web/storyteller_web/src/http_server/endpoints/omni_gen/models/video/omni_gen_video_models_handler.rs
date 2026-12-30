@@ -426,7 +426,7 @@ mod tests {
   }
 
   #[test]
-  fn kling_4p5_preview_is_listed_with_kinovi_web_capabilities() {
+  fn kling_4p5_is_listed_with_kinovi_web_capabilities() {
     use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
     use enums::common::generation::common_resolution::CommonResolution;
 
@@ -435,7 +435,7 @@ mod tests {
     let is_kling = |model| model == CommonVideoModel::Kling4p5;
     assert!(!legacy.models.iter().any(|item| is_kling(item.model)));
     let model = current.models.iter().find(|item| is_kling(item.model)).unwrap();
-    assert_eq!(model.full_name.as_deref(), Some("Kling 4.5 Preview"));
+    assert_eq!(model.full_name.as_deref(), Some("Kling 4.5"));
     assert_eq!(model.text_to_video_supported, Some(true));
     assert_eq!(model.starting_keyframe_supported, Some(true));
     assert_eq!(model.ending_keyframe_supported, Some(true));

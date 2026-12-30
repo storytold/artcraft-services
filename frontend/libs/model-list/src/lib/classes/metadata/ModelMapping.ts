@@ -107,7 +107,7 @@ export const getModelDisplayName = (
     kling_3p0_standard: "Kling 3.0 Standard",
     kling_3p0_pro: "Kling 3.0 Pro",
     kling_4p0: "Kling 4.0",
-    kling_4p5: "Kling 4.5 Preview",
+    kling_4p5: "Kling 4.5",
     // Kling — dot-normalized aliases (backend sends e.g. "kling_1.6_pro", normalizeModelKey converts . → _)
     kling_1_6_pro: "Kling 1.6 Pro",
     kling_2_1_pro: "Kling 2.1 Pro",
