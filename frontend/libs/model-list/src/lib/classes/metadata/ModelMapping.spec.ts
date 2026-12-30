@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { effectivePromptMaxLength } from "./ModelMapping.js";
+import { effectivePromptMaxLength, getModelDisplayName } from "./ModelMapping.js";
+
+it("uses the Kinovi display name for Kling 4.5 without catalog metadata", () => {
+  expect(getModelDisplayName("kling_4p5")).toBe("Kling 4.5");
+});
 
 describe("effectivePromptMaxLength", () => {
   it.each(["seedance_2p6", "seedance_2p6_flash"])(
