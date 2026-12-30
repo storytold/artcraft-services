@@ -22,8 +22,21 @@ export const effectivePromptMaxLength = (
   modelId: string,
   modelMaxLength: number | undefined,
   prompt: string,
+  hasFirstFrame = false,
 ): number | undefined => {
   const modelKey = normalizeModelKey(modelId);
+  if (modelKey === "muse_video_2") {
+    // fal reserves 36 characters for the first frame. Respect older catalogs
+    // during a rolling deployment and the byte capacity of the prompt history column.
+    const limit = Math.max(0, (modelMaxLength ?? 32_000) - (hasFirstFrame ? 36 : 0));
+    const text = prompt.trim();
+    const maxBytes = 65_535;
+    if (text.length * 3 <= maxBytes) return limit;
+    // encodeInto stops before splitting a Unicode character. Its read count
+    // is in UTF-16 units, while the composer displays Unicode code points.
+    const { read } = new TextEncoder().encodeInto(text, new Uint8Array(maxBytes));
+    return read === text.length ? limit : Math.min(limit, Array.from(text.slice(0, read)).length);
+  }
   if (modelKey === "kling_4p5") {
     const nonAsciiCount = [...prompt.trim()].filter((character) => !/^[\x00-\x7F]$/.test(character)).length;
     // Each non-ASCII character spends 52,000 / 22,000 of the ASCII budget.
@@ -94,7 +107,7 @@ export const getModelDisplayName = (
     kling_3p0_standard: "Kling 3.0 Standard",
     kling_3p0_pro: "Kling 3.0 Pro",
     kling_4p0: "Kling 4.0",
-    kling_4p5: "Kling 4.5 Preview",
+    kling_4p5: "Kling 4.5",
     // Kling — dot-normalized aliases (backend sends e.g. "kling_1.6_pro", normalizeModelKey converts . → _)
     kling_1_6_pro: "Kling 1.6 Pro",
     kling_2_1_pro: "Kling 2.1 Pro",
@@ -135,6 +148,7 @@ export const getModelDisplayName = (
 
     // MiniMax (Hailuo)
     minimax_h3: "MiniMax H3",
+    minimax_h3_max: "MiniMax H3 Max",
 
     // Seedream / SeedEdit (ByteDance)
     seedream_4: "Seedream 4",

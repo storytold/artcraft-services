@@ -27,16 +27,15 @@ mod tests {
   #[test]
   fn rejects_input_combinations_the_provider_does_not_accept() {
     for invalid in [
-      GenerateVideoRequestBuilder { duration_seconds: Some(3), ..builder() },
+      GenerateVideoRequestBuilder { duration_seconds: Some(2), ..builder() },
       GenerateVideoRequestBuilder { duration_seconds: Some(46), ..builder() },
       GenerateVideoRequestBuilder { resolution: Some(RouterResolution::SevenTwentyP), ..builder() },
       GenerateVideoRequestBuilder { aspect_ratio: Some(RouterAspectRatio::TallFourByFive), ..builder() },
       GenerateVideoRequestBuilder { video_batch_count: Some(2), ..builder() },
       GenerateVideoRequestBuilder { prompt: Some("  ".into()), ..builder() },
       GenerateVideoRequestBuilder { end_frame: Some(frame()), ..builder() },
-      GenerateVideoRequestBuilder { reference_images: Some(images(7)), ..builder() },
+      GenerateVideoRequestBuilder { reference_images: Some(images(10)), ..builder() },
       GenerateVideoRequestBuilder { reference_images: Some(images(1)), start_frame: Some(frame()), ..builder() },
-      GenerateVideoRequestBuilder { reference_images: Some(images(1)), aspect_ratio: Some(RouterAspectRatio::Auto), ..builder() },
       GenerateVideoRequestBuilder { reference_videos: Some(VideoListRef::Urls(vec!["video.mp4".into()])), ..builder() },
       GenerateVideoRequestBuilder { reference_audio: Some(AudioListRef::Urls(vec!["audio.wav".into()])), ..builder() },
     ] {
@@ -45,11 +44,20 @@ mod tests {
   }
 
   #[test]
-  fn accepts_keyframes_and_six_image_references_in_separate_modes() {
+  fn accepts_keyframes_and_nine_image_references_in_separate_modes() {
     let keyframes = GenerateVideoRequestBuilder { start_frame: Some(frame()), end_frame: Some(frame()), ..builder() };
     assert!(keyframes.build2().is_ok());
-    let references = GenerateVideoRequestBuilder { reference_images: Some(images(6)), ..builder() };
-    assert!(references.build2().is_ok());
+    for count in [1, 9] {
+      let references = GenerateVideoRequestBuilder {
+        reference_images: Some(images(count)),
+        aspect_ratio: Some(RouterAspectRatio::Auto),
+        duration_seconds: Some(3),
+        ..builder()
+      };
+      let settings = Kling4p5Settings::from_builder(&references).unwrap();
+      assert_eq!(settings.aspect_ratio.1, "adaptive");
+      assert_eq!(references.build2().unwrap().estimate_cost().unwrap().cost_in_usd_cents, Some(58));
+    }
   }
 
   fn builder() -> GenerateVideoRequestBuilder {

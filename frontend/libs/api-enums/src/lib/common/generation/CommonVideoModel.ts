@@ -15,6 +15,7 @@ export enum CommonVideoModel {
   Kling4p5 = "kling_4p5",
   HappyWan1p0 = "happy_wan_1p0",
   Magi2 = "magi_2",
+  MinimaxH3Max = "minimax_h3_max",
   Seedance2p6 = "seedance_2p6",
   Seedance2p6Flash = "seedance_2p6_flash",
   MuseVideo2 = "muse_video_2",

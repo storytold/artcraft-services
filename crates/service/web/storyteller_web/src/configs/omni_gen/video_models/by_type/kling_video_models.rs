@@ -15,7 +15,7 @@ pub fn kling_video_models() -> Vec<OmniGenVideoModelDetails> {
   models.push(OmniGenVideoModelDetails {
     model: CommonVideoModel::Kling4p5,
     model_creator: Some(ModelCreator::Kling),
-    full_name: Some("Kling 4.5 Preview".to_owned()),
+    full_name: Some("Kling 4.5".to_owned()),
     text_prompt_supported: Some(true),
     text_prompt_max_length: Some(MAX_PROMPT_CHARS),
     text_to_video_supported: Some(true),
@@ -25,6 +25,7 @@ pub fn kling_video_models() -> Vec<OmniGenVideoModelDetails> {
     image_references_max: Some(MAX_REFERENCE_IMAGES),
     show_generate_with_sound_toggle: Some(false),
     aspect_ratio_options: Some(vec![
+      CommonAspectRatio::Auto,
       CommonAspectRatio::WideSixteenByNine, CommonAspectRatio::TallNineBySixteen,
       CommonAspectRatio::Square, CommonAspectRatio::WideFourByThree,
       CommonAspectRatio::TallThreeByFour, CommonAspectRatio::WideTwentyOneByNine,
