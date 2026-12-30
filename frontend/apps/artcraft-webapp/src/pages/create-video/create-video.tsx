@@ -50,6 +50,7 @@ import {
 } from "../../components/generation-gallery";
 import { Lightbox } from "../../components/lightbox/lightbox";
 import { getGenerateWithSound, useCreateVideoStore } from "./create-video-store";
+import { imageMentionLabel, switchImageMentions } from "./image-mentions";
 import {
   enqueueVideoGeneration,
   startVideoPolling,
@@ -716,7 +717,7 @@ export default function CreateVideo() {
     const refItems: MentionItem[] = isReferenceMode
       ? [
           ...(supportsImagePrompts ? referenceImages : []).map((img, i) => ({
-            label: `@Image${i + 1}`,
+            label: imageMentionLabel(isKling45, i + 1),
             type: "image" as const,
             preview: img.url,
             // `url` is the thumbnail — the chip Preview modal renders at
@@ -745,6 +746,7 @@ export default function CreateVideo() {
     }));
     return [...refItems, ...charItems];
   }, [
+    isKling45,
     isReferenceMode,
     supportsVideoRefs,
     supportsImagePrompts,
@@ -767,6 +769,7 @@ export default function CreateVideo() {
   const promptPlaceholder =
     inputMode === "edit" ? "Describe the edits to your source video..." :
     inputMode === "continue" || inputMode === "extend" ? "Describe what happens next..." :
+    isKling45 && isReferenceMode ? "Describe your video. Use @image_1, @image_2… to reference your uploads." :
     isMuseVideo2 && isReferenceMode ? "Describe your video. Use @Image1 or @Audio1 to reference your uploads." :
     isSeedance2Model && isReferenceMode && hasUploadedRefs
       ? "Describe your video. Use @Image1, @Video1... to reference your uploads"
@@ -890,7 +893,7 @@ export default function CreateVideo() {
             },
             {
               label: "Omni Reference",
-              description: isMuseVideo2 ? "Image and audio references" : isKling45 ? "Up to 6 reference images" : "Multi-media ref",
+              description: isMuseVideo2 ? "Image and audio references" : isKling45 ? `Up to ${selectedModel?.image_references_max ?? 3} reference images` : "Multi-media ref",
               selected: inputMode === "reference",
               action: "reference",
             },
@@ -908,7 +911,7 @@ export default function CreateVideo() {
             })),
           ]
         : null,
-    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, isKling45, transformOperations, happyWanOperations],
+    [supportsRefMode, inputMode, selectedModel?.model, selectedModel?.image_references_max, isMuseVideo2, isKling45, transformOperations, happyWanOperations],
   );
 
   const hasContent =
@@ -1099,7 +1102,7 @@ export default function CreateVideo() {
     (item: PopoverItem) => {
       const model = item.action ? _modelLookup.get(item.action) : undefined;
       if (!model) return;
-      const currentState = useCreateVideoStore.getState().ui;
+      const { ui: currentState, refs } = useCreateVideoStore.getState();
 
       const newSupportsKeyframe =
         !!model.starting_keyframe_supported ||
@@ -1122,6 +1125,12 @@ export default function CreateVideo() {
       // survive model switches. Only input mode (capability-bound) is recomputed.
       setUi({
         selectedModelId: model.model,
+        prompt: switchImageMentions(
+          currentState.prompt,
+          currentState.selectedModelId,
+          model.model,
+          model.image_references_supported ? refs.referenceImages.length : 0,
+        ),
         inputMode: nextInputMode,
       });
 

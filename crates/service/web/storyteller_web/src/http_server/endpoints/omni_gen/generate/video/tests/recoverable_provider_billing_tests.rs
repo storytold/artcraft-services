@@ -632,7 +632,7 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
     let traffic = stub_traffic().lock().unwrap();
     let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
       .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
-    assert_eq!(task["businessType"], "kling-45-reference-generation");
+    assert_eq!(task["businessType"], "kling-45-generation");
     let params = &task["apiParams"];
     assert_eq!(params["model"], "kling-4.5/reference-to-video");
     assert_eq!(params["duration"], 10);
@@ -647,7 +647,7 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 59);
   assert!(stub_traffic().lock().unwrap().workflows.iter().any(|payload| {
     let task = &payload["0"]["json"];
-    task["businessType"] == "kling-45-reference-generation"
+    task["businessType"] == "kling-45-generation"
       && task["apiParams"]["prompt"].as_str() == Some(rejected_prompt.as_str())
   }));
 

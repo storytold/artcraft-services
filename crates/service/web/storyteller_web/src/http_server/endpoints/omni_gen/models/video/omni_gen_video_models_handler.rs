@@ -399,6 +399,7 @@ mod tests {
 
   #[test]
   fn kling_4p5_preview_is_listed_with_kinovi_web_capabilities() {
+    use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
     use enums::common::generation::common_resolution::CommonResolution;
 
     let legacy = video_models_for_catalog_version(Some(6));
@@ -411,10 +412,11 @@ mod tests {
     assert_eq!(model.starting_keyframe_supported, Some(true));
     assert_eq!(model.ending_keyframe_supported, Some(true));
     assert_eq!(model.image_references_supported, Some(true));
-    assert_eq!(model.image_references_max, Some(6));
+    assert_eq!(model.image_references_max, Some(9));
     assert_ne!(model.video_references_supported, Some(true));
     assert_ne!(model.audio_references_supported, Some(true));
-    assert_eq!(model.duration_seconds_min, Some(4));
+    assert!(model.aspect_ratio_options.as_ref().unwrap().contains(&CommonAspectRatio::Auto));
+    assert_eq!(model.duration_seconds_min, Some(3));
     assert_eq!(model.duration_seconds_max, Some(45));
     assert_eq!(model.duration_seconds_default, Some(10));
     assert_eq!(model.resolution_options.as_deref(), Some([

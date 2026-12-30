@@ -7,7 +7,6 @@ use crate::{
 };
 
 const GENERATION_WORKFLOW: &str = "kling-45-generation";
-const REFERENCE_WORKFLOW: &str = "kling-45-reference-generation";
 
 #[derive(Clone, Debug)]
 pub struct GenerateKling4p5Request {
@@ -52,13 +51,13 @@ pub async fn generate_kling_4p5(request: &GenerateKling4p5Request, session: &Kin
 
 impl GenerateKling4p5Request {
   fn workflow(&self) -> (&'static str, Kling4p5WebParams<'_>) {
-    let (business_type, model, aspect_ratio, image_urls) = match &self.input {
-      Kling4p5Input::Text { aspect_ratio } => (GENERATION_WORKFLOW, "kling-4.5/text-to-video", Some(*aspect_ratio), None),
-      Kling4p5Input::Keyframes { first, last } => (GENERATION_WORKFLOW, "kling-4.5/image-to-video", None, Some(std::iter::once(first.as_str()).chain(last.as_deref()).collect())),
-      Kling4p5Input::References { image_urls, aspect_ratio } => (REFERENCE_WORKFLOW, "kling-4.5/reference-to-video", Some(*aspect_ratio), Some(image_urls.iter().map(String::as_str).collect())),
+    let (model, aspect_ratio, image_urls) = match &self.input {
+      Kling4p5Input::Text { aspect_ratio } => ("kling-4.5/text-to-video", Some(*aspect_ratio), None),
+      Kling4p5Input::Keyframes { first, last } => ("kling-4.5/image-to-video", None, Some(std::iter::once(first.as_str()).chain(last.as_deref()).collect())),
+      Kling4p5Input::References { image_urls, aspect_ratio } => ("kling-4.5/reference-to-video", Some(*aspect_ratio), Some(image_urls.iter().map(String::as_str).collect())),
     };
 
-    (business_type, Kling4p5WebParams { model, prompt: &self.prompt, duration: self.duration_seconds, resolution: self.resolution, aspect_ratio, image_urls })
+    (GENERATION_WORKFLOW, Kling4p5WebParams { model, prompt: &self.prompt, duration: self.duration_seconds, resolution: self.resolution, aspect_ratio, image_urls })
   }
 }
 
@@ -104,19 +103,25 @@ mod tests {
   }
 
   #[test]
-  fn image_references_use_their_own_workflow() {
-    let request = GenerateKling4p5Request { prompt: "Put the subject from image one in image two".to_owned(), duration_seconds: 10, resolution: Kling4p5Resolution::TenEightyP, input: Kling4p5Input::References { image_urls: vec!["subject.png".to_owned(), "location.png".to_owned()], aspect_ratio: "4:3" } };
+  fn reference_model_uses_the_standard_workflow_and_preserves_image_order() {
+    let urls: Vec<_> = (1..=9).map(|i| format!("image-{i}.png")).collect();
+    let request = GenerateKling4p5Request {
+      prompt: "Place @image_1 in @image_9".to_owned(),
+      duration_seconds: 3,
+      resolution: Kling4p5Resolution::TenEightyP,
+      input: Kling4p5Input::References { image_urls: urls.clone(), aspect_ratio: "4:3" },
+    };
     let (workflow, params) = request.workflow();
-    assert_eq!(workflow, "kling-45-reference-generation");
+    assert_eq!(workflow, "kling-45-generation");
     assert_eq!(
       to_value(params).unwrap(),
       json!({
         "model": "kling-4.5/reference-to-video",
-        "prompt": "Put the subject from image one in image two",
-        "duration": 10,
+        "prompt": "Place @image_1 in @image_9",
+        "duration": 3,
         "resolution": "1080p",
         "aspectRatio": "4:3",
-        "imageUrls": ["subject.png", "location.png"],
+        "imageUrls": urls,
       })
     );
   }
