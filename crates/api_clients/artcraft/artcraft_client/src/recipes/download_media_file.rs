@@ -1,9 +1,10 @@
-use std::fs;
+use std::fs::File;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use log::{info, warn};
 use reqwest::Client;
+use tempfile::NamedTempFile;
 use tokio::task::spawn_blocking;
 use url::Url;
 
@@ -68,7 +69,7 @@ pub async fn download_media_file<P: AsRef<Path>>(
   // 3. Download the bytes from the CDN.
   let bytes = download_bytes(cdn_url).await?;
 
-  // Move the existing buffer into one blocking task, including the flush.
+  // Keep the entire write and atomic replacement in one blocking task.
   let filesize_bytes = bytes.len();
   write_download(&output_path, bytes).await.map_err(ClientError::IoError)?;
 
@@ -116,20 +117,23 @@ async fn download_bytes(url: &Url) -> Result<Vec<u8>, StorytellerError> {
 
 async fn write_download(path: &Path, bytes: Vec<u8>) -> io::Result<()> {
   let path = path.to_owned();
-  spawn_blocking(move || replace_download(&path, &bytes)).await.map_err(io::Error::other)?
+  spawn_blocking(move || replace_download(&path, |file| file.write_all(&bytes)))
+    .await.map_err(io::Error::other)?
 }
 
-fn replace_download(path: &Path, bytes: &[u8]) -> io::Result<()> {
-  // Remove the entry itself (including a symlink). Exclusive creation also
-  // refuses any replacement link inserted between removal and open.
-  match fs::remove_file(path) {
-    Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err),
-    _ => {}
-  }
+fn replace_download(path: &Path, write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
+  // Stage in the same directory for an atomic rename. The random .tmp name
+  // cannot match the support tool's media-token prefix during a partial write.
+  let parent = path.parent().filter(|dir| !dir.as_os_str().is_empty()).unwrap_or(Path::new("."));
+  let mut staged = NamedTempFile::new_in(parent)?;
+  write(staged.as_file_mut())?;
+  staged.flush()?;
+  staged.as_file().sync_all()?;
 
-  let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path)?;
-  file.write_all(bytes)?;
-  file.flush()
+  // Replace the directory entry itself, never writing through a destination
+  // symlink. On error the temporary file is dropped and the old entry survives.
+  staged.persist(path).map_err(|err| err.error)?;
+  Ok(())
 }
 
 /// Derive a filename from the CDN URL's path extension, falling back to the media token.
@@ -156,6 +160,8 @@ mod tests {
   use super::*;
 
   mod write_tests {
+    use std::fs;
+
     use super::*;
 
     #[tokio::test]
@@ -168,14 +174,70 @@ mod tests {
       assert_eq!(tokio::fs::read(&output).await.unwrap(), b"short");
     }
 
-    #[tokio::test]
-    async fn propagates_io_errors_without_removing_a_directory() {
+    #[test]
+    fn interrupted_first_write_leaves_no_cache_entry_or_temp_file() {
       let dir = tempfile::tempdir().unwrap();
-      assert!(write_download(dir.path(), vec![1]).await.is_err());
-      assert!(tokio::fs::metadata(dir.path()).await.unwrap().is_dir());
+      let output = dir.path().join("mf_test.mp4");
+      let err = replace_download(&output, |file| {
+        file.write_all(&[7; 4096])?;
+        for entry in fs::read_dir(dir.path())? {
+          assert!(!entry?.file_name().to_string_lossy().starts_with("mf_test."));
+        }
+        Err(io::Error::other("interrupted download"))
+      }).unwrap_err();
+
+      assert_eq!(err.to_string(), "interrupted download");
+      assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn interrupted_replacement_preserves_previous_download() {
+      let dir = tempfile::tempdir().unwrap();
+      let output = dir.path().join("mf_test.mp4");
+      fs::write(&output, b"previous").unwrap();
+
+      let result = replace_download(&output, |file| {
+        file.write_all(b"partial")?;
+        assert_eq!(fs::read(&output)?, b"previous");
+        Err(io::Error::other("write failed"))
+      });
+
+      assert!(result.is_err());
+      assert_eq!(fs::read(&output).unwrap(), b"previous");
+      assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn overlapping_downloads_only_publish_complete_files() {
+      let dir = tempfile::tempdir().unwrap();
+      let output = dir.path().join("mf_test.mp4");
+
+      replace_download(&output, |first| {
+        first.write_all(b"first ")?;
+        assert!(!output.exists());
+        replace_download(&output, |second| second.write_all(b"second"))?;
+        first.write_all(b"complete")?;
+        assert_eq!(fs::read(&output)?, b"second");
+        Ok(())
+      }).unwrap();
+
+      assert_eq!(fs::read(&output).unwrap(), b"first complete");
+      assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[tokio::test]
+    async fn propagates_io_errors_and_cleans_up_after_failed_rename() {
+      let dir = tempfile::tempdir().unwrap();
+      let output = dir.path().join("directory");
+      tokio::fs::create_dir(&output).await.unwrap();
+      assert!(write_download(&output, vec![1]).await.is_err());
+      assert!(tokio::fs::metadata(&output).await.unwrap().is_dir());
       let missing = dir.path().join("missing/file");
       let err = write_download(&missing, vec![2]).await.unwrap_err();
       assert_eq!(err.kind(), io::ErrorKind::NotFound);
+      let mut entries = tokio::fs::read_dir(dir.path()).await.unwrap();
+      assert_eq!(entries.next_entry().await.unwrap().unwrap().path(), output);
+      assert!(entries.next_entry().await.unwrap().is_none());
     }
 
     #[cfg(unix)]

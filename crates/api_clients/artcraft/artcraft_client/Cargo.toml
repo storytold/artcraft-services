@@ -37,6 +37,7 @@ chrono.workspace = true
 cookie.workspace = true
 log.workspace = true
 reqwest = { workspace = true, features = ["multipart", "gzip"] }
+tempfile.workspace = true
 tokio = { workspace = true, features = ["fs", "rt"] }
 url.workspace = true
 
@@ -53,5 +54,4 @@ uuid = { version = "1.8.0", features = ["v4"] }
 url-builder = "0.1.1"
 
 [dev-dependencies]
-tempfile.workspace = true
 tokio.workspace = true
