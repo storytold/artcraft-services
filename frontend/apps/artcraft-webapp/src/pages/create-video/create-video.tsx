@@ -90,8 +90,6 @@ import { toast } from "../../components/toast/toast";
 // ── Constants ────────────────────────────────────────────────────────────
 
 const DEFAULT_MODEL_ID = "seedance_2p5";
-// fal's first-frame route allows a slightly shorter prompt than its other Muse routes.
-const MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH = 9964;
 
 // Models where character @-mentions are intentionally held back in the UI for now,
 // even though the API reports character_references_supported. Remove an entry to enable.
@@ -539,10 +537,9 @@ export default function CreateVideo() {
   const maxPromptLength = selectedModel
     ? effectivePromptMaxLength(
         selectedModel.model,
-        museFirstFrame
-          ? Math.min(selectedModel.text_prompt_max_length ?? Infinity, MUSE_FIRST_FRAME_PROMPT_MAX_LENGTH)
-          : (selectedModel.text_prompt_max_length ?? undefined),
+        selectedModel.text_prompt_max_length ?? undefined,
         prompt,
+        museFirstFrame,
       )
     : undefined;
   const promptLength = isMuseVideo2 || isKling45 ? Array.from(prompt.trim()).length : prompt.length;
