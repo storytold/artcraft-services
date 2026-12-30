@@ -189,7 +189,7 @@ impl ThumbnailTask{
         })
     }
 
-    async fn send(&self) -> Result<(), &'static str> {
+    async fn send(&self) -> Result<(), String> {
         // TODO: retries?
         // TODO: move to config
         let url = easyenv::get_env_string_or_default(
@@ -203,24 +203,24 @@ impl ThumbnailTask{
         );
 
         let endpoint = thumbnail_endpoint(&url)?;
-        let client = reqwest::Client::builder()
+        let route = if basic_auth.is_empty() { None } else { credential_route(&endpoint) };
+        let builder = reqwest::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(5))
             .timeout(std::time::Duration::from_secs(30))
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
+            .redirect(reqwest::redirect::Policy::none());
+        let builder = if route == Some(AuthRoute::DirectHttp) { builder.no_proxy() } else { builder };
+        let client = builder.build()
             .map_err(|_| "Failed to initialize the thumbnail client")?;
-        let mut request = client.post(endpoint.clone());
-        if !basic_auth.is_empty() {
-            if may_send_basic_auth(&endpoint) {
-                request = request.header("Authorization", "Basic ".to_owned() + &basic_auth);
-            } else {
-                log::error!("Refusing to send thumbnail credentials over an untrusted connection");
-            }
+        let mut request = client.post(endpoint);
+        if route.is_some() {
+            request = request.header("Authorization", format!("Basic {basic_auth}"));
+        } else if !basic_auth.is_empty() {
+            log::error!("Refusing to send thumbnail credentials over an untrusted connection");
         }
         let response = request.json(&self.request_json()).send().await
             .map_err(|_| "Thumbnail request failed")?;
         if !response.status().is_success() {
-            return Err("Thumbnail endpoint did not return success");
+            return Err(format!("Thumbnail endpoint returned HTTP {}", response.status().as_u16()));
         }
         Ok(())
     }
@@ -238,27 +238,32 @@ fn thumbnail_endpoint(raw: &str) -> Result<reqwest::Url, &'static str> {
 /// The in-cluster default endpoint (`<service>.<namespace>`), which has no TLS.
 const DEFAULT_CLUSTER_HOST: &str = "media-server.thumbnail-generator";
 
-/// Credentials may go over HTTPS, or over plain HTTP only inside the cluster (the default
-/// `<service>.<namespace>` host, a bare service name, `*.svc`, `*.cluster.local`, or loopback for
-/// local development). Nothing is attached when no credential is configured.
-fn may_send_basic_auth(url: &reqwest::Url) -> bool {
+#[derive(Debug, PartialEq, Eq)]
+enum AuthRoute {
+    Https,
+    DirectHttp,
+}
+
+/// Plain HTTP credentials must reach the cluster or loopback without going through a proxy.
+fn credential_route(url: &reqwest::Url) -> Option<AuthRoute> {
     if url.scheme() == "https" {
-        return true;
+        return Some(AuthRoute::Https);
     }
     if url.scheme() != "http" {
-        return false;
+        return None;
     }
     // The parser distinguishes IP literals from DNS names, including bracketed IPv6.
     let Some(domain) = url.domain() else {
         return url.host_str().is_some_and(|host| {
             host == "[::1]" || host.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_loopback())
-        });
+        }).then_some(AuthRoute::DirectHttp);
     };
     let host = domain.strip_suffix('.').unwrap_or(domain);
-    !host.is_empty() && (host == DEFAULT_CLUSTER_HOST
+    let internal = !host.is_empty() && (host == DEFAULT_CLUSTER_HOST
         || !host.contains('.')
         || host.ends_with(".svc")
-        || host.ends_with(".cluster.local"))
+        || host.ends_with(".cluster.local"));
+    internal.then_some(AuthRoute::DirectHttp)
 }
 
 #[cfg(test)]
@@ -280,17 +285,19 @@ mod tests {
 
   #[test]
   fn credentials_are_not_sent_over_public_plaintext_http() {
-    for url in ["https://thumbs.example.com/tasks", "http://media-server.thumbnail-generator/tasks",
+    let tls = thumbnail_endpoint("https://thumbs.example.com/tasks").unwrap();
+    assert_eq!(credential_route(&tls), Some(AuthRoute::Https));
+    for url in ["http://media-server.thumbnail-generator/tasks",
         "http://media-server.thumbnail-generator.svc.cluster.local/tasks", "http://127.0.0.1:8080/tasks", "http://127.0.0.2/tasks",
         "http://[::1]/", "http://[::1]:8080/tasks", "http://thumbs/tasks", "http://thumbs.svc.cluster.local./",
         "http://thumbs.svc./"] {
-      assert!(may_send_basic_auth(&thumbnail_endpoint(url).unwrap()), "{url}");
+      assert_eq!(credential_route(&thumbnail_endpoint(url).unwrap()), Some(AuthRoute::DirectHttp), "{url}");
     }
     // 134744072 is the integer form of 8.8.8.8; the backslash ends the host at thumbs.example.com.
     for url in ["http://thumbs.example.com/tasks", "http:///thumbs.example.com/tasks",
         "http://thumbs.svc.example.com/", "http://[2001:db8::1]/", "http://192.0.2.1/", "http://134744072/tasks",
         "http://thumbs.example.com\\.svc"] {
-      assert!(!may_send_basic_auth(&thumbnail_endpoint(url).unwrap()), "{url}");
+      assert_eq!(credential_route(&thumbnail_endpoint(url).unwrap()), None, "{url}");
     }
     for url in ["http://user@thumbs.example.com/tasks", "https://user@localhost/", "ftp://thumbs.example.com/tasks"] {
       assert!(thumbnail_endpoint(url).is_err());
