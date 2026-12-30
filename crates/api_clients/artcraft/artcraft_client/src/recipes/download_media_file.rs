@@ -1,8 +1,10 @@
+use std::fs::File;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use log::{info, warn};
 use reqwest::Client;
-use tokio::io::AsyncWriteExt;
+use tempfile::NamedTempFile;
 use url::Url;
 
 use tokens::tokens::media_files::MediaFileToken;
@@ -66,39 +68,41 @@ pub async fn download_media_file<P: AsRef<Path>>(
   // 3. Download the bytes from the CDN.
   let bytes = download_bytes(cdn_url).await?;
 
-  // 4. Write to disk. NB: Remove any existing entry (a symlink is removed, not followed) and create
-  // exclusively, so a planted link can't redirect the write onto another file.
-  match tokio::fs::remove_file(&output_path).await {
-    Err(err) if err.kind() != std::io::ErrorKind::NotFound =>
-      return Err(StorytellerError::Client(ClientError::IoError(err))),
-    _ => {}
-  }
-
-  let mut file = tokio::fs::OpenOptions::new()
-    .write(true)
-    .create_new(true)
-    .open(&output_path)
+  // A cancelled download must never leave a partial file for another caller to cache.
+  let filesize_bytes = bytes.len();
+  let destination = output_path.clone();
+  tokio::task::spawn_blocking(move || {
+    replace_download(&destination, |file| file.write_all(&bytes))
+  })
     .await
+    .map_err(io::Error::other)
+    .and_then(|result| result)
     .map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
 
-  file.write_all(&bytes)
-    .await
-    .map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
-
-  file.flush()
-    .await
-    .map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
-
-  info!("Downloaded {} bytes to {:?}", bytes.len(), output_path);
+  info!("Downloaded {} bytes to {:?}", filesize_bytes, output_path);
 
   Ok(DownloadMediaFileResult {
     downloaded_file_path: output_path,
     media_file_response: response,
-    filesize_bytes: bytes.len(),
+    filesize_bytes,
   })
 }
 
 // ── Helpers ──
+
+// Stage beside the destination so the rename replaces the entry atomically, including a
+// symlink. A write or flush error drops the temporary file and leaves the old entry alone.
+fn replace_download(
+  destination: &Path,
+  write: impl FnOnce(&mut File) -> io::Result<()>,
+) -> io::Result<()> {
+  let dir = destination.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+  let mut staged = NamedTempFile::new_in(dir)?;
+  write(staged.as_file_mut())?;
+  staged.as_file_mut().flush()?;
+  staged.persist(destination).map_err(|err| err.error)?;
+  Ok(())
+}
 
 async fn download_bytes(url: &Url) -> Result<Vec<u8>, StorytellerError> {
   let client = Client::builder()
@@ -153,6 +157,46 @@ fn filename_safe(value: &str) -> String {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  mod publication {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn a_failed_partial_write_preserves_the_previous_download() -> io::Result<()> {
+      let dir = tempfile::tempdir()?;
+      let path = dir.path().join("media.mp4");
+      fs::write(&path, b"previous")?;
+      let result = replace_download(&path, |file| {
+        file.write_all(b"partial")?;
+        assert_eq!(fs::read(&path)?, b"previous");
+        Err(io::Error::other("interrupted transfer"))
+      });
+      assert!(result.is_err());
+      assert_eq!(fs::read(&path)?, b"previous");
+      assert_eq!(fs::read_dir(dir.path())?.count(), 1);
+
+      replace_download(&path, |file| file.write_all(b"complete"))?;
+      assert_eq!(fs::read(&path)?, b"complete");
+      Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn publication_replaces_the_link_and_leaves_its_target_alone() -> io::Result<()> {
+      let dir = tempfile::tempdir()?;
+      let target = dir.path().join("target");
+      let path = dir.path().join("media.mp4");
+      fs::write(&target, b"original")?;
+      std::os::unix::fs::symlink(&target, &path)?;
+
+      replace_download(&path, |file| file.write_all(b"complete"))?;
+      assert_eq!(fs::read(&target)?, b"original");
+      assert_eq!(fs::read(&path)?, b"complete");
+      assert!(!path.is_symlink());
+      Ok(())
+    }
+  }
 
   #[test]
   fn derive_filename_from_url_extracts_extension() {
