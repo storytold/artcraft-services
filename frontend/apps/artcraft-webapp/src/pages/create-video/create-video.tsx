@@ -770,6 +770,7 @@ export default function CreateVideo() {
   const promptPlaceholder =
     inputMode === "edit" ? "Describe the edits to your source video..." :
     inputMode === "continue" || inputMode === "extend" ? "Describe what happens next..." :
+    isKling45 && isReferenceMode ? "Describe your video. Use @image_1, @image_2… to reference your uploads." :
     isMuseVideo2 && isReferenceMode ? "Describe your video. Use @Image1 or @Audio1 to reference your uploads." :
     isSeedance2Model && isReferenceMode && hasUploadedRefs
       ? "Describe your video. Use @Image1, @Video1... to reference your uploads"
@@ -893,7 +894,7 @@ export default function CreateVideo() {
             },
             {
               label: "Omni Reference",
-              description: isMuseVideo2 ? "Image and audio references" : isKling45 ? "Up to 6 reference images" : "Multi-media ref",
+              description: isMuseVideo2 ? "Image and audio references" : isKling45 ? `Up to ${selectedModel?.image_references_max ?? 3} reference images` : "Multi-media ref",
               selected: inputMode === "reference",
               action: "reference",
             },
@@ -911,7 +912,7 @@ export default function CreateVideo() {
             })),
           ]
         : null,
-    [supportsRefMode, inputMode, selectedModel?.model, isMuseVideo2, isKling45, transformOperations, happyWanOperations],
+    [supportsRefMode, inputMode, selectedModel?.model, selectedModel?.image_references_max, isMuseVideo2, isKling45, transformOperations, happyWanOperations],
   );
 
   const hasContent =

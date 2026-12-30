@@ -503,7 +503,7 @@ fn spawn_stub_server() -> String {
             let request = &payload["0"]["json"];
             let requires_fixture_id = matches!(request["businessType"].as_str(),
               Some("happywan-video-generation" | "magi-2-generation" | "seedance26-video-generation"
-                | "seedance26-flash-video-generation" | "kling-45-generation" | "kling-45-reference-generation"
+                | "seedance26-flash-video-generation" | "kling-45-generation"
                 | "minimax-h3-sg-generation"));
             let fixture_job = provider_job_id(&request["apiParams"]["prompt"]).map(str::to_owned);
             stub_traffic().lock().unwrap().workflows.push(payload);

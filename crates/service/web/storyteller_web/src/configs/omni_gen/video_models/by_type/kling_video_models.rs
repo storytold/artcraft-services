@@ -25,6 +25,7 @@ pub fn kling_video_models() -> Vec<OmniGenVideoModelDetails> {
     image_references_max: Some(MAX_REFERENCE_IMAGES),
     show_generate_with_sound_toggle: Some(false),
     aspect_ratio_options: Some(vec![
+      CommonAspectRatio::Auto,
       CommonAspectRatio::WideSixteenByNine, CommonAspectRatio::TallNineBySixteen,
       CommonAspectRatio::Square, CommonAspectRatio::WideFourByThree,
       CommonAspectRatio::TallThreeByFour, CommonAspectRatio::WideTwentyOneByNine,
