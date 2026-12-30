@@ -1,6 +1,6 @@
 {
-  "storytold/anicraft@v0.3.0": "2026-11-28T08:56:06Z",
   "storytold/anicraft@v0.3.0-nightly.20261230.52644361864.1.gd541ee971724": "2026-12-30T01:13:32Z",
+  "storytold/anicraft@v0.4.0": "2026-12-30T01:30:53Z",
   "storytold/artcraft@artcraft-v0.41.1": "2026-11-07T02:49:42Z",
   "storytold/boxcraft@v0.1.0-nightly.20261229.52487972245.1.gafa30a26f59d": "2026-12-29T12:12:54Z",
   "storytold/cadcraft@v0.22.1": "2026-12-17T08:05:23Z",
@@ -42,6 +42,6 @@
   "storytold/wordcraft@v0.22.0-nightly.20261228.52260235729.1.g8f27e9b2081e": "2026-12-28T10:55:08Z",
   "tangency-labs/solidcraft@v0.69.0": "2026-12-21T06:27:59Z",
   "tangency-labs/solidcraft@v0.77.0": "2026-12-29T13:00:04Z",
-  "tangency-labs/solidcraft@v0.77.0-nightly.20261229.253.1": "2026-12-29T06:31:38Z",
+  "tangency-labs/solidcraft@v0.77.0-nightly.20261230.255.1": "2026-12-30T06:34:01Z",
   "UCSLabs/mailcraft@v0.19.0": "2026-12-23T22:48:38Z"
 }
