@@ -222,6 +222,10 @@ pub async fn enqueue_render_engine_scene_to_video_handler(
         return Err(EnqueueBvhToWorkflowRequestError::BadInput("media_file_token is empty".to_string()));
     }
 
+    // ==================== INPUT ACCESS ==================== //
+
+    drop(mysql_connection);
+
     // The worker renders this scene and publishes the result, so the requester must be allowed to
     // read the scene. Report an unreadable one as missing.
     let can_use_scene = can_use_media_file_input(
