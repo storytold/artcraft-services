@@ -15,7 +15,9 @@ use enums::no_table::style_transfer::style_transfer_name::StyleTransferName;
 use enums::by_table::media_files::media_file_origin_model_type::MediaFileOriginModelType;
 use enums::common::visibility::Visibility;
 use log::{error, warn};
-use mysql_queries::queries::media_files::list::list_featured_media_files::{list_featured_media_files, FeaturedMediaFileListPage, ListFeaturedMediaFilesArgs};
+use mysql_queries::queries::media_files::get::batch_get_media_files_by_tokens::{batch_get_media_files_by_tokens, MediaReadScope};
+use mysql_queries::queries::media_files::list::list_featured_media_files::{list_featured_media_files, FeaturedMediaFileListItem, FeaturedMediaFileListPage, ListFeaturedMediaFilesArgs};
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Instant;
 use time::ext::InstantExt;
@@ -220,10 +222,16 @@ pub async fn list_featured_media_files_handler(
 
   let mut is_from_cache = maybe_cached_results.is_some();
 
-  let results_page = match maybe_cached_results {
+  let mut results_page = match maybe_cached_results {
     Some(cached_results) => cached_results,
     None => database_lookup(&query, &server_state, maybe_cloudflare_header.as_deref()).await?,
   };
+
+  if is_from_cache {
+    // NB: The cached page only holds records that were public and undeleted when it was stored, so
+    //  a file made hidden, private or deleted since then must be re-checked against the database.
+    results_page.records = retain_still_public(&server_state, results_page.records).await?;
+  }
 
   let cursor_next = if let Some(id) = results_page.last_id {
     let cursor = server_state.sort_key_crypto.encrypt_id(id as u64)?;
@@ -247,10 +255,7 @@ pub async fn list_featured_media_files_handler(
 
   let media_domain = get_media_domain(&http_request);
 
-  // NB: The page may come from the cache, so a record that has since been made hidden or private
-  //  must be dropped here rather than relying on the visibility filter of the original query.
   let results = results_page.records.into_iter()
-      .filter(|m| m.creator_set_visibility == Visibility::Public)
       .map(|m| {
         let public_bucket_path = MediaFileBucketPath::from_object_hash(
           &m.public_bucket_directory_hash,
@@ -337,6 +342,27 @@ pub async fn list_featured_media_files_handler(
   Ok(response_builder
       .content_type("application/json")
       .body(body))
+}
+
+/// Keeps the cached records whose file is still public and not deleted.
+async fn retain_still_public(
+  server_state: &ServerState,
+  records: Vec<FeaturedMediaFileListItem>,
+) -> Result<Vec<FeaturedMediaFileListItem>, CommonWebError> {
+  let tokens = records.iter().map(|m| m.token.clone()).collect::<Vec<_>>();
+
+  let still_public = batch_get_media_files_by_tokens(&server_state.mysql_pool, &tokens, false, &MediaReadScope::ANONYMOUS)
+      .await
+      .map_err(|err| {
+        error!("DB error: {:?}", err);
+        CommonWebError::from_anyhow_error(err)
+      })?
+      .into_iter()
+      .filter(|m| m.creator_set_visibility == Visibility::Public)
+      .map(|m| m.token)
+      .collect::<HashSet<_>>();
+
+  Ok(records.into_iter().filter(|m| still_public.contains(&m.token)).collect())
 }
 
 async fn database_lookup(
