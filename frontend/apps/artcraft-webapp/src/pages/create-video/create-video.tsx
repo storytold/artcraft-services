@@ -50,6 +50,7 @@ import {
 } from "../../components/generation-gallery";
 import { Lightbox } from "../../components/lightbox/lightbox";
 import { getGenerateWithSound, useCreateVideoStore } from "./create-video-store";
+import { imageMentionLabel, switchImageMentions } from "./image-mentions";
 import {
   enqueueVideoGeneration,
   startVideoPolling,
@@ -719,7 +720,7 @@ export default function CreateVideo() {
     const refItems: MentionItem[] = isReferenceMode
       ? [
           ...(supportsImagePrompts ? referenceImages : []).map((img, i) => ({
-            label: isKling45 ? `@image_${i + 1}` : `@Image${i + 1}`,
+            label: imageMentionLabel(isKling45, i + 1),
             type: "image" as const,
             preview: img.url,
             // `url` is the thumbnail — the chip Preview modal renders at
@@ -1104,7 +1105,7 @@ export default function CreateVideo() {
     (item: PopoverItem) => {
       const model = item.action ? _modelLookup.get(item.action) : undefined;
       if (!model) return;
-      const currentState = useCreateVideoStore.getState().ui;
+      const { ui: currentState, refs } = useCreateVideoStore.getState();
 
       const newSupportsKeyframe =
         !!model.starting_keyframe_supported ||
@@ -1127,6 +1128,12 @@ export default function CreateVideo() {
       // survive model switches. Only input mode (capability-bound) is recomputed.
       setUi({
         selectedModelId: model.model,
+        prompt: switchImageMentions(
+          currentState.prompt,
+          currentState.selectedModelId,
+          model.model,
+          model.image_references_supported ? refs.referenceImages.length : 0,
+        ),
         inputMode: nextInputMode,
       });
 
