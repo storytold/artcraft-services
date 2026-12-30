@@ -242,3 +242,18 @@ describe("HappyWan video operations", () => {
     expect(request).not.toHaveProperty("video_transform_operation");
   });
 });
+
+describe("MiniMax H3 Max", () => {
+  it("keeps the separate Max id and mixed references on the selected H3 resolution tier", async () => {
+    generateVideo.mockReset().mockResolvedValue({ success: true, inference_job_token: "jinf_max" });
+    await enqueueVideoGeneration({
+      model: "minimax_h3_max", resolution: "seven_twenty_p", duration: 5, prompt: "Run",
+      referenceImageMediaTokens: ["i"], referenceVideoMediaTokens: ["v"], referenceAudioMediaTokens: ["a"],
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model: "minimax_h3_max", resolution: "seven_twenty_p", duration_seconds: 5,
+      reference_image_media_tokens: ["i"], reference_video_media_tokens: ["v"],
+      reference_audio_media_tokens: ["a"], start_frame_image_media_token: null,
+    }));
+  });
+});

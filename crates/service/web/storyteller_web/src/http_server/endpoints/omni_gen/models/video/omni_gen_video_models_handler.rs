@@ -42,11 +42,18 @@ pub async fn omni_gen_video_models_handler(
 ) -> Result<Json<OmniGenVideoModelsResponse>, CommonWebError> {
   let mut response = video_models_for_catalog_version(query.catalog_version);
 
+  if server_state.inference_providers.minimax_h3_kinovi_web_enabled {
+    apply_standard_h3_kinovi_limits(&mut response, query.catalog_version);
+  }
   if !server_state.inference_providers.happy_wan_enabled {
     remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
   }
   if !server_state.inference_providers.seedance_2p6_flash_enabled {
     remove_models(&mut response, &[CommonVideoModel::Seedance2p6Flash]);
+  }
+
+  if !server_state.inference_providers.minimax_h3_kinovi_web_enabled {
+    remove_models(&mut response, &[CommonVideoModel::MinimaxH3Max]);
   }
 
   if !can_see_minimax(&http_request, &server_state).await? {
@@ -63,6 +70,20 @@ pub async fn omni_gen_video_models_handler(
   }
 
   Ok(Json(response))
+}
+
+// Keep the original limits for older desktop clients and the fal route.
+fn apply_standard_h3_kinovi_limits(response: &mut OmniGenVideoModelsResponse, version: Option<u16>) {
+  use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::build::{
+    MAX_PROMPT_UTF16_UNITS, MIN_DURATION_SECONDS,
+  };
+
+  if version.unwrap_or_default() >= 7 {
+    if let Some(model) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::MinimaxH3) {
+      model.duration_seconds_min = Some(MIN_DURATION_SECONDS);
+      model.text_prompt_max_length = Some(MAX_PROMPT_UTF16_UNITS);
+    }
+  }
 }
 
 /// Whether the (optional) logged-in user holds a Minimax feature flag.
@@ -148,6 +169,9 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
   if version.unwrap_or(1) < 5 {
     remove_models(&mut response, &[CommonVideoModel::MuseVideo2]);
   }
+  if version.unwrap_or(1) < 8 {
+    remove_models(&mut response, &[CommonVideoModel::MinimaxH3Max]);
+  }
   if version.unwrap_or(1) < 7 {
     remove_models(&mut response, &[CommonVideoModel::Kling4p5]);
   }
@@ -209,6 +233,21 @@ mod tests {
   use super::*;
 
   #[test]
+  fn standard_h3_limits_follow_kinovi_only_for_current_catalogs() {
+    for version in [None, Some(6), Some(7), Some(8)] {
+      let mut response = video_models_for_catalog_version(version);
+      let limits = |response: &OmniGenVideoModelsResponse| {
+        let model = response.models.iter().find(|item| item.model == CommonVideoModel::MinimaxH3).unwrap();
+        (model.duration_seconds_min, model.text_prompt_max_length, model.duration_seconds_default)
+      };
+      assert_eq!(limits(&response), (Some(5), Some(7_000), Some(5)));
+      apply_standard_h3_kinovi_limits(&mut response, version);
+      let expected = if version.unwrap_or_default() >= 7 { (4, 10_000) } else { (5, 7_000) };
+      assert_eq!(limits(&response), (Some(expected.0), Some(expected.1), Some(5)));
+    }
+  }
+
+  #[test]
   fn seedance_flash_and_draft_are_exposed_in_the_web_catalog() {
     for (version, expected) in [(None, false), (Some(3), false), (Some(4), true)] {
       let catalog = video_models_for_catalog_version(version);
@@ -243,7 +282,7 @@ mod tests {
       assert_eq!(listed_by_provider, version == Some(5));
       if let Some(model) = muse {
         assert_eq!(model.text_to_video_supported, Some(true));
-        assert_eq!(model.text_prompt_max_length, Some(10_000));
+        assert_eq!(model.text_prompt_max_length, Some(32_000));
         assert_eq!(model.starting_keyframe_supported, Some(true));
         assert_ne!(model.ending_keyframe_supported, Some(true));
         assert_eq!(model.image_references_max, Some(20));
@@ -297,6 +336,27 @@ mod tests {
           assert_eq!(model.aspect_ratio_options.as_deref(), Some(fixed_ratios.as_slice()));
           assert_eq!(model.resolution_options.as_deref(), Some(expected_resolutions.as_slice()));
         }
+      }
+    }
+  }
+
+  #[test]
+  fn minimax_h3_max_is_distinct_and_requires_catalog_v8() {
+    use enums::common::generation::common_resolution::CommonResolution;
+
+    for version in [None, Some(7), Some(8)] {
+      let catalog = video_models_for_catalog_version(version);
+      let max = catalog.models.iter().find(|item| item.model == CommonVideoModel::MinimaxH3Max);
+      assert_eq!(max.is_some(), version == Some(8));
+      assert_eq!(catalog.providers.iter().flat_map(|p| &p.models)
+        .any(|item| item.model == CommonVideoModel::MinimaxH3Max), max.is_some());
+      let standard = catalog.models.iter().find(|item| item.model == CommonVideoModel::MinimaxH3).unwrap();
+      assert_eq!(standard.resolution_default, Some(CommonResolution::TwoK));
+      if let Some(max) = max {
+        assert_eq!(max.full_name.as_deref(), Some("MiniMax H3 Max"));
+        assert_eq!(max.resolution_options.as_deref(), Some([CommonResolution::FourEightyP, CommonResolution::SevenTwentyP].as_slice()));
+        assert_eq!((max.duration_seconds_min, max.duration_seconds_max), (Some(5), Some(15)));
+        assert_eq!((max.image_references_max, max.video_references_max, max.audio_references_max), (Some(9), Some(3), Some(3)));
       }
     }
   }
@@ -367,6 +427,7 @@ mod tests {
 
   #[test]
   fn kling_4p5_preview_is_listed_with_kinovi_web_capabilities() {
+    use enums::common::generation::common_aspect_ratio::CommonAspectRatio;
     use enums::common::generation::common_resolution::CommonResolution;
 
     let legacy = video_models_for_catalog_version(Some(6));
@@ -379,10 +440,11 @@ mod tests {
     assert_eq!(model.starting_keyframe_supported, Some(true));
     assert_eq!(model.ending_keyframe_supported, Some(true));
     assert_eq!(model.image_references_supported, Some(true));
-    assert_eq!(model.image_references_max, Some(6));
+    assert_eq!(model.image_references_max, Some(9));
     assert_ne!(model.video_references_supported, Some(true));
     assert_ne!(model.audio_references_supported, Some(true));
-    assert_eq!(model.duration_seconds_min, Some(4));
+    assert!(model.aspect_ratio_options.as_ref().unwrap().contains(&CommonAspectRatio::Auto));
+    assert_eq!(model.duration_seconds_min, Some(3));
     assert_eq!(model.duration_seconds_max, Some(45));
     assert_eq!(model.duration_seconds_default, Some(10));
     assert_eq!(model.resolution_options.as_deref(), Some([

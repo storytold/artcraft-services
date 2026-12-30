@@ -47,6 +47,6 @@ impl KinoviMinimaxH3Draft {
         MinimaxH3Input::References { aspect_ratio: self.aspect_ratio, image_urls, video_urls, audio_urls }
       }
     };
-    Ok(KinoviMinimaxH3Request { request: GenerateMinimaxH3Request { prompt: self.prompt, duration_seconds: self.cost.duration_seconds, resolution: self.cost.resolution, input }, cost: self.cost })
+    Ok(KinoviMinimaxH3Request { request: GenerateMinimaxH3Request { prompt: self.prompt, duration_seconds: self.cost.duration_seconds, tier: self.cost.tier, input }, cost: self.cost })
   }
 }

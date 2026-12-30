@@ -24,8 +24,8 @@ pub const DEFAULT_DURATION_SECONDS: u16 = 5;
 pub const MAX_REFERENCE_IMAGES: u16 = 20;
 pub const MAX_REFERENCE_AUDIO: u16 = 5;
 pub const MAX_EDIT_VIDEOS: u16 = 5;
-pub const MAX_PROMPT_CHARACTERS: u16 = 10_000;
-const MAX_FIRST_FRAME_PROMPT_CHARACTERS: u16 = 9_964;
+pub const MAX_PROMPT_CHARACTERS: u16 = 32_000;
+const MAX_FIRST_FRAME_PROMPT_CHARACTERS: u16 = 31_964;
 
 const MIN_VIDEO_MILLIS: u64 = 4_000;
 const MAX_BILLABLE_INPUT_MILLIS: u64 = 30_000;
@@ -95,6 +95,11 @@ pub fn validate_muse_prompt_length(prompt: Option<&str>, has_first_frame: bool) 
   let max = if has_first_frame { MAX_FIRST_FRAME_PROMPT_CHARACTERS } else { MAX_PROMPT_CHARACTERS };
   if prompt.is_some_and(|prompt| prompt.chars().count() > usize::from(max)) {
     return Err(ArtcraftRouterError::InvalidInput(format!("Muse Video 2 prompts must be at most {max} characters")));
+  }
+  // ArtCraft saves positive prompts in MySQL TEXT. A valid fal prompt can exceed
+  // that byte limit even when it fits the route's Unicode character budget.
+  if prompt.is_some_and(|prompt| prompt.len() > usize::from(u16::MAX)) {
+    return Err(invalid("Muse Video 2 prompts must fit in 65,535 UTF-8 bytes"));
   }
   Ok(())
 }
@@ -228,14 +233,14 @@ mod tests {
   #[test]
   fn checks_the_prompt_limit_for_each_route_in_unicode_characters() {
     for (operation, has_first_frame, has_audio, limit) in [
-      (None, false, false, 10_000),
-      (None, true, false, 9_964),
-      (None, false, true, 10_000),
-      (Some(VideoTransformOperation::Edit), false, false, 10_000),
-      (Some(VideoTransformOperation::Continue), false, false, 10_000),
+      (None, false, false, 32_000),
+      (None, true, false, 31_964),
+      (None, false, true, 32_000),
+      (Some(VideoTransformOperation::Edit), false, false, 32_000),
+      (Some(VideoTransformOperation::Continue), false, false, 32_000),
     ] {
       let mut request = builder();
-      request.prompt = Some("🎬".repeat(limit));
+      request.prompt = Some("é".repeat(limit));
       if has_first_frame {
         request.start_frame = Some(ImageRef::Url("https://media.test/frame.png".to_owned()));
       }
@@ -251,6 +256,16 @@ mod tests {
       request.prompt.as_mut().unwrap().push('🎬');
       assert!(matches!(request.build2(), Err(ArtcraftRouterError::InvalidInput(message)) if message.contains(&limit.to_string())));
     }
+  }
+
+  #[test]
+  fn checks_storage_bytes_separately_from_fal_character_limits() {
+    let mut prompt = "🎬".repeat(16_383) + "猫";
+    assert_eq!(prompt.len(), 65_535);
+    assert!(validate_muse_prompt_length(Some(&prompt), false).is_ok());
+    prompt.push('a');
+    assert!(validate_muse_prompt_length(Some(&prompt), false).is_err());
+    assert!(validate_muse_prompt_length(Some(&prompt), true).is_err());
   }
 
   #[test]
