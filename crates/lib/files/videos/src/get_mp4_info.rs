@@ -114,7 +114,8 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
       };
       // The parser reads a zero largesize as a zero size, so both forms get the same treatment.
       let size = match size {
-        0 if depth == 0 => end - position, // Top level: the box runs to the end of the file.
+        // Top level: the parser stops here and never reads the payload, even for a container.
+        0 if depth == 0 => break,
         0 => return Err(anyhow!("mp4 has a nested box with a zero size")),
         size => size,
       };
@@ -301,16 +302,19 @@ pub mod tests {
   }
 
   #[test]
-  fn well_formed_nesting_passes_and_a_top_level_zero_size_runs_to_the_end() {
+  fn well_formed_nesting_passes_and_a_top_level_zero_size_ends_the_walk() {
     let inner = box_bytes(b"trak", 8, &[]);
     let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
-    // A zero size, and a zero largesize behind a size of 1, both run to the end of the file.
-    for mdat in [box_bytes(b"mdat", 0, &[]), box_bytes(b"mdat", 1, &[0; 8])] {
-      let mut file = moov.clone();
-      file.extend(mdat);
-      file.extend_from_slice(&[1, 2, 3]);
-      let mut cursor = Cursor::new(file.clone());
-      assert!(ensure_nested_boxes_make_progress(&mut cursor, file.len() as u64).is_ok());
+    // A zero size, and a zero largesize behind a size of 1. The parser stops at either without
+    // reading the payload, so a one-byte payload behind a container is fine too.
+    for kind in [b"mdat", b"moof"] {
+      for last in [box_bytes(kind, 0, &[]), box_bytes(kind, 1, &[0; 8])] {
+        let mut file = moov.clone();
+        file.extend(last);
+        file.extend_from_slice(&[1]);
+        let mut cursor = Cursor::new(file.clone());
+        assert!(ensure_nested_boxes_make_progress(&mut cursor, file.len() as u64).is_ok());
+      }
     }
   }
 
