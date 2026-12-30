@@ -1,9 +1,10 @@
 use std::fs;
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use log::{info, warn};
 use reqwest::Client;
+use tokio::task::spawn_blocking;
 use url::Url;
 
 use tokens::tokens::media_files::MediaFileToken;
@@ -67,32 +68,16 @@ pub async fn download_media_file<P: AsRef<Path>>(
   // 3. Download the bytes from the CDN.
   let bytes = download_bytes(cdn_url).await?;
 
-  // 4. Write to disk. NB: Remove any existing entry (a symlink is removed, not followed) and create
-  // exclusively, so a planted link can't redirect the write onto another file.
-  match fs::remove_file(&output_path) {
-    Err(err) if err.kind() != std::io::ErrorKind::NotFound =>
-      return Err(StorytellerError::Client(ClientError::IoError(err))),
-    _ => {}
-  }
+  // Move the existing buffer into one blocking task, including the flush.
+  let filesize_bytes = bytes.len();
+  write_download(&output_path, bytes).await.map_err(ClientError::IoError)?;
 
-  let mut file = fs::OpenOptions::new()
-    .write(true)
-    .create_new(true)
-    .open(&output_path)
-    .map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
-
-  file.write_all(&bytes)
-    .map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
-
-  file.flush()
-    .map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
-
-  info!("Downloaded {} bytes to {:?}", bytes.len(), output_path);
+  info!("Downloaded {} bytes to {:?}", filesize_bytes, output_path);
 
   Ok(DownloadMediaFileResult {
     downloaded_file_path: output_path,
     media_file_response: response,
-    filesize_bytes: bytes.len(),
+    filesize_bytes,
   })
 }
 
@@ -129,6 +114,24 @@ async fn download_bytes(url: &Url) -> Result<Vec<u8>, StorytellerError> {
   Ok(bytes.to_vec())
 }
 
+async fn write_download(path: &Path, bytes: Vec<u8>) -> io::Result<()> {
+  let path = path.to_owned();
+  spawn_blocking(move || replace_download(&path, &bytes)).await.map_err(io::Error::other)?
+}
+
+fn replace_download(path: &Path, bytes: &[u8]) -> io::Result<()> {
+  // Remove the entry itself (including a symlink). Exclusive creation also
+  // refuses any replacement link inserted between removal and open.
+  match fs::remove_file(path) {
+    Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err),
+    _ => {}
+  }
+
+  let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+  file.write_all(bytes)?;
+  file.flush()
+}
+
 /// Derive a filename from the CDN URL's path extension, falling back to the media token.
 fn derive_filename_from_url(url: &Url, media_token: &MediaFileToken) -> String {
   let path = url.path();
@@ -151,6 +154,44 @@ fn filename_safe(value: &str) -> String {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  mod write_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn creates_then_replaces_the_entire_file() {
+      let dir = tempfile::tempdir().unwrap();
+      let output = dir.path().join("video.mp4");
+      write_download(&output, b"first contents".to_vec()).await.unwrap();
+      assert_eq!(tokio::fs::read(&output).await.unwrap(), b"first contents");
+      write_download(&output, b"short".to_vec()).await.unwrap();
+      assert_eq!(tokio::fs::read(&output).await.unwrap(), b"short");
+    }
+
+    #[tokio::test]
+    async fn propagates_io_errors_without_removing_a_directory() {
+      let dir = tempfile::tempdir().unwrap();
+      assert!(write_download(dir.path(), vec![1]).await.is_err());
+      assert!(tokio::fs::metadata(dir.path()).await.unwrap().is_dir());
+      let missing = dir.path().join("missing/file");
+      let err = write_download(&missing, vec![2]).await.unwrap_err();
+      assert_eq!(err.kind(), io::ErrorKind::NotFound);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn replaces_a_symlink_without_writing_through_it() {
+      let dir = tempfile::tempdir().unwrap();
+      let target = dir.path().join("original");
+      let output = dir.path().join("video.mp4");
+      tokio::fs::write(&target, b"unchanged").await.unwrap();
+      tokio::fs::symlink(&target, &output).await.unwrap();
+      write_download(&output, b"new".to_vec()).await.unwrap();
+      assert_eq!(tokio::fs::read(&target).await.unwrap(), b"unchanged");
+      assert_eq!(tokio::fs::read(&output).await.unwrap(), b"new");
+      assert!(tokio::fs::symlink_metadata(&output).await.unwrap().is_file());
+    }
+  }
 
   #[test]
   fn derive_filename_from_url_extracts_extension() {
