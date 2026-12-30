@@ -573,14 +573,14 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
         groupHints.video =
           `${referenceVideos.length}/${maxVideoCount}` +
           (Number.isFinite(maxVideoRefDuration)
-            ? ` · ${totalVideoRefSeconds}/${maxVideoRefDuration}s`
+            ? ` · ${Number(totalVideoRefSeconds.toFixed(2))}/${maxVideoRefDuration}s`
             : "");
       }
       if (audioRefsSupported) {
         groupHints.audio =
           `${referenceAudios.length}/${maxAudioCount}` +
           (Number.isFinite(maxAudioRefDuration)
-            ? ` · ${totalAudioRefSeconds}/${maxAudioRefDuration}s`
+            ? ` · ${Number(totalAudioRefSeconds.toFixed(2))}/${maxAudioRefDuration}s`
             : "");
       }
 

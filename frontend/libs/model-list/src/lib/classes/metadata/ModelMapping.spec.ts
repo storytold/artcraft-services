@@ -12,6 +12,20 @@ describe("effectivePromptMaxLength", () => {
     },
   );
 
+  it("reserves 36 characters only for Muse first frames, including older catalogs", () => {
+    for (const limit of [10_000, 32_000]) {
+      expect(effectivePromptMaxLength("muse_video_2", limit, "hello")).toBe(limit);
+      expect(effectivePromptMaxLength("muse_video_2", limit, "hello", true)).toBe(limit - 36);
+    }
+  });
+
+  it("protects the Muse prompt history byte limit without splitting Unicode", () => {
+    const text = "🎬".repeat(16_383) + "猫";
+    expect(effectivePromptMaxLength("muse_video_2", 32_000, text)).toBe(32_000);
+    expect(effectivePromptMaxLength("muse_video_2", 32_000, text + "x")).toBe(16_384);
+    expect(effectivePromptMaxLength("muse_video_2", 32_000, "é".repeat(32_000))).toBe(32_000);
+  });
+
   it("allows Kling 4.5 prompts to share the ASCII and non-ASCII budget", () => {
     expect(effectivePromptMaxLength("kling_4p5", 52_000, "a")).toBe(52_000);
     expect(effectivePromptMaxLength("kling_4p5", 52_000, "🎬".repeat(22_000))).toBe(22_000);

@@ -42,6 +42,7 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
   kling_4p0: "Up to 30 seconds in 4K",
   kling_4p5: "Up to 45 seconds at 1080p",
   minimax_h3: "2K video with multi-media refs",
+  minimax_h3_max: "480p or 768p with mixed media references",
   seedance_1p0_lite: "Fast, lightweight video clips",
   seedance_1p5_pro: "Keyframes with synced audio",
   happy_horse_1p0: "Expressive motion from a frame",
