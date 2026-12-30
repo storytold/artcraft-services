@@ -132,6 +132,12 @@ pub async fn run_authenticated_video_generation(
     return Err(CommonWebError::NotFound);
   }
 
+  if request.model == Some(CommonVideoModel::MinimaxH3Max)
+    && !server_state.inference_providers.minimax_h3_kinovi_web_enabled
+  {
+    return Err(CommonWebError::NotFound);
+  }
+
   let seedance_draft = validate_seedance_draft(request)?;
   let is_seedance_preview = matches!(seedance_draft, Some(SeedanceDraftInput::Preview));
   let debug_log_event_token = DebugLogEventToken::generate();
@@ -171,7 +177,7 @@ pub async fn run_authenticated_video_generation(
   if is_seedance_preview {
     router_builder.resolution = Some(RouterResolution::FourEightyP);
   }
-  let minimax_h3_on_kinovi = request.model == Some(CommonVideoModel::MinimaxH3)
+  let minimax_h3_on_kinovi = matches!(request.model, Some(CommonVideoModel::MinimaxH3 | CommonVideoModel::MinimaxH3Max))
     && server_state.inference_providers.minimax_h3_kinovi_web_enabled;
   if minimax_h3_on_kinovi {
     validate_kinovi_minimax_h3_inputs(&router_builder)
@@ -370,7 +376,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // ==================== PIPELINE DISPATCH ==================== //
 
   let kinovi_account = match request.model {
-    Some(CommonVideoModel::MinimaxH3) if minimax_h3_on_kinovi => KinoviAccount::BytePlusUltra,
+    Some(CommonVideoModel::MinimaxH3 | CommonVideoModel::MinimaxH3Max) if minimax_h3_on_kinovi => KinoviAccount::BytePlusUltra,
     // These models use the shared Kinovi Studio account.
     Some(CommonVideoModel::Wan3p0 | CommonVideoModel::Wan3p0Prime | CommonVideoModel::HappyWan1p0 | CommonVideoModel::Magi2 | CommonVideoModel::Kling4p5) => KinoviAccount::BytePlusUltra,
     // BytePlus Ultra

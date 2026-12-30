@@ -1,6 +1,7 @@
-use kinovi_web_client::generate::video::generate_minimax_h3::MinimaxH3Resolution;
+use kinovi_web_client::generate::video::generate_minimax_h3::MinimaxH3Tier;
 
 use crate::api::router_resolution::RouterResolution;
+use crate::api::router_video_model::RouterVideoModel;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
 use crate::generate::generate_video::providers::fal::minimax_h3::build::check_reference_counts;
@@ -19,7 +20,7 @@ const RATE_SCALE: u64 = 100 * 1_000; // Hundredths of a cent × milliseconds.
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct KinoviMinimaxH3Cost {
-  pub resolution: MinimaxH3Resolution,
+  pub tier: MinimaxH3Tier,
   pub duration_seconds: u16,
   pub reference_image_count: usize,
   pub reference_video_input_millis: Option<u64>,
@@ -43,11 +44,16 @@ pub fn estimate_kinovi_minimax_h3_image_retail(
 
 impl KinoviMinimaxH3Cost {
   pub fn from_builder(builder: &GenerateVideoRequestBuilder) -> Result<Self, ArtcraftRouterError> {
-    // Preserve the resolution aliases supported by ArtCraft clients.
-    let resolution = match builder.resolution {
-      Some(RouterResolution::HalfK | RouterResolution::FourEightyP | RouterResolution::SevenTwentyP) =>
-        MinimaxH3Resolution::SevenSixtyEightP,
-      _ => MinimaxH3Resolution::TwoK,
+    let tier = match (builder.model, builder.resolution) {
+      (RouterVideoModel::MinimaxH3Max, Some(RouterResolution::FourEightyP)) => MinimaxH3Tier::Max480p,
+      // ArtCraft's existing 720p wire value selects native 768p on both H3 models.
+      (RouterVideoModel::MinimaxH3Max, None | Some(RouterResolution::SevenTwentyP)) => MinimaxH3Tier::Max768p,
+      (RouterVideoModel::MinimaxH3Max, _) => return Err(ArtcraftRouterError::InvalidInput(
+        "MiniMax H3 Max supports 480p and 768p".to_owned(),
+      )),
+      (_, Some(RouterResolution::HalfK | RouterResolution::FourEightyP | RouterResolution::SevenTwentyP)) =>
+        MinimaxH3Tier::Standard768p,
+      _ => MinimaxH3Tier::Standard2k,
     };
     let (images, videos, _) = builder.reference_counts();
     let reference_video_input_millis = if videos == 0 {
@@ -59,8 +65,8 @@ impl KinoviMinimaxH3Cost {
     };
 
     Ok(Self {
-      resolution,
-      duration_seconds: plan_minimax_h3_duration(builder.duration_seconds)?,
+      tier,
+      duration_seconds: plan_minimax_h3_duration(builder)?,
       reference_image_count: images,
       reference_video_input_millis,
     })
@@ -81,14 +87,18 @@ impl KinoviMinimaxH3Cost {
   }
 
   fn scaled_cost(self) -> Option<u64> {
-    let rate = match self.resolution {
-      MinimaxH3Resolution::SevenSixtyEightP => RATE_768P,
-      MinimaxH3Resolution::TwoK => RATE_2K,
+    // https://kinovi.ai/models/minimax-h3-max-reference-to-video
+    // Max has different input and output rates and includes only two images.
+    let (output_rate, input_rate, included_images, image_rate) = match self.tier {
+      MinimaxH3Tier::Standard768p => (RATE_768P, RATE_768P, INCLUDED_IMAGES, EXTRA_IMAGE_RATE),
+      MinimaxH3Tier::Standard2k => (RATE_2K, RATE_2K, INCLUDED_IMAGES, EXTRA_IMAGE_RATE),
+      MinimaxH3Tier::Max480p => (447, 501, 2, 677),
+      MinimaxH3Tier::Max768p => (677, 1_313, 2, 677),
     };
-    let extra_images = self.reference_image_count.saturating_sub(INCLUDED_IMAGES) as u64;
+    let extra_images = self.reference_image_count.saturating_sub(included_images) as u64;
     self.reference_video_input_millis.map(|input_millis| {
-      let billable_millis = u64::from(self.duration_seconds) * 1_000 + input_millis;
-      rate * billable_millis + extra_images * EXTRA_IMAGE_RATE * 1_000
+      (output_rate * u64::from(self.duration_seconds) + extra_images * image_rate) * 1_000
+        + input_rate * input_millis
     })
   }
 }
@@ -111,9 +121,9 @@ mod tests {
 
   #[test]
   fn applies_supplier_output_reference_and_extra_image_rates() {
-    let output_only = KinoviMinimaxH3Cost { resolution: MinimaxH3Resolution::TwoK, duration_seconds: 10, reference_image_count: 5, reference_video_input_millis: Some(0) };
+    let output_only = KinoviMinimaxH3Cost { tier: MinimaxH3Tier::Standard2k, duration_seconds: 10, reference_image_count: 5, reference_video_input_millis: Some(0) };
     assert_eq!(output_only.estimate_supplier().cost_in_usd_cents, Some(109));
-    let references = KinoviMinimaxH3Cost { resolution: MinimaxH3Resolution::SevenSixtyEightP, reference_image_count: 7, reference_video_input_millis: Some(10_000), ..output_only };
+    let references = KinoviMinimaxH3Cost { tier: MinimaxH3Tier::Standard768p, reference_image_count: 7, reference_video_input_millis: Some(10_000), ..output_only };
     assert_eq!(references.estimate_supplier().cost_in_usd_cents, Some(141));
     let unmeasured_video = KinoviMinimaxH3Cost { reference_video_input_millis: None, ..references };
     assert_eq!(unmeasured_video.estimate_supplier().cost_in_usd_cents, None);
@@ -121,23 +131,45 @@ mod tests {
 
   #[test]
   fn marks_up_the_total_supplier_cost_before_rounding() {
-    use MinimaxH3Resolution::{SevenSixtyEightP, TwoK};
-    for (resolution, duration_seconds, input_millis, reference_image_count, expected_credits) in [
-      (SevenSixtyEightP, 5, 0, 0, 39),
-      (TwoK, 5, 0, 5, 63),
-      (TwoK, 10, 0, 0, 125),
-      (TwoK, 10, 3_000, 1, 162),
-      (TwoK, 5, 15_000, 5, 250),
-      (SevenSixtyEightP, 10, 10_000, 7, 162),
-      (TwoK, 5, 2_125, 6, 92),
+    use MinimaxH3Tier::{Standard768p, Standard2k};
+    for (tier, duration_seconds, input_millis, reference_image_count, expected_credits) in [
+      (Standard768p, 5, 0, 0, 39),
+      (Standard2k, 5, 0, 5, 63),
+      (Standard2k, 10, 0, 0, 125),
+      (Standard2k, 10, 3_000, 1, 162),
+      (Standard2k, 5, 15_000, 5, 250),
+      (Standard768p, 10, 10_000, 7, 162),
+      (Standard2k, 5, 2_125, 6, 92),
     ] {
       let cost = KinoviMinimaxH3Cost {
-        resolution, duration_seconds, reference_image_count, reference_video_input_millis: Some(input_millis),
+        tier, duration_seconds, reference_image_count, reference_video_input_millis: Some(input_millis),
       };
       let retail = cost.estimate_retail().unwrap();
       assert_eq!(retail.cost_in_credits, Some(expected_credits));
       assert_eq!(retail.cost_in_usd_cents, Some(expected_credits));
       assert_eq!(cost.estimate_supplier().cost_in_credits, None);
+    }
+  }
+
+  #[test]
+  fn max_prices_input_and_output_separately_then_rounds_once() {
+    use MinimaxH3Tier::{Max480p, Max768p};
+    for (tier, seconds, millis, images, cents, credits) in [
+      (Max480p, 5, 0, 0, 23, 26),
+      (Max768p, 5, 0, 2, 34, 39),
+      (Max768p, 5, 0, 3, 41, 47),
+      (Max480p, 5, 2_125, 3, 40, 46),
+      (Max768p, 5, 2_125, 3, 69, 79),
+      (Max480p, 15, 15_000, 9, 190, 219),
+      (Max768p, 15, 15_000, 9, 346, 398),
+    ] {
+      let cost = KinoviMinimaxH3Cost {
+        tier, duration_seconds: seconds, reference_image_count: images, reference_video_input_millis: Some(millis),
+      };
+      assert_eq!(cost.estimate_supplier().cost_in_usd_cents, Some(cents));
+      assert_eq!(cost.estimate_retail().unwrap().cost_in_credits, Some(credits));
+      let unknown = KinoviMinimaxH3Cost { reference_video_input_millis: None, ..cost };
+      assert!(unknown.estimate_retail().is_err());
     }
   }
 

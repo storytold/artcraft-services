@@ -52,6 +52,10 @@ pub async fn omni_gen_video_models_handler(
     remove_models(&mut response, &[CommonVideoModel::Seedance2p6Flash]);
   }
 
+  if !server_state.inference_providers.minimax_h3_kinovi_web_enabled {
+    remove_models(&mut response, &[CommonVideoModel::MinimaxH3Max]);
+  }
+
   if !can_see_minimax(&http_request, &server_state).await? {
     remove_models(&mut response, &MINIMAX_GATED_MODELS);
   }
@@ -164,6 +168,9 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
   }
   if version.unwrap_or(1) < 5 {
     remove_models(&mut response, &[CommonVideoModel::MuseVideo2]);
+  }
+  if version.unwrap_or(1) < 8 {
+    remove_models(&mut response, &[CommonVideoModel::MinimaxH3Max]);
   }
   if version.unwrap_or(1) < 7 {
     remove_models(&mut response, &[CommonVideoModel::Kling4p5]);
@@ -329,6 +336,27 @@ mod tests {
           assert_eq!(model.aspect_ratio_options.as_deref(), Some(fixed_ratios.as_slice()));
           assert_eq!(model.resolution_options.as_deref(), Some(expected_resolutions.as_slice()));
         }
+      }
+    }
+  }
+
+  #[test]
+  fn minimax_h3_max_is_distinct_and_requires_catalog_v8() {
+    use enums::common::generation::common_resolution::CommonResolution;
+
+    for version in [None, Some(7), Some(8)] {
+      let catalog = video_models_for_catalog_version(version);
+      let max = catalog.models.iter().find(|item| item.model == CommonVideoModel::MinimaxH3Max);
+      assert_eq!(max.is_some(), version == Some(8));
+      assert_eq!(catalog.providers.iter().flat_map(|p| &p.models)
+        .any(|item| item.model == CommonVideoModel::MinimaxH3Max), max.is_some());
+      let standard = catalog.models.iter().find(|item| item.model == CommonVideoModel::MinimaxH3).unwrap();
+      assert_eq!(standard.resolution_default, Some(CommonResolution::TwoK));
+      if let Some(max) = max {
+        assert_eq!(max.full_name.as_deref(), Some("MiniMax H3 Max"));
+        assert_eq!(max.resolution_options.as_deref(), Some([CommonResolution::FourEightyP, CommonResolution::SevenTwentyP].as_slice()));
+        assert_eq!((max.duration_seconds_min, max.duration_seconds_max), (Some(5), Some(15)));
+        assert_eq!((max.image_references_max, max.video_references_max, max.audio_references_max), (Some(9), Some(3), Some(3)));
       }
     }
   }

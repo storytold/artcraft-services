@@ -56,6 +56,7 @@ import {
   startVideoPolling,
   type GenerateVideoParams,
 } from "./generate-video-api";
+import { h3MaxReferences } from "./h3-max-references";
 import {
   AspectRatioIcon,
   AutoIcon,
@@ -232,7 +233,7 @@ async function buildVideoRefsToAdd(
       toast.error("Could not read video file");
       continue;
     }
-    if (total + duration > maxTotalDuration) {
+    if (Math.round((total + duration) * 1000) > maxTotalDuration * 1000) {
       toast.error(
         `Video too long — max ${maxTotalDuration}s total (${Number((maxTotalDuration - total).toFixed(2))}s remaining)`,
       );
@@ -494,6 +495,7 @@ export default function CreateVideo() {
     (selectedModel?.output_format_options?.length ?? 0) > 0;
   const hasSound = !!selectedModel?.show_generate_with_sound_toggle;
   const isMuseVideo2 = selectedModel?.model === "muse_video_2";
+  const isH3Max = selectedModel?.model === "minimax_h3_max";
   const isHappyWanPrime = selectedModel?.model === "happy_wan_prime";
   const transformOperations = selectedModel?.video_transform_operations;
   const happyWanOperations = selectedModel?.happy_wan_operations;
@@ -566,7 +568,8 @@ export default function CreateVideo() {
       selectedModel?.aspect_ratio_default,
     ) ?? ui.selectedSize;
   const kling45Keyframes = isKling45 && !isReferenceMode && referenceImages.length > 0;
-  const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes;
+  const h3MaxKeyframes = isH3Max && !isReferenceMode && referenceImages.length > 0;
+  const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes || h3MaxKeyframes;
   const inheritsAspectRatio = inheritsFirstFrameRatio || !!happyWanOperation;
   const generationAspectRatio = inheritsAspectRatio ? undefined : selectedSize;
   const hasSizeOptions =
@@ -629,8 +632,11 @@ export default function CreateVideo() {
   const lightbox = useLightboxNav(flatItems);
 
   // The cost API takes whole-millisecond hints. Generation measures the files server-side.
+  const h3Max = isH3Max && isReferenceMode
+    ? h3MaxReferences(referenceVideos, referenceAudios)
+    : undefined;
   const totalInputVideoDurationMillis =
-    isReferenceMode && supportsVideoRefs && referenceVideos.length > 0
+    isReferenceMode && supportsVideoRefs && referenceVideos.length > 0 && !h3Max?.probeVideos
       ? Math.round(referenceVideos.reduce((sum, vid) => sum + vid.duration, 0) * 1000)
       : undefined;
   const totalInputAudioDurationMillis =
@@ -643,7 +649,7 @@ export default function CreateVideo() {
     [referenceVideos],
   );
   // A combined duration alone cannot tell the quote which part belongs to the source.
-  const quoteVideoTokens = happyWanOperation && isHappyWanPrime && referenceVideos.length > 1
+  const quoteVideoTokens = h3Max?.probeVideos || (happyWanOperation && isHappyWanPrime && referenceVideos.length > 1)
     ? usedVideoTokens
     : undefined;
 
@@ -674,6 +680,8 @@ export default function CreateVideo() {
     } else if (videoTransformOperation === "edit" && (totalInputVideoDurationMillis ?? 0) > 30_000) {
       videoInputError = "Source videos for editing must total 30 seconds or less.";
     }
+  } else if (h3Max) {
+    videoInputError = h3Max.error;
   } else if (isSeedance26 && isReferenceMode) {
     if ([...referenceVideos, ...referenceAudios].some(({ duration }) => duration > 0 && duration < 2)) {
       videoInputError = "Each Seedance 2.6 reference video or audio clip must be at least 2 seconds.";
@@ -696,7 +704,7 @@ export default function CreateVideo() {
     referenceImageCount: isReferenceMode && supportsImagePrompts ? referenceImages.length : 0,
     referenceVideoCount: isReferenceMode && supportsVideoRefs ? referenceVideos.length : 0,
     referenceVideoMediaTokens: quoteVideoTokens,
-    referenceAudioCount: (isMuseVideo2 || happyWanOperation) && isReferenceMode && supportsAudioRefs
+    referenceAudioCount: (isH3Max || isMuseVideo2 || happyWanOperation) && isReferenceMode && supportsAudioRefs
       ? referenceAudios.length
       : 0,
     generateAudio: hasSound ? generateWithSound : undefined,
@@ -850,7 +858,9 @@ export default function CreateVideo() {
       selectedModel?.resolution_options
         ? [
             ...selectedModel.resolution_options.map((r) => ({
-              label: RES_LABELS[r] ?? r,
+              // The existing H3 API tier named seven_twenty_p renders at 768p.
+              label: isH3Max && r === "seven_twenty_p" ? "768p" : RES_LABELS[r] ?? r,
+              action: r,
               selected: !seedanceDraft && r === resolution,
             })),
             ...(selectedModel.seedance_draft_supported
@@ -858,7 +868,7 @@ export default function CreateVideo() {
               : []),
           ]
         : null,
-    [selectedModel, resolution, seedanceDraft],
+    [selectedModel, resolution, seedanceDraft, isH3Max],
   );
   const bitrateItems = useMemo(
     (): PopoverItem[] | null =>
@@ -1162,7 +1172,7 @@ export default function CreateVideo() {
     (item: PopoverItem) => {
       const draft = item.action === "seedance-draft";
       setDraftPreviewSelected(draft);
-      if (!draft) setResolution(LABEL_TO_RES[item.label] ?? item.label);
+      if (!draft) setResolution(item.action ?? LABEL_TO_RES[item.label] ?? item.label);
     },
     [setResolution],
   );
@@ -1330,15 +1340,15 @@ export default function CreateVideo() {
         if (!url) continue;
         const duration =
           item.durationMillis != null
-            ? Math.round(item.durationMillis / 1000)
+            ? item.durationMillis / 1000
             : await getAudioDurationFromUrl(url);
         if (duration <= 0) {
           toast.error("Could not read audio file");
           continue;
         }
-        if (total + duration > maxAudioRefDurationTotal) {
+        if (Math.round((total + duration) * 1000) > maxAudioRefDurationTotal * 1000) {
           toast.error(
-            `Audio too long — max ${maxAudioRefDurationTotal}s total (${maxAudioRefDurationTotal - total}s remaining)`,
+            `Audio too long — max ${maxAudioRefDurationTotal}s total (${Number((maxAudioRefDurationTotal - total).toFixed(2))}s remaining)`,
           );
           continue;
         }

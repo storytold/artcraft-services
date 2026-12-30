@@ -682,8 +682,8 @@ export const PromptBoxVideo = ({
 
   const refDeckGroupHints = {
     image: `${referenceImages.length}/${maxImageCount}`,
-    video: `${referenceVideos.length}/${maxVideoCount} · ${totalVideoRefSeconds}/${maxVideoTotalSec}s`,
-    audio: `${referenceAudios.length}/${maxAudioCount} · ${totalAudioRefSeconds}/${maxAudioTotalSec}s`,
+    video: `${referenceVideos.length}/${maxVideoCount} · ${Number(totalVideoRefSeconds.toFixed(2))}/${maxVideoTotalSec}s`,
+    audio: `${referenceAudios.length}/${maxAudioCount} · ${Number(totalAudioRefSeconds.toFixed(2))}/${maxAudioTotalSec}s`,
   };
 
   const renderReferenceDeck = (alwaysExpanded?: boolean) => (

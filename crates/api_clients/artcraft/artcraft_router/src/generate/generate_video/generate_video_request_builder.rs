@@ -238,7 +238,7 @@ impl GenerateVideoRequestBuilder {
       (RouterProvider::Artcraft, RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash) => build_artcraft_seedance_2p6(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Magi2) => build_kinovi_magi_2(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Kling4p5) => build_kinovi_kling_4p5(self),
-      (RouterProvider::KinoviWeb, RouterVideoModel::MinimaxH3) => build_kinovi_minimax_h3(self),
+      (RouterProvider::KinoviWeb, RouterVideoModel::MinimaxH3 | RouterVideoModel::MinimaxH3Max) => build_kinovi_minimax_h3(self),
       (RouterProvider::KinoviWeb, RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash) => build_kinovi_seedance_2p6(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo) => build_artcraft_grok_imagine_video(self),
       (RouterProvider::Artcraft, RouterVideoModel::GrokImagineVideo1p5) => build_artcraft_grok_imagine_video_1p5(self),
