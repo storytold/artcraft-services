@@ -91,6 +91,29 @@ describe("QuickTime reference uploads", () => {
     expect(toast.error).toHaveBeenCalledWith("Total audio duration cannot exceed 15s");
   });
 
+  it("allows exactly 15,000 ms of audio and rejects one millisecond more", async () => {
+    const uploadAudio = vi.fn(async () => {});
+    const { result } = renderHook(() => useDeckMedia({
+      referenceImages: [],
+      setReferenceImages: vi.fn(),
+      maxImages: 0,
+      referenceAudios: [2.2, 5.9].map((duration, i) => ({ duration, id: String(i), url: "blob:ref" })),
+      setReferenceAudios: vi.fn(),
+      maxAudios: 3,
+      maxAudioTotalSec: 15,
+      uploadAudio,
+    }));
+    // 2.2 + 5.9 + 6.9 evaluates to 15.000000000000002 in JS.
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get")
+      .mockReturnValueOnce(6.9).mockReturnValueOnce(6.901);
+    const clip = new File(["a"], "ref.mp3", { type: "audio/mpeg" });
+    await act(async () => { await result.current.processAudioFiles([clip]); });
+    expect(uploadAudio).toHaveBeenCalledTimes(1);
+    await act(async () => { await result.current.processAudioFiles([clip]); });
+    expect(uploadAudio).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith("Total audio duration cannot exceed 15s");
+  });
+
   it("still enforces video duration limits for QuickTime", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(31);
     const { result, uploadVideo } = setup(true);

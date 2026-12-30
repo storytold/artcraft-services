@@ -234,7 +234,7 @@ async function buildVideoRefsToAdd(
       toast.error("Could not read video file");
       continue;
     }
-    if (total + duration > maxTotalDuration) {
+    if (Math.round((total + duration) * 1000) > maxTotalDuration * 1000) {
       toast.error(
         `Video too long — max ${maxTotalDuration}s total (${Number((maxTotalDuration - total).toFixed(2))}s remaining)`,
       );
@@ -1340,7 +1340,7 @@ export default function CreateVideo() {
           toast.error("Could not read audio file");
           continue;
         }
-        if (total + duration > maxAudioRefDurationTotal) {
+        if (Math.round((total + duration) * 1000) > maxAudioRefDurationTotal * 1000) {
           toast.error(
             `Audio too long — max ${maxAudioRefDurationTotal}s total (${Number((maxAudioRefDurationTotal - total).toFixed(2))}s remaining)`,
           );

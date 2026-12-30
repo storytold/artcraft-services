@@ -378,7 +378,7 @@ export function useDeckMedia<
       const duration = await getVideoDuration(file);
       const currentTotal = committed.reduce((sum, v) => sum + v.duration, 0);
 
-      if (currentTotal + duration > maxVideoTotalSec) {
+      if (Math.round((currentTotal + duration) * 1000) > maxVideoTotalSec * 1000) {
         toast.error(`Total video duration cannot exceed ${maxVideoTotalSec}s`, {
           id: "video-ref-limit",
         });
@@ -457,7 +457,7 @@ export function useDeckMedia<
         0,
       );
 
-      if (currentTotal + duration > maxAudioTotalSec) {
+      if (Math.round((currentTotal + duration) * 1000) > maxAudioTotalSec * 1000) {
         toast.error(`Total audio duration cannot exceed ${maxAudioTotalSec}s`);
         break;
       }
@@ -591,7 +591,7 @@ export function useDeckMedia<
         for (let i = 0; i < itemsToProcess.length; i++) {
           const item = itemsToProcess[i]!;
           const duration = durations[i]!;
-          if (currentTotal + duration > maxVideoTotalSec) {
+          if (Math.round((currentTotal + duration) * 1000) > maxVideoTotalSec * 1000) {
             exceeded = true;
             break;
           }
@@ -655,7 +655,7 @@ export function useDeckMedia<
         for (let i = 0; i < itemsToProcess.length; i++) {
           const item = itemsToProcess[i]!;
           const duration = durations[i]!;
-          if (currentTotal + duration > maxAudioTotalSec) {
+          if (Math.round((currentTotal + duration) * 1000) > maxAudioTotalSec * 1000) {
             exceeded = true;
             break;
           }

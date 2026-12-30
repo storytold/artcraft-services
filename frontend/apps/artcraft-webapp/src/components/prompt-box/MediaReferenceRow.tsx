@@ -77,11 +77,11 @@ export const MediaReferenceRow = ({
 
   const canAddVideo =
     referenceVideos.length < maxVideoCount &&
-    totalVideoDuration < maxVideoRefDuration &&
+    Math.round(totalVideoDuration * 1000) < maxVideoRefDuration * 1000 &&
     !uploadingVideo;
   const canAddAudio =
     referenceAudios.length < maxAudioCount &&
-    totalAudioDuration < maxAudioRefDuration &&
+    Math.round(totalAudioDuration * 1000) < maxAudioRefDuration * 1000 &&
     !uploadingAudio;
 
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -104,7 +104,7 @@ export const MediaReferenceRow = ({
       return;
     }
     const currentTotal = baseVideos.reduce((sum, v) => sum + v.duration, 0);
-    if (currentTotal + duration > maxVideoRefDuration) {
+    if (Math.round((currentTotal + duration) * 1000) > maxVideoRefDuration * 1000) {
       toast.error(
         `Video too long — max ${maxVideoRefDuration}s total (${Number((maxVideoRefDuration - currentTotal).toFixed(2))}s remaining)`,
       );
@@ -162,7 +162,7 @@ export const MediaReferenceRow = ({
       return;
     }
     const currentTotal = baseAudios.reduce((sum, a) => sum + a.duration, 0);
-    if (currentTotal + duration > maxAudioRefDuration) {
+    if (Math.round((currentTotal + duration) * 1000) > maxAudioRefDuration * 1000) {
       toast.error(
         `Audio too long — max ${maxAudioRefDuration}s total (${Number((maxAudioRefDuration - currentTotal).toFixed(2))}s remaining)`,
       );
