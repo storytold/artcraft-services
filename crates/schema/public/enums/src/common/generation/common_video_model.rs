@@ -74,6 +74,9 @@ pub enum CommonVideoModel {
   #[serde(rename = "minimax_h3")]
   MinimaxH3,
 
+  #[serde(rename = "minimax_h3_max")]
+  MinimaxH3Max,
+
   #[serde(rename = "minimax_h3_turbo")]
   MinimaxH3Turbo,
 
@@ -203,6 +206,7 @@ impl CommonVideoModel {
       Self::Wan3p0 => CommonModelType::Wan3p0,
       Self::Wan3p0Prime => CommonModelType::Wan3p0Prime,
       Self::MinimaxH3 => CommonModelType::MinimaxH3,
+      Self::MinimaxH3Max => CommonModelType::MinimaxH3Max,
       Self::MinimaxH3Turbo => CommonModelType::MinimaxH3Turbo,
       Self::MinimaxH3Ultra => CommonModelType::MinimaxH3Ultra,
       Self::Seedance10Lite => CommonModelType::Seedance10Lite,
@@ -270,6 +274,7 @@ mod tests {
     assert_serialization(CommonVideoModel::Wan3p0, "wan_3p0");
     assert_serialization(CommonVideoModel::Wan3p0Prime, "wan_3p0_prime");
     assert_serialization(CommonVideoModel::MinimaxH3, "minimax_h3");
+    assert_serialization(CommonVideoModel::MinimaxH3Max, "minimax_h3_max");
     assert_serialization(CommonVideoModel::MinimaxH3Turbo, "minimax_h3_turbo");
     assert_serialization(CommonVideoModel::MinimaxH3Ultra, "minimax_h3_ultra");
     assert_serialization(CommonVideoModel::Seedance10Lite, "seedance_1p0_lite");
@@ -330,6 +335,7 @@ mod tests {
       ("wan_3p0", CommonVideoModel::Wan3p0),
       ("wan_3p0_prime", CommonVideoModel::Wan3p0Prime),
       ("minimax_h3", CommonVideoModel::MinimaxH3),
+      ("minimax_h3_max", CommonVideoModel::MinimaxH3Max),
       ("minimax_h3_turbo", CommonVideoModel::MinimaxH3Turbo),
       ("minimax_h3_ultra", CommonVideoModel::MinimaxH3Ultra),
       ("seedance_1p0_lite", CommonVideoModel::Seedance10Lite),
@@ -397,6 +403,7 @@ mod tests {
       CommonVideoModel::Wan3p0,
       CommonVideoModel::Wan3p0Prime,
       CommonVideoModel::MinimaxH3,
+      CommonVideoModel::MinimaxH3Max,
       CommonVideoModel::MinimaxH3Turbo,
       CommonVideoModel::MinimaxH3Ultra,
       CommonVideoModel::Seedance10Lite,
@@ -463,6 +470,7 @@ mod tests {
       (CommonVideoModel::Wan3p0, CommonModelType::Wan3p0),
       (CommonVideoModel::Wan3p0Prime, CommonModelType::Wan3p0Prime),
       (CommonVideoModel::MinimaxH3, CommonModelType::MinimaxH3),
+      (CommonVideoModel::MinimaxH3Max, CommonModelType::MinimaxH3Max),
       (CommonVideoModel::MinimaxH3Turbo, CommonModelType::MinimaxH3Turbo),
       (CommonVideoModel::MinimaxH3Ultra, CommonModelType::MinimaxH3Ultra),
       (CommonVideoModel::Seedance10Lite, CommonModelType::Seedance10Lite),

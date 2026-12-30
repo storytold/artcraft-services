@@ -495,6 +495,7 @@ export default function CreateVideo() {
     (selectedModel?.output_format_options?.length ?? 0) > 0;
   const hasSound = !!selectedModel?.show_generate_with_sound_toggle;
   const isMuseVideo2 = selectedModel?.model === "muse_video_2";
+  const isH3Max = selectedModel?.model === "minimax_h3_max";
   const isHappyWanPrime = selectedModel?.model === "happy_wan_prime";
   const transformOperations = selectedModel?.video_transform_operations;
   const happyWanOperations = selectedModel?.happy_wan_operations;
@@ -568,7 +569,8 @@ export default function CreateVideo() {
       selectedModel?.aspect_ratio_default,
     ) ?? ui.selectedSize;
   const kling45Keyframes = isKling45 && !isReferenceMode && referenceImages.length > 0;
-  const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes;
+  const h3MaxKeyframes = isH3Max && !isReferenceMode && referenceImages.length > 0;
+  const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes || h3MaxKeyframes;
   const inheritsAspectRatio = inheritsFirstFrameRatio || !!happyWanOperation;
   const generationAspectRatio = inheritsAspectRatio ? undefined : selectedSize;
   const hasSizeOptions =
@@ -676,6 +678,12 @@ export default function CreateVideo() {
     } else if (videoTransformOperation === "edit" && (totalInputVideoDurationMillis ?? 0) > 30_000) {
       videoInputError = "Source videos for editing must total 30 seconds or less.";
     }
+  } else if (isH3Max && isReferenceMode) {
+    if ([...referenceVideos, ...referenceAudios].some(({ duration }) => !Number.isFinite(duration) || duration < 2)) {
+      videoInputError = "Each MiniMax H3 Max video or audio reference must be at least 2 seconds.";
+    } else if ((totalInputVideoDurationMillis ?? 0) > 15_000 || (totalInputAudioDurationMillis ?? 0) > 15_000) {
+      videoInputError = "Use up to 15 seconds of video and 15 seconds of audio.";
+    }
   } else if (isSeedance26 && isReferenceMode) {
     if ([...referenceVideos, ...referenceAudios].some(({ duration }) => duration > 0 && duration < 2)) {
       videoInputError = "Each Seedance 2.6 reference video or audio clip must be at least 2 seconds.";
@@ -698,7 +706,7 @@ export default function CreateVideo() {
     referenceImageCount: isReferenceMode && supportsImagePrompts ? referenceImages.length : 0,
     referenceVideoCount: isReferenceMode && supportsVideoRefs ? referenceVideos.length : 0,
     referenceVideoMediaTokens: quoteVideoTokens,
-    referenceAudioCount: (isMuseVideo2 || happyWanOperation) && isReferenceMode && supportsAudioRefs
+    referenceAudioCount: (isH3Max || isMuseVideo2 || happyWanOperation) && isReferenceMode && supportsAudioRefs
       ? referenceAudios.length
       : 0,
     generateAudio: hasSound ? generateWithSound : undefined,
@@ -850,7 +858,9 @@ export default function CreateVideo() {
       selectedModel?.resolution_options
         ? [
             ...selectedModel.resolution_options.map((r) => ({
-              label: RES_LABELS[r] ?? r,
+              // The existing H3 API tier named seven_twenty_p renders at 768p.
+              label: isH3Max && r === "seven_twenty_p" ? "768p" : RES_LABELS[r] ?? r,
+              action: r,
               selected: !seedanceDraft && r === resolution,
             })),
             ...(selectedModel.seedance_draft_supported
@@ -858,7 +868,7 @@ export default function CreateVideo() {
               : []),
           ]
         : null,
-    [selectedModel, resolution, seedanceDraft],
+    [selectedModel, resolution, seedanceDraft, isH3Max],
   );
   const bitrateItems = useMemo(
     (): PopoverItem[] | null =>
@@ -1156,7 +1166,7 @@ export default function CreateVideo() {
     (item: PopoverItem) => {
       const draft = item.action === "seedance-draft";
       setDraftPreviewSelected(draft);
-      if (!draft) setResolution(LABEL_TO_RES[item.label] ?? item.label);
+      if (!draft) setResolution(item.action ?? LABEL_TO_RES[item.label] ?? item.label);
     },
     [setResolution],
   );

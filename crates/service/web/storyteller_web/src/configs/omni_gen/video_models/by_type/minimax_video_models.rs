@@ -8,7 +8,7 @@ use enums::common::generation::model_creator::ModelCreator;
 pub fn minimax_video_models() -> Vec<OmniGenVideoModelDetails> {
   let mut models = Vec::new();
 
-  models.push(OmniGenVideoModelDetails {
+  let standard = OmniGenVideoModelDetails {
     model: CommonVideoModel::MinimaxH3,
     model_creator: Some(ModelCreator::Hailuo),
     full_name: Some("MiniMax H3".to_string()),
@@ -44,6 +44,21 @@ pub fn minimax_video_models() -> Vec<OmniGenVideoModelDetails> {
     duration_seconds_max: Some(15),
     duration_seconds_default: Some(5),
     ..Default::default()
+  };
+  models.push(standard.clone());
+
+  // Max shares H3's frame and Omni inputs, but has separate rates and no 2K tier.
+  models.push(OmniGenVideoModelDetails {
+    model: CommonVideoModel::MinimaxH3Max,
+    full_name: Some("MiniMax H3 Max".to_owned()),
+    extra_info_short: Some("480p or 768p with mixed media references".to_owned()),
+    text_to_video_supported: Some(true),
+    text_prompt_max_length: Some(10_000),
+    resolution_options: Some(vec![CommonResolution::FourEightyP, CommonResolution::SevenTwentyP]),
+    resolution_default: Some(CommonResolution::SevenTwentyP),
+    batch_size_options: Some(vec![1]),
+    batch_size_default: Some(1),
+    ..standard
   });
 
   models.push(OmniGenVideoModelDetails {

@@ -135,6 +135,7 @@ export const getModelDisplayName = (
 
     // MiniMax (Hailuo)
     minimax_h3: "MiniMax H3",
+    minimax_h3_max: "MiniMax H3 Max",
 
     // Seedream / SeedEdit (ByteDance)
     seedream_4: "Seedream 4",
