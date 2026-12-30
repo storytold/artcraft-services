@@ -161,7 +161,7 @@ export const H3_OVERVIEW: string[] = [
   "MiniMax H3 is the newest generation model from MiniMax, the lab behind the Hailuo video family. Rather than a video-only specialist, H3 is a general-purpose multimodal model: it understands text, images, video, and audio as one unified input, and generates video with native stereo sound in a single pass.",
   "In practice, that shows up as a model that follows instructions unusually well. It renders on-screen text and brand marks accurately, transfers motion from reference footage, keeps characters and style consistent across multi-shot sequences, and produces clips up to 15 seconds at 2K by default, with a faster 768p mode for drafts.",
   "MiniMax is positioning H3 for commercial work (advertising, e-commerce, product design, game content) where control and accuracy matter more than lucky rolls. It is also priced aggressively: MiniMax says 2K output costs less than a third of comparable mainstream models.",
-  "On ArtCraft you don't have to take anyone's word for it. H3 generations are free right now: type a prompt at the top of this page and judge the model on your own footage.",
+  "Try a prompt at the top of this page. You can adjust the duration and resolution before spending credits.",
 ];
 
 export type ExampleVideo = {
@@ -236,9 +236,9 @@ export const H3_TIPS: Tip[] = [
 
 export const H3_FAQ: QA[] = [
   {
-    question: "Is MiniMax H3 really free on ArtCraft?",
+    question: "How much does MiniMax H3 cost on ArtCraft?",
     answer:
-      "Yes. MiniMax H3 generations are currently free for everyone with an ArtCraft account, and creating an account is free too. You can generate right here on this page. If that ever changes, the cost will be shown on the Generate button before you run anything.",
+      "MiniMax H3 uses ArtCraft credits. The Generate button shows the estimated cost for your selected settings. Signing in does not start a generation.",
   },
   {
     question: "What is MiniMax H3?",
@@ -268,7 +268,7 @@ export const H3_FAQ: QA[] = [
 ];
 
 export const H3_GATE_PERKS: string[] = [
-  "MiniMax H3 generations are free right now",
+  "Review the credit cost before generating",
   "Every video is saved to your personal library",
   "One account for the web app and the desktop app",
 ];
