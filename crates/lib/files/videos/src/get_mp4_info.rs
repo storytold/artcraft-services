@@ -6,6 +6,9 @@ use mp4::TrackType;
 
 use errors::{anyhow, AnyhowResult};
 
+/// Deepest nesting of container boxes that is followed.
+const MAX_DEPTH: usize = 16;
+
 #[derive(Debug, Clone)]
 pub struct Mp4Info {
   /// Framerate of the longest video track.
@@ -74,16 +77,9 @@ pub fn get_mp4_info<T: Seek + Read>(mut reader: T, file_size: u64) -> AnyhowResu
   })
 }
 
-/// Most boxes one file may contain before it is refused (real files have a few thousand at most).
-const MAX_BOXES: usize = 200_000;
-
-/// Deepest nesting of container boxes that is followed.
-const MAX_DEPTH: usize = 16;
-
 /// Walks the container boxes of an MP4 and fails if a nested box declares a size too small to
 /// hold its own header (including zero, which is only meaningful for a top-level box).
 fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: u64) -> AnyhowResult<()> {
-  let mut remaining_boxes = MAX_BOXES;
   // The parent determines which child types the parser actually opens.
   // Data references also have an explicit count instead of filling their container.
   let mut pending = vec![(0u64, file_size, 0usize, *b"root", u32::MAX)];
@@ -91,13 +87,13 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
   while let Some((mut position, end, depth, parent, mut entries)) = pending.pop() {
     let mut mdir = false;
     let mut lists = Vec::new();
+    // Every header sits at its own offset past its parent's header, so this reads at most
+    // file_size / 8 headers and needs no separate box cap.
     while position < end && entries > 0 {
       entries -= 1;
       if end - position < 8 {
         return Err(anyhow!("mp4 has a truncated box header"));
       }
-      remaining_boxes = remaining_boxes.checked_sub(1)
-          .ok_or_else(|| anyhow!("mp4 has too many boxes"))?;
 
       reader.seek(SeekFrom::Start(position))?;
       let mut header = [0u8; 8];
@@ -106,18 +102,21 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
       let declared_size = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as u64;
       let box_type: [u8; 4] = [header[4], header[5], header[6], header[7]];
 
-      let (header_len, size) = match declared_size {
-        1 => {
-          if end - position < 16 {
-            return Err(anyhow!("mp4 has a truncated extended header"));
-          }
-          let mut large = [0u8; 8];
-          reader.read_exact(&mut large)?;
-          (16u64, u64::from_be_bytes(large))
+      let (header_len, size) = if declared_size == 1 {
+        if end - position < 16 {
+          return Err(anyhow!("mp4 has a truncated extended header"));
         }
-        0 if depth == 0 => (8u64, end - position), // Top level: the box runs to the end of the file.
+        let mut large = [0u8; 8];
+        reader.read_exact(&mut large)?;
+        (16u64, u64::from_be_bytes(large))
+      } else {
+        (8u64, declared_size)
+      };
+      // The parser reads a zero largesize as a zero size, so both forms get the same treatment.
+      let size = match size {
+        0 if depth == 0 => end - position, // Top level: the box runs to the end of the file.
         0 => return Err(anyhow!("mp4 has a nested box with a zero size")),
-        size => (8u64, size),
+        size => size,
       };
 
       if size < header_len {
@@ -209,11 +208,11 @@ fn ensure_nested_boxes_make_progress<T: Seek + Read>(reader: &mut T, file_size: 
 #[cfg(test)]
 pub mod tests {
   use std::fs::File;
-  use std::io::BufReader;
+  use std::io::{BufReader, Cursor};
 
   use test_utils::test_file_path::test_file_path;
 
-  use crate::get_mp4_info::get_mp4_info;
+  use crate::get_mp4_info::{ensure_nested_boxes_make_progress, get_mp4_info, get_mp4_info_for_bytes_and_len};
 
   #[test]
   pub fn test_decode_mp4() {
@@ -232,20 +231,15 @@ pub mod tests {
     assert_eq!(info.height, 480);
   }
 
-  fn box_bytes(box_type: &[u8; 4], size: u32, payload: &[u8]) -> Vec<u8> {
-    let mut bytes = size.to_be_bytes().to_vec();
-    bytes.extend_from_slice(box_type);
-    bytes.extend_from_slice(payload);
-    bytes
-  }
-
   #[test]
   fn a_nested_box_with_zero_size_is_refused_instead_of_looping() {
-    let inner = box_bytes(b"trak", 0, &[]);
-    let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
-    let mut cursor = std::io::Cursor::new(moov.clone());
-    assert!(super::ensure_nested_boxes_make_progress(&mut cursor, moov.len() as u64).is_err());
-    assert!(get_mp4_info(std::io::Cursor::new(moov.clone()), moov.len() as u64).is_err());
+    // A zero size, and a zero largesize behind a size of 1.
+    for inner in [box_bytes(b"trak", 0, &[]), box_bytes(b"trak", 1, &[0; 8])] {
+      let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
+      let mut cursor = Cursor::new(moov.clone());
+      assert!(ensure_nested_boxes_make_progress(&mut cursor, moov.len() as u64).is_err());
+      assert!(get_mp4_info(Cursor::new(moov.clone()), moov.len() as u64).is_err());
+    }
   }
 
   #[test]
@@ -257,21 +251,21 @@ pub mod tests {
       box_bytes(b"meta", 20, &[&[0u8; 4][..], &box_bytes(b"free", 0, &[])].concat()),
     ] {
       let moov = box_bytes(b"moov", 8 + child.len() as u32, &child);
-      assert!(super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(&moov), moov.len() as u64).is_err());
-      assert!(super::get_mp4_info_for_bytes_and_len(&moov, moov.len()).is_err());
+      assert!(ensure_nested_boxes_make_progress(&mut Cursor::new(&moov), moov.len() as u64).is_err());
+      assert!(get_mp4_info_for_bytes_and_len(&moov, moov.len()).is_err());
     }
     let handler = box_bytes(b"hdlr", 32, &[0; 24]);
     for prefix in [vec![], vec![0; 4]] {
       let body = [prefix, handler.clone()].concat();
       let meta = box_bytes(b"meta", 8 + body.len() as u32, &body);
-      assert!(super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(&meta), meta.len() as u64).is_ok());
+      assert!(ensure_nested_boxes_make_progress(&mut Cursor::new(&meta), meta.len() as u64).is_ok());
     }
   }
 
   #[test]
   fn only_dispatched_children_are_scanned() {
     let wrap = |kind: &[u8; 4], bytes: &[u8]| box_bytes(kind, 8 + bytes.len() as u32, bytes);
-    let valid = |file: &[u8]| super::ensure_nested_boxes_make_progress(&mut std::io::Cursor::new(file), file.len() as u64).is_ok();
+    let valid = |file: &[u8]| ensure_nested_boxes_make_progress(&mut Cursor::new(file), file.len() as u64).is_ok();
     // mfra is skipped and edts reads a single header, not a loop over children.
     assert!(valid(&wrap(b"mfra", &[0; 8])));
     assert!(valid(&wrap(b"moov", &wrap(b"trak", &wrap(b"edts", &[0; 8])))));
@@ -302,17 +296,28 @@ pub mod tests {
   fn a_box_smaller_than_its_header_is_refused() {
     let inner = box_bytes(b"trak", 4, &[]);
     let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
-    let mut cursor = std::io::Cursor::new(moov.clone());
-    assert!(super::ensure_nested_boxes_make_progress(&mut cursor, moov.len() as u64).is_err());
+    let mut cursor = Cursor::new(moov.clone());
+    assert!(ensure_nested_boxes_make_progress(&mut cursor, moov.len() as u64).is_err());
   }
 
   #[test]
   fn well_formed_nesting_passes_and_a_top_level_zero_size_runs_to_the_end() {
     let inner = box_bytes(b"trak", 8, &[]);
     let moov = box_bytes(b"moov", 8 + inner.len() as u32, &inner);
-    let mut file = moov.clone();
-    file.extend(box_bytes(b"mdat", 0, &[1, 2, 3]));
-    let mut cursor = std::io::Cursor::new(file.clone());
-    assert!(super::ensure_nested_boxes_make_progress(&mut cursor, file.len() as u64).is_ok());
+    // A zero size, and a zero largesize behind a size of 1, both run to the end of the file.
+    for mdat in [box_bytes(b"mdat", 0, &[]), box_bytes(b"mdat", 1, &[0; 8])] {
+      let mut file = moov.clone();
+      file.extend(mdat);
+      file.extend_from_slice(&[1, 2, 3]);
+      let mut cursor = Cursor::new(file.clone());
+      assert!(ensure_nested_boxes_make_progress(&mut cursor, file.len() as u64).is_ok());
+    }
+  }
+
+  fn box_bytes(box_type: &[u8; 4], size: u32, payload: &[u8]) -> Vec<u8> {
+    let mut bytes = size.to_be_bytes().to_vec();
+    bytes.extend_from_slice(box_type);
+    bytes.extend_from_slice(payload);
+    bytes
   }
 }
