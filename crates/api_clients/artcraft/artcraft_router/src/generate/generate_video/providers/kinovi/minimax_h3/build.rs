@@ -7,10 +7,10 @@ use crate::generate::generate_video::video_generation_draft_or_request::VideoGen
 use super::cost::KinoviMinimaxH3Cost;
 use super::draft::KinoviMinimaxH3Draft;
 
-const MIN_DURATION_SECONDS: u16 = 4;
+pub const MIN_DURATION_SECONDS: u16 = 4;
 const MAX_DURATION_SECONDS: u16 = 15;
 const DEFAULT_DURATION_SECONDS: u16 = 5;
-const MAX_PROMPT_UTF16_UNITS: usize = 10_000;
+pub const MAX_PROMPT_UTF16_UNITS: u16 = 10_000;
 pub(super) const MIN_REFERENCE_DURATION_MILLIS: u64 = 2_000;
 pub(super) const MAX_REFERENCE_DURATION_MILLIS: u64 = 15_000;
 
@@ -24,7 +24,7 @@ pub fn build_kinovi_minimax_h3(builder: GenerateVideoRequestBuilder) -> Result<V
 
 pub fn validate_kinovi_minimax_h3_inputs(builder: &GenerateVideoRequestBuilder) -> Result<(), ArtcraftRouterError> {
   let prompt = builder.prompt.as_deref().unwrap_or_default().trim();
-  if prompt.is_empty() || prompt.encode_utf16().count() > MAX_PROMPT_UTF16_UNITS {
+  if prompt.is_empty() || prompt.encode_utf16().count() > usize::from(MAX_PROMPT_UTF16_UNITS) {
     return Err(invalid("MiniMax H3 requires a prompt of up to 10,000 characters"));
   }
 
