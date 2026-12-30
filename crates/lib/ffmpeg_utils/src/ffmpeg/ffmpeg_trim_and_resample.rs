@@ -1,5 +1,5 @@
 use anyhow::bail;
-use log::{error, info};
+use log::{error, info, warn};
 use std::path::Path;
 use std::io::Read;
 use std::process::{Command, Stdio};
@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use errors::AnyhowResult;
 use crate::ffmpeg::ffmpeg_timestamp_from_duration::ffmpeg_timestamp_from_duration;
+use crate::ffprobe::ffprobe_get_info::ffprobe_get_info;
 
 /// Longest an ffmpeg run may take before it is killed. Generous: re-encoding a long upload is slow,
 /// but the caller is an HTTP request handler.
@@ -14,7 +15,8 @@ const FFMPEG_DEADLINE: Duration = Duration::from_secs(15 * 60);
 
 /// With a requested frame rate, ffmpeg duplicates frames to fill gaps in the timeline, so a few
 /// frames spread over a very long timeline become millions of encoded frames. Output is capped at
-/// this many seconds of video (two hours, longer than any supported upload).
+/// this many seconds of video (two hours). Uploads have no duration limit of their own, so an input
+/// that would exceed the cap is refused before encoding when its duration is known.
 const MAX_RESAMPLED_OUTPUT_SECONDS: u64 = 2 * 60 * 60;
 
 /// How much of ffmpeg's stderr is kept for the error log.
@@ -23,6 +25,16 @@ const STDERR_TAIL_BYTES: usize = 4096;
 /// The maximum number of frames written when resampling to `frame_rate`.
 fn max_output_frames(frame_rate: u8) -> u64 {
   u64::from(frame_rate) * MAX_RESAMPLED_OUTPUT_SECONDS
+}
+
+/// The length of video the ffmpeg command below produces from an input of `input_duration`.
+/// `-to` is a position in the input, and it is only passed together with `-ss`.
+fn requested_output_duration(input_duration: Duration, maybe_start_offset: Option<Duration>, maybe_end_offset: Option<Duration>) -> Duration {
+  let end = match (maybe_start_offset, maybe_end_offset) {
+    (Some(_), Some(end_offset)) => end_offset.min(input_duration),
+    _ => input_duration,
+  };
+  end.saturating_sub(maybe_start_offset.unwrap_or_default())
 }
 
 pub struct Args<'a> {
@@ -43,6 +55,26 @@ pub fn ffmpeg_trim_and_resample(args: Args<'_>) -> AnyhowResult<()> {
 
   let maybe_new_frame_rate = args.maybe_new_frame_rate
       .map(|fps| format!("{}", fps));
+
+  // At the frame cap ffmpeg stops with a success status, so an input that is too long would come
+  // back shortened and be stored as if complete. Refuse it before encoding when its duration is
+  // known; `-frames:v` below stays as the backstop for inputs whose duration is missing or wrong.
+  if args.maybe_new_frame_rate.is_some() {
+    let maybe_input_duration = match ffprobe_get_info(args.video_input_path) {
+      Ok(info) => info.duration.map(|duration| Duration::from_millis(u64::from(duration.millis))),
+      Err(err) => {
+        warn!("Could not probe video before resampling: {:?}", err);
+        None
+      }
+    };
+    if let Some(input_duration) = maybe_input_duration {
+      let requested = requested_output_duration(input_duration, args.maybe_start_offset, args.maybe_end_offset);
+      if requested > Duration::from_secs(MAX_RESAMPLED_OUTPUT_SECONDS) {
+        bail!("video is too long to resample: {} seconds requested, at most {} seconds",
+            requested.as_secs(), MAX_RESAMPLED_OUTPUT_SECONDS);
+      }
+    }
+  }
 
   let mut command= Command::new("ffmpeg");
 
@@ -147,6 +179,18 @@ mod tests {
   fn output_frames_are_capped_by_the_frame_rate() {
     assert_eq!(max_output_frames(24), 24 * 7200);
     assert_eq!(max_output_frames(255), 255 * 7200);
+  }
+
+  #[test]
+  fn requested_length_follows_the_trim_offsets() {
+    let hour = Duration::from_secs(3600);
+    assert_eq!(requested_output_duration(3 * hour, None, None), 3 * hour);
+    assert_eq!(requested_output_duration(3 * hour, Some(hour), None), 2 * hour);
+    assert_eq!(requested_output_duration(3 * hour, Some(hour), Some(2 * hour)), hour);
+    // `-to` is not passed without `-ss`, and it cannot reach past the end of the input.
+    assert_eq!(requested_output_duration(3 * hour, None, Some(hour)), 3 * hour);
+    assert_eq!(requested_output_duration(3 * hour, Some(hour), Some(5 * hour)), 2 * hour);
+    assert_eq!(requested_output_duration(hour, Some(2 * hour), None), Duration::ZERO);
   }
 
   #[test]
