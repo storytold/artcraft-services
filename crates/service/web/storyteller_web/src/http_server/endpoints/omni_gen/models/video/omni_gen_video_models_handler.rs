@@ -42,6 +42,9 @@ pub async fn omni_gen_video_models_handler(
 ) -> Result<Json<OmniGenVideoModelsResponse>, CommonWebError> {
   let mut response = video_models_for_catalog_version(query.catalog_version);
 
+  if server_state.inference_providers.minimax_h3_kinovi_web_enabled {
+    apply_standard_h3_kinovi_limits(&mut response, query.catalog_version);
+  }
   if !server_state.inference_providers.happy_wan_enabled {
     remove_models(&mut response, &[CommonVideoModel::HappyWan1p0]);
   }
@@ -63,6 +66,20 @@ pub async fn omni_gen_video_models_handler(
   }
 
   Ok(Json(response))
+}
+
+// Keep the original limits for older desktop clients and the fal route.
+fn apply_standard_h3_kinovi_limits(response: &mut OmniGenVideoModelsResponse, version: Option<u16>) {
+  use artcraft_router::generate::generate_video::providers::kinovi::minimax_h3::build::{
+    MAX_PROMPT_UTF16_UNITS, MIN_DURATION_SECONDS,
+  };
+
+  if version.unwrap_or_default() >= 7 {
+    if let Some(model) = response.models.iter_mut().find(|item| item.model == CommonVideoModel::MinimaxH3) {
+      model.duration_seconds_min = Some(MIN_DURATION_SECONDS);
+      model.text_prompt_max_length = Some(MAX_PROMPT_UTF16_UNITS);
+    }
+  }
 }
 
 /// Whether the (optional) logged-in user holds a Minimax feature flag.
@@ -207,6 +224,21 @@ pub async fn can_see_happy_horse(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn standard_h3_limits_follow_kinovi_only_for_current_catalogs() {
+    for version in [None, Some(6), Some(7), Some(8)] {
+      let mut response = video_models_for_catalog_version(version);
+      let limits = |response: &OmniGenVideoModelsResponse| {
+        let model = response.models.iter().find(|item| item.model == CommonVideoModel::MinimaxH3).unwrap();
+        (model.duration_seconds_min, model.text_prompt_max_length, model.duration_seconds_default)
+      };
+      assert_eq!(limits(&response), (Some(5), Some(7_000), Some(5)));
+      apply_standard_h3_kinovi_limits(&mut response, version);
+      let expected = if version.unwrap_or_default() >= 7 { (4, 10_000) } else { (5, 7_000) };
+      assert_eq!(limits(&response), (Some(expected.0), Some(expected.1), Some(5)));
+    }
+  }
 
   #[test]
   fn seedance_flash_and_draft_are_exposed_in_the_web_catalog() {
