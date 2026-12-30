@@ -21,7 +21,7 @@ use crate::generate::generate_mesh::providers::artcraft::hunyuan_3d_3p1_smart_to
 use crate::generate::generate_mesh::providers::artcraft::hunyuan_3d_3p1_smart_topology::request::ArtcraftHunyuan3d3p1SmartTopologyRequestState;
 use crate::generate::generate_mesh::providers::artcraft::meshy_v6::cost::ArtcraftMeshyV6CostState;
 use crate::generate::generate_mesh::providers::artcraft::meshy_v6::request::ArtcraftMeshyV6RequestState;
-use crate::generate::generate_mesh::providers::artcraft::meshy_v7p1::ArtcraftMeshyV7p1RequestState;
+use crate::generate::generate_mesh::providers::artcraft::meshy_v7p1::request::ArtcraftMeshyV7p1RequestState;
 use crate::generate::generate_mesh::providers::artcraft::rodin_2p5_fast::cost::ArtcraftRodin2p5FastCostState;
 use crate::generate::generate_mesh::providers::artcraft::rodin_2p5_fast::request::ArtcraftRodin2p5FastRequestState;
 use crate::generate::generate_mesh::providers::artcraft::tripo3d_h3p1::cost::ArtcraftTripo3dH3p1CostState;
@@ -60,7 +60,7 @@ use crate::generate::generate_mesh::providers::fal::meshy_v6::cost::{
 use crate::generate::generate_mesh::providers::fal::meshy_v6::request::{
   FalMeshyV6ImageRequestState, FalMeshyV6TextRequestState,
 };
-use crate::generate::generate_mesh::providers::fal::meshy_v7p1::FalMeshyV7p1RequestState;
+use crate::generate::generate_mesh::providers::fal::meshy_v7p1::request::FalMeshyV7p1RequestState;
 use crate::generate::generate_mesh::providers::fal::rodin_2p5_fast::cost::{
   FalRodin2p5FastImageCostState, FalRodin2p5FastTextCostState,
 };
