@@ -11,7 +11,8 @@ use http_server_common::request::get_request_ip::get_request_ip;
 use crate::http_server::web_utils::bypass_header_secret::{bypass_secret_from_env, is_bypass_authorized};
 use limitation::{Error, Limiter};
 
-/// If this HTTP header is set, the rate limiter can be bypassed (eg. for debugging)
+/// The rate limiter is bypassed (eg. for debugging) only if this HTTP header carries the
+/// secret in `RATE_LIMIT_BYPASS_SECRET`. With no secret configured the bypass is disabled.
 const RATE_LIMIT_BYPASS_HEADER : &str = "limitless";
 const RATE_LIMIT_BYPASS_SECRET_ENV : &str = "RATE_LIMIT_BYPASS_SECRET";
 
