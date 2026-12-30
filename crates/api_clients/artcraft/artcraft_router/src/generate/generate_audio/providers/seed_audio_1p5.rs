@@ -201,7 +201,124 @@ fn invalid(message: &str) -> ArtcraftRouterError {
 
 #[cfg(test)]
 mod tests {
+  use tokens::tokens::media_files::MediaFileToken;
+
+  use crate::api::router_audio_model::RouterAudioModel;
+
   use super::*;
+
+  #[test]
+  fn seed_audio_15_quotes_separate_artcraft_credits_from_fal_costs() {
+    use SeedAudio15Mode::*;
+
+    // Include fractional minutes, missing source lengths and both sides of the speed cap.
+    for (mode, millis, speed, credits, cents) in [
+      (TextToAudio, None, None, Some(18), Some(15)),
+      (VideoDubbing, Some(10_000), Some(0.5), Some(24), Some(20)),
+      (VideoDubbing, Some(10_000), Some(2.0), Some(12), Some(10)),
+      (VideoTranslation, Some(4_100), None, Some(8), Some(7)),
+      (StemSeparation, Some(60_001), None, Some(19), Some(16)),
+      (VideoTranslation, None, None, None, None),
+      (StemSeparation, None, None, None, None),
+    ] {
+      let mut builder = GenerateAudioRequestBuilder {
+        provider: RouterProvider::Artcraft,
+        model: RouterAudioModel::SeedAudio1p5,
+        prompt: Some("Hello".into()),
+        seed_audio_mode: Some(mode),
+        source_duration_millis: millis,
+        speed,
+        ..Default::default()
+      };
+      match mode {
+        VideoTranslation | VideoDubbing => {
+          builder.video_reference = Some(VideoRef::MediaFileToken(MediaFileToken::new_from_str("mf_clip")));
+          if mode == VideoTranslation {
+            builder.target_language = Some("es-MX".into());
+          }
+        }
+        StemSeparation => {
+          builder.audio_references = Some(AudioListRef::MediaFileTokens(vec![MediaFileToken::new_from_str("mf_mix")]));
+        }
+        TextToAudio => {}
+      }
+      let artcraft = builder.clone().build2().unwrap();
+      assert!(matches!(artcraft.get_provider(), RouterProvider::Artcraft));
+      let quote = artcraft.estimate_cost().unwrap();
+      assert_eq!(quote.cost_in_credits, credits, "{mode:?}");
+      assert!(!quote.is_free);
+
+      builder.provider = RouterProvider::Fal;
+      if builder.video_reference.is_some() {
+        builder.video_reference = Some(VideoRef::Url("https://cdn.example/clip.mp4".into()));
+      }
+      if builder.audio_references.is_some() {
+        builder.audio_references = Some(AudioListRef::Urls(vec!["https://cdn.example/mix.wav".into()]));
+      }
+      let fal = builder.build2().unwrap();
+      assert!(matches!(fal.get_provider(), RouterProvider::Fal));
+      assert_eq!(fal.estimate_cost().unwrap().cost_in_usd_cents, cents, "{mode:?}");
+    }
+  }
+
+  #[test]
+  fn seed_audio_15_never_forwards_unresolved_media_tokens_to_fal() {
+    let token = MediaFileToken::new_from_str("mf_private");
+    let base = GenerateAudioRequestBuilder {
+      provider: RouterProvider::Fal,
+      model: RouterAudioModel::SeedAudio1p5,
+      prompt: Some("Hello".into()),
+      ..Default::default()
+    };
+    for request in [
+      GenerateAudioRequestBuilder {
+        audio_references: Some(AudioListRef::MediaFileTokens(vec![token.clone()])),
+        ..base.clone()
+      },
+      GenerateAudioRequestBuilder {
+        image_references: Some(ImageListRef::MediaFileTokens(vec![token.clone()])),
+        ..base.clone()
+      },
+      GenerateAudioRequestBuilder {
+        seed_audio_mode: Some(SeedAudio15Mode::VideoDubbing),
+        video_reference: Some(VideoRef::MediaFileToken(token)),
+        ..base
+      },
+    ] {
+      assert!(matches!(request.build2(), Err(ArtcraftRouterError::Client(ClientError::FalOnlySupportsUrls))));
+    }
+  }
+
+  #[test]
+  fn seed_audio_15_rejects_ambiguous_fal_references() {
+    let base = GenerateAudioRequestBuilder {
+      model: RouterAudioModel::SeedAudio1p5,
+      provider: RouterProvider::Fal,
+      prompt: Some("Hello".into()),
+      ..Default::default()
+    };
+    let image = "https://cdn.example/image.png".to_string();
+    let voice = "https://cdn.example/voice.wav".to_string();
+    for request in [
+      GenerateAudioRequestBuilder {
+        image_references: Some(ImageListRef::Urls(vec![image.clone(), image.clone()])),
+        ..base.clone()
+      },
+      GenerateAudioRequestBuilder {
+        image_references: Some(ImageListRef::Urls(vec![image])),
+        audio_references: Some(AudioListRef::Urls(vec![voice.clone()])),
+        ..base.clone()
+      },
+      GenerateAudioRequestBuilder {
+        seed_audio_mode: Some(SeedAudio15Mode::VideoDubbing),
+        audio_references: Some(AudioListRef::Urls(vec![voice; 7])),
+        video_reference: Some(VideoRef::Url("https://cdn.example/clip.mp4".into())),
+        ..base
+      },
+    ] {
+      assert!(matches!(request.build2(), Err(ArtcraftRouterError::InvalidInput(_))));
+    }
+  }
 
   #[test]
   fn seed_audio_15_routes_each_mode_to_its_own_payload() {
