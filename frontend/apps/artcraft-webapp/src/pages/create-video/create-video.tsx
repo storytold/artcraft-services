@@ -719,7 +719,7 @@ export default function CreateVideo() {
     const refItems: MentionItem[] = isReferenceMode
       ? [
           ...(supportsImagePrompts ? referenceImages : []).map((img, i) => ({
-            label: `@Image${i + 1}`,
+            label: isKling45 ? `@image_${i + 1}` : `@Image${i + 1}`,
             type: "image" as const,
             preview: img.url,
             // `url` is the thumbnail — the chip Preview modal renders at
@@ -748,6 +748,7 @@ export default function CreateVideo() {
     }));
     return [...refItems, ...charItems];
   }, [
+    isKling45,
     isReferenceMode,
     supportsVideoRefs,
     supportsImagePrompts,
