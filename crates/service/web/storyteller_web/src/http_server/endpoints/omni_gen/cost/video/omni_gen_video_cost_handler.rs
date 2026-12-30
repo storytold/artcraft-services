@@ -96,7 +96,7 @@ pub async fn omni_gen_video_cost_handler(
   }
   builder.provider = RouterProvider::Artcraft; // NB: User is paying for ArtCraft credits / generation
 
-  if request.model == Some(CommonVideoModel::MinimaxH3) {
+  if matches!(request.model, Some(CommonVideoModel::MinimaxH3 | CommonVideoModel::MinimaxH3Max)) {
     if let Some(server_state) = maybe_server_state.as_ref()
       .filter(|state| state.inference_providers.minimax_h3_kinovi_web_enabled)
     {
@@ -116,6 +116,9 @@ pub async fn omni_gen_video_cost_handler(
       }
       let estimate = estimate_kinovi_minimax_h3_retail(&builder).map_err(map_router_cost_error)?;
       return Ok(Json(cost_response(estimate)));
+    }
+    if request.model == Some(CommonVideoModel::MinimaxH3Max) {
+      return Err(CommonWebError::NotFound);
     }
   }
 
@@ -227,7 +230,7 @@ async fn probe_reference_videos(
   let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_muse = model == Some(CommonVideoModel::MuseVideo2);
   let is_seedance_2p6 = matches!(model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
-  let is_minimax_h3 = model == Some(CommonVideoModel::MinimaxH3);
+  let is_minimax_h3 = matches!(model, Some(CommonVideoModel::MinimaxH3 | CommonVideoModel::MinimaxH3Max));
   let requires_measurement = is_minimax_h3 || is_seedance_2p6 || is_happy_wan || is_muse
     || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {

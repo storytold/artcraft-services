@@ -24,6 +24,27 @@ pub(crate) struct Magi2Settings {
   pub(crate) aspect_ratio: CommonAspectRatio,
 }
 
+/// Validate the request shape before resolving or downloading any media.
+pub fn validate_magi_2_generation(builder: &GenerateVideoRequestBuilder) -> Result<(), ArtcraftRouterError> {
+  Magi2Settings::from_builder(builder)?;
+  if builder.prompt.as_deref().unwrap_or_default().trim().is_empty() {
+    return Err(invalid("MAGI-2 requires a prompt"));
+  }
+  Ok(())
+}
+
+/// Call separately for video and audio. Each has its own 30-second budget.
+pub fn validate_magi_2_reference_durations(durations_millis: &[Option<u64>]) -> Result<(), ArtcraftRouterError> {
+  let mut remaining = u64::from(MAX_REFERENCE_DURATION_SECONDS) * 1_000;
+  for duration in durations_millis {
+    let millis = duration.filter(|millis| *millis >= 2_000)
+      .ok_or_else(|| invalid("Each MAGI-2 reference clip must have a measurable duration of at least 2 seconds"))?;
+    remaining = remaining.checked_sub(millis)
+      .ok_or_else(|| invalid("MAGI-2 supports up to 30 seconds of video and 30 seconds of audio references"))?;
+  }
+  Ok(())
+}
+
 impl Magi2Settings {
   pub(crate) fn from_builder(builder: &GenerateVideoRequestBuilder) -> Result<Self, ArtcraftRouterError> {
     let has_keyframes = builder.start_frame.is_some();
@@ -58,7 +79,7 @@ impl Magi2Settings {
     if !(MIN_DURATION_SECONDS..=MAX_DURATION_SECONDS).contains(&duration) {
       return Err(invalid("MAGI-2 duration must be 4 to 30 seconds"));
     }
-    if builder.prompt.as_ref().is_some_and(|prompt| prompt.chars().count() > usize::from(MAX_PROMPT_CHARS)) {
+    if builder.prompt.as_ref().is_some_and(|prompt| prompt.trim().encode_utf16().count() > usize::from(MAX_PROMPT_CHARS)) {
       return Err(invalid("MAGI-2 prompts must be 15,000 characters or fewer"));
     }
     let aspect_ratio = match builder.aspect_ratio {
@@ -91,4 +112,31 @@ impl Magi2Settings {
 
 fn invalid(message: &str) -> ArtcraftRouterError {
   ArtcraftRouterError::InvalidInput(message.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn accepts_exact_clip_boundaries_and_rejects_unknown_or_excess_duration() {
+    for valid in [vec![], vec![Some(30_000)], vec![Some(2_000), Some(28_000)]] {
+      assert!(validate_magi_2_reference_durations(&valid).is_ok());
+    }
+    for invalid in [vec![None], vec![Some(1_999)], vec![Some(30_001)], vec![Some(2_000), Some(28_001)]] {
+      assert!(validate_magi_2_reference_durations(&invalid).is_err());
+    }
+  }
+
+  #[test]
+  fn matches_the_kinovi_web_utf16_limit_and_allows_promptless_quotes() {
+    let mut builder = GenerateVideoRequestBuilder::default();
+    assert!(Magi2Settings::from_builder(&builder).is_ok());
+    assert!(validate_magi_2_generation(&builder).is_err());
+    builder.prompt = Some("🎬".repeat(7_500));
+    assert!(validate_magi_2_generation(&builder).is_ok());
+    builder.prompt.as_mut().unwrap().push('a');
+    assert!(Magi2Settings::from_builder(&builder).is_err());
+    assert!(validate_magi_2_generation(&builder).is_err());
+  }
 }

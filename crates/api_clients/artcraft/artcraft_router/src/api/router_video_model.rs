@@ -58,6 +58,9 @@ pub enum RouterVideoModel {
   #[serde(rename = "minimax_h3")]
   MinimaxH3,
 
+  #[serde(rename = "minimax_h3_max")]
+  MinimaxH3Max,
+
   #[serde(rename = "minimax_h3_turbo")]
   MinimaxH3Turbo,
 
@@ -223,6 +226,7 @@ mod tests {
     // NB: This string must match `CommonVideoModel` — the two enums convert
     // via serde string round-trip in the omni handlers.
     assert_serde_round_trip(RouterVideoModel::MinimaxH3, "minimax_h3");
+    assert_serde_round_trip(RouterVideoModel::MinimaxH3Max, "minimax_h3_max");
   }
 
   #[test]

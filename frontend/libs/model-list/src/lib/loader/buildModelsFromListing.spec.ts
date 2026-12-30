@@ -24,6 +24,7 @@ describe("desktop catalog", () => {
       "seedance_2p0_mini",
       "flux_3",
       "minimax_h3",
+      "minimax_h3_max",
       "vidu_q3",
       "future_video_v99",
     ];

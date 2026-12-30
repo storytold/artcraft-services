@@ -159,25 +159,40 @@ export function signup(body: {
 
 // Omni-gen video generation. Only the fields the campaign promptbox sets;
 // nulls let the server apply model defaults, same as the Vite page.
-export function generateVideo(body: {
+type VideoSettings = {
   model: string;
-  prompt: string;
   aspectRatio?: string;
   resolution?: string;
   durationSeconds?: number;
   generateAudio?: boolean;
-}): Promise<ApiResult<{ jobToken: string }>> {
+};
+
+function videoSettings(body: VideoSettings) {
+  return {
+    model: body.model,
+    aspect_ratio: body.aspectRatio ?? null,
+    resolution: body.resolution ?? null,
+    duration_seconds: body.durationSeconds ?? null,
+    generate_audio: body.generateAudio ?? null,
+    video_batch_count: 1,
+  };
+}
+
+export function quoteVideo(settings: VideoSettings, signal: AbortSignal) {
+  return request<{ cost_in_credits?: number }>("/v1/omni_gen/cost/video", {
+    method: "POST",
+    body: videoSettings(settings),
+    signal,
+  });
+}
+
+export function generateVideo(body: VideoSettings & { prompt: string }): Promise<ApiResult<{ jobToken: string }>> {
   return request<{ inference_job_token?: string }>("/v1/omni_gen/generate/video", {
     method: "POST",
     body: {
-      model: body.model,
+      ...videoSettings(body),
       prompt: body.prompt,
       idempotency_token: crypto.randomUUID(),
-      aspect_ratio: body.aspectRatio ?? null,
-      resolution: body.resolution ?? null,
-      duration_seconds: body.durationSeconds ?? null,
-      generate_audio: body.generateAudio ?? null,
-      video_batch_count: 1,
       start_frame_image_media_token: null,
       end_frame_image_media_token: null,
       reference_image_media_tokens: null,

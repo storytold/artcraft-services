@@ -31,11 +31,11 @@ import {
 import { webappUrl } from "@/lib/links";
 
 export const metadata: Metadata = {
-  title: "MiniMax H3 Free in ArtCraft. AI Video with Native Sound. Try It Now.",
+  title: "MiniMax H3 in ArtCraft | AI Video with Native Sound",
   description:
-    "Generate MiniMax H3 videos for free in ArtCraft. Up to 15 seconds of 2K AI video with native stereo sound. Type a prompt and try MiniMax's new multimodal model right on the page.",
+    "Create up to 15 seconds of 2K video with native stereo sound. Choose your settings and see the credit cost before generating.",
   alternates: { canonical: "/minimax-h3" },
-  openGraph: { title: "MiniMax H3, Free in ArtCraft" },
+  openGraph: { title: "MiniMax H3 in ArtCraft" },
 };
 
 const HIGHLIGHT_ICONS = [
@@ -69,13 +69,13 @@ export default function MinimaxH3Page() {
       <CampaignHero
         id="minimax-h3"
         label={H3.name}
-        annotation="Generations are free right now"
+        annotation="See the credit cost before generating"
         title={
           <>
-            Try {H3.name}, <Accent>free</Accent> in ArtCraft.
+            Try <Accent>{H3.name}</Accent> in ArtCraft.
           </>
         }
-        lede="MiniMax's new multimodal model generates up to 15 seconds of 2K video with native stereo sound. Type a prompt and see for yourself: no credits, no charge."
+        lede="Create up to 15 seconds of 2K video with native stereo sound. Choose a duration and resolution to see the price in credits."
       >
         <div className="flex justify-center">
           <H3PromptBox />

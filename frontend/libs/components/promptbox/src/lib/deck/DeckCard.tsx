@@ -155,7 +155,7 @@ export const DeckCard = ({
 
       {item.duration != null && (
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center bg-black/70 py-0.5 text-[10px] font-bold text-white">
-          {item.duration}s
+          {Number(item.duration.toFixed(2))}s
         </div>
       )}
 

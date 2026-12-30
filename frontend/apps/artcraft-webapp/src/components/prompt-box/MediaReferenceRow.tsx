@@ -77,11 +77,11 @@ export const MediaReferenceRow = ({
 
   const canAddVideo =
     referenceVideos.length < maxVideoCount &&
-    totalVideoDuration < maxVideoRefDuration &&
+    Math.round(totalVideoDuration * 1000) < maxVideoRefDuration * 1000 &&
     !uploadingVideo;
   const canAddAudio =
     referenceAudios.length < maxAudioCount &&
-    totalAudioDuration < maxAudioRefDuration &&
+    Math.round(totalAudioDuration * 1000) < maxAudioRefDuration * 1000 &&
     !uploadingAudio;
 
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -104,7 +104,7 @@ export const MediaReferenceRow = ({
       return;
     }
     const currentTotal = baseVideos.reduce((sum, v) => sum + v.duration, 0);
-    if (currentTotal + duration > maxVideoRefDuration) {
+    if (Math.round((currentTotal + duration) * 1000) > maxVideoRefDuration * 1000) {
       toast.error(
         `Video too long — max ${maxVideoRefDuration}s total (${Number((maxVideoRefDuration - currentTotal).toFixed(2))}s remaining)`,
       );
@@ -162,9 +162,9 @@ export const MediaReferenceRow = ({
       return;
     }
     const currentTotal = baseAudios.reduce((sum, a) => sum + a.duration, 0);
-    if (currentTotal + duration > maxAudioRefDuration) {
+    if (Math.round((currentTotal + duration) * 1000) > maxAudioRefDuration * 1000) {
       toast.error(
-        `Audio too long — max ${maxAudioRefDuration}s total (${maxAudioRefDuration - currentTotal}s remaining)`,
+        `Audio too long — max ${maxAudioRefDuration}s total (${Number((maxAudioRefDuration - currentTotal).toFixed(2))}s remaining)`,
       );
       return;
     }
@@ -295,7 +295,7 @@ export const MediaReferenceRow = ({
                 </span>
               </div>
               <span className="text-[13px] text-white/60">
-                {totalAudioDuration}/{maxAudioRefDuration}s
+                {Number(totalAudioDuration.toFixed(2))}/{maxAudioRefDuration}s
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -404,7 +404,7 @@ const AudioRefTile = ({
         />
       </button>
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 flex items-center justify-center bg-black/70 py-0.5 text-[10px] font-bold text-white">
-        #{index + 1} · {audio.duration}s
+        #{index + 1} · {Number(audio.duration.toFixed(2))}s
       </div>
       <button
         onClick={(e) => {

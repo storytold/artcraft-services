@@ -536,6 +536,29 @@ async fn happy_wan_edit_and_extend_quote_and_charge_measured_source_duration() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn magi_2_rejects_short_video_or_audio_before_debit_and_submission() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, "dur1900ms").await;
+  let short = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 1_900).await.unwrap();
+  for (video, audio) in [(short, None), (refs[1].clone(), Some(refs[2].clone()))] {
+    let mut request = base_generate_request(CommonVideoModel::Magi2);
+    let prompt = format!("accept:{}", uuid_v4_like());
+    request.prompt = Some(prompt.clone());
+    request.reference_video_media_tokens = Some(vec![video]);
+    request.reference_audio_media_tokens = audio.map(|token| vec![token]);
+    let error = harness.post_generate(&user, request).await.err().expect("short clip");
+    assert!(matches!(error, CommonWebError::BadInputWithSimpleMessage(ref message) if message.contains("at least 2 seconds")));
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+    assert!(stub_traffic().lock().unwrap().workflows.iter().all(|payload| {
+      payload["0"]["json"]["apiParams"]["prompt"].as_str() != Some(prompt.as_str())
+    }));
+  }
+  assert!(harness.ledger_entries(&user).await.iter().all(|entry| entry.credits_delta >= 0));
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() {
   let harness = TestHarness::create().await;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
@@ -609,7 +632,7 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
     let traffic = stub_traffic().lock().unwrap();
     let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
       .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
-    assert_eq!(task["businessType"], "kling-45-reference-generation");
+    assert_eq!(task["businessType"], "kling-45-generation");
     let params = &task["apiParams"];
     assert_eq!(params["model"], "kling-4.5/reference-to-video");
     assert_eq!(params["duration"], 10);
@@ -624,7 +647,7 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
   assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 59);
   assert!(stub_traffic().lock().unwrap().workflows.iter().any(|payload| {
     let task = &payload["0"]["json"];
-    task["businessType"] == "kling-45-reference-generation"
+    task["businessType"] == "kling-45-generation"
       && task["apiParams"]["prompt"].as_str() == Some(rejected_prompt.as_str())
   }));
 
@@ -641,20 +664,50 @@ async fn kling_4p5_omni_quote_matches_debit_and_rejected_submission_recovers_cha
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn minimax_h3_max_is_unavailable_without_kinovi_and_never_falls_back() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let request = base_generate_request(CommonVideoModel::MinimaxH3Max);
+  let quote = omni_gen_video_cost_handler(
+    harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
+  ).await;
+  assert!(matches!(quote, Err(CommonWebError::NotFound)));
+  assert!(matches!(harness.post_generate(&user, request).await, Err(CommonWebError::NotFound)));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn minimax_h3_kinovi_routes_all_modes_with_marked_up_quotes_and_refunds_rejections() {
+  exercise_kinovi_h3(CommonVideoModel::MinimaxH3, CommonResolution::TwoK,
+    "minimax-h3", "2k", 125, 162, 150).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn minimax_h3_max_kinovi_routes_all_modes_with_measured_debits_and_recovers_rejections() {
+  exercise_kinovi_h3(CommonVideoModel::MinimaxH3Max, CommonResolution::SevenTwentyP,
+    "minimax-h3-max", "768p", 78, 124, 109).await;
+}
+
+async fn exercise_kinovi_h3(
+  model_id: CommonVideoModel, resolution: CommonResolution, prefix: &str, wire_resolution: &str,
+  output_cost: u64, reference_cost: u64, hinted_cost: u64,
+) {
   let mut harness = TestHarness::create().await;
   Arc::get_mut(&mut harness.server_state).unwrap().inference_providers.minimax_h3_kinovi_web_enabled = true;
   let user = harness.create_funded_user(STARTING_BALANCE).await;
   let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, HAPPY_WAN_REFERENCE_AUDIO_PREFIX).await;
-  let mut request = base_generate_request(CommonVideoModel::MinimaxH3);
+  let mut request = base_generate_request(model_id);
   request.duration_seconds = Some(10);
-  request.resolution = Some(CommonResolution::TwoK);
+  request.resolution = Some(resolution);
+  let workflow = format!("{prefix}-sg-generation");
 
   let mut balance = STARTING_BALANCE;
   for (model, image_count, video_count, audio_count, expected_credits) in [
-    ("minimax-h3-text-to-video", 0, 0, 0, 125),
-    ("minimax-h3-image-to-video", 2, 0, 0, 125),
-    ("minimax-h3-reference-to-video", 1, 1, 1, 162),
+    (format!("{prefix}-text-to-video"), 0, 0, 0, output_cost),
+    (format!("{prefix}-image-to-video"), 2, 0, 0, output_cost),
+    (format!("{prefix}-reference-to-video"), 1, 1, 1, reference_cost),
   ] {
     let prompt = format!("accept:{}", uuid_v4_like());
     request.idempotency_token = Some(uuid_v4_like());
@@ -676,7 +729,7 @@ async fn minimax_h3_kinovi_routes_all_modes_with_marked_up_quotes_and_refunds_re
 
     if video_count > 0 {
       // A 2-second UI hint can affect the estimate. The fixture is 3 seconds,
-      // so only the measured 162-credit price may be debited.
+      // so only the measured price may be debited.
       request.estimate_only = Some(EstimateFields {
         total_input_video_duration_millis: Some(2_000),
         ..Default::default()
@@ -684,7 +737,7 @@ async fn minimax_h3_kinovi_routes_all_modes_with_marked_up_quotes_and_refunds_re
       let hinted_quote = omni_gen_video_cost_handler(
         harness.authed_request(&user), Json(request.clone()), Some(Data::new(harness.server_state.clone())),
       ).await.unwrap();
-      assert_eq!(hinted_quote.cost_in_credits, Some(150));
+      assert_eq!(hinted_quote.cost_in_credits, Some(hinted_cost));
     }
 
     let result = harness.post_generate(&user, request.clone()).await.unwrap();
@@ -699,9 +752,9 @@ async fn minimax_h3_kinovi_routes_all_modes_with_marked_up_quotes_and_refunds_re
     let task = traffic.workflows.iter().map(|payload| &payload["0"]["json"])
       .find(|task| task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())).unwrap();
     let params = &task["apiParams"];
-    assert_eq!(task["businessType"], "minimax-h3-sg-generation");
+    assert_eq!(task["businessType"], workflow);
     assert_eq!(params["model"], model);
-    assert_eq!(params["resolution"], "2k");
+    assert_eq!(params["resolution"], wire_resolution);
     assert_eq!(params["duration"], 10);
     for (field, count) in [("imageUrls", image_count), ("videoUrls", video_count), ("audioUrls", audio_count)] {
       assert_eq!(params[field].as_array().map_or(0, Vec::len), count);
@@ -718,7 +771,7 @@ async fn minimax_h3_kinovi_routes_all_modes_with_marked_up_quotes_and_refunds_re
   assert_eq!(harness.wallet_balance(&user).await, balance);
   assert_eq!(stub_traffic().lock().unwrap().workflows.iter().filter(|payload| {
     let task = &payload["0"]["json"];
-    task["businessType"] == "minimax-h3-sg-generation"
+    task["businessType"] == workflow
       && task["apiParams"]["prompt"].as_str() == Some(prompt.as_str())
   }).count(), 1);
 }
