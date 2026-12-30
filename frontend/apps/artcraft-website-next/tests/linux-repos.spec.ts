@@ -960,7 +960,15 @@ test.describe("signed repositories", () => {
         if (url.endsWith(archName)) {
           return new Response(new Uint8Array(0), { status: 200, headers: { "content-range": "bytes 0-0/123456" } });
         }
-        return realFetch(input, init);
+        if (url.endsWith(debName)) {
+          // No control file to read; the size comes from the HEAD response above.
+          return new Response(null, { status: 404 });
+        }
+        if (url.endsWith("/SHA256SUMS.txt")) {
+          // The other apps publish nothing in this scenario, so they are left out of the repo.
+          return new Response("", { status: 200 });
+        }
+        throw new Error(`Unexpected request in test: ${init?.method ?? "GET"} ${url}`);
       }) as typeof fetch;
 
       try {
