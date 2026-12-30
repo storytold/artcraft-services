@@ -536,6 +536,29 @@ async fn happy_wan_edit_and_extend_quote_and_charge_measured_source_duration() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn magi_2_rejects_short_video_or_audio_before_debit_and_submission() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, "dur1900ms").await;
+  let short = create_probeable_test_video_media_file(&harness.pool, &user.user_token, 1_900).await.unwrap();
+  for (video, audio) in [(short, None), (refs[1].clone(), Some(refs[2].clone()))] {
+    let mut request = base_generate_request(CommonVideoModel::Magi2);
+    let prompt = format!("accept:{}", uuid_v4_like());
+    request.prompt = Some(prompt.clone());
+    request.reference_video_media_tokens = Some(vec![video]);
+    request.reference_audio_media_tokens = audio.map(|token| vec![token]);
+    let error = harness.post_generate(&user, request).await.err().expect("short clip");
+    assert!(matches!(error, CommonWebError::BadInputWithSimpleMessage(ref message) if message.contains("at least 2 seconds")));
+    assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+    assert!(stub_traffic().lock().unwrap().workflows.iter().all(|payload| {
+      payload["0"]["json"]["apiParams"]["prompt"].as_str() != Some(prompt.as_str())
+    }));
+  }
+  assert!(harness.ledger_entries(&user).await.iter().all(|entry| entry.credits_delta >= 0));
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn magi_2_web_omni_sends_mixed_references_and_recovers_rejected_charges() {
   let harness = TestHarness::create().await;
   let user = harness.create_funded_user(STARTING_BALANCE).await;

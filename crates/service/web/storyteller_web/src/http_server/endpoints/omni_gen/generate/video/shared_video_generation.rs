@@ -12,6 +12,9 @@
 use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{
   set_measured_muse_video_durations, validate_muse_inputs,
 };
+use artcraft_router::generate::generate_video::providers::magi_2::{
+  validate_magi_2_generation, validate_magi_2_reference_durations,
+};
 use artcraft_router::generate::generate_video::providers::kling_4p0::{
   measured_reference_video_input_seconds as measure_kling_references,
   validate_reference_inputs as validate_kling_reference_inputs,
@@ -190,6 +193,11 @@ pub async fn run_authenticated_video_generation(
     validate_seedance_2p6_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
   }
+  let is_magi = request.model == Some(CommonVideoModel::Magi2);
+  if is_magi {
+    validate_magi_2_generation(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
   if is_muse {
     validate_muse_inputs(&router_builder)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -271,7 +279,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceMedia> = None;
 
-  if minimax_h3_on_kinovi || is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_magi || minimax_h3_on_kinovi || is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -287,7 +295,10 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       // require a successful measurement.
       drop(mysql_connection);
       let probed = download_and_probe_reference_media(&video_sources, ReferenceMediaKind::Video).await;
-      if minimax_h3_on_kinovi {
+      if is_magi {
+        validate_magi_2_reference_durations(&probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if minimax_h3_on_kinovi {
         router_builder.total_reference_video_input_millis = Some(
           validate_kinovi_minimax_h3_reference_durations(&probed.durations_millis)
             .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
@@ -323,7 +334,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   // Validate reference audio before billing and reuse the probed files for Kinovi upload.
   let mut maybe_probed_reference_audio = None;
-  if minimax_h3_on_kinovi || is_seedance_2p6 {
+  if is_magi || minimax_h3_on_kinovi || is_seedance_2p6 {
     if let Some(audio_tokens) = request.reference_audio_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let sources = audio_tokens.iter().map(|token| {
         let cdn_url = media_file_to_url_map.as_ref().and_then(|urls| urls.get(token))
@@ -333,7 +344,10 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
       drop(mysql_connection);
       let probed = download_and_probe_reference_media(&sources, ReferenceMediaKind::Audio).await;
-      if minimax_h3_on_kinovi {
+      if is_magi {
+        validate_magi_2_reference_durations(&probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if minimax_h3_on_kinovi {
         validate_kinovi_minimax_h3_reference_durations(&probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
       } else {
