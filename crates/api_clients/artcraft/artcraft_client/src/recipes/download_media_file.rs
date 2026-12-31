@@ -1,9 +1,12 @@
 use std::fs::File;
 use std::io::{self, Write};
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use log::{info, warn};
 use reqwest::Client;
+#[cfg(not(unix))]
 use tempfile::NamedTempFile;
 use tokio::task::spawn_blocking;
 use url::Url;
@@ -40,22 +43,15 @@ pub struct DownloadMediaFileResult {
   pub filesize_bytes: usize,
 }
 
-pub async fn download_media_file<P: AsRef<Path>>(
-  args: DownloadMediaFileArgs<'_, P>,
-) -> Result<DownloadMediaFileResult, StorytellerError> {
-  let DownloadMediaFileArgs {
-    media_token,
-    api_host,
-    download_path
-  } = args;
+pub async fn download_media_file<P: AsRef<Path>>(args: DownloadMediaFileArgs<'_, P>) -> Result<DownloadMediaFileResult, StorytellerError> {
+  let DownloadMediaFileArgs { media_token, api_host, download_path } = args;
 
   // 1. Fetch media file info from the API.
   let response = get_media_file(api_host, media_token).await?;
   let media_class = &response.media_file.media_class;
   let cdn_url = &response.media_file.media_links.cdn_url;
 
-  info!("Downloading media file {} of class {} from CDN: {}",
-    media_token.as_str(), media_class.to_str(), cdn_url);
+  info!("Downloading media file {} of class {} from CDN: {}", media_token.as_str(), media_class.to_str(), cdn_url);
 
   // 2. Determine the output file path.
   let output_path = match &download_path {
@@ -63,7 +59,7 @@ pub async fn download_media_file<P: AsRef<Path>>(
     DownloadPath::Directory(dir) => {
       let filename = derive_filename_from_url(cdn_url, &media_token);
       dir.as_ref().join(filename)
-    }
+    },
   };
 
   // 3. Download the bytes from the CDN.
@@ -71,30 +67,19 @@ pub async fn download_media_file<P: AsRef<Path>>(
 
   // Keep the entire write and atomic replacement in one blocking task.
   let filesize_bytes = bytes.len();
-  write_download(&output_path, bytes).await
-    .map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
+  write_download(&output_path, bytes).await.map_err(|err| StorytellerError::Client(ClientError::IoError(err)))?;
 
   info!("Downloaded {} bytes to {:?}", filesize_bytes, output_path);
 
-  Ok(DownloadMediaFileResult {
-    downloaded_file_path: output_path,
-    media_file_response: response,
-    filesize_bytes,
-  })
+  Ok(DownloadMediaFileResult { downloaded_file_path: output_path, media_file_response: response, filesize_bytes })
 }
 
 // ── Helpers ──
 
 async fn download_bytes(url: &Url) -> Result<Vec<u8>, StorytellerError> {
-  let client = Client::builder()
-    .gzip(true)
-    .build()
-    .map_err(|err| StorytellerError::Client(ClientError::ReqwestError(err)))?;
+  let client = Client::builder().gzip(true).build().map_err(|err| StorytellerError::Client(ClientError::ReqwestError(err)))?;
 
-  let response = client.get(url.as_str())
-    .send()
-    .await
-    .map_err(|err| StorytellerError::Api(ApiError::OtherReqwestError(err)))?;
+  let response = client.get(url.as_str()).send().await.map_err(|err| StorytellerError::Api(ApiError::OtherReqwestError(err)))?;
 
   let status_code = response.status();
 
@@ -103,29 +88,28 @@ async fn download_bytes(url: &Url) -> Result<Vec<u8>, StorytellerError> {
       warn!("Failed to retrieve response body: {}", err);
       "".to_string()
     });
-    return Err(StorytellerError::Api(ApiError::UncategorizedBadResponseWithStatusAndBody {
-      status_code,
-      body,
-    }));
+    return Err(StorytellerError::Api(ApiError::UncategorizedBadResponseWithStatusAndBody { status_code, body }));
   }
 
-  let bytes = response.bytes()
-    .await
-    .map_err(|err| StorytellerError::Client(ClientError::ReqwestError(err)))?;
+  let bytes = response.bytes().await.map_err(|err| StorytellerError::Client(ClientError::ReqwestError(err)))?;
 
   Ok(bytes.to_vec())
 }
 
 async fn write_download(path: &Path, bytes: Vec<u8>) -> io::Result<()> {
   let path = path.to_owned();
-  spawn_blocking(move || replace_download(&path, |file| file.write_all(&bytes)))
-    .await.map_err(io::Error::other)?
+  spawn_blocking(move || replace_download(&path, |file| file.write_all(&bytes))).await.map_err(io::Error::other)?
 }
 
 fn replace_download(path: &Path, write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
   // Stage in the same directory for an atomic rename. The random .tmp name
   // cannot match the support tool's media-token prefix during a partial write.
   let parent = path.parent().filter(|dir| !dir.as_os_str().is_empty()).unwrap_or(Path::new("."));
+  // On Unix, stage with the mode a plain create would have (0666 masked by the
+  // umask) instead of the temporary file's private 0600.
+  #[cfg(unix)]
+  let mut staged = tempfile::Builder::new().permissions(std::fs::Permissions::from_mode(0o666)).tempfile_in(parent)?;
+  #[cfg(not(unix))]
   let mut staged = NamedTempFile::new_in(parent)?;
   write(staged.as_file_mut())?;
   staged.flush()?;
@@ -151,9 +135,7 @@ fn derive_filename_from_url(url: &Url, media_token: &MediaFileToken) -> String {
 }
 
 fn filename_safe(value: &str) -> String {
-  value.chars()
-    .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
-    .collect()
+  value.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect()
 }
 
 #[cfg(test)]
@@ -185,7 +167,8 @@ mod tests {
           assert!(!entry?.file_name().to_string_lossy().starts_with("mf_test."));
         }
         Err(io::Error::other("interrupted download"))
-      }).unwrap_err();
+      })
+      .unwrap_err();
 
       assert_eq!(err.to_string(), "interrupted download");
       assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
@@ -220,7 +203,8 @@ mod tests {
         first.write_all(b"complete")?;
         assert_eq!(fs::read(&output)?, b"second");
         Ok(())
-      }).unwrap();
+      })
+      .unwrap();
 
       assert_eq!(fs::read(&output).unwrap(), b"first complete");
       assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
@@ -253,6 +237,15 @@ mod tests {
       assert_eq!(tokio::fs::read(&target).await.unwrap(), b"unchanged");
       assert_eq!(tokio::fs::read(&output).await.unwrap(), b"new");
       assert!(tokio::fs::symlink_metadata(&output).await.unwrap().is_file());
+
+      // The download's mode follows the umask, like a plain create.
+      let plain = dir.path().join("plain");
+      fs::File::create_new(&plain).unwrap();
+      let mode = |path: &Path| {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(path).unwrap().permissions().mode() & 0o777
+      };
+      assert_eq!(mode(&output), mode(&plain));
     }
   }
 
