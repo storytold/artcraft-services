@@ -1,7 +1,9 @@
 {
-  "anicraft@v0.3.0": [
-    "anicraft-0.3.0-freebsd-aarch64.tar.gz",
-    "anicraft-0.3.0-freebsd-x86_64.tar.gz"
+  "anicraft@v0.4.0": [
+    "anicraft-0.4.0-freebsd-aarch64.pkg",
+    "anicraft-0.4.0-freebsd-aarch64.tar.gz",
+    "anicraft-0.4.0-freebsd-x86_64.pkg",
+    "anicraft-0.4.0-freebsd-x86_64.tar.gz"
   ],
   "artcraft-launcher@v0.21.3": [
     "artcraft-launcher-0.21.3-freebsd-aarch64.pkg",

@@ -97,11 +97,11 @@ const ALLOWLIST: &[(AddOrigins, Env, &str)] = &[
   (add_fakeyou,                   DevelopmentOnly, "https://dev.fakeyou.com:7001"),
 
   // add_fakeyou_dev_proxy
-  (add_fakeyou_dev_proxy,         Both,            "http://devproxy.fakeyou.com"),
-  (add_fakeyou_dev_proxy,         Both,            "http://devproxy.fakeyou.com:5173"),
-  (add_fakeyou_dev_proxy,         Both,            "http://devproxy.fakeyou.com:7000"),
-  (add_fakeyou_dev_proxy,         Both,            "http://devproxy.fakeyou.com:7001"),
-  (add_fakeyou_dev_proxy,         Both,            "http://devproxy.fakeyou.com:7002"),
+  (add_fakeyou_dev_proxy,         DevelopmentOnly,            "http://devproxy.fakeyou.com"),
+  (add_fakeyou_dev_proxy,         DevelopmentOnly,            "http://devproxy.fakeyou.com:5173"),
+  (add_fakeyou_dev_proxy,         DevelopmentOnly,            "http://devproxy.fakeyou.com:7000"),
+  (add_fakeyou_dev_proxy,         DevelopmentOnly,            "http://devproxy.fakeyou.com:7001"),
+  (add_fakeyou_dev_proxy,         DevelopmentOnly,            "http://devproxy.fakeyou.com:7002"),
   (add_fakeyou_dev_proxy,         Both,            "https://devproxy.fakeyou.com"),
   (add_fakeyou_dev_proxy,         Both,            "https://devproxy.fakeyou.com:5173"),
   (add_fakeyou_dev_proxy,         Both,            "https://devproxy.fakeyou.com:7000"),
@@ -163,11 +163,11 @@ const ALLOWLIST: &[(AddOrigins, Env, &str)] = &[
   (add_storyteller,               DevelopmentOnly, "https://dev.storyteller.ai:7002"),
 
   // add_storyteller_dev_proxy
-  (add_storyteller_dev_proxy,     Both,            "http://devproxy.storyteller.ai"),
-  (add_storyteller_dev_proxy,     Both,            "http://devproxy.storyteller.ai:5173"),
-  (add_storyteller_dev_proxy,     Both,            "http://devproxy.storyteller.ai:7000"),
-  (add_storyteller_dev_proxy,     Both,            "http://devproxy.storyteller.ai:7001"),
-  (add_storyteller_dev_proxy,     Both,            "http://devproxy.storyteller.ai:7002"),
+  (add_storyteller_dev_proxy,     DevelopmentOnly,            "http://devproxy.storyteller.ai"),
+  (add_storyteller_dev_proxy,     DevelopmentOnly,            "http://devproxy.storyteller.ai:5173"),
+  (add_storyteller_dev_proxy,     DevelopmentOnly,            "http://devproxy.storyteller.ai:7000"),
+  (add_storyteller_dev_proxy,     DevelopmentOnly,            "http://devproxy.storyteller.ai:7001"),
+  (add_storyteller_dev_proxy,     DevelopmentOnly,            "http://devproxy.storyteller.ai:7002"),
   (add_storyteller_dev_proxy,     Both,            "https://devproxy.storyteller.ai"),
   (add_storyteller_dev_proxy,     Both,            "https://devproxy.storyteller.ai:5173"),
   (add_storyteller_dev_proxy,     Both,            "https://devproxy.storyteller.ai:7000"),

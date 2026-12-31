@@ -68,6 +68,8 @@ pub async fn upsert_model_weights_record(
   // TODO(bt): do we need model_weights.ip_address_last_update without audit logs?
   // TODO(bt): rename creator_ip_address to ip_address_creation (and add ip_address_last_update)
   // TODO(bt): Check model_weights column integer types - signed vs unsigned
+  // NB: A rerun refreshes the copied data but never touches `creator_set_visibility`, `user_deleted_at`
+  //  or `mod_deleted_at` of an existing weight: owners and moderators may have restricted it since.
   let query = sqlx::query!(
         r#"
 INSERT INTO model_weights
@@ -109,7 +111,6 @@ ON DUPLICATE KEY UPDATE
   maybe_description_rendered_html = ?,
   creator_user_token = ?,
   creator_ip_address = ?,
-  creator_set_visibility = ?,
   maybe_last_update_user_token = NULL,
   original_download_url = ?,
   original_filename = ?,
@@ -121,9 +122,7 @@ ON DUPLICATE KEY UPDATE
   maybe_migration_old_model_token = ?,
   version = ?,
   created_at = ?,
-  updated_at = ?,
-  user_deleted_at = ?,
-  mod_deleted_at = ?
+  updated_at = ?
         "#,
     // Insert
     model_weight_token,
@@ -159,7 +158,6 @@ ON DUPLICATE KEY UPDATE
     record.description_rendered_html,
     record.creator_user_token,
     record.ip_address_creation,
-    record.creator_set_visibility.to_str(),
     record.original_download_url,
     record.original_filename,
     record.file_size_bytes,
@@ -173,8 +171,6 @@ ON DUPLICATE KEY UPDATE
     record.version,
     record.created_at,
     record.updated_at,
-    record.user_deleted_at,
-    record.mod_deleted_at,
   );
 
   let _r = query.execute(&mut **transaction).await?;

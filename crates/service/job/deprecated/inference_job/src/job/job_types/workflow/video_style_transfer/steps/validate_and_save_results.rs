@@ -1,4 +1,3 @@
-use crate::util::debug_sleep::debug_sleep_duration;
 use std::time::Duration;
 
 use anyhow::anyhow;
@@ -27,6 +26,7 @@ use crate::job::job_types::workflow::comfy_ui_dependencies::ComfyDependencies;
 use crate::job::job_types::workflow::video_style_transfer::steps::check_and_validate_job::JobArgs;
 use crate::job::job_types::workflow::video_style_transfer::util::video_pathing::VideoPathing;
 use crate::state::job_dependencies::JobDependencies;
+use crate::util::debug_sleep::debug_sleep;
 
 fn get_file_extension(mimetype: &str) -> anyhow::Result<&'static str> {
   let ext = match mimetype {
@@ -155,7 +155,7 @@ pub async fn validate_and_save_results(args: SaveResultsArgs<'_>) -> Result<Medi
 
   if let Some(sleep_millis) = args.comfy_args.sleep_millis {
     info!("Sleeping for millis: {sleep_millis}");
-    tokio::time::sleep(debug_sleep_duration(sleep_millis)).await;
+    debug_sleep(sleep_millis).await;
   }
 
   // ==================== SAVE RECORDS ==================== //
