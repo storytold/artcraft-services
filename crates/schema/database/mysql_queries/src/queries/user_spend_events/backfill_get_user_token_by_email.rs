@@ -17,6 +17,9 @@ where
   pub phantom: PhantomData<&'c E>,
 }
 
+/// Only an account whose email address has been confirmed (by us or by Google) counts as the owner
+/// of that address; an unverified address is not evidence that the account paid. Payments that
+/// cannot be attributed this way go to the unattributed report for review.
 pub async fn backfill_get_user_token_by_email<'e, 'c: 'e, E>(
   args: BackfillGetUserTokenByEmailArgs<'e, 'c, E>,
 ) -> Result<Option<UserToken>, sqlx::Error>
@@ -28,6 +31,7 @@ where
 SELECT token AS `token: UserToken`
 FROM users
 WHERE email_address = ?
+  AND (email_confirmed OR email_confirmed_by_google)
 LIMIT 1
     "#,
     args.email_address,
