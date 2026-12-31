@@ -1267,6 +1267,24 @@
       "sha256": "c867b89057e42f6d5df6acc91efb0498e0672fee5452bd07aad7541ba7dd89af"
     }
   },
+  "storytold/craft-launcher@v0.21.4-exp.1": {
+    "artcraft-launcher-0.21.4-exp.1-macos-aarch64.dmg": {
+      "size": 23713083,
+      "sha256": "2ce2e3103b124352734d593ce6c0057fec69a4927b4dcc41eccf444d35edb345"
+    },
+    "artcraft-launcher-0.21.4-exp.1-macos-universal.dmg": {
+      "size": 47999813,
+      "sha256": "c972cfdb9b76d4946b5143838e932b22231add4148ffe98468107e69723d60c1"
+    },
+    "artcraft-launcher-0.21.4-exp.1-macos-x86_64.dmg": {
+      "size": 25254390,
+      "sha256": "f84e449a80dc371dcc31270788648fdf64913e765d07996e3f7ec31959b7532b"
+    },
+    "SHA256SUMS.txt": {
+      "size": 346,
+      "sha256": "bfdfb6360dac9b10cca300aefac15b3e8431eee800830dbea51e1af5ce857fc3"
+    }
+  },
   "storytold/deckcraft@v0.21.0": {
     "deckcraft-0.21.0-freebsd-aarch64.pkg": {
       "size": 96201649,
