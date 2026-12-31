@@ -827,6 +827,232 @@
       "sha256": "0da1aa5a59976c0315de85cf3eb356696b37f69979615d91b5348d9731c03965"
     }
   },
+  "storytold/craft-anything@v0.8.0": {
+    "craft-anything-0.8.0-freebsd-aarch64.pkg": {
+      "size": 56993493,
+      "sha256": "10f03ba0701daf578af24b835bedc004a04fb762b0364152d15877581589bdae"
+    },
+    "craft-anything-0.8.0-freebsd-aarch64.tar.gz": {
+      "size": 71935432,
+      "sha256": "0ce9126b4bca4183a334af72a84ed49a75aeb8effc48f5d712531e24aa16c800"
+    },
+    "craft-anything-0.8.0-freebsd-x86_64.pkg": {
+      "size": 59503793,
+      "sha256": "b5903e3329ad9df7a37282bf659dd2e09d39beea734512f5ac6849296e91568c"
+    },
+    "craft-anything-0.8.0-freebsd-x86_64.tar.gz": {
+      "size": 75698876,
+      "sha256": "9aee6e8a8162ed38c0627221ad62cd8035e353612e740eea2b1d903f8f7dd70d"
+    },
+    "craft-anything-0.8.0-linux-aarch64.AppImage": {
+      "size": 69601800,
+      "sha256": "94217ad7edd146bbbd206cc1ef3b67617350452b96d148aa5f59c6cf090ba6b7"
+    },
+    "craft-anything-0.8.0-linux-aarch64.AppImage.asc": {
+      "size": 228,
+      "sha256": "37ed519128082c885d17a4db4b879f53aabf9f39def9dac7e9edbc82dc0eaa30"
+    },
+    "craft-anything-0.8.0-linux-aarch64.AppImage.zsync": {
+      "size": 238159,
+      "sha256": "a4220da78a202c07458c59ce19e8c1fb0d1c7c50e60d7bf24f48526664c214c9"
+    },
+    "craft-anything-0.8.0-linux-aarch64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "067cbee890ab10282c01568a7f7067fe8745b58e36c84db1f7de3aa936b6cfea"
+    },
+    "craft-anything-0.8.0-linux-aarch64.deb": {
+      "size": 75684706,
+      "sha256": "111ecde27fbe3df7731ffbbdf958e88a1227c298d5048ce75d3b4a2490c25ae8"
+    },
+    "craft-anything-0.8.0-linux-aarch64.deb.asc": {
+      "size": 228,
+      "sha256": "cb7819295876d449a4c403fdb52688bb4fa779339919892fa52739a0841ea848"
+    },
+    "craft-anything-0.8.0-linux-aarch64.flatpak": {
+      "size": 52210224,
+      "sha256": "2b1dddee44b126b0e60a2a428316b8948cb14ac1bfaa5020053449b4afad19c8"
+    },
+    "craft-anything-0.8.0-linux-aarch64.flatpak.asc": {
+      "size": 228,
+      "sha256": "b53fb3e5a45c5c32a2caae0fb837ecb94a73826b5627773c4db5d411001f0ecc"
+    },
+    "craft-anything-0.8.0-linux-aarch64.oci-manifest.json": {
+      "size": 493,
+      "sha256": "6b9f03dd1679426d0d4a442fea798ef12618e4c71ffc47c14b4a7ac9d8a71d35"
+    },
+    "craft-anything-0.8.0-linux-aarch64.oci.sig": {
+      "size": 385,
+      "sha256": "16989ff522c58b93de37ac755a6f279c567c5c13a39cbada55e198c93eb3ac9d"
+    },
+    "craft-anything-0.8.0-linux-aarch64.pkg.tar.zst": {
+      "size": 58269376,
+      "sha256": "70637f149464d5f36f811b8553c1f5d8d5f20a2f8f890bbcda29ccf50d46aa24"
+    },
+    "craft-anything-0.8.0-linux-aarch64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "6077231d9c07f2b272440f8c0249e8ddb883d7f4eaf94c4a2e40d0356017e539"
+    },
+    "craft-anything-0.8.0-linux-aarch64.rpm": {
+      "size": 74967224,
+      "sha256": "3fc5efc3d4750b0dc3203adfa04c32d98b1c771bec9149ada6cea259539d2f42"
+    },
+    "craft-anything-0.8.0-linux-aarch64.rpm.asc": {
+      "size": 228,
+      "sha256": "f79ed3dc59729aa63a4c90b0aedcfc4cb28542da183e165bef7166689a18c808"
+    },
+    "craft-anything-0.8.0-linux-aarch64.tar.gz": {
+      "size": 73394796,
+      "sha256": "46899083330119aa954f8bd5c80bbc7e2ea3c82e1e664ff5b67a355d6ca245a2"
+    },
+    "craft-anything-0.8.0-linux-aarch64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "5f1c3ff3cb37527b15d141a53eb95a27154be8a65fc15aa682546089b61bcf93"
+    },
+    "craft-anything-0.8.0-linux-riscv64.deb": {
+      "size": 76347230,
+      "sha256": "f30e1530de762f32c9a42d7fe12706e88527c66b49a8e4833d35af1475f3ad3f"
+    },
+    "craft-anything-0.8.0-linux-riscv64.deb.asc": {
+      "size": 228,
+      "sha256": "f31dcd104f3f0ef08a053211f464480e1e68d91c0d0130dc9a64ade9811f7e41"
+    },
+    "craft-anything-0.8.0-linux-riscv64.rpm": {
+      "size": 76047846,
+      "sha256": "043760d5faa8b04bfd261ca85f01a54f45905c4c18a9e1292ed4aa5c72323fdb"
+    },
+    "craft-anything-0.8.0-linux-riscv64.rpm.asc": {
+      "size": 228,
+      "sha256": "bdc964a1922d521d95a6cb92a51fa08eb051e274b1b40c363c36374c99fbc938"
+    },
+    "craft-anything-0.8.0-linux-riscv64.tar.gz": {
+      "size": 75167772,
+      "sha256": "1a127c4fea8d6ae039b447dbd31bb5c825f539973625296f3abd355a2910beaa"
+    },
+    "craft-anything-0.8.0-linux-riscv64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "b23d5e399c01426241d8a378019160097b66da50ee0ef9147edbb603efae6a9d"
+    },
+    "craft-anything-0.8.0-linux-x86_64.AppImage": {
+      "size": 73034232,
+      "sha256": "7edf2c4c9509e2c54a7bd4b721d1784a3bc95a40c9b7fbbbc79a4720b3ccb362"
+    },
+    "craft-anything-0.8.0-linux-x86_64.AppImage.asc": {
+      "size": 228,
+      "sha256": "193de44139f3afe249b7c968b68e5a31c92dcc8c7bdb8724b6b8f17dbec7756a"
+    },
+    "craft-anything-0.8.0-linux-x86_64.AppImage.zsync": {
+      "size": 249889,
+      "sha256": "291feb06e15852035bd5f25304600f1d96b41eaa291cde885eb0acef317dd801"
+    },
+    "craft-anything-0.8.0-linux-x86_64.AppImage.zsync.asc": {
+      "size": 228,
+      "sha256": "a30eb36538f0e16558a851a0e982c0571f4f5bf6c0a7146fd42f56e6514758c3"
+    },
+    "craft-anything-0.8.0-linux-x86_64.deb": {
+      "size": 78453542,
+      "sha256": "18ff5da201d0dadfaeac5f41568dc9c689c405f0ccd1ffc5757e24a1522e42bb"
+    },
+    "craft-anything-0.8.0-linux-x86_64.deb.asc": {
+      "size": 228,
+      "sha256": "cf61f8b307f0e6dfd3f2853e614c95a4dd12f0022d81e8847614a81ff3f6518d"
+    },
+    "craft-anything-0.8.0-linux-x86_64.flatpak": {
+      "size": 56231544,
+      "sha256": "42ff713214f712ed8f47b0431355b17788402cc4710960a0aeb89ea1883e8dfb"
+    },
+    "craft-anything-0.8.0-linux-x86_64.flatpak.asc": {
+      "size": 228,
+      "sha256": "f6f6904c9e1d32ff56589b8fe00f95a260884977e3bf2b805ea878a22d46680d"
+    },
+    "craft-anything-0.8.0-linux-x86_64.oci-manifest.json": {
+      "size": 493,
+      "sha256": "fa1bd2544794005c6052933086f9e66ba5fecd43c6227dace2264ec623c154bf"
+    },
+    "craft-anything-0.8.0-linux-x86_64.oci.sig": {
+      "size": 391,
+      "sha256": "1cfe238c00a7e59f0636762e8d4bb383496c550c03db2c9b2b040a95182210e3"
+    },
+    "craft-anything-0.8.0-linux-x86_64.pkg.tar.zst": {
+      "size": 60240535,
+      "sha256": "421900572dfcb87e89a1d8b897d6a5137a171a62614eb1b849adb33fdddc8c50"
+    },
+    "craft-anything-0.8.0-linux-x86_64.pkg.tar.zst.sig": {
+      "size": 119,
+      "sha256": "9d144846c3fccb2f5a8f09635bea7988baaf6595f57e2ef0556603d1540fe69c"
+    },
+    "craft-anything-0.8.0-linux-x86_64.rpm": {
+      "size": 77957484,
+      "sha256": "7d287cafbc50a48183e7ac57b284a74dff0a4c83fc1026e3b58d294e52de1f79"
+    },
+    "craft-anything-0.8.0-linux-x86_64.rpm.asc": {
+      "size": 228,
+      "sha256": "0894e2b7e401b15b8d9ca4e3050983d4663865aa52326e260e8d41172a969714"
+    },
+    "craft-anything-0.8.0-linux-x86_64.tar.gz": {
+      "size": 77237523,
+      "sha256": "88dee8e77ecc57283ca218fc2ae77a740c4517f6269ee60f566432038d7efe99"
+    },
+    "craft-anything-0.8.0-linux-x86_64.tar.gz.asc": {
+      "size": 228,
+      "sha256": "f47603210b96ed8bede19ec9fc2a0b3f4e37c84a25807932345d3609029fd5b8"
+    },
+    "craft-anything-0.8.0-macos-aarch64.dmg": {
+      "size": 73490064,
+      "sha256": "8d789a368c495008391c03eb3fe1b8a82db61cbe578826d7417f8416b69f0e54"
+    },
+    "craft-anything-0.8.0-macos-universal.dmg": {
+      "size": 148039725,
+      "sha256": "bbf2a9b03d6c37aa0748eff97c37aa2ac2a0a656f8b16bf69e37daba7036b51e"
+    },
+    "craft-anything-0.8.0-macos-x86_64.dmg": {
+      "size": 77315529,
+      "sha256": "f19c71df1fddc06e09b87e43c805d84d20a3b7c44dd00846df17a3707188dd22"
+    },
+    "craft-anything-0.8.0-windows-arm64-portable.zip": {
+      "size": 73138594,
+      "sha256": "07478ab7fa94bee1c1be917c47931e5217728ee1d1cc786e749c7aa447e2b0b3"
+    },
+    "craft-anything-0.8.0-windows-arm64.msi": {
+      "size": 59613184,
+      "sha256": "443049319220426f18159b57fec88f4ef6bf0a9a89daccf045b36421680c36aa"
+    },
+    "craft-anything-0.8.0-windows-x64-portable.zip": {
+      "size": 76597263,
+      "sha256": "817c3f60c2f1d562d1172b85143324297c64e7a9f05b8522929304a38620f131"
+    },
+    "craft-anything-0.8.0-windows-x64.msi": {
+      "size": 63541248,
+      "sha256": "9886881f3393afe6c07050333f1d1818489d4829d24ae5479f886cb897a1e1e9"
+    },
+    "craft-anything-cli-0.8.0-macos-aarch64.zip": {
+      "size": 15474131,
+      "sha256": "34e3d30e18eefc930a23200681af5fdb1d2c2867adb85936f4138a9520fbd861"
+    },
+    "craft-anything-cli-0.8.0-macos-universal.zip": {
+      "size": 32524534,
+      "sha256": "7b66e35d9d2fa861239c95eaa59f9e7ab68f7c5ee188d6812e427d06ad9d91c1"
+    },
+    "craft-anything-cli-0.8.0-macos-x86_64.zip": {
+      "size": 17104725,
+      "sha256": "26ee0cf64d39c9d26c95f4cfbcdd40e264d95c1c6ed67828e4a65409e883eca6"
+    },
+    "craft-anything-web-0.8.0.zip": {
+      "size": 2444311,
+      "sha256": "3bfaa778f7685f656bb5cfcf890dc8b27a95291000d00fc5d67335c57de8af15"
+    },
+    "release-signing-key.asc": {
+      "size": 803,
+      "sha256": "8e6925a173d6a7134118da099948de4d9eeec7c1c0770998aec33c9d3f484740"
+    },
+    "SHA256SUMS.txt": {
+      "size": 5903,
+      "sha256": "4f66db268b39843126234eb164d04488abb9709a1876752561870f6d7cc14ca6"
+    },
+    "SHA256SUMS.txt.asc": {
+      "size": 228,
+      "sha256": "78a33840203b65d07593b47ef40f704cbf014be5c32678a50171d5846619be89"
+    }
+  },
   "storytold/craft-launcher@v0.21.3": {
     "artcraft-launcher-0.21.3-freebsd-aarch64.pkg": {
       "size": 18433564,
