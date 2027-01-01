@@ -1,11 +1,6 @@
 import type { EditorCore } from "../index";
 import { TICKS_PER_SECOND } from "../../wasm";
 
-// Longest audio source decoded in full for playback. Every decoded sample is
-// kept in memory several times over (chunks, channel arrays, resampled
-// buffer), so a compact compressed file must not be able to request
-// unbounded allocation.
-const MAX_DECODED_SECONDS = 20 * 60;
 import { clampRetimeRate, shouldMaintainPitch } from "../../retime/rate";
 import type { AudioClipSource } from "../../media/audio";
 import { createAudioContext, collectAudioClips } from "../../media/audio";
@@ -26,6 +21,14 @@ import {
   Input,
   type WrappedAudioBuffer,
 } from "mediabunny";
+
+// Longest selected source span of a clip decoded in full for prepared
+// playback (the source file itself may be longer). Every decoded sample is
+// kept in memory several times over (chunks, channel arrays, resampled
+// buffer), so a compact compressed file must not be able to request
+// unbounded allocation. Sources with more than two channels count each
+// channel, so the limit is on retained samples, not only on duration.
+const MAX_DECODED_SECONDS = 20 * 60;
 
 export class AudioManager {
   private audioContext: AudioContext | null = null;
@@ -367,8 +370,14 @@ export class AudioManager {
     if (!audioContext) return;
 
     const buffer = await this.getPreparedClipBuffer({ clip });
-    if (!buffer || !this.editor.playback.getIsPlaying()) return;
+    if (!this.editor.playback.getIsPlaying()) return;
     if (sessionId !== this.playbackSessionId) return;
+    if (!buffer) {
+      // The prepared buffer is unavailable (for example the clip's span is
+      // over the decode limit): stream the clip instead of leaving it silent.
+      await this.runClipIterator({ clip, startTime, sessionId });
+      return;
+    }
 
     const clipStart = clip.startTime;
     const clipEnd = clip.startTime + clip.duration;
@@ -622,6 +631,7 @@ export class AudioManager {
       const sink = new AudioBufferSink(audioTrack);
       const chunks: Array<{ buffer: AudioBuffer; timestamp: number }> = [];
       let totalSamples = 0;
+      let retainedSamples = 0;
       const sourceStart = Math.max(0, clip.trimStart);
       // Duration already excludes the source tail removed by trimEnd.
       const sourceEnd =
@@ -637,9 +647,11 @@ export class AudioManager {
       for await (const { buffer, timestamp } of sink.buffers(sourceStart, sourceEnd)) {
         chunks.push({ buffer, timestamp });
         totalSamples += buffer.length;
-        if (totalSamples > MAX_DECODED_SECONDS * buffer.sampleRate) {
+        // Chunks keep every channel alive until this function returns.
+        retainedSamples += buffer.length * Math.max(2, buffer.numberOfChannels);
+        if (retainedSamples > MAX_DECODED_SECONDS * buffer.sampleRate * 2) {
           console.warn(
-            `[audio-manager] clip source longer than ${MAX_DECODED_SECONDS}s; not decoding`,
+            `[audio-manager] selected clip audio span exceeds ${MAX_DECODED_SECONDS}s (stereo-equivalent); not decoding it in full`,
           );
           return null;
         }
