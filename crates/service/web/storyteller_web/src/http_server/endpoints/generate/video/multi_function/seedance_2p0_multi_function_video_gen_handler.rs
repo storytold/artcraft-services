@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use actix_http::StatusCode;
 use crate::billing::wallets::attempt_wallet_deduction::attempt_wallet_deduction_else_common_web_error;
+use crate::util::lookup::reference_token_limits::check_reference_token_counts;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoint_helpers::refund_wallet_after_api_failure::refund_wallet_after_api_failure;
 use crate::http_server::endpoints::generate::common::map_kinovi_web_web_errors::map_kinovi_web_error_to_web_error;
@@ -580,6 +581,12 @@ fn validate_seedance_2p0_limits(
     .reference_image_media_tokens
     .as_ref()
     .map_or(0, |tokens| tokens.len());
+
+  check_reference_token_counts(
+    image_reference_count,
+    request.reference_video_media_tokens.as_ref().map_or(0, |tokens| tokens.len()),
+    request.reference_audio_media_tokens.as_ref().map_or(0, |tokens| tokens.len()),
+  )?;
 
   if image_reference_count > MAX_IMAGE_REFERENCES {
     return Err(CommonWebError::BadInputWithSimpleMessage(format!(

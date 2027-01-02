@@ -54,8 +54,9 @@ pub async fn lookup_media_files_as_cdn_url_list_and_map(
   // the same video as @video1 and @video2), so fetch each unique token once
   // and expand back over the requested order below.
   let mut unique_tokens: Vec<MediaFileToken> = Vec::new();
+  let mut seen_tokens: HashSet<&MediaFileToken> = HashSet::new();
   for token in tokens {
-    if !unique_tokens.contains(token) {
+    if seen_tokens.insert(token) {
       unique_tokens.push(token.clone());
     }
   }
