@@ -7,6 +7,8 @@ interface SwitchProps {
   setEnabled: (enabled: boolean) => void;
   className?: string;
   offClassName?: string;
+  /** What a screen reader calls the switch. */
+  label?: string;
 }
 
 export function Switch({
@@ -14,6 +16,7 @@ export function Switch({
   setEnabled,
   className,
   offClassName,
+  label = "Enable notifications",
 }: SwitchProps) {
   return (
     <HeadlessSwitch checked={enabled} onChange={setEnabled} as={Fragment}>
@@ -28,7 +31,7 @@ export function Switch({
             className,
           )}
         >
-          <span className="sr-only">Enable notifications</span>
+          <span className="sr-only">{label}</span>
           <span
             className={clsx(
               "size-4 rounded-[2px] transition",

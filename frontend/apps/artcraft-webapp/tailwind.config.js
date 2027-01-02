@@ -99,6 +99,7 @@ const KEEP_DARK = {
   "--st-fg-rgb": "initial",
   "--st-divider": "initial",
   "--st-controls-rgb": "initial",
+  "--st-secondary-rgb": "initial",
   "--st-icon-filter": "invert(1)",
   "--st-wordmark-filter": "none",
   ...Object.fromEntries(
@@ -283,7 +284,9 @@ module.exports = {
         950: "#3E3E41",
       },
       secondary: {
-        DEFAULT: "#3E3E41",
+        // Themeable (the video editor's active tabs and secondary buttons);
+        // only a theme sets the variable, so the default stays #3E3E41.
+        DEFAULT: "rgb(var(--st-secondary-rgb, 62 62 65) / <alpha-value>)",
         50: "#f6f6f6",
         100: "#e7e7e7",
         200: "#d1d1d1",

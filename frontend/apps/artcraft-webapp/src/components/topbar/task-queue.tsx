@@ -457,7 +457,7 @@ const FailedCard = ({
                   zIndex={50}
                   delay={300}
                 >
-                  <div className="cursor-default truncate text-[11px] text-red-400/80 underline decoration-red-400/30 decoration-dashed underline-offset-2">
+                  <div className="cursor-default truncate text-[11px] text-red-400 underline decoration-red-400/30 decoration-dashed underline-offset-2">
                     {task.failureReason}
                   </div>
                 </Tooltip>
@@ -1065,11 +1065,11 @@ export const TaskQueue = () => {
           {failed.length > 0 && (
             <div className="mb-4">
               <div className="mb-1 flex items-center justify-between px-1">
-                <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-red-400/70">
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-red-400">
                   Failed
                 </div>
                 <button
-                  className="text-xs tracking-wide text-red-400/70 transition-colors hover:text-red-300"
+                  className="text-xs tracking-wide text-red-400 transition-colors hover:text-red-300"
                   onClick={() => handleClearFailed()}
                 >
                   <XIcon className="mr-1" />

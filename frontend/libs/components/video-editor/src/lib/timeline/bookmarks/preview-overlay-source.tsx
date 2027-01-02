@@ -25,7 +25,8 @@ function BookmarkNotesOverlay({
           key={bookmark.time}
           className="flex max-w-[min(200px,50vw)] px-2.5 py-1.5 text-left text-white text-xs shadow-md backdrop-blur-sm"
           style={{
-            backgroundColor: "rgb(0 0 0 / 0.5)",
+            // The theme's "black", so the themed text-white on it stays readable.
+            backgroundColor: "rgb(var(--st-black-rgb, 0 0 0) / 0.5)",
             borderLeft: bookmark.color
               ? `3px solid ${bookmark.color}`
               : "3px solid var(--primary)",
