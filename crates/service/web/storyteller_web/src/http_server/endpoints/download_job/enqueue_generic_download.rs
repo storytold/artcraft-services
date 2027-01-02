@@ -139,12 +139,15 @@ pub async fn enqueue_generic_download_handler(
 
   info!("new generic download job id: {}, token: {}", record_id, job_token);
 
-  server_state.firehose_publisher.enqueue_generic_download(user_session.user_token.as_str(), job_token.as_str())
-      .await
-      .map_err(|e| {
-        warn!("error publishing event: {:?}", e);
-        EnqueueGenericDownloadError::ServerError
-      })?;
+  // NB: The public event feed must not announce hidden or private models.
+  if creator_set_visibility == Visibility::Public {
+    server_state.firehose_publisher.enqueue_generic_download(user_session.user_token.as_str(), job_token.as_str())
+        .await
+        .map_err(|e| {
+          warn!("error publishing event: {:?}", e);
+          EnqueueGenericDownloadError::ServerError
+        })?;
+  }
 
   let response = EnqueueGenericDownloadSuccessResponse {
     success: true,

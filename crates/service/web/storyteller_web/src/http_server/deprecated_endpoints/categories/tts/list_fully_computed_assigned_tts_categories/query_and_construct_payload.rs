@@ -11,6 +11,7 @@ use log::error;
 use sqlx::pool::PoolConnection;
 use sqlx::{MySql, MySqlPool};
 
+use enums::common::visibility::Visibility;
 use errors::AnyhowResult;
 use memory_caching::single_item_ttl_cache::SingleItemTtlCache;
 use mysql_queries::queries::model_categories::list_categories_query_builder::CategoryList;
@@ -115,11 +116,29 @@ pub async fn query_and_construct_payload(
   //  key and not insertion order. Classic reading the docs.
 
   // Sort all of the models within the categories
-  let final_map = sort_models(&recursive_category_to_model_map, &models);
+  let mut final_map = sort_models(&recursive_category_to_model_map, &models);
+
+  // The category assignments and the trending list are read without a visibility check, so drop
+  // every model that is not in the public model list above.
+  retain_listed_models(&mut final_map, &models);
 
   Ok(ModelTokensByCategoryToken {
     recursive: final_map,
   })
+}
+
+/// Removes every model token that is not among the listed (public) models.
+fn retain_listed_models(
+  category_to_models: &mut BTreeMap<ModelCategoryToken, Vec<TtsModelToken>>,
+  listed_models: &[TtsModelInfoLite],
+) {
+  let listed = listed_models.iter()
+      .map(|model| &model.model_token)
+      .collect::<HashSet<&TtsModelToken>>();
+
+  for model_tokens in category_to_models.values_mut() {
+    model_tokens.retain(|token| listed.contains(token));
+  }
 }
 
 // ========== Queries / model transformations ==========
@@ -157,7 +176,9 @@ async fn list_tts_models(mysql_connection: &mut PoolConnection<MySql>) -> Anyhow
     false
   ).await?;
 
+  // NB: This list feeds a public, cached response, so only public models may enter it.
   let mut models = models.into_iter()
+      .filter(|m| m.creator_set_visibility == Visibility::Public)
       .map(|m| TtsModelInfoLite {
         model_token: TtsModelToken::new_from_str(&m.model_token),
         title_for_sorting: m.title,
@@ -190,4 +211,31 @@ async fn build_model_categories_map(mysql_connection: &mut PoolConnection<MySql>
       .collect::<HashMap<TtsModelToken, HashSet<ModelCategoryToken>>>();
 
   Ok(map)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn listed(token: &str) -> TtsModelInfoLite {
+    TtsModelInfoLite {
+      model_token: TtsModelToken::new_from_str(token),
+      title_for_sorting: token.to_string(),
+      created_at: Utc::now(),
+    }
+  }
+
+  #[test]
+  fn unlisted_models_are_removed_from_every_category() {
+    let category = ModelCategoryToken::new("CAT:1".to_string());
+    let mut map = BTreeMap::new();
+    map.insert(category.clone(), vec![
+      TtsModelToken::new_from_str("TM:public"),
+      TtsModelToken::new_from_str("TM:private"),
+    ]);
+
+    retain_listed_models(&mut map, &[listed("TM:public")]);
+
+    assert_eq!(map[&category], vec![TtsModelToken::new_from_str("TM:public")]);
+  }
 }

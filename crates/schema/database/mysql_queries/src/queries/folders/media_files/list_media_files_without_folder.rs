@@ -133,6 +133,7 @@ WHERE mf.maybe_creator_user_token = ?
     JOIN folders f
       ON f.token = fmf.folder_token
       AND f.maybe_deleted_at IS NULL
+      AND f.owner_user_token = mf.maybe_creator_user_token
     WHERE fmf.media_file_token = mf.token
   )
   AND mf.id < ?
@@ -208,6 +209,7 @@ WHERE mf.maybe_creator_user_token = ?
     JOIN folders f
       ON f.token = fmf.folder_token
       AND f.maybe_deleted_at IS NULL
+      AND f.owner_user_token = mf.maybe_creator_user_token
     WHERE fmf.media_file_token = mf.token
   )
   AND mf.id < ?
