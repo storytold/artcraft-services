@@ -63,6 +63,11 @@ impl ProcessSingleJobError {
   }
 
   pub fn from_anyhow_error(error: anyhow::Error) -> Self {
+    // The stored metadata will be the same on every retry. Preserve ordinary
+    // storage and transient I/O failures for the normal retry policy.
+    if error.is::<bucket_paths::legacy::remote_file_manager_paths::remote_cloud_bucket_details::UnknownBucketDetails>() {
+      return ProcessSingleJobError::InvalidJob(error);
+    }
     match error.downcast::<std::io::Error>() {
       Ok(io_error) => {
         if is_filesystem_full_error(&io_error) {
@@ -73,5 +78,24 @@ impl ProcessSingleJobError {
       },
       Err(anyhow_error) => ProcessSingleJobError::Other(anyhow_error),
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use bucket_paths::legacy::remote_file_manager_paths::remote_cloud_bucket_details::UnknownBucketDetails;
+
+  use super::ProcessSingleJobError;
+
+  #[test]
+  fn unknown_bucket_details_fail_the_job_permanently() {
+    let error = ProcessSingleJobError::from_anyhow_error(UnknownBucketDetails::Prefix("rvc_".to_string()).into());
+    assert!(matches!(error, ProcessSingleJobError::InvalidJob(_)), "{error:?}");
+  }
+
+  #[test]
+  fn other_errors_keep_the_retry_policy() {
+    let error = ProcessSingleJobError::from_anyhow_error(anyhow::anyhow!("transient failure"));
+    assert!(matches!(error, ProcessSingleJobError::Other(_)), "{error:?}");
   }
 }
