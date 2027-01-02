@@ -1,5 +1,6 @@
 import type { EditorCore } from "../index";
 import { TICKS_PER_SECOND } from "../../wasm";
+
 import { clampRetimeRate, shouldMaintainPitch } from "../../retime/rate";
 import type { AudioClipSource } from "../../media/audio";
 import { createAudioContext, collectAudioClips } from "../../media/audio";
@@ -20,6 +21,14 @@ import {
   Input,
   type WrappedAudioBuffer,
 } from "mediabunny";
+
+// Longest selected source span of a clip decoded in full for prepared
+// playback (the source file itself may be longer). Every decoded sample is
+// kept in memory several times over (chunks, channel arrays, resampled
+// buffer), so a compact compressed file must not be able to request
+// unbounded allocation. Sources with more than two channels count each
+// channel, so the limit is on retained samples, not only on duration.
+const MAX_DECODED_SECONDS = 20 * 60;
 
 export class AudioManager {
   private audioContext: AudioContext | null = null;
@@ -361,8 +370,14 @@ export class AudioManager {
     if (!audioContext) return;
 
     const buffer = await this.getPreparedClipBuffer({ clip });
-    if (!buffer || !this.editor.playback.getIsPlaying()) return;
+    if (!this.editor.playback.getIsPlaying()) return;
     if (sessionId !== this.playbackSessionId) return;
+    if (!buffer) {
+      // The prepared buffer is unavailable (for example the clip's span is
+      // over the decode limit): stream the clip instead of leaving it silent.
+      await this.runClipIterator({ clip, startTime, sessionId });
+      return;
+    }
 
     const clipStart = clip.startTime;
     const clipEnd = clip.startTime + clip.duration;
@@ -557,7 +572,9 @@ export class AudioManager {
       return await renderRetimedBuffer({
         audioContext,
         sourceBuffer: decodedBuffer,
-        trimStart: clip.trimStart,
+        // decodeClipBuffer returns only the selected source interval, based at
+        // source time zero for the retimer.
+        trimStart: 0,
         clipDuration: clip.duration,
         retime: clip.retime,
         maintainPitch: clip.retime?.maintainPitch === true,
@@ -573,13 +590,20 @@ export class AudioManager {
   }: {
     clip: AudioClipSource;
   }): Promise<AudioBuffer | null> {
-    const existing = this.decodedBuffers.get(clip.sourceKey);
+    const cacheKey = JSON.stringify({
+      sourceKey: clip.sourceKey,
+      trimStart: clip.trimStart,
+      trimEnd: clip.trimEnd,
+      duration: clip.duration,
+      retime: clip.retime ?? null,
+    });
+    const existing = this.decodedBuffers.get(cacheKey);
     if (existing !== undefined) {
       return existing;
     }
 
     const promise = this.decodeClipBuffer({ clip });
-    this.decodedBuffers.set(clip.sourceKey, promise);
+    this.decodedBuffers.set(cacheKey, promise);
     return promise;
   }
 
@@ -605,12 +629,32 @@ export class AudioManager {
       }
 
       const sink = new AudioBufferSink(audioTrack);
-      const chunks: AudioBuffer[] = [];
+      const chunks: Array<{ buffer: AudioBuffer; timestamp: number }> = [];
       let totalSamples = 0;
+      let retainedSamples = 0;
+      const sourceStart = Math.max(0, clip.trimStart);
+      // Duration already excludes the source tail removed by trimEnd.
+      const sourceEnd =
+        sourceStart +
+        Math.max(
+          0,
+          getSourceTimeAtClipTime({
+            clipTime: clip.duration,
+            retime: clip.retime,
+          }),
+        );
 
-      for await (const { buffer } of sink.buffers(0)) {
-        chunks.push(buffer);
+      for await (const { buffer, timestamp } of sink.buffers(sourceStart, sourceEnd)) {
+        chunks.push({ buffer, timestamp });
         totalSamples += buffer.length;
+        // Chunks keep every channel alive until this function returns.
+        retainedSamples += buffer.length * Math.max(2, buffer.numberOfChannels);
+        if (retainedSamples > MAX_DECODED_SECONDS * buffer.sampleRate * 2) {
+          console.warn(
+            `[audio-manager] selected clip audio span exceeds ${MAX_DECODED_SECONDS}s (stereo-equivalent); not decoding it in full`,
+          );
+          return null;
+        }
       }
 
       if (chunks.length === 0) {
@@ -618,26 +662,40 @@ export class AudioManager {
       }
 
       const targetSampleRate = audioContext.sampleRate;
-      const nativeSampleRate = chunks[0].sampleRate;
-      const numChannels = Math.min(2, chunks[0].numberOfChannels);
+      const nativeSampleRate = chunks[0].buffer.sampleRate;
+      const numChannels = Math.min(2, chunks[0].buffer.numberOfChannels);
       const nativeChannels = Array.from(
         { length: numChannels },
         () => new Float32Array(totalSamples),
       );
 
       let offset = 0;
-      for (const chunk of chunks) {
+      for (const { buffer } of chunks) {
         for (let channel = 0; channel < numChannels; channel++) {
           nativeChannels[channel].set(
-            chunk.getChannelData(Math.min(channel, chunk.numberOfChannels - 1)),
+            buffer.getChannelData(Math.min(channel, buffer.numberOfChannels - 1)),
             offset,
           );
         }
-        offset += chunk.length;
+        offset += buffer.length;
       }
 
+      // Range iteration may include the audio sample overlapping the requested
+      // start/end. Crop by timestamps so the prepared buffer begins at trimStart.
+      const decodedStart = chunks[0].timestamp;
+      const startSample = Math.min(
+        totalSamples,
+        Math.max(0, Math.round((sourceStart - decodedStart) * nativeSampleRate)),
+      );
+      const endSample = Math.min(
+        totalSamples,
+        Math.max(startSample, Math.round((sourceEnd - decodedStart) * nativeSampleRate)),
+      );
+      const selectedSamples = endSample - startSample;
+      if (selectedSamples <= 0) return null;
+
       const outputSamples = Math.ceil(
-        totalSamples * (targetSampleRate / nativeSampleRate),
+        selectedSamples * (targetSampleRate / nativeSampleRate),
       );
       const offlineContext = new OfflineAudioContext(
         numChannels,
@@ -646,12 +704,15 @@ export class AudioManager {
       );
       const nativeBuffer = audioContext.createBuffer(
         numChannels,
-        totalSamples,
+        selectedSamples,
         nativeSampleRate,
       );
 
       for (let channel = 0; channel < numChannels; channel++) {
-        nativeBuffer.copyToChannel(nativeChannels[channel], channel);
+        nativeBuffer.copyToChannel(
+          nativeChannels[channel].subarray(startSample, endSample),
+          channel,
+        );
       }
 
       const sourceNode = offlineContext.createBufferSource();
