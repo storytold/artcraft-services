@@ -14,6 +14,8 @@ use http_server_common::response::serialize_as_json_error::serialize_as_json_err
 use mysql_queries::queries::media_files::edit::update_media_file_animation_type::update_media_file_animation_type;
 use mysql_queries::queries::media_files::get::get_media_file::get_media_file;
 
+use tokens::tokens::users::UserToken;
+
 use crate::http_server::common_requests::media_file_token_path_info::MediaFileTokenPathInfo;
 use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::common_responses::simple_response::SimpleResponse;
@@ -80,32 +82,13 @@ pub async fn change_media_file_animation_type_handler(
         }
     };
 
-    match media_file.maybe_engine_category {
-        // These types are allowed to have animation, others are not
-        Some(MediaFileEngineCategory::Animation) => {}
-        Some(MediaFileEngineCategory::Expression) => {}
-        Some(MediaFileEngineCategory::Character) => {}
-        // Everything else is disallowed
-        _ => {
-            return Err(CommonWebError::BadInputWithSimpleMessage(
-                "this media file engine category does not support animation".to_string()));
-        }
-    }
-
-    if request.maybe_animation_type.is_none()
-        && media_file.maybe_engine_category != Some(MediaFileEngineCategory::Character)
-    {
-        return Err(CommonWebError::BadInputWithSimpleMessage(
-            "animation type can only be cleared for character types".to_string()));
-    }
-
-    let is_creator = media_file.maybe_creator_user_token
-        .is_some_and(|t| t.as_str() == user_session.user_token.as_str());
-
-    if !is_creator && !is_mod {
-        warn!("user is not allowed to edit this media_file: {:?}", user_session.user_token);
-        return Err(CommonWebError::NotAuthorized);
-    }
+    validate_animation_change(
+        &user_session.user_token,
+        is_mod,
+        media_file.maybe_creator_user_token.as_ref(),
+        media_file.maybe_engine_category,
+        request.maybe_animation_type,
+    )?;
 
     let query_result = update_media_file_animation_type(
         &media_file_token,
@@ -124,4 +107,62 @@ pub async fn change_media_file_animation_type_handler(
     Ok(Json(SimpleResponse {
         success: true,
     }))
+}
+
+fn validate_animation_change(
+    user_token: &UserToken,
+    is_mod: bool,
+    creator: Option<&UserToken>,
+    category: Option<MediaFileEngineCategory>,
+    animation_type: Option<MediaFileAnimationType>,
+) -> Result<(), CommonWebError> {
+    // Authorize before any validation that reveals stored metadata.
+    let is_creator = creator == Some(user_token);
+
+    if !is_creator && !is_mod {
+        warn!("user is not allowed to edit this media_file: {:?}", user_token);
+        return Err(CommonWebError::NotAuthorized);
+    }
+
+    match category {
+        // These types are allowed to have animation, others are not
+        Some(MediaFileEngineCategory::Animation) => {}
+        Some(MediaFileEngineCategory::Expression) => {}
+        Some(MediaFileEngineCategory::Character) => {}
+        // Everything else is disallowed
+        _ => {
+            return Err(CommonWebError::BadInputWithSimpleMessage(
+                "this media file engine category does not support animation".to_string()));
+        }
+    }
+
+    if animation_type.is_none() && category != Some(MediaFileEngineCategory::Character) {
+        return Err(CommonWebError::BadInputWithSimpleMessage(
+            "animation type can only be cleared for character types".to_string()));
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn authorization_precedes_category_validation() {
+        let owner = UserToken("owner".into());
+        let other = UserToken("other".into());
+        for (category, animation_type, message) in [
+            (MediaFileEngineCategory::Scene, Some(MediaFileAnimationType::Mixamo), "this media file engine category does not support animation"),
+            (MediaFileEngineCategory::Expression, None, "animation type can only be cleared for character types"),
+        ] {
+            let validate = |user: &UserToken, is_mod| validate_animation_change(user, is_mod, Some(&owner), Some(category), animation_type);
+            assert_eq!(validate(&other, false).unwrap_err().status_code(), StatusCode::UNAUTHORIZED);
+            for (user, is_mod) in [(&owner, false), (&other, true)] {
+                let error = validate(user, is_mod).unwrap_err();
+                assert_eq!(error.status_code(), StatusCode::BAD_REQUEST);
+                assert!(matches!(error, CommonWebError::BadInputWithSimpleMessage(reason) if reason == message));
+            }
+        }
+    }
 }
