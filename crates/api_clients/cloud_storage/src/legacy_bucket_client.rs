@@ -125,6 +125,16 @@ impl LegacyBucketClient {
     Ok(())
   }
 
+  /// Remove one object key, using the same configured root as uploads.
+  pub async fn delete_file(&self, object_name: &str) -> AnyhowResult<()> {
+    let object_name = self.get_rooted_object_name(object_name)?;
+    let status = self.bucket.delete_object(&object_name).await?.status_code();
+    if !(200..300).contains(&status) && status != 404 {
+      return Err(anyhow!("bucket object delete failed with HTTP {}", status));
+    }
+    Ok(())
+  }
+
   pub async fn upload_file_with_content_type_process(&self, object_name: &str, bytes: &[u8], content_type: &str) -> AnyhowResult<()> {
     info!("Filename for bucket: {:?}", object_name);
     let object_name = self.get_rooted_object_name(object_name)?;

@@ -20,9 +20,6 @@ pub struct InsertFalJobArgs<'a, 'tx> {
 }
 
 /// Insert a single Fal-queue inference job row for an image generation.
-/// Mirrors `omni_gen::generate::video::insert_db_job::insert_fal_job::insert_fal_job`
-/// but tags the row with `FalCategory::ImageGeneration` so the worker
-/// routes it to the image-generation queue.
 pub async fn insert_fal_job(args: InsertFalJobArgs<'_, '_>) -> Result<InferenceJobToken, CommonWebError> {
   let InsertFalJobArgs {
     external_job_id,

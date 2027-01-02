@@ -13,13 +13,10 @@ use filesys::path_to_string::path_to_string;
 use hashing::sha256::sha256_hash_bytes::sha256_hash_bytes;
 use log::{error, info, warn};
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::FalJobDetails;
-use mysql_queries::queries::generic_inference::api_providers::fal::mark_fal_generic_inference_job_successfully_done::{
-  mark_fal_generic_inference_job_successfully_done, MarkJobArgs,
-};
-use mysql_queries::queries::generic_inference::job::select_inference_job_status_for_update::select_inference_job_status_for_update;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
 use sqlx::pool::PoolConnection;
-use sqlx::{Acquire, MySql};
+use sqlx::MySql;
+use std::collections::HashSet;
 use std::io::Write;
 use std::time::Duration;
 use tokio::time::timeout;
@@ -28,6 +25,8 @@ use enums::common::generation_provider::GenerationProvider;
 use thumbnail_generator::task_client::thumbnail_task::{ThumbnailTaskBuilder, ThumbnailTaskInputMimeType};
 use tokens::tokens::media_files::MediaFileToken;
 use ffmpeg_utils::ffprobe::ffprobe_get_info::ffprobe_get_info;
+
+use super::handle_successful_fal_webhook::settle_prepared_fal_media;
 
 const PREFIX: Option<&str> = Some("artcraft_");
 const MUSE_MEDIA_TIMEOUT: Duration = Duration::from_secs(45);
@@ -39,17 +38,14 @@ struct PreparedVideo {
   media_file: MediaFileInsertBuilder,
 }
 
-pub async fn process_video_payload(
+pub(super) async fn prepare_and_upload_video(
   video_data: &VideoData,
   job: &FalJobDetails,
   server_state: &ServerState,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<(MediaFileInsertBuilder, MediaFileBucketPath), CommonWebError> {
   let video = prepare_video_payload(video_data, job).await?;
   upload_video(&video, server_state).await?;
-  let media_token = video.media_file.insert_pool(&server_state.mysql_pool)
-    .await.map_err(CommonWebError::from_error)?;
-  request_video_thumbnails(&video.public_upload_path, &media_token, server_state).await;
-  Ok(media_token)
+  Ok((video.media_file, video.public_upload_path))
 }
 
 pub(in crate::http_server::endpoints::webhooks::fal) async fn process_muse_video_payload(
@@ -70,27 +66,16 @@ pub(in crate::http_server::endpoints::webhooks::fal) async fn process_muse_video
     return Err(CommonWebError::server_error_with_message("Muse Video 2 result is not a video"));
   }
 
-  // A callback, a recovery poll, and a confirmed failure can race. Publish only
-  // one terminal result and insert its media record in the same transaction.
-  let mut transaction = connection.begin().await?;
-  let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;
-  if !status.is_some_and(can_complete) {
-    return Ok(());
-  }
-
   timeout(MUSE_MEDIA_TIMEOUT, upload_video(&video, server_state))
     .await.map_err(CommonWebError::from_error)??;
-  let media_token = video.media_file.insert_acquire(&mut transaction)
-    .await.map_err(CommonWebError::from_error)?;
-  mark_fal_generic_inference_job_successfully_done(MarkJobArgs {
-    job_token: &job.job_token,
-    media_file_token: &media_token,
-    maybe_batch_token: None,
-    mysql_executor: &mut *transaction,
-    phantom: Default::default(),
-  }).await.map_err(CommonWebError::from_anyhow_error)?;
-  transaction.commit().await?;
-  request_video_thumbnails(&video.public_upload_path, &media_token, server_state).await;
+  // The callback and replay share the same job lock and cleanup as other fal results.
+  if let Some(tokens) = settle_prepared_fal_media(
+    server_state, connection, &job.job_token, &[video.media_file], None, &HashSet::new(),
+  ).await? {
+    if let Some(token) = tokens.first().and_then(Option::as_ref) {
+      schedule_video_thumbnail(server_state, &video.public_upload_path, token).await;
+    }
+  }
   Ok(())
 }
 
@@ -232,10 +217,10 @@ async fn upload_video(video: &PreparedVideo, server_state: &ServerState) -> Resu
   Ok(())
 }
 
-async fn request_video_thumbnails(
+pub(super) async fn schedule_video_thumbnail(
+  server_state: &ServerState,
   public_upload_path: &MediaFileBucketPath,
   media_token: &MediaFileToken,
-  server_state: &ServerState,
 ) {
   info!("Video media file uploaded with token: {}", media_token);
 

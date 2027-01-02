@@ -15,15 +15,14 @@ use enums::common::generation_provider::GenerationProvider;
 use mimetypes::mimetype_info::file_extension::FileExtension;
 use mysql_queries::queries::generic_inference::api_providers::fal::get_inference_job_by_fal_id::FalJobDetails;
 use mysql_queries::queries::media_files::create::insert_builder::media_file_insert_builder::MediaFileInsertBuilder;
-use tokens::tokens::media_files::MediaFileToken;
 
 const PREFIX : Option<&str> = Some("artcraft_");
 
-pub async fn process_image_payload(
+pub async fn prepare_image_payload(
   image_data: &ImageData,
   job: &FalJobDetails,
   server_state: &ServerState,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<MediaFileInsertBuilder, CommonWebError> {
   let image_url = image_data.url
       .as_deref()
       .ok_or_else(|| {
@@ -115,7 +114,7 @@ async fn upload_single_image_bytes(
   file_bytes: &[u8],
   mime_type: &str,
   file_extension: FileExtension,
-) -> Result<MediaFileToken, CommonWebError> {
+) -> Result<MediaFileInsertBuilder, CommonWebError> {
 
   let media_file_type = MediaFileType::try_from_mime_type(mime_type)
       .ok_or_else(|| {
@@ -152,7 +151,7 @@ async fn upload_single_image_bytes(
         CommonWebError::from_anyhow_error(e)
       })?;
 
-  let media_token = MediaFileInsertBuilder::new()
+  Ok(MediaFileInsertBuilder::new()
       .checksum_sha2(&file_hash)
       .creator_ip_address(&job.creator_ip_address)
       .file_size_bytes(file_size_bytes as u64)
@@ -168,15 +167,5 @@ async fn upload_single_image_bytes(
       .media_file_origin_category(MediaFileOriginCategory::Inference)
       .media_file_type(media_file_type)
       .mime_type(mime_type)
-      .public_bucket_directory_hash(&public_upload_path)
-      .insert_pool(&server_state.mysql_pool)
-      .await
-      .map_err(|err| {
-        warn!("Failed to insert image media file record: {:?}", err);
-        CommonWebError::from_error(err)
-      })?;
-
-  info!("Image media file uploaded with token: {}", media_token);
-
-  Ok(media_token)
+      .public_bucket_directory_hash(&public_upload_path))
 }

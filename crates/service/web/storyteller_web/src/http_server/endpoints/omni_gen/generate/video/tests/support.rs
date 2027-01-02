@@ -468,6 +468,9 @@ fn spawn_stub_server() -> String {
           } else if request_line.starts_with("PUT") {
             stub_traffic().lock().unwrap().uploads.insert(filename, request_body.to_vec());
             ("200 OK", "text/plain", Vec::new())
+          } else if request_line.starts_with("DELETE /test-bucket/") {
+            stub_traffic().lock().unwrap().uploads.remove(&filename);
+            ("204 No Content", "text/plain", Vec::new())
           } else if request_line.starts_with("POST /alibaba/happy-wan/prime/")
             || request_line.starts_with("POST /kling/v4/reference-to-video")
           {

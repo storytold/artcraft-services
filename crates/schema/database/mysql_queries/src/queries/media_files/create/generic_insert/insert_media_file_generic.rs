@@ -1,4 +1,4 @@
-use anyhow::anyhow;
+use anyhow::Context;
 use sqlx::{Acquire, MySql};
 
 use enums::by_table::generic_synthetic_ids::id_category::IdCategory;
@@ -195,14 +195,7 @@ where
         phantom: Default::default(),
     }).await;
 
-    let (result_token, record_id) = match query_result {
-        Ok(result) => result,
-        Err(err) => {
-            // TODO: handle better
-            //transaction.rollback().await?;
-            return Err(anyhow!("Mysql error: {:?}", err));
-        }
-    };
+    let (result_token, record_id) = query_result.context("MySQL media insert failed")?;
 
     transaction.commit().await?;
     Ok((result_token, record_id))

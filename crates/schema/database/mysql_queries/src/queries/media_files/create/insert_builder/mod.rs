@@ -1,2 +1,3 @@
 pub mod media_file_insert_builder;
 mod media_file_insert_builder_error;
+pub use media_file_insert_builder_error::MediaFileInsertBuilderError;

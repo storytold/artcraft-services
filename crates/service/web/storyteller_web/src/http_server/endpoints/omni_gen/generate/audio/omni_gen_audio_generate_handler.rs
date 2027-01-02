@@ -35,7 +35,7 @@ use crate::http_server::common_responses::common_web_error::CommonWebError;
 use crate::http_server::endpoints::generate::common::generation_debug_logs::GenerationDebugLogContext;
 use crate::http_server::endpoints::generate::common::payments_error_test::payments_error_test;
 use crate::http_server::endpoints::omni_gen::generate::audio::helpers::hydrate_router_request::hydrate_to_router_request;
-use crate::http_server::endpoints::omni_gen::generate::audio::insert_db_job::insert_fal_job::{insert_fal_job, InsertFalJobArgs};
+use crate::http_server::endpoints::omni_gen::generate::insert_fal_job::{insert_fal_job, FalCategory, InsertFalJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::audio::insert_db_job::insert_kinovi_web_job::{insert_kinovi_web_job, InsertKinoviWebJobArgs};
 use crate::http_server::endpoints::omni_gen::generate::audio::pipeline_v2::run_pipeline_v2::{run_pipeline_v2, RunPipelineV2Args};
 use crate::http_server::endpoints::omni_gen::generate::video::insert_db_job::shared_job_args::SharedJobArgs;
@@ -356,6 +356,8 @@ pub async fn omni_gen_audio_generate_handler(
 
         let token = insert_fal_job(InsertFalJobArgs {
           external_job_id: external_id,
+          category: FalCategory::AudioGeneration,
+          maybe_wallet_ledger_entry_token: pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref(),
           shared: SharedJobArgs {
             apriori_job_token: &pipeline_result.billing.apriori_job_token,
             idempotency_token: &idempotency_token,
