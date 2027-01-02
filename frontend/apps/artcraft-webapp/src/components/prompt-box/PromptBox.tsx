@@ -801,7 +801,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
               {renderReferenceWidget()}
               {referenceSlots}
 
-              {!hidePrompt && <div className="promptbox-resize-wrap relative flex-1">
+              {!hidePrompt && <div className="promptbox-resize-wrap relative min-w-0 flex-1">
                 {hasMentionItems && mentionItems ? (
                   <MentionTextarea
                     ref={mentionEditorRef}
@@ -955,12 +955,12 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(
             )}
 
             {/* Toolbar */}
-            <div className="mt-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {modelSelector}
                 {leftToolbar}
               </div>
-              <div className="flex items-center gap-1.5 sm:shrink-0">
+              <div className="ml-auto flex flex-wrap items-center gap-2">
                 {rightToolbar}
                 <PromptClearAllButton
                   onClick={handleClearAll}

@@ -34,20 +34,8 @@ export default function CreateVFX() {
   const reference = useVFXStore((s) => s.reference);
   const prompt = useVFXStore((s) => s.prompt);
 
-  const promptBoxRef = useRef<HTMLDivElement>(null);
-  const [promptBoxHeight, setPromptBoxHeight] = useState(96);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const pollersRef = useRef(new Map<string, () => void>());
-
-  useEffect(() => {
-    const el = promptBoxRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const update = () => setPromptBoxHeight(el.offsetHeight);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   useEffect(() => {
     const pollers = pollersRef.current;
@@ -248,40 +236,29 @@ export default function CreateVFX() {
 
   if (!authChecked) {
     return (
-      <div className="flex h-screen items-center justify-center bg-ui-background">
-        <LoaderCircleIcon
-
-          className="animate-spin text-4xl text-primary/80" />
+      <div className="flex h-full items-center justify-center bg-ui-background">
+        <LoaderCircleIcon className="animate-spin text-4xl text-primary/80" />
       </div>
     );
   }
 
   return (
-    <div className="relative h-full w-full bg-ui-background text-white">
+    <div className="relative flex h-full w-full flex-col bg-ui-background text-white">
       <Seo
         title="Background Change - ArtCraft"
         description="Swap the backdrop of a video using a reference image."
       />
 
       {history.length === 0 ? (
-        <div
-          className="relative z-10 flex h-full items-center justify-center px-3 sm:px-6"
-          style={{ paddingBottom: Math.max(promptBoxHeight + 32, 240) }}
-        >
+        <div className="flex min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">
           <CreateEmptyState
             title="No background changes yet"
             subtitle="Upload a source video and a reference image, then optionally add a prompt."
           />
         </div>
       ) : (
-        <div
-          className="relative z-10"
-          style={{
-            paddingTop: 60 + 24,
-            paddingBottom: Math.max(promptBoxHeight + 32, 240),
-          }}
-        >
-          <div className="flex flex-col items-center gap-10 px-3 sm:px-6 sm:pt-[18px]">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex flex-col gap-6 p-3 sm:gap-8 sm:p-6">
             {history.map((r) => (
               <VFXResultCard
                 key={r.id}
@@ -296,28 +273,15 @@ export default function CreateVFX() {
                   failureReason: r.failureReason,
                 }}
                 onDismiss={() => dismissResult(r.id)}
-                className="w-[min(960px,calc(100vw-32px))]"
+                className="w-full max-w-[960px] max-sm:grid-cols-1"
               />
             ))}
           </div>
         </div>
       )}
 
-      <div
-        aria-hidden
-        className="pointer-events-none fixed bottom-0 right-0 z-20 h-72 bg-gradient-to-t from-ui-background via-ui-background/85 to-transparent transition-[left] duration-200 ease-linear"
-        style={{ left: "var(--ac-sidebar-offset, 0px)" }}
-      />
-
-      <div
-        ref={promptBoxRef}
-        className="animate-fade-in-up pointer-events-none fixed bottom-2 z-30 -translate-x-1/2 sm:bottom-3 transition-[left] duration-200 ease-linear"
-        style={{
-          animationDelay: "150ms",
-          left: "calc(50% + var(--ac-sidebar-offset, 0px) / 2)",
-        }}
-      >
-        <div className="pointer-events-auto w-[min(620px,calc(100vw-32px))]">
+      <div className="relative z-10 shrink-0 px-3 pb-3 sm:px-4">
+        <div className="mx-auto max-w-[620px]">
           <PromptBoxVFX
             onSubmit={handleSubmit}
             isSubmitting={isSubmitting}

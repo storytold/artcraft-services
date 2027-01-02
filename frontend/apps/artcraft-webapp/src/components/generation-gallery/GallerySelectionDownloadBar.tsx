@@ -71,7 +71,7 @@ export function GallerySelectionDownloadBar({
 
   return (
     <SelectionActionBar
-      className={isMobile ? "bottom-20" : ""}
+      className={isMobile ? "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]" : ""}
       // Center within the content area (viewport minus the app sidebar); on
       // desktop, sit above the fixed promptbox whatever its measured height.
       style={{

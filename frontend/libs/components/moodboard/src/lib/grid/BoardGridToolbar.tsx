@@ -65,8 +65,8 @@ export const BoardGridToolbar = ({
 }: Props) => {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center px-3 pt-3">
-      <ToolbarShell className="max-w-full">
-        <div className="flex min-w-0 flex-col pl-1 pr-2">
+      <ToolbarShell className="max-w-full overflow-x-auto [&>*]:shrink-0">
+        <div className="flex min-w-24 max-w-44 flex-col pl-1 pr-2">
           <BoardTitle name={boardName} onRename={onRenameBoard} />
           <span className="pl-1.5 text-[11px] leading-tight text-base-fg/45">
             {itemCount} {itemCount === 1 ? "item" : "items"}

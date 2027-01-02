@@ -69,7 +69,7 @@ const Pricing = () => {
                 : "Free & open source · Subscriptions optional†"
             }
           />
-          <div className="px-6 py-14 md:px-10 md:py-20">
+          <div className="px-6 py-10 md:px-10 md:py-14 lg:py-20">
             <h1 className="max-w-3xl font-display text-4xl font-medium leading-[1.02] tracking-[-0.035em] sm:text-5xl md:text-6xl">
               {isSeedanceRef ? (
                 <>
@@ -101,7 +101,7 @@ const Pricing = () => {
           <PricingSection>
             <div className="grid lg:grid-cols-[3fr_2fr]">
               <figure className="min-w-0">
-                <figcaption className="pricing-hud flex justify-between border-b border-white/15 px-6 py-2.5 text-white/55 md:px-8">
+                <figcaption className="pricing-hud flex justify-between border-b border-white/15 px-6 py-2.5 text-white/55 md:px-10">
                   <span>Seedance in ArtCraft</span>
                   <span>Reel</span>
                 </figcaption>
@@ -116,7 +116,7 @@ const Pricing = () => {
                 </div>
               </figure>
               <div className="grid border-t border-white/15 sm:grid-cols-2 lg:grid-cols-1 lg:border-l lg:border-t-0">
-                <div className="p-6 md:p-8">
+                <div className="p-6 md:p-10">
                   <p className="pricing-hud text-primary">
                     Seedance video credits
                   </p>
@@ -124,7 +124,7 @@ const Pricing = () => {
                     Included with every paid ArtCraft plan.
                   </p>
                 </div>
-                <div className="border-t border-white/15 p-6 sm:border-l sm:border-t-0 md:p-8 lg:border-l-0 lg:border-t">
+                <div className="border-t border-white/15 p-6 sm:border-l sm:border-t-0 md:p-10 lg:border-l-0 lg:border-t">
                   <p className="pricing-hud text-white/55">
                     First in the world
                   </p>
@@ -150,7 +150,7 @@ const Pricing = () => {
           />
         </PricingSection>
         <PricingSection id="credits">
-          <div className="grid md:grid-cols-2">
+          <div className="grid lg:grid-cols-2">
             <div className="p-6 md:p-10">
               <p className="pricing-hud text-white/40">
                 {isLoggedIn ? "Need more credits?" : "Already have an account?"}
@@ -179,7 +179,7 @@ const Pricing = () => {
                 </Link>
               )}
             </div>
-            <div className="border-t border-white/15 p-6 md:border-l md:border-t-0 md:p-10">
+            <div className="border-t border-white/15 p-6 lg:border-l lg:border-t-0 md:p-10">
               <p className="pricing-hud text-white/40">† Footnote</p>
               <p className="mt-4 max-w-md leading-relaxed text-white/55">
                 ArtCraft can be used without paying for a subscription. You can

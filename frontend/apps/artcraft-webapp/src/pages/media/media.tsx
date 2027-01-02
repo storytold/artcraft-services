@@ -123,15 +123,15 @@ export default function MediaPage() {
   }, [media.token, recreateMediaClass, navigate]);
 
   return (
-    <div className="relative min-h-screen w-full p-4 pt-16 bg-dots flex items-start lg:items-center justify-center">
+    <div className="relative h-full w-full bg-dots p-3 sm:p-4">
       <Seo
         title="Shared Media - ArtCraft"
         description="View shared media from ArtCraft."
       />
-      <div className="mx-auto max-w-[1920px] w-full h-auto lg:h-[calc(100vh-100px)] min-h-[500px]">
+      <div className="mx-auto max-w-[1920px] h-full min-h-[30rem] w-full">
         <div className="flex flex-col lg:flex-row h-full w-full overflow-hidden border border-white/15">
           {/* Media Preview Area */}
-          <div className="relative flex-1 bg-black flex items-center justify-center overflow-hidden min-h-[30vh] lg:min-h-0">
+          <div className="relative flex-1 bg-black flex items-center justify-center overflow-hidden min-h-[30svh] lg:min-h-0 lg:min-w-0">
             {mediaRecordLoading ? (
               <div className="absolute inset-0 flex items-center justify-center">
                 <LoadingSpinner className="h-12 w-12 text-white/60" />
@@ -207,6 +207,7 @@ export default function MediaPage() {
           </div>
 
           <LightboxDetails
+            stackUntilLarge
             promptData={
               mediaRecordLoading ? { ...EMPTY_PROMPT, loading: true } : promptData
             }

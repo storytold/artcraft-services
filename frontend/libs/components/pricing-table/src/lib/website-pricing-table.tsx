@@ -209,7 +209,7 @@ function PlanCell({
         )}
       </CellIndexRow>
 
-      <div className="flex flex-1 flex-col p-6 md:p-8">
+      <div className="flex flex-1 flex-col p-6 lg:p-8 xl:p-6 2xl:p-8">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-white">
             {plan.name}
@@ -274,7 +274,7 @@ function EnterpriseCell({ index }: { index: string }) {
     >
       <CellIndexRow index={index}>For teams</CellIndexRow>
 
-      <div className="flex flex-1 flex-col p-6 md:p-8">
+      <div className="flex flex-1 flex-col p-6 lg:p-8 xl:p-6 2xl:p-8">
         <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-white">
           Enterprise
         </h3>
@@ -307,7 +307,7 @@ function CellIndexRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 bg-[var(--plan)] hover:bg-[var(--plan)] px-6 py-2.5 text-white md:px-8">
+    <div className="flex items-center justify-between gap-4 bg-[var(--plan)] hover:bg-[var(--plan)] px-6 py-2.5 text-white lg:px-8 xl:px-6 2xl:px-8">
       <p className="pricing-hud flex items-center gap-1.5 font-bold">
         {children}
       </p>

@@ -102,7 +102,7 @@ export function ApiKeySection(_props: ApiKeySectionProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3 mb-2">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
             API keys
           </p>

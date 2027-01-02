@@ -436,14 +436,14 @@ export default function FrameExtractor() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="relative min-h-full w-full shrink-0 bg-ui-background px-3 pb-8 sm:px-4 md:px-8 lg:px-12">
+    <div className="relative min-h-full w-full shrink-0 bg-ui-background workspace-inset pb-8">
       <Seo
         title="Video Frame Extractor - ArtCraft"
         description="Grab a still frame from any video — capture, save to your library, or use it as an image prompt reference."
       />
-      <div className="mx-auto max-w-[1200px] pt-6">
+      <div className="mx-auto max-w-[1200px] pt-4 sm:pt-6">
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-lg font-semibold text-base-fg">
               Frame Extractor
             </h1>
@@ -459,7 +459,7 @@ export default function FrameExtractor() {
             )}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
             {source ? (
               <VideoScrubber
                 src={source.url}

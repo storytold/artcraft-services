@@ -47,7 +47,7 @@ const Support = () => {
     <div className="relative min-h-full bg-ui-background text-white">
       <Seo title={title} description={description} />
 
-      <main className="relative z-10 mx-auto w-full max-w-4xl px-5 py-8 sm:px-8 sm:py-12">
+      <main className="relative z-10 mx-auto w-full page-inset max-w-4xl">
         <header className="mb-8 flex flex-col gap-3 border-b border-ui-border pb-8">
           <h1 className="font-display text-3xl sm:text-4xl tracking-tight">
             Support
@@ -72,7 +72,7 @@ const Support = () => {
 
 const SupportLink = ({ row }: { row: SupportRow }) => {
   const className =
-    "group flex items-center gap-4 rounded-[3px] px-4 py-4 sm:px-5 sm:py-5 transition-colors duration-150 hover:bg-white/[0.03]";
+    "group flex items-center gap-3 rounded-[3px] p-4 sm:gap-4 sm:p-5 transition-colors duration-150 hover:bg-white/[0.03]";
 
   const content = (
     <>
@@ -85,7 +85,7 @@ const SupportLink = ({ row }: { row: SupportRow }) => {
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-medium text-white">{row.title}</div>
-        <div className="text-sm text-white/60">{row.desc}</div>
+        <div className="mt-1 break-words text-sm text-white/60">{row.desc}</div>
       </div>
       <ChevronRightIcon
         

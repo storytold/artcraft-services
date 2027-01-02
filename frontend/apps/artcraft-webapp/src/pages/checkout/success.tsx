@@ -1,20 +1,16 @@
 import {
-  ArrowRightIcon,
-  BoxIcon,
   CircleCheckIcon,
   DownloadIcon,
-  ImageIcon,
   MonitorIcon,
   RocketIcon,
-  VideoIcon,
-  WandSparklesIcon,
 } from "lucide-react";
-import { DynamicIcon, DiscordIcon } from "@storyteller/icons";
+import { DiscordIcon } from "@storyteller/icons";
 import { Button } from "@storyteller/ui-button";
 import { Link, useSearchParams } from "react-router-dom";
 import { isMobile, isMacOs } from "react-device-detect";
 import { DOWNLOAD_LINKS, MAC_DOWNLOAD_URL, MACOS_SPLIT } from "../../config/github_download_links";
 import { SOCIAL_LINKS } from "../../config/links";
+import { CreationShortcuts } from "../../components/CreationShortcuts";
 import Seo from "../../components/seo";
 import { UsersApi } from "@storyteller/api";
 import { useEffect, useState } from "react";
@@ -69,7 +65,7 @@ const CheckoutSuccess = () => {
 
   if (isCheckingOnboarding) {
     return (
-      <div className="relative min-h-screen bg-ui-background text-white flex items-center justify-center">
+      <div className="relative min-h-full bg-ui-background text-white flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-white/20 border-t-white"></div>
       </div>
     );
@@ -82,10 +78,10 @@ const CheckoutSuccess = () => {
         description="Your ArtCraft subscription is now active. Download and start creating!"
       />
 
-      <main className="relative z-10 pt-12 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
+      <main className="relative z-10 page-inset flex min-h-full flex-col items-center justify-center">
         {/* Success Card */}
         <div className="max-w-4xl w-full">
-          <div className="bg-ui-panel border border-white/15 p-8 md:p-12 text-center">
+          <div className="bg-ui-panel border border-white/15 p-4 sm:p-8 lg:p-12 text-center">
             {/* Success Icon */}
             <div className="mb-6">
               <div className="w-20 h-20 mx-auto border border-white/15 bg-green-500/10 flex items-center justify-center">
@@ -104,51 +100,14 @@ const CheckoutSuccess = () => {
             </p>
 
             {/* Start creating in the browser */}
-            <div className="bg-ui-controls border border-white/15 p-6 mb-8 text-left">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-8 h-8 bg-white/10 flex items-center justify-center">
-                  <WandSparklesIcon className="text-white/70 text-sm" />
-                </div>
-                <h2 className="text-lg font-medium text-white">
-                  Start creating right here
-                </h2>
-              </div>
-              <p className="text-white/60 text-sm mb-4">
-                No download needed - jump straight in from your browser.
-              </p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {[
-                  { to: "/create-image", icon: ImageIcon, label: "Image" },
-                  { to: "/create-video", icon: VideoIcon, label: "Video" },
-                  {
-                    to: "/background-change",
-                    icon: WandSparklesIcon,
-                    label: "BG Change",
-                  },
-                  { to: "/edit-3d", icon: BoxIcon, label: "Edit 3D" },
-                ].map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="group flex items-center gap-3 rounded-[3px] bg-ui-background hover:bg-white/10 border border-white/15 hover:border-white/30 px-4 py-3 transition-all"
-                  >
-                    <DynamicIcon
-                      icon={item.icon}
-                      className="text-white/70 text-base shrink-0"
-                    />
-                    <span className="text-white/90 font-medium flex-1">
-                      {item.label}
-                    </span>
-                    <ArrowRightIcon className="text-white/30 text-[11px] transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                ))}
-              </div>
+            <div className="bg-ui-controls border border-white/15 p-4 sm:p-6 mb-6 sm:mb-8 text-left">
+              <CreationShortcuts compact />
             </div>
 
             {/* Next Steps */}
-            <div className="bg-ui-controls border border-white/15 p-6 mb-8 text-left">
+            <div className="bg-ui-controls border border-white/15 p-4 sm:p-6 mb-6 sm:mb-8 text-left">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-8 h-8 bg-white/10 flex items-center justify-center">
+                <div className="w-10 h-10 shrink-0 bg-white/10 flex items-center justify-center">
                   <RocketIcon className="text-white/70 text-sm" />
                 </div>
                 <h2 className="text-lg font-medium text-white">Next Steps</h2>
@@ -177,9 +136,9 @@ const CheckoutSuccess = () => {
                 <Button
                   as="link"
                   href={downloadUrl}
-                  className="px-8 py-3 justify-center"
+                  className="px-4 sm:px-8 py-3 justify-center"
                 >
-                  <DownloadIcon className="mr-2" />
+                  <DownloadIcon className="shrink-0" />
                   Download ArtCraft
                 </Button>
               </div>
@@ -195,7 +154,7 @@ const CheckoutSuccess = () => {
 
             {/* Download Links */}
             {!isMobile && (
-              <div className="mt-6 flex justify-center gap-6 text-sm font-medium text-white/40">
+              <div className="mt-6 flex flex-wrap justify-center gap-4 text-sm font-medium text-white/40">
                 <a
                   href={DOWNLOAD_LINKS.WINDOWS}
                   className="hover:text-white transition-colors flex items-center gap-2"
@@ -238,7 +197,7 @@ const CheckoutSuccess = () => {
           </div>
 
           {/* Footer Links */}
-          <div className="text-center mt-8 flex justify-center gap-4">
+          <div className="mt-6 flex flex-wrap justify-center gap-3 text-center sm:mt-8">
             <Link
               to="/"
               className="text-white/40 hover:text-white text-sm font-medium transition-colors"

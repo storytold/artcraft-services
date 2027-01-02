@@ -139,7 +139,7 @@ export default function Referrals() {
         description="Create and share referral links to invite people to ArtCraft."
       />
 
-      <main className="relative z-10 px-4 sm:px-8 pt-10 pb-10">
+      <main className="relative z-10 page-inset">
         <div className="max-w-3xl mx-auto">
           <header className="text-center mb-8">
             <span className="inline-block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 mb-5">
@@ -163,7 +163,7 @@ export default function Referrals() {
             <div className="h-px w-10 bg-white/20" />
           </div>
 
-          <section className="bg-ui-panel border border-white/15 p-6 sm:p-8">
+          <section className="bg-ui-panel border border-white/15 p-4 sm:p-8">
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
                 <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 mb-2">
@@ -213,7 +213,7 @@ export default function Referrals() {
             <form onSubmit={handleCreate} className="mt-6 space-y-2">
               <label
                 htmlFor="new-referral-code"
-                className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 ml-1"
+                className="block font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60"
               >
                 New code
               </label>
@@ -231,7 +231,7 @@ export default function Referrals() {
                   }
                   disabled={atLimit || creating}
                   maxLength={REFERRAL_CODE_MAX_LENGTH}
-                  className="flex-1 h-11 bg-ui-controls border border-white/15 focus:border-white/40 px-4 text-sm text-white placeholder-white/25 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-w-0 h-11 sm:flex-1 bg-ui-controls border border-white/15 focus:border-white/40 px-4 text-sm text-white placeholder-white/25 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 />
                 <button
                   type="submit"
@@ -243,15 +243,15 @@ export default function Referrals() {
                 </button>
               </div>
               {validationError || createError ? (
-                <p className="text-xs text-red-400 ml-1">
+                <p className="text-xs text-red-400">
                   {createError ?? validationError}
                 </p>
               ) : atLimit ? (
-                <p className="text-xs text-white/45 ml-1">
+                <p className="text-xs text-white/45">
                   You've reached the limit of {MAX_REFERRAL_CODES} active codes.
                 </p>
               ) : (
-                <p className="text-xs text-white/40 ml-1">
+                <p className="text-xs text-white/40">
                   Up to {REFERRAL_CODE_MAX_LENGTH} characters: letters, numbers,
                   underscore, period, and dash.
                 </p>
@@ -266,7 +266,7 @@ export default function Referrals() {
 
 function ProfileLinkPanel({ profileLink }: { profileLink: string }) {
   return (
-    <section className="bg-ui-panel border border-white/15 p-6 sm:p-8">
+    <section className="bg-ui-panel border border-white/15 p-4 sm:p-8">
       <div className="mb-4">
         <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 mb-2">
           Option 1

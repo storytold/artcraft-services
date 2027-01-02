@@ -72,7 +72,7 @@ export const BoardPicker = () => {
         onClick={() => setOpen((v) => !v)}
         title="Switch board"
         aria-label="Switch board"
-        className="flex max-w-[180px] items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-medium text-base-fg/70 transition-colors duration-150 hover:text-base-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex max-w-[min(38vw,180px)] items-center gap-2 rounded-xl px-2 xl:px-3.5 py-1.5 text-sm font-medium text-base-fg/70 transition-colors duration-150 hover:text-base-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span className="truncate">{activeBoard?.name ?? "Boards"}</span>
         <ChevronDownIcon  className="h-3 w-3 shrink-0" />

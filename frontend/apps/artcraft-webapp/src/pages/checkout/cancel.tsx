@@ -7,16 +7,16 @@ import Seo from "../../components/seo";
 
 const CheckoutCancel = () => {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-ui-background text-white">
+    <div className="relative min-h-full bg-ui-background text-white">
       <Seo
         title="Checkout Cancelled - ArtCraft"
         description="Your checkout was cancelled. No payment was made."
       />
 
-      <main className="relative z-10 pt-20 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
+      <main className="relative z-10 page-inset flex min-h-full flex-col items-center justify-center">
         {/* Cancel Card */}
         <div className="max-w-lg w-full">
-          <div className="bg-ui-panel border border-white/15 p-8 md:p-12 text-center">
+          <div className="bg-ui-panel border border-white/15 p-4 sm:p-8 lg:p-12 text-center">
             {/* Cancel Icon */}
             <div className="mb-6">
               <div className="w-20 h-20 mx-auto border border-white/15 bg-white/10 flex items-center justify-center">
@@ -51,7 +51,7 @@ const CheckoutCancel = () => {
               <Button
                 as="link"
                 href="/pricing"
-                className="px-8 py-3 justify-center"
+                className="px-4 sm:px-8 py-3 justify-center"
               >
                 View Plans Again
               </Button>
@@ -77,7 +77,7 @@ const CheckoutCancel = () => {
           </div>
 
           {/* Footer Links */}
-          <div className="text-center mt-8 flex justify-center gap-4">
+          <div className="mt-6 flex flex-wrap justify-center gap-3 text-center sm:mt-8">
             <Link
               to="/"
               className="text-white/40 hover:text-white text-sm font-medium transition-colors"

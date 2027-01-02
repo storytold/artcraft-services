@@ -59,6 +59,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 // ── Component ──────────────────────────────────────────────────────────────
 
 export interface LightboxDetailsProps {
+  stackUntilLarge?: boolean;
   promptData: PromptData;
   extraActions?: ReactNode;
   mediaToken?: string | null;
@@ -77,6 +78,7 @@ export interface LightboxDetailsProps {
 }
 
 export function LightboxDetails({
+  stackUntilLarge = false,
   promptData,
   extraActions,
   mediaToken,
@@ -188,7 +190,11 @@ export function LightboxDetails({
     !!createdAt;
 
   return (
-    <div className="relative flex w-full sm:w-[320px] shrink-0 flex-col bg-ui-panel min-h-0 flex-1 sm:flex-none sm:h-full overflow-hidden">
+    <div className={`relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-ui-panel ${
+      stackUntilLarge
+        ? "lg:h-full lg:w-80 lg:flex-none"
+        : "sm:h-full sm:w-80 sm:flex-none"
+    }`}>
       {onClose && (
         <button
           onClick={onClose}

@@ -49,24 +49,28 @@ export const MoodboardWorkspace = ({ adapter, topBarEndSlot }: Props) => {
   return (
     <div
       data-moodboard-root
-      className="relative h-full w-full overflow-hidden"
+      className="relative flex h-full w-full flex-col overflow-hidden"
       // Desktop themes set --st-bg (gray/light/black/aurora) so the board follows
       // the active theme. The webapp never defines --st-bg, so it falls back to
       // its own --background token (0 0% 9% / #171717), matching the rest of the app.
       style={{ background: "var(--st-bg, hsl(0 0% 9%))" }}
     >
-      {viewMode === "grid" ? (
-        <BoardGridView active={!presenting} adapter={adapter} />
-      ) : (
-        <Moodboard adapter={adapter} />
-      )}
-      <TopLeftCluster mode={viewMode} onChange={setViewMode} />
-      <TopRightCluster
-        onPresent={() => setPresenting(true)}
-        saveStatus={syncEnabled ? status : null}
-        onSave={syncEnabled ? saveNow : undefined}
-        endSlot={topBarEndSlot}
-      />
+      <div className="pointer-events-none relative z-40 flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pt-3">
+        <TopLeftCluster mode={viewMode} onChange={setViewMode} />
+        <TopRightCluster
+          onPresent={() => setPresenting(true)}
+          saveStatus={syncEnabled ? status : null}
+          onSave={syncEnabled ? saveNow : undefined}
+          endSlot={topBarEndSlot}
+        />
+      </div>
+      <div className="relative min-h-0 flex-1">
+        {viewMode === "grid" ? (
+          <BoardGridView active={!presenting} adapter={adapter} />
+        ) : (
+          <Moodboard adapter={adapter} />
+        )}
+      </div>
       <Cheatsheet
         surface={viewMode === "grid" ? "moodboard-grid" : "moodboard"}
         visible={cheatsheetVisible}
@@ -96,7 +100,7 @@ const TopLeftCluster = ({
   mode: ViewMode;
   onChange: (m: ViewMode) => void;
 }) => (
-  <div className="glass absolute left-3 top-3 z-40 flex items-center gap-0.5 rounded-2xl border border-ui-divider p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]">
+  <div className="glass pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-ui-divider p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]">
     <BoardPicker />
     <div className="mx-0.5 h-5 w-px bg-ui-divider" />
     {OPTIONS.map((opt) => {
@@ -105,9 +109,11 @@ const TopLeftCluster = ({
         <button
           key={opt.mode}
           type="button"
+          title={opt.label}
+          aria-pressed={active}
           onClick={() => onChange(opt.mode)}
           className={[
-            "flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-medium",
+            "flex items-center gap-2 rounded-xl px-2 py-2 xl:px-3.5 xl:py-1.5 text-sm font-medium",
             "transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             active
               ? "bg-base-fg/15 text-base-fg"
@@ -115,7 +121,7 @@ const TopLeftCluster = ({
           ].join(" ")}
         >
           <DynamicIcon icon={opt.icon} className="h-3.5 w-3.5" />
-          {opt.label}
+          <span className="max-xl:sr-only">{opt.label}</span>
         </button>
       );
     })}
@@ -156,7 +162,7 @@ const SaveButton = ({
       title="Save board"
       aria-label="Save board"
       className={[
-        "flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-medium transition-colors duration-150",
+        "flex items-center gap-2 rounded-xl px-2 py-2 xl:px-3.5 xl:py-1.5 text-sm font-medium transition-colors duration-150",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         status === "error"
           ? "text-red-400 hover:text-red-300"
@@ -170,7 +176,7 @@ const SaveButton = ({
           status === "saving" ? "animate-spin" : "",
         ].join(" ")}
       />
-      {label}
+      <span className="max-xl:sr-only">{label}</span>
     </button>
   );
 };
@@ -190,7 +196,7 @@ const TopRightCluster = ({
   onSave?: () => void;
   endSlot?: ReactNode;
 }) => (
-  <div className="pointer-events-none absolute right-3 top-3 z-40 flex items-center gap-2">
+  <div className="pointer-events-none ml-auto flex flex-wrap items-center gap-2">
     <div className="glass pointer-events-auto flex items-center rounded-xl border border-ui-divider p-0.5 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]">
       {saveStatus !== null && onSave && (
         <SaveButton status={saveStatus} onSave={onSave} />
@@ -200,10 +206,10 @@ const TopRightCluster = ({
         onClick={onPresent}
         title="Present"
         aria-label="Present"
-        className="flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-medium text-base-fg/55 transition-colors duration-150 hover:text-base-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex items-center gap-2 rounded-xl px-2 py-2 xl:px-3.5 xl:py-1.5 text-sm font-medium text-base-fg/55 transition-colors duration-150 hover:text-base-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <PlayIcon  className="h-3 w-3" />
-        Present
+        <span className="max-xl:sr-only">Present</span>
       </button>
     </div>
     {endSlot && <div className="pointer-events-auto">{endSlot}</div>}

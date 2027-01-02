@@ -299,7 +299,7 @@ const Onboarding = () => {
 
   if (isLoading) {
     return (
-      <div className="relative min-h-screen bg-ui-background text-white flex items-center justify-center">
+      <div className="relative min-h-full bg-ui-background text-white flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-white/20 border-t-white"></div>
       </div>
     );
@@ -307,13 +307,13 @@ const Onboarding = () => {
 
   if (currentStep === "complete") {
     return (
-      <div className="relative min-h-screen bg-ui-background text-white">
+      <div className="relative min-h-full bg-ui-background text-white">
         <Seo
           title="Setup Complete - ArtCraft"
           description="Your account setup is complete."
         />
 
-        <main className="relative z-10 pt-20 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
+        <main className="relative z-10 page-inset flex min-h-full flex-col items-center justify-center">
           <div className="max-w-md w-full text-center">
             <div className="mb-6">
               <div className="w-20 h-20 mx-auto border border-white/15 bg-green-500/10 flex items-center justify-center">
@@ -331,13 +331,13 @@ const Onboarding = () => {
   }
 
   return (
-    <div className="relative min-h-screen bg-ui-background text-white">
+    <div className="relative min-h-full bg-ui-background text-white">
       <Seo
         title="Complete Your Setup - ArtCraft"
         description="Just a few more details to get you started with ArtCraft."
       />
 
-      <main className="relative z-10 pt-20 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
+      <main className="relative z-10 page-inset flex min-h-full flex-col items-center justify-center">
         <div className="max-w-md w-full">
           {isNewAccount && (
             <div className="bg-white/5 border border-white/15 p-4 mb-6 flex items-start gap-3 animate-fade-in">
@@ -352,7 +352,7 @@ const Onboarding = () => {
             </div>
           )}
 
-          <div className="bg-ui-panel border border-white/15 p-6 py-8">
+          <div className="bg-ui-panel border border-white/15 p-5 sm:p-8">
             <div className="text-center mb-8">
               <h1 className="text-2xl font-semibold mb-2">
                 {currentStep === "password" &&
@@ -385,7 +385,7 @@ const Onboarding = () => {
               {currentStep === "password" && (
                 <>
                   <div className="space-y-2">
-                    <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 ml-1">
+                    <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 block">
                       Password
                     </label>
                     <Input
@@ -400,7 +400,7 @@ const Onboarding = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 ml-1">
+                    <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 block">
                       Confirm Password
                     </label>
                     <Input
@@ -419,7 +419,7 @@ const Onboarding = () => {
 
               {currentStep === "email" && (
                 <div className="space-y-2">
-                  <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 ml-1">
+                  <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 block">
                     Email Address
                   </label>
                   <Input
@@ -436,7 +436,7 @@ const Onboarding = () => {
 
               {currentStep === "username" && (
                 <div className="space-y-2">
-                  <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 ml-1">
+                  <label className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 block">
                     Username
                   </label>
                   <Input
@@ -450,7 +450,7 @@ const Onboarding = () => {
                 </div>
               )}
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex flex-wrap gap-3 pt-2">
                 <Button
                   type="submit"
                   className="flex-1 justify-center h-10"

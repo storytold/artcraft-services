@@ -24,11 +24,11 @@ export function TopBar() {
   const showSelectToggle = showViewToggle;
 
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-ui-border bg-ui-panel px-3 py-3 sm:px-5">
+    <header className="sticky top-0 z-20 flex items-center gap-2 border-b sm:gap-3 border-ui-border bg-ui-panel px-3 py-3 sm:px-5">
       {/* Left: sidebar trigger (mobile only) + logo (when sidebar closed) + breadcrumbs */}
-      <div className="flex items-center gap-2 min-w-0 shrink-0">
+      <div className="flex items-center min-w-0 gap-2">
         <SidebarTrigger className="md:hidden" />
-        <div className="flex gap-6 h-8">
+        <div className="flex h-8 min-w-0 gap-3 xl:gap-6">
           {showTopbarLogo && (
             <Link to="/" className="flex items-center shrink-0">
               {/* The wordmark is too wide on phones — use the square icon there. */}
@@ -48,7 +48,7 @@ export function TopBar() {
       </div>
 
       {/* Right: gallery layout toggle (create pages) + credits / upgrade / task queue / avatar */}
-      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
         {showSelectToggle && <GallerySelectToggle />}
         {showAutoplayToggle && <GalleryAutoplayToggle />}
         {showViewToggle && <GalleryViewToggle />}

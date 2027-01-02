@@ -293,7 +293,7 @@ export default function CreateVideo() {
   );
   const { loggedIn, openSignupCta } = useSignupCta();
   const openInsufficientCredits = useInsufficientCredits();
-  const { promptBoxRef, promptHeight } = usePromptHeight();
+  const { promptBoxRef, bottomOffset } = usePromptHeight();
 
   // Fetch models from API
   const { models: apiModels } = useOmniGenVideoModels();
@@ -1925,7 +1925,7 @@ export default function CreateVideo() {
           </Button>
         )
       }
-      bottomOffset={promptHeight + 24}
+      bottomOffset={bottomOffset}
       modelItems={modelItems}
       onModelChange={handleModelChange}
       promptForm={mobileForm}
@@ -1943,17 +1943,13 @@ export default function CreateVideo() {
           onLoadMore={gallery.loadMore}
           onGalleryItemClick={lightbox.handleGalleryItemClick}
           selectable
-          selectionBarBottomOffset={promptHeight + 24}
+          selectionBarBottomOffset={bottomOffset}
         />
       }
       promptBox={
         <div
           ref={promptBoxRef}
-          className="animate-fade-in-up fixed bottom-2 sm:bottom-3 right-0 z-30 mx-auto max-w-6xl px-2 sm:px-4 transition-[left] duration-200 ease-linear"
-          style={{
-            animationDelay: "150ms",
-            left: "var(--ac-sidebar-offset, 0px)",
-          }}
+          className="floating-prompt animate-fade-in-up"
         >
           {/* {selectedModel?.model === "seedance_2p0" && (
             <div className="mb-2 flex items-start gap-2.5 border border-yellow-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-yellow-200">

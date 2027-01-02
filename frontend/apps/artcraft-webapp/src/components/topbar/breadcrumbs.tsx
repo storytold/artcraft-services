@@ -86,13 +86,13 @@ export function Breadcrumbs() {
             {i > 0 && (
               <ChevronRightIcon
                 aria-hidden="true"
-                className="h-3 w-3 shrink-0 text-base-fg/50"
+                className="hidden h-3 w-3 shrink-0 text-base-fg/50 lg:block"
               />
             )}
             {crumb.href && !isLast ? (
               <Link
                 to={crumb.href}
-                className="truncate px-1.5 py-1 hover:bg-ui-ink hover:text-ui-panel transition-colors"
+                className="hidden truncate lg:block px-1.5 py-1 hover:bg-ui-ink hover:text-ui-panel transition-colors"
               >
                 {crumb.label}
               </Link>

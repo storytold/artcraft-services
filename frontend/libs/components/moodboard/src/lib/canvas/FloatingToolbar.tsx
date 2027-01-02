@@ -16,8 +16,10 @@ export const FloatingToolbar = ({
   children,
   className,
 }: FloatingToolbarProps) => (
-  <div className="pointer-events-none flex w-full justify-center pt-3">
-    <ToolbarShell className={className}>{children}</ToolbarShell>
+  <div className="pointer-events-none flex w-full justify-center px-3 pt-3">
+    <ToolbarShell className={`max-w-full overflow-x-auto [&>*]:shrink-0 ${className ?? ""}`}>
+      {children}
+    </ToolbarShell>
   </div>
 );
 

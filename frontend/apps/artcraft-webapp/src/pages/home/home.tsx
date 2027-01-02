@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DynamicIcon } from "@storyteller/icons";
+import { ToolBadge } from "../../components/ui/tool-badge";
 import Seo from "../../components/seo";
 import { Reveal, RevealGroup } from "../../components/motion/reveal";
 
@@ -26,7 +27,7 @@ type AppCard = {
   badge?: string;
 };
 
-const APPS: AppCard[] = [
+const CREATE_APPS: AppCard[] = [
   {
     label: "Image",
     description: "Generate images from prompts and references.",
@@ -67,6 +68,9 @@ const APPS: AppCard[] = [
     iconTile: "border-teal-400/40 bg-teal-500/20 text-teal-300",
     hoverStyle: "hover:border-teal-400/60 hover:bg-teal-500/10",
   },
+];
+
+const STUDIO_APPS: AppCard[] = [
   {
     label: "Edit 3D",
     description: "Compose 3D scenes and render with AI cameras.",
@@ -76,14 +80,6 @@ const APPS: AppCard[] = [
     hoverStyle: "hover:border-amber-400/60 hover:bg-amber-500/10",
   },
   {
-    label: "Background Change",
-    description: "Swap or remove backgrounds with AI VFX.",
-    href: "/background-change",
-    icon: WandSparklesIcon,
-    iconTile: "border-emerald-400/40 bg-emerald-500/20 text-emerald-300",
-    hoverStyle: "hover:border-emerald-400/60 hover:bg-emerald-500/10",
-  },
-  {
     label: "Edit Video",
     description: "Trim, arrange, and edit clips on a timeline.",
     href: "/video-editor",
@@ -91,6 +87,14 @@ const APPS: AppCard[] = [
     iconTile: "border-rose-400/40 bg-rose-500/20 text-rose-300",
     hoverStyle: "hover:border-rose-400/60 hover:bg-rose-500/10",
     badge: "BETA",
+  },
+  {
+    label: "Background Change",
+    description: "Swap or remove backgrounds with AI VFX.",
+    href: "/background-change",
+    icon: WandSparklesIcon,
+    iconTile: "border-emerald-400/40 bg-emerald-500/20 text-emerald-300",
+    hoverStyle: "hover:border-emerald-400/60 hover:bg-emerald-500/10",
   },
   {
     label: "Moodboard",
@@ -114,81 +118,71 @@ const APPS: AppCard[] = [
 
 export function Home() {
   return (
-    <div className="min-h-full px-5 py-8 sm:px-8 sm:py-12 max-w-6xl mx-auto w-full">
+    <div className="page-inset mx-auto w-full max-w-6xl shrink-0">
       <Seo
         title="ArtCraft - Create AI Images and Video"
         description="Generate AI images and video with ArtCraft."
       />
-      <p className="hud-label mb-4 text-ui-accent-ink">Your creative workspace</p>
+      <p className="hud-label mb-3 text-ui-accent-ink">Your creative workspace</p>
       <Reveal
         as="h1"
         inView={false}
         y={20}
-        className="max-w-3xl font-display text-3xl leading-tight sm:text-5xl tracking-tight"
+        className="max-w-3xl text-balance font-display text-3xl leading-tight tracking-tight sm:text-5xl"
       >
         What will you <span className="text-ui-accent-ink">craft</span> today?
       </Reveal>
 
-      <p className="mt-4 max-w-xl text-sm leading-relaxed text-base-fg/70 sm:text-base">
+      <p className="mt-3 max-w-xl text-sm leading-relaxed text-base-fg/70 sm:text-base">
         Start with an idea. Choose a tool to bring it to life.
       </p>
 
-      <section className="mt-8 border-t border-ui-border pt-6 sm:mt-10">
-        <Reveal
-          as="h2"
-          inView={false}
-          delay={0.08}
-          className="hud-label text-base-fg/70 mb-4"
-        >
-          Create
-        </Reveal>
-        <RevealGroup
-          inView={false}
-          delayChildren={0.12}
-          stagger={0.06}
-          className="grid gap-3 auto-rows-fr md:grid-cols-2 xl:grid-cols-3"
-        >
-          {APPS.map((app) => (
-            <Reveal key={app.href} y={20}>
-              <Link
-                to={app.href}
-                className={`group relative flex h-full rounded-[3px] border border-ui-border bg-white/5 p-5 transition-colors duration-150 focus-visible:border-primary ${app.hoverStyle}`}
-              >
-                <div className="relative flex w-full items-start gap-4">
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center border ${app.iconTile}`}
-                  >
-                    <DynamicIcon icon={app.icon} className="text-base" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <h3 className="text-base font-bold uppercase tracking-tight text-ui-ink">
-                          {app.label}
-                        </h3>
-                        {app.badge && (
-                          <span
-                            className="shrink-0 border border-primary/30 px-1.5 py-1 font-mono text-[9px] font-medium tracking-wider leading-none text-ui-accent-ink"
-                          >
-                            {app.badge}
-                          </span>
-                        )}
-                      </div>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border border-white/15 text-white/40 transition-colors duration-150 group-hover:border-white/40 group-hover:text-white">
-                        <ArrowRightIcon className="text-xs" />
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm text-base-fg/70 leading-relaxed">
-                      {app.description}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            </Reveal>
-          ))}
-        </RevealGroup>
-      </section>
+      <ToolSection title="Create" apps={CREATE_APPS} />
+      <ToolSection title="Studio" apps={STUDIO_APPS} />
     </div>
+  );
+}
+
+function ToolSection({ title, apps }: { title: string; apps: AppCard[] }) {
+  return (
+    <section className="mt-8 sm:mt-10">
+      <h2 className="hud-label mb-4 flex items-center gap-4 text-base-fg/70 after:h-px after:flex-1 after:bg-ui-border">
+        {title}
+      </h2>
+      <RevealGroup
+        inView={false}
+        delayChildren={0.12}
+        stagger={0.06}
+        className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-5"
+      >
+        {apps.map((app) => (
+          <Reveal key={app.href} y={12} className="last:odd:col-span-full xl:last:odd:col-span-1">
+            <Link
+              to={app.href}
+              className={`group relative flex h-full items-start gap-3 rounded-[3px] border border-ui-border bg-white/5 p-4 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary xl:flex-col xl:gap-5 xl:max-[1360px]:px-3 ${app.hoverStyle}`}
+            >
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center border ${app.iconTile}`}>
+                <DynamicIcon icon={app.icon} className="h-[18px] w-[18px]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h3 className="text-sm font-bold uppercase leading-5 tracking-tight text-ui-ink">
+                    {app.label}
+                  </h3>
+                  {app.badge && (
+                    <ToolBadge label={app.badge} className="xl:absolute xl:left-16 xl:top-7" />
+                  )}
+                </div>
+                <p className="mt-1.5 text-pretty text-sm leading-5 text-base-fg/70">
+                  {app.description}
+                </p>
+              </div>
+              <ArrowRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-white/40 transition-colors group-hover:text-white xl:absolute xl:right-4 xl:top-7 xl:mt-0" />
+            </Link>
+          </Reveal>
+        ))}
+      </RevealGroup>
+    </section>
   );
 }
 

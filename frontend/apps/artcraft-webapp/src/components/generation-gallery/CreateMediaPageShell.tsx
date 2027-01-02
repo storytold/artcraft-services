@@ -77,9 +77,7 @@ export function CreateMediaPageShell({
   if (!authChecked) {
     return (
       <div className="flex h-full items-center justify-center bg-ui-background">
-        <LoaderCircleIcon
-
-          className="animate-spin text-4xl text-white/60" />
+        <LoaderCircleIcon className="animate-spin text-4xl text-white/60" />
       </div>
     );
   }
@@ -101,15 +99,16 @@ export function CreateMediaPageShell({
           {/* Flex (not absolute) keeps the toggle cluster from overlapping
               the tabs - the tabs stay centered via the equal flex-1 sides and
               just shift left if the cluster outgrows its half. */}
-          <div className="flex flex-wrap items-center gap-y-2 border-b border-ui-panel-border bg-ui-panel px-3 py-2">
+          <div className="flex shrink-0 flex-wrap items-center justify-center gap-y-2 border-b border-ui-panel-border bg-ui-panel px-3 py-2">
             <div className="flex-1" />
             <TabSelector
               tabs={MOBILE_TABS}
               activeTab={mobileTab}
               onTabChange={(id) => setMobileTab(id as MobileCreateTab)}
-              className="w-auto shrink-0"
+              className="flex w-auto shrink-0"
+              tabClassName="px-3 py-1"
             />
-            <div className="flex flex-1 items-center justify-end gap-1.5">
+            <div className="flex flex-1 items-center justify-end gap-1.5 [&:not(:empty)]:pl-2">
               {mobileTab === "history" && hasContent && (
                 <>
                   {showSelectToggle && <GallerySelectToggle />}
@@ -124,11 +123,11 @@ export function CreateMediaPageShell({
             {mobileTab === "generate" ? (
               promptForm
             ) : hasContent ? (
-              <div className="h-full w-full overflow-y-auto pt-0.5">
-                <div className="px-3">{gridContent}</div>
+              <div className="h-full w-full overflow-y-auto p-3">
+                {gridContent}
               </div>
             ) : (
-              <div className="flex h-full items-center justify-center overflow-y-auto px-6 py-8">
+              <div className="flex h-full overflow-y-auto p-5">
                 <CreateEmptyState compact title={emptyStateTitle} subtitle="Your generations will appear here." />
               </div>
             )}
@@ -147,7 +146,10 @@ export function CreateMediaPageShell({
       <div className="relative z-[1] h-full w-full">
         <div className="flex h-full w-full flex-col">
           {!hasContent && (
-            <div className="flex flex-1 items-center justify-center px-6" style={{ paddingBottom: bottomOffset }}>
+            <div
+              className="flex min-h-0 flex-1 overflow-y-auto px-8 py-6"
+              style={{ marginBottom: bottomOffset }}
+            >
               <CreateEmptyState title={emptyStateTitle} subtitle={emptyStateSubtitle}>
                 {emptyStateCta}
               </CreateEmptyState>
@@ -156,10 +158,10 @@ export function CreateMediaPageShell({
 
           {hasContent && (
             <div
-              className="h-full w-full overflow-y-auto pt-0.5"
+              className="h-full w-full overflow-y-auto px-4 pt-4"
               style={{ paddingBottom: bottomOffset }}
             >
-              <div className="px-3">{gridContent}</div>
+              {gridContent}
             </div>
           )}
 
