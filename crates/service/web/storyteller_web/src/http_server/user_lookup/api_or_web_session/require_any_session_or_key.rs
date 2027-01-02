@@ -360,6 +360,7 @@ mod tests {
 
     #[tokio::test]
     #[cfg_attr(feature = "skip_database_tests", ignore)]
+    /// An unknown API key is rejected as not authorized.
     async fn unknown_api_key_is_rejected() {
       let harness = LookupHarness::create().await;
 
@@ -371,6 +372,7 @@ mod tests {
 
     #[tokio::test]
     #[cfg_attr(feature = "skip_database_tests", ignore)]
+    /// The library read resolves an API key to its owner.
     async fn library_read_uses_the_api_key_owner() {
       let harness = LookupHarness::create().await;
       let user = harness.create_user().await;
@@ -392,6 +394,7 @@ mod tests {
 
     #[tokio::test]
     #[cfg_attr(feature = "skip_database_tests", ignore)]
+    /// A bad key is rejected even when a valid session cookie is present.
     async fn library_read_rejects_a_bad_key_even_with_a_valid_cookie() {
       let harness = LookupHarness::create().await;
       let user = harness.create_user().await;
@@ -565,6 +568,7 @@ mod tests {
       TestRequest::default().cookie(self.session_cookie_for(user)).to_http_request()
     }
 
+    /// The session cookie for a user, as a test-owned cookie.
     fn session_cookie_for(&self, user: &TestUser) -> Cookie<'static> {
       let cookie = self
         .session_cookie_manager

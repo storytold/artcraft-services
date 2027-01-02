@@ -45,6 +45,7 @@ const MEDIA_CDN_STUB: &str = "http://127.0.0.1:1";
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+/// A valid API key returns only the key owner's rows on every library read.
 async fn library_reads_return_only_the_api_key_owners_rows() {
   let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
   let db = IsolatedTestDatabase::create().await;
@@ -72,6 +73,7 @@ async fn library_reads_return_only_the_api_key_owners_rows() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+/// A bad or revoked Authorization header is 401 on every library read, even with a valid cookie.
 async fn bad_or_revoked_key_is_401_even_with_a_valid_cookie() {
   let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
   let db = IsolatedTestDatabase::create().await;
@@ -102,6 +104,7 @@ async fn bad_or_revoked_key_is_401_even_with_a_valid_cookie() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+/// With no header, the website session and the visitor cookie still list their own rows.
 async fn no_header_keeps_the_website_session_and_visitor_cookie_working() {
   let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
   let db = IsolatedTestDatabase::create().await;
@@ -136,6 +139,7 @@ async fn no_header_keeps_the_website_session_and_visitor_cookie_working() {
   db.destroy().await;
 }
 
+/// Builds the real job and media routes over the given server state.
 async fn build_app(
   state: ServerState,
 ) -> impl Service<Request, Response = ServiceResponse<impl MessageBody>, Error = actix_web::Error> {
@@ -145,6 +149,7 @@ async fn build_app(
   .await
 }
 
+/// Sends a GET with optional cookies and Bearer key, returning status and JSON body.
 async fn get<S, B>(app: &S, path: &str, cookies: &[Cookie<'static>], bearer: Option<&str>) -> (StatusCode, Value)
 where
   S: Service<Request, Response = ServiceResponse<B>, Error = actix_web::Error>,
@@ -164,6 +169,7 @@ where
   (status, serde_json::from_slice(&body).unwrap_or(Value::Null))
 }
 
+/// The sorted item tokens of a list response for the given route.
 fn returned_tokens(path: &str, body: &Value) -> Vec<String> {
   let (items, field) = if path == SESSION_ROUTE {
     (&body["jobs"], "job_token")
@@ -180,6 +186,7 @@ fn returned_tokens(path: &str, body: &Value) -> Vec<String> {
   tokens
 }
 
+/// The website session cookie for a user.
 fn session_cookie(state: &ServerState, user: &TestUser) -> Cookie<'static> {
   let cookie = state
     .session_cookie_manager
@@ -188,6 +195,7 @@ fn session_cookie(state: &ServerState, user: &TestUser) -> Cookie<'static> {
   Cookie::new("session", cookie.value().to_string())
 }
 
+/// The anonymous visitor cookie for a visitor token.
 fn visitor_cookie(state: &ServerState, visitor: &AnonymousVisitorTrackingToken) -> Cookie<'static> {
   state
     .avt_cookie_manager
@@ -203,6 +211,7 @@ struct OwnerRows {
   job: String,
 }
 
+/// Seeds one mesh, splat, project and job owned by the user.
 async fn seed_rows(pool: &MySqlPool, owner: &TestUser) -> OwnerRows {
   OwnerRows {
     mesh: media_row(pool, &owner.user_token, "mesh", None).await,
@@ -230,6 +239,7 @@ async fn media_row(
   token.as_str().to_string()
 }
 
+/// Inserts a text-to-speech job owned by a user or an anonymous visitor.
 async fn insert_job(
   pool: &MySqlPool,
   maybe_creator: Option<&UserToken>,
@@ -265,6 +275,7 @@ async fn insert_job(
   job_token.as_str().to_string()
 }
 
+/// Inserts a live API key for the user and returns it with its row token.
 async fn create_api_key(pool: &MySqlPool, user: &TestUser) -> (ArtcraftApiKey, ApiKeyToken) {
   let entropy = user.user_token.as_str().trim_start_matches("user_").to_string();
   let api_key = ArtcraftApiKey::new_from_str(&format!("artcraft_api_test{entropy}"));
@@ -283,6 +294,7 @@ async fn create_api_key(pool: &MySqlPool, user: &TestUser) -> (ArtcraftApiKey, A
   (api_key, token)
 }
 
+/// Deletes (revokes) an API key row.
 async fn revoke_api_key(pool: &MySqlPool, token: &ApiKeyToken) {
   let mut connection = pool.acquire().await.expect("acquire for revoke");
   delete_api_key(DeleteApiKeyArgs {
