@@ -181,13 +181,26 @@ export function buildAudioGainAutomation({
   if (safeStep > requestedStep) {
     const data = element.animations?.volume;
     if (isLeafChannelData(data) && isScalarChannel(data)) {
-      keyTimes = [
+      // Keys are stored in any order: sort by time before thinning so the
+      // kept ones are spread across the span, not the first ones stored.
+      const sortedKeyTimes = [
         ...new Set(
           data.keys
             .map((key) => key.time / TICKS_PER_SECOND)
             .filter((time) => time > startTime && time < endTime),
         ),
-      ].slice(0, Math.floor(MAX_AUDIO_GAIN_AUTOMATION_POINTS / 2));
+      ].sort((left, right) => left - right);
+      const maxKeyTimes = Math.floor(MAX_AUDIO_GAIN_AUTOMATION_POINTS / 2);
+      keyTimes =
+        sortedKeyTimes.length <= maxKeyTimes
+          ? sortedKeyTimes
+          : Array.from(
+              { length: maxKeyTimes },
+              (_, i) =>
+                sortedKeyTimes[
+                  Math.floor((i * sortedKeyTimes.length) / maxKeyTimes)
+                ],
+            );
       safeStep = Math.max(
         requestedStep,
         span / (MAX_AUDIO_GAIN_AUTOMATION_POINTS - 1 - keyTimes.length),

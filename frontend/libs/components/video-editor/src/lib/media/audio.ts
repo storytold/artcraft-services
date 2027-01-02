@@ -452,6 +452,9 @@ export async function createTimelineAudioBuffer({
     return null;
   }
   if (durationSeconds > MAX_TIMELINE_AUDIO_SECONDS) {
+    // Only muted clips are left: there is nothing to mix, so no track is
+    // exported and the oversized master buffer is never allocated.
+    if (!timelineHasAudio({ tracks, mediaAssets })) return null;
     throw new Error(
       `Timeline is too long to export audio (limit ${MAX_TIMELINE_AUDIO_SECONDS / 60} minutes)`,
     );
@@ -936,8 +939,14 @@ function mixAudioChannels({
 
   for (let i = firstSample; i < endSample; i++) {
     const clipTime = i / sampleRate;
+    // Rounding of `firstSample` can put this a hair before the prepared
+    // buffer's start; hold its first sample instead of reading source[-1].
     const sourceTime =
-      safeTrimStart + getSourceTimeAtClipTime({ clipTime: clipTime - bufferOffset, retime });
+      safeTrimStart +
+      getSourceTimeAtClipTime({
+        clipTime: Math.max(0, clipTime - bufferOffset),
+        retime,
+      });
     const sourceIndex = sourceTime * buffer.sampleRate;
     if (sourceIndex >= sourceLength) break;
 

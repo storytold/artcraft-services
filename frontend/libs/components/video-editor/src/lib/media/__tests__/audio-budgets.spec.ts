@@ -154,6 +154,23 @@ describe("renderRetimedBuffer", () => {
   });
 });
 
+describe("renderRetimedBuffer with a negative trim", () => {
+  test("plays from the start of the source like a zero trim", async () => {
+    const audioContext = { ...fakeContext, sampleRate: 100 } as unknown as AudioContext;
+    const sourceBuffer = fakeBuffer([new Float32Array(500).fill(1)], 100);
+
+    const rendered = await renderRetimedBuffer({
+      audioContext,
+      sourceBuffer,
+      trimStart: -2,
+      clipDuration: 2,
+      retime: { rate: 1 },
+    });
+    expect(rendered.length).toBe(200);
+    expect(rendered.getChannelData(0)[100]).toBeCloseTo(1);
+  });
+});
+
 describe("createTimelineAudioBuffer", () => {
   test("rejects a timeline longer than the export budget before decoding", async () => {
     const fetchSpy = vi.fn();
@@ -166,6 +183,20 @@ describe("createTimelineAudioBuffer", () => {
         duration: ticks(MAX_TIMELINE_AUDIO_SECONDS + 1),
       }),
     ).rejects.toThrow(/too long/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("returns no audio for a long timeline whose clips are all muted", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await expect(
+      createTimelineAudioBuffer({
+        tracks: tracksWith([libraryAudio({ params: { volume: 0, muted: true } })]),
+        mediaAssets: [],
+        duration: ticks(MAX_TIMELINE_AUDIO_SECONDS + 1),
+      }),
+    ).resolves.toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -313,6 +344,32 @@ describe("buildAudioGainAutomation", () => {
     expect(bottom?.gain).toBeCloseTo(resolveEffectiveAudioGain({ element: dip, localTime: 30.05 }), 10);
     expect(bottom!.gain).toBeLessThan(0.05);
     for (let i = 1; i < points.length; i++) expect(points[i].localTime).toBeGreaterThanOrEqual(points[i - 1].localTime);
+  });
+
+  test("thins over-budget keyframes in time order, not storage order", () => {
+    const count = MAX_AUDIO_GAIN_AUTOMATION_POINTS;
+    const reversed = libraryAudio({
+      duration: ticks(3_600),
+      animations: {
+        volume: {
+          keys: Array.from({ length: count }, (_, index) => count - 1 - index).map(
+            (index) => ({
+              id: `k${index}`,
+              time: ticks(0.05 + index * 0.0999),
+              value: index % 2 === 0 ? -40 : 0,
+              segmentToNext: "linear" as const,
+              tangentMode: "flat" as const,
+            }),
+          ),
+        },
+      } as ElementAnimations,
+    }) as AudioCapableElement;
+    const points = buildAudioGainAutomation({ element: reversed, fromLocalTime: 0, toLocalTime: 3_600 });
+    expect(points.length).toBeLessThanOrEqual(MAX_AUDIO_GAIN_AUTOMATION_POINTS + 1);
+    // Keys stored last (earliest in time) and first (latest) are both sampled.
+    const lastKeyTime = 0.05 + (count - 1) * 0.0999;
+    expect(points.some((p) => Math.abs(p.localTime - 0.05) < 1e-6)).toBe(true);
+    expect(points.some((p) => p.localTime > lastKeyTime - 1 && p.localTime <= lastKeyTime + 1e-6)).toBe(true);
   });
 
   test("keeps grid, keyframes and endpoint within one budget", () => {

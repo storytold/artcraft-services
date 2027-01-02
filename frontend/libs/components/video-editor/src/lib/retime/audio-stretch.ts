@@ -210,9 +210,12 @@ export async function renderRetimedBuffer({
 }): Promise<AudioBuffer> {
   const targetSampleRate = audioContext.sampleRate;
   const rate = clampRetimeRate({ rate: retime?.rate ?? 1 });
+  // A negative or non-finite trim starts at the source's beginning, as it does
+  // in the export mixer.
+  const safeTrimStart = Number.isFinite(trimStart) ? Math.max(0, trimStart) : 0;
   const renderDuration = getRenderableClipDuration({
     sourceDuration: sourceBuffer.duration,
-    trimStart,
+    trimStart: safeTrimStart,
     clipDuration,
     retime,
   });
@@ -233,7 +236,7 @@ export async function renderRetimedBuffer({
   if (usePitchPreservation) {
     return buildPitchPreservedBuffer({
       sourceBuffer,
-      trimStart,
+      trimStart: safeTrimStart,
       clipDuration: renderDuration,
       rate,
       targetSampleRate,
@@ -243,7 +246,7 @@ export async function renderRetimedBuffer({
   return buildResampledBuffer({
     audioContext,
     sourceBuffer,
-    trimStart,
+    trimStart: safeTrimStart,
     clipDuration: renderDuration,
     targetSampleRate,
     retime,
