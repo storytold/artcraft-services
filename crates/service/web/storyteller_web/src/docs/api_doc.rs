@@ -86,6 +86,8 @@ use crate::http_server::endpoints::media_files::upload::upload_spz_media_file_ha
 use crate::http_server::endpoints::media_files::upload::upload_studio_shot::upload_studio_shot_media_file_handler::*;
 use crate::http_server::endpoints::media_files::upload::upload_video_new::upload_new_video_media_file_handler::*;
 use crate::http_server::endpoints::media_files::upload::upload_video_old::upload_video_media_file_handler::*;
+use crate::http_server::endpoints::oauth::authorize::AuthorizeQuery;
+use crate::http_server::endpoints::oauth::clients::{RegisterOauthClientRequest, RegisterOauthClientResponse};
 use crate::http_server::endpoints::omni_api::upload::omni_upload_audio_media_file_handler::*;
 use crate::http_server::endpoints::omni_api::upload::omni_upload_image_media_file_handler::*;
 use crate::http_server::endpoints::omni_api::upload::omni_upload_video_media_file_handler::*;
@@ -1621,6 +1623,11 @@ use crate::http_server::endpoints::media_files::list::list_batch_generated_redux
     TagDetails,
     TagMediaFileListItem,
     UnfolderedMediaFileListItem,
+
+    // OAuth
+    AuthorizeQuery,
+    RegisterOauthClientRequest,
+    RegisterOauthClientResponse,
   ))
 )]
 pub struct ApiDoc;

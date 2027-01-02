@@ -54,6 +54,7 @@ use crate::startup::build_dependencies::setup_dependencies;
 use crate::startup::setup_disabled_endpoints::read_disabled_endpoints;
 use crate::state::server_state::ServerState;
 use crate::threads::db_health_checker_thread::db_health_checker_thread::db_health_checker_thread;
+use crate::threads::delete_expired_oauth_rows::delete_expired_oauth_rows;
 use crate::threads::expire_login_challenges::expire_login_challenges;
 use crate::http_server::endpoints::webhooks::fal::reconcile_muse_video_jobs::{
   reconcile_muse_video_job_by_token, reconcile_muse_video_jobs,
@@ -76,6 +77,7 @@ pub mod util;
 const LOG_FORMAT: &str =
   "[%{HOSTNAME}e] IP=[%{X-Forwarded-For}i] %{CF-Ray}i %{trace_id}xi \"%r\" %s %b \"%{Referer}i\" \"%{User-Agent}i\" %T";
 
+/// Start the HTTP API, background workers, and the hourly OAuth expiry sweep.
 #[actix_web::main]
 async fn main() -> AnyhowResult<()> {
 
@@ -123,6 +125,7 @@ async fn main() -> AnyhowResult<()> {
   let tokio_runtime = Runtime::new()?;
   tokio_runtime.spawn(expire_login_challenges(server_state.mysql_pool.clone()));
   tokio_runtime.spawn(reconcile_muse_video_jobs(server_state.clone()));
+  tokio_runtime.spawn(delete_expired_oauth_rows(server_state.mysql_pool.clone()));
 
   info!("Spawning pager worker thread.");
 
@@ -200,6 +203,7 @@ async fn main() -> AnyhowResult<()> {
   Ok(())
 }
 
+/// Bind the HTTP server and run it until shutdown.
 pub async fn serve(
   server_state: Arc<ServerState>,
   metrics_collector: metrics::collector::MetricsCollector,
