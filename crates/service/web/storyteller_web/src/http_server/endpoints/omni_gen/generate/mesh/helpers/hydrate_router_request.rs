@@ -59,3 +59,28 @@ fn convert_model(
     )
   })
 }
+
+#[cfg(test)]
+mod tests {
+  use artcraft_router::generate::generate_mesh::mesh_generation_draft_or_request::MeshGenerationDraftOrRequest;
+  use artcraft_router::generate::generate_mesh::mesh_generation_request::MeshGenerationRequest;
+
+  use super::*;
+
+  #[test]
+  fn mesh_api_default_and_explicit_v6_route_to_separate_fal_requests() {
+    let parse = |model: &str| {
+      serde_json::from_value(serde_json::json!({"model": model, "prompt": "A ceramic vase"})).unwrap()
+    };
+    let mut default = hydrate_to_router_request(&parse("meshy")).unwrap();
+    assert!(default.clone().build2().unwrap().estimate_cost().is_ok());
+    default.provider = RouterProvider::Fal;
+    assert!(matches!(default.build2().unwrap(),
+      MeshGenerationDraftOrRequest::Request(MeshGenerationRequest::FalMeshyV7p1(_))));
+
+    let mut v6 = hydrate_to_router_request(&parse("meshy_v6")).unwrap();
+    v6.provider = RouterProvider::Fal;
+    assert!(matches!(v6.build2().unwrap(),
+      MeshGenerationDraftOrRequest::Request(MeshGenerationRequest::FalMeshyV6Text(_))));
+  }
+}

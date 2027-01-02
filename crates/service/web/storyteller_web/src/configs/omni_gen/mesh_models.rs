@@ -172,6 +172,24 @@ fn build_omni_gen_mesh_models() -> Vec<OmniGenMeshModelDetails> {
     ..Default::default()
   });
 
+  // Meshy 7.1: default Meshy model; text or single-image input.
+  models.push(OmniGenMeshModelDetails {
+    model: CommonMeshModel::MeshyV7p1,
+    model_creator: Some(ModelCreator::Meshy),
+    full_name: Some("Meshy 7.1".to_string()),
+    text_prompt_supported: Some(true),
+    image_input_supported: Some(true),
+    mesh_output_types: Some(vec![
+      CommonMeshOutputType::Normal,
+      CommonMeshOutputType::Geometry,
+    ]),
+    polygon_types: Some(vec![CommonPolygonType::Triangle, CommonPolygonType::Quad]),
+    face_count_supported: Some(true),
+    pbr_supported: Some(true),
+    texture_toggle_supported: Some(true),
+    ..Default::default()
+  });
+
   // Meshy 6: text or single-image input with low-poly mode and quad output.
   models.push(OmniGenMeshModelDetails {
     model: CommonMeshModel::MeshyV6,
@@ -254,6 +272,10 @@ fn build_omni_gen_mesh_model_providers() -> Vec<OmniGenMeshModelProviderDetails>
       },
       OmniGenMeshProviderModelDetails {
         model: CommonMeshModel::Tripo3dH3p1,
+        overrides: None,
+      },
+      OmniGenMeshProviderModelDetails {
+        model: CommonMeshModel::MeshyV7p1,
         overrides: None,
       },
       OmniGenMeshProviderModelDetails {
