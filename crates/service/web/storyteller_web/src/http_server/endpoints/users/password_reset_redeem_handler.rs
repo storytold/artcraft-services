@@ -16,6 +16,8 @@ use sqlx::MySqlPool;
 use strum_macros::Display;
 use tokens::tokens::user_sessions::UserSessionToken;
 
+use crate::http_server::validations::validate_passwords::MIN_PASSWORD_BYTES;
+
 #[derive(Deserialize)]
 pub struct PasswordResetRedemptionRequest {
     reset_token: String,
@@ -39,6 +41,7 @@ pub enum PasswordResetRedemptionError {
     InvalidRedemption,
     PasswordsDoNotMatch,
     PasswordTooLong,
+    PasswordTooShort,
     Internal,
 }
 
@@ -48,6 +51,7 @@ impl PasswordResetRedemptionError {
             Self::InvalidRedemption => "The redemption code is invalid, has already been redeemed, or has been replaced by a newer code.",
             Self::PasswordsDoNotMatch => "The passwords do not match.",
             Self::PasswordTooLong => "The password is too long (at most 72 bytes).",
+            Self::PasswordTooShort => "The password is too short (at least 6 bytes).",
             Self::Internal => "An internal error occurred. Please try again later.",
         }
     }
@@ -57,6 +61,7 @@ impl PasswordResetRedemptionError {
             Self::InvalidRedemption => StatusCode::BAD_REQUEST,
             Self::PasswordsDoNotMatch => StatusCode::BAD_REQUEST,
             Self::PasswordTooLong => StatusCode::BAD_REQUEST,
+            Self::PasswordTooShort => StatusCode::BAD_REQUEST,
             Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -117,13 +122,7 @@ pub async fn password_reset_redeem_handler(
 
     let new_password = request.new_password.trim();
 
-    if new_password != request.new_password_validation.trim() {
-        return Err(PasswordResetRedemptionError::PasswordsDoNotMatch.into());
-    }
-
-    if new_password.len() > password::constants::BCRYPT_MAX_PASSWORD_BYTES {
-        return Err(PasswordResetRedemptionError::PasswordTooLong.into());
-    }
+    check_new_password(new_password, request.new_password_validation.trim())?;
 
     let result = lookup_password_reset_request(&request.reset_token, &mysql_pool).await
         .map_err(|err| {
@@ -226,6 +225,24 @@ pub async fn password_reset_redeem_handler(
         .body(body))
 }
 
+/// Checks the (already trimmed) new password before the reset token is looked up.
+fn check_new_password(new_password: &str, new_password_validation: &str) -> Result<(), PasswordResetRedemptionError> {
+    if new_password != new_password_validation {
+        return Err(PasswordResetRedemptionError::PasswordsDoNotMatch);
+    }
+
+    // NB: Registration and the authenticated password change enforce the same minimum.
+    if new_password.len() < MIN_PASSWORD_BYTES {
+        return Err(PasswordResetRedemptionError::PasswordTooShort);
+    }
+
+    if new_password.len() > password::constants::BCRYPT_MAX_PASSWORD_BYTES {
+        return Err(PasswordResetRedemptionError::PasswordTooLong);
+    }
+
+    Ok(())
+}
+
 /// Longer than a session check's DB read plus Redis write normally takes.
 const SESSION_CACHE_RECHECK_DELAY: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -250,7 +267,25 @@ fn purge_session_cache(redis_ttl_cache: &RedisTtlCache, session_tokens: &[String
 
 #[cfg(test)]
 mod tests {
-    use super::session_cache_keys;
+    use actix_web::http::StatusCode;
+
+    use super::{check_new_password, session_cache_keys, PasswordResetRedemptionError};
+
+    #[test]
+    fn a_reset_password_must_meet_the_minimum_length() {
+        assert!(matches!(check_new_password("12345", "12345"), Err(PasswordResetRedemptionError::PasswordTooShort)));
+        assert!(check_new_password("123456", "123456").is_ok());
+        assert!(matches!(check_new_password("123456", "1234567"), Err(PasswordResetRedemptionError::PasswordsDoNotMatch)));
+        let too_long = "a".repeat(password::constants::BCRYPT_MAX_PASSWORD_BYTES + 1);
+        assert!(matches!(check_new_password(&too_long, &too_long), Err(PasswordResetRedemptionError::PasswordTooLong)));
+    }
+
+    #[test]
+    fn a_short_password_is_a_bad_request() {
+        let error = PasswordResetRedemptionError::PasswordTooShort;
+        assert_eq!(error.status_code(), StatusCode::BAD_REQUEST);
+        assert_eq!(error.message(), "The password is too short (at least 6 bytes).");
+    }
 
     #[test]
     fn purges_both_cache_entries_for_every_revoked_session() {
