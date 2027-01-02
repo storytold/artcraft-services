@@ -98,7 +98,7 @@ pub async fn process_face_fusion_job(
     mysql_pool: &deps.db.mysql_pool,
     remote_cloud_file_client: &remote_cloud_file_client,
     media_file_token: &audio_media_token,
-    can_see_deleted: true,
+    can_see_deleted: false,
     download_path: &audio_file_path,
   }).await?;
 
@@ -111,7 +111,7 @@ pub async fn process_face_fusion_job(
     mysql_pool: &deps.db.mysql_pool,
     remote_cloud_file_client: &remote_cloud_file_client,
     media_file_token: &image_or_video_media_token,
-    can_see_deleted: true,
+    can_see_deleted: false,
     download_path: &image_or_video_file_path,
   }).await?;
 

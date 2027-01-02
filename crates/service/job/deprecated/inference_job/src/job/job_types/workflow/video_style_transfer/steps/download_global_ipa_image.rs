@@ -34,11 +34,11 @@ pub async fn download_global_ipa_image(
 
   let input_media_file =  get_media_file_with_transactor(
     &args.ipa_media_token,
-    true,
+    false,
     transactor,
   ).await?.ok_or_else(|| {
     error!("input global IPA media_file not found: {:?}", &args.ipa_media_token);
-    ProcessSingleJobError::Other(anyhow!("input global IPA media_file not found: {:?}", &args.ipa_media_token))
+    ProcessSingleJobError::InvalidJob(anyhow!("input global IPA media_file not found: {:?}", &args.ipa_media_token))
   })?;
 
   let media_file_bucket_path = MediaFileBucketPath::from_object_hash(
