@@ -142,7 +142,7 @@ async fn no_header_keeps_the_website_session_and_visitor_cookie_working() {
 /// Builds the real job and media routes over the given server state.
 async fn build_app(
   state: ServerState,
-) -> impl Service<Request, Response = ServiceResponse<impl MessageBody>, Error = actix_web::Error> {
+) -> impl Service<Request, Response = ServiceResponse<impl MessageBody<Error: std::fmt::Debug>>, Error = actix_web::Error> {
   test::init_service(add_job_routes(add_media_file_routes(
     App::new().app_data(web::Data::new(Arc::new(state))),
   )))
