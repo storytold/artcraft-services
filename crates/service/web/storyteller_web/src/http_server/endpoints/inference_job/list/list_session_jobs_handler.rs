@@ -34,17 +34,6 @@ use tokens::tokens::generic_inference_jobs::InferenceJobToken;
 use tokens::tokens::media_files::MediaFileToken;
 use utoipa::IntoParams;
 
-/// List job statuses for jobs that are associated with the user's session.
-///
-/// The caller is the website session, or an `Authorization` header carrying an API key or an
-/// MCP session token. A bad header is rejected and does not fall through to the anonymous
-/// visitor cookie. With no header, an anonymous visitor cookie still lists that visitor's jobs.
-/// This endpoint will only show the last 36 hours of jobs. Any jobs "dismissed" by the user
-/// will not be returned. Send a descriptive `User-Agent`: Cloudflare answers 403 error 1010
-/// for a library's default agent before this handler runs.
-///
-/// This returns jobs of all states: pending, started, attempt_failed,
-/// complete_success, dead, etc.
 #[utoipa::path(
   get,
   tag = "Jobs",
@@ -58,6 +47,17 @@ use utoipa::IntoParams;
     ListSessionJobsQueryParams
   )
 )]
+/// List job statuses for jobs that are associated with the user's session.
+///
+/// The caller is the website session, or an `Authorization` header carrying an API key or an
+/// MCP session token. A bad header is rejected and does not fall through to the anonymous
+/// visitor cookie. With no header, an anonymous visitor cookie still lists that visitor's jobs.
+/// This endpoint will only show the last 36 hours of jobs. Any jobs "dismissed" by the user
+/// will not be returned. Send a descriptive `User-Agent`: Cloudflare answers 403 error 1010
+/// for a library's default agent before this handler runs.
+///
+/// This returns jobs of all states: pending, started, attempt_failed,
+/// complete_success, dead, etc.
 pub async fn list_session_jobs_handler(
   http_request: HttpRequest,
   query: Query<ListSessionJobsQueryParams>,
