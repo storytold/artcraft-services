@@ -1679,7 +1679,10 @@ export function buildTar(
 
 /**
  * Returns the Pacman package name for a catalogued Linux app (`ai.artcraft.app` for ArtCraft Studio,
- * and `ai.storyteller.<name>` for the Craft Launcher and Crafting Apps).
+ * and `ai.storyteller.<name>` for the Craft Launcher and Crafting Apps). Nightly apps use a dotted
+ * `.nightly` suffix, as their packages declare in `.PKGINFO`: `ai.artcraft.app.nightly` for ArtCraft
+ * Studio and `ai.storyteller.<name>.nightly` for the others. A name read from `.PKGINFO` wins when
+ * there is one; these names are the fallback.
  */
 function pacmanPkgName(app: LinuxRepoApp, asset?: LinuxRepoApp["archAssets"][number]): string {
   if (asset?.pkgname) return asset.pkgname;
