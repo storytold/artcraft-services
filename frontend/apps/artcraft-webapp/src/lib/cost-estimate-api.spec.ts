@@ -69,3 +69,29 @@ describe("HappyWan transform quotes", () => {
     })));
   });
 });
+
+it("quotes PixVerse video references in milliseconds separately from free audio", async () => {
+  estimateVideoCost.mockReset().mockResolvedValue({ success: true, cost_in_credits: 99 });
+  const { result } = renderHook(() => useVideoCostEstimate({
+    model: "pixverse_v7",
+    resolution: "seven_twenty_p",
+    duration: 5,
+    hasStartFrame: false,
+    hasEndFrame: false,
+    isReferenceMode: true,
+    referenceImageCount: 1,
+    referenceVideoCount: 2,
+    referenceAudioCount: 1,
+    totalInputVideoDurationMillis: 6_700,
+    totalInputAudioDurationMillis: 8_000,
+    generateAudio: true,
+  }));
+  await waitFor(() => expect(result.current).toBe(99));
+  expect(estimateVideoCost).toHaveBeenCalledWith(expect.objectContaining({
+    model: "pixverse_v7",
+    reference_video_media_tokens: ["placeholder", "placeholder"],
+    reference_audio_media_tokens: ["placeholder"],
+    generate_audio: true,
+    estimate_only: { total_input_video_duration_millis: 6_700, total_input_audio_duration_millis: 8_000 },
+  }));
+});

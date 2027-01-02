@@ -13,6 +13,7 @@ use super::by_type::happy_wan_video_model::{happy_wan_prime_video_model, happy_w
 use super::by_type::magi_2_video_model::magi_2_video_model;
 use super::by_type::seedance_2p6_video_model::{seedance_2p6_flash_video_model, seedance_2p6_video_model};
 use super::by_type::muse_video_2_model::muse_video_2_model;
+use super::by_type::pixverse_v7_model::pixverse_v7_model;
 use super::by_type::seedance_1x_video_models::{seedance_1p0_video_models, seedance_1p5_video_models};
 use super::by_type::seedance_2p0_video_models::seedance_2p0_video_models;
 use super::by_type::seedance_2p5_video_models::seedance_2p5_video_models;
@@ -42,6 +43,7 @@ fn build_omni_gen_video_models() -> Vec<OmniGenVideoModelDetails> {
   models.push(seedance_2p6_video_model());
   models.push(seedance_2p6_flash_video_model());
   models.push(muse_video_2_model());
+  models.push(pixverse_v7_model());
   models.extend(kling_video_models());
   models.extend(kling_disabled_video_models());
   models.extend(minimax_video_models());
@@ -70,6 +72,7 @@ fn build_omni_gen_video_model_providers() -> Vec<OmniGenVideoModelProviderDetail
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::Seedance2p6, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::Seedance2p6Flash, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::MuseVideo2, overrides: None },
+      OmniGenVideoProviderModelDetails { model: CommonVideoModel::PixVerseV7, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::Wan3p0, overrides: None },
       OmniGenVideoProviderModelDetails { model: CommonVideoModel::Wan3p0Prime, overrides: None },
       OmniGenVideoProviderModelDetails {

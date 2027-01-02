@@ -41,3 +41,9 @@ describe("effectivePromptMaxLength", () => {
       .toBe(Infinity);
   });
 });
+
+it("keeps the PixVerse first-frame prompt budget and respects UTF-8 storage", () => {
+  expect(getModelDisplayName("pixverse_v7")).toBe("PixVerse V7");
+  expect(effectivePromptMaxLength("pixverse_v7", 20_000, "猫".repeat(20_000), true)).toBe(20_000);
+  expect(effectivePromptMaxLength("pixverse_v7", 20_000, "🌊".repeat(20_000))).toBe(16_383);
+});

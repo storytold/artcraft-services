@@ -101,6 +101,7 @@ macro_rules! define_generation_model_type {
         HappyWanPrime = "happy_wan_prime",
         Magi2 = "magi_2",
         MuseVideo2 = "muse_video_2",
+        PixVerseV7 = "pixverse_v7",
         HappyHorse1p0 = "happy_horse_1p0",
 
         Wan3p0 = "wan_3p0",

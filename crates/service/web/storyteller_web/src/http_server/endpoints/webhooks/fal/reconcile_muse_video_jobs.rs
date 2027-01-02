@@ -33,7 +33,7 @@ use crate::state::server_state::ServerState;
 use super::process_failure::handle_failed_fal_webhook::{
   handle_failed_fal_webhook_with_status, settle_muse_queue_rejection,
 };
-use super::process_success::process_video_payload::process_muse_video_payload;
+use super::process_success::process_video_payload::process_video_payload_once;
 
 const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
 const QUEUE_TIMEOUT: Duration = Duration::from_secs(5);
@@ -211,7 +211,7 @@ pub(crate) async fn reconcile_job_with_provider(
       if record.job_token != job.job_token || record.maybe_model_type != Some(InferenceModelType::MuseVideo2) {
         return Err(CommonWebError::server_error_with_message("Muse Video 2 recovery job changed"));
       }
-      process_muse_video_payload(Some(&video), &record, server_state, &mut connection).await?;
+      process_video_payload_once(Some(&video), &record, server_state, &mut connection).await?;
       info!("Processed Muse Video 2 queue result for job {}", job.job_token);
     }
   }

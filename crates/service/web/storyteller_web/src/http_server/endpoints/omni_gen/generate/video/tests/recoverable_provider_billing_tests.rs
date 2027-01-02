@@ -86,6 +86,37 @@ async fn recoverable_provider_billing_happy_wan_omni_api() {
 
 #[actix_web::test]
 #[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn recoverable_provider_billing_pixverse_v7() {
+  exercise_billing(ProviderRoute::PixVerseV7, Surface::OmniGen, 41).await;
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
+async fn pixverse_v7_bills_measured_reference_time_and_ignores_the_quote_hint() {
+  let harness = TestHarness::create().await;
+  let user = harness.create_funded_user(STARTING_BALANCE).await;
+  let refs = create_kinovi_mixed_references(&harness.pool, &user.user_token, HAPPY_WAN_REFERENCE_AUDIO_PREFIX).await;
+  let mut request = base_generate_request(CommonVideoModel::PixVerseV7);
+  request.prompt = Some(format!("accept:{}", uuid_v4_like()));
+  request.reference_image_media_tokens = Some(vec![refs[0].clone()]);
+  request.reference_video_media_tokens = Some(vec![refs[1].clone()]);
+  request.reference_audio_media_tokens = Some(vec![refs[2].clone()]);
+  request.estimate_only = Some(EstimateFields { total_input_video_duration_millis: Some(1), ..Default::default() });
+  request.generate_audio = Some(true);
+
+  let mut wrong_media = request.clone();
+  wrong_media.reference_image_media_tokens = Some(vec![refs[2].clone()]);
+  wrong_media.idempotency_token = Some(uuid_v4_like());
+  assert!(matches!(harness.post_generate(&user, wrong_media).await, Err(CommonWebError::BadInputWithSimpleMessage(_))));
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE);
+
+  harness.post_generate(&user, request).await.unwrap();
+  // Five output seconds plus the three-second video, with no charge for the audio.
+  assert_eq!(harness.wallet_balance(&user).await, STARTING_BALANCE - 66);
+}
+
+#[actix_web::test]
+#[cfg_attr(feature = "skip_database_tests", ignore)]
 async fn recoverable_provider_billing_muse_video_2() {
   exercise_billing(ProviderRoute::MuseVideo2, Surface::OmniGen, 46).await;
 }
@@ -1195,6 +1226,7 @@ enum Surface {
 enum ProviderRoute {
   HappyWan,
   MuseVideo2,
+  PixVerseV7,
   NanoBanana(CommonImageModel),
 }
 
@@ -1255,6 +1287,7 @@ async fn exercise_billing(route: ProviderRoute, surface: Surface, cost: u64) {
     ProviderRoute::NanoBanana(CommonImageModel::NanoBanana2p1) => Some("google/nano-banana-2.1"),
     ProviderRoute::NanoBanana(CommonImageModel::NanoBanana3) => Some("google/nano-banana-3"),
     ProviderRoute::MuseVideo2 => Some("meta/muse-video-2"),
+    ProviderRoute::PixVerseV7 => Some("pixverse/v7"),
     _ => None,
   };
   if let Some(app) = fal_app {
@@ -1362,9 +1395,10 @@ async fn generate(
   prompt: &str,
 ) -> Result<InferenceJobToken, CommonWebError> {
   match route {
-    ProviderRoute::HappyWan | ProviderRoute::MuseVideo2 => {
+    ProviderRoute::HappyWan | ProviderRoute::MuseVideo2 | ProviderRoute::PixVerseV7 => {
       let model = match route {
         ProviderRoute::MuseVideo2 => CommonVideoModel::MuseVideo2,
+        ProviderRoute::PixVerseV7 => CommonVideoModel::PixVerseV7,
         _ => CommonVideoModel::HappyWan1p0,
       };
       let mut request = base_generate_request(model);

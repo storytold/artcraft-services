@@ -169,6 +169,9 @@ fn video_models_for_catalog_version(version: Option<u16>) -> OmniGenVideoModelsR
   if version.unwrap_or(1) < 5 {
     remove_models(&mut response, &[CommonVideoModel::MuseVideo2]);
   }
+  if version.unwrap_or(1) < 9 {
+    remove_models(&mut response, &[CommonVideoModel::PixVerseV7]);
+  }
   if version.unwrap_or(1) < 8 {
     remove_models(&mut response, &[CommonVideoModel::MinimaxH3Max]);
   }
@@ -231,6 +234,28 @@ pub async fn can_see_happy_horse(
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn pixverse_v7_requires_v9_and_advertises_the_studio_controls() {
+    for version in [None, Some(8), Some(9)] {
+      let catalog = video_models_for_catalog_version(version);
+      let details = catalog.models.iter().find(|m| m.model == CommonVideoModel::PixVerseV7);
+      let listed = catalog.providers.iter().flat_map(|p| &p.models).any(|m| m.model == CommonVideoModel::PixVerseV7);
+      assert_eq!(listed, version == Some(9));
+      assert_eq!(details.is_some(), listed);
+      if let Some(model) = details {
+        assert_eq!(model.text_to_video_supported, Some(true));
+        assert_eq!(model.starting_keyframe_supported, Some(true));
+        assert_ne!(model.ending_keyframe_supported, Some(true));
+        assert_eq!(model.show_generate_with_sound_toggle, Some(true));
+        assert_eq!((model.duration_seconds_min, model.duration_seconds_max), (Some(3), Some(60)));
+        assert_eq!(model.resolution_options.as_ref().unwrap().len(), 4);
+        assert_eq!(model.image_references_max, Some(30));
+        assert_eq!(model.video_references_max, Some(5));
+        assert_eq!(model.audio_references_max, Some(5));
+      }
+    }
+  }
 
   #[test]
   fn standard_h3_limits_follow_kinovi_only_for_current_catalogs() {

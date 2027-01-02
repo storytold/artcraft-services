@@ -30,7 +30,7 @@ use tokens::tokens::media_files::MediaFileToken;
 use ffmpeg_utils::ffprobe::ffprobe_get_info::ffprobe_get_info;
 
 const PREFIX: Option<&str> = Some("artcraft_");
-const MUSE_MEDIA_TIMEOUT: Duration = Duration::from_secs(45);
+const VIDEO_MEDIA_TIMEOUT: Duration = Duration::from_secs(45);
 
 struct PreparedVideo {
   file_bytes: Bytes,
@@ -52,7 +52,7 @@ pub async fn process_video_payload(
   Ok(media_token)
 }
 
-pub(in crate::http_server::endpoints::webhooks::fal) async fn process_muse_video_payload(
+pub(in crate::http_server::endpoints::webhooks::fal) async fn process_video_payload_once(
   maybe_video: Option<&VideoData>,
   job: &FalJobDetails,
   server_state: &ServerState,
@@ -63,11 +63,11 @@ pub(in crate::http_server::endpoints::webhooks::fal) async fn process_muse_video
   }
 
   let video = maybe_video
-    .ok_or_else(|| CommonWebError::server_error_with_message("Muse Video 2 result is missing its video"))?;
-  let video = timeout(MUSE_MEDIA_TIMEOUT, prepare_video_payload(video, job))
+    .ok_or_else(|| CommonWebError::server_error_with_message("fal video result is missing its video"))?;
+  let video = timeout(VIDEO_MEDIA_TIMEOUT, prepare_video_payload(video, job))
     .await.map_err(CommonWebError::from_error)??;
   if !video.mime_type.starts_with("video/") || video.file_bytes.len() <= 10 {
-    return Err(CommonWebError::server_error_with_message("Muse Video 2 result is not a video"));
+    return Err(CommonWebError::server_error_with_message("fal video result is not a video"));
   }
 
   // A callback, a recovery poll, and a confirmed failure can race. Publish only
@@ -78,7 +78,7 @@ pub(in crate::http_server::endpoints::webhooks::fal) async fn process_muse_video
     return Ok(());
   }
 
-  timeout(MUSE_MEDIA_TIMEOUT, upload_video(&video, server_state))
+  timeout(VIDEO_MEDIA_TIMEOUT, upload_video(&video, server_state))
     .await.map_err(CommonWebError::from_error)??;
   let media_token = video.media_file.insert_acquire(&mut transaction)
     .await.map_err(CommonWebError::from_error)?;

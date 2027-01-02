@@ -494,6 +494,7 @@ export default function CreateVideo() {
   const hasOutputFormatOptions =
     (selectedModel?.output_format_options?.length ?? 0) > 0;
   const hasSound = !!selectedModel?.show_generate_with_sound_toggle;
+  const isPixVerse = selectedModel?.model === "pixverse_v7";
   const isMuseVideo2 = selectedModel?.model === "muse_video_2";
   const isH3Max = selectedModel?.model === "minimax_h3_max";
   const isHappyWanPrime = selectedModel?.model === "happy_wan_prime";
@@ -545,7 +546,7 @@ export default function CreateVideo() {
         museFirstFrame,
       )
     : undefined;
-  const promptLength = isMuseVideo2 || isKling45 ? Array.from(prompt.trim()).length : prompt.length;
+  const promptLength = isMuseVideo2 || isPixVerse || isKling45 ? Array.from(prompt.trim()).length : prompt.length;
   const promptExceedsLimit = maxPromptLength !== undefined && promptLength > maxPromptLength;
   const hasEndFrame = !!(
     selectedModel?.ending_keyframe_supported && !isReferenceMode
@@ -569,7 +570,8 @@ export default function CreateVideo() {
     ) ?? ui.selectedSize;
   const kling45Keyframes = isKling45 && !isReferenceMode && referenceImages.length > 0;
   const h3MaxKeyframes = isH3Max && !isReferenceMode && referenceImages.length > 0;
-  const inheritsFirstFrameRatio = seedance26Keyframes || kling45Keyframes || h3MaxKeyframes;
+  const pixVerseFrame = isPixVerse && !isReferenceMode && referenceImages.length > 0;
+  const inheritsFirstFrameRatio = pixVerseFrame || seedance26Keyframes || kling45Keyframes || h3MaxKeyframes;
   const inheritsAspectRatio = inheritsFirstFrameRatio || !!happyWanOperation;
   const generationAspectRatio = inheritsAspectRatio ? undefined : selectedSize;
   const hasSizeOptions =
@@ -654,7 +656,22 @@ export default function CreateVideo() {
     : undefined;
 
   let videoInputError: string | undefined;
-  if (isKling45 && isReferenceMode && referenceImages.length === 0) {
+  if (isPixVerse) {
+    const clips = isReferenceMode ? [...referenceVideos, ...referenceAudios] : [];
+    const images = isReferenceMode ? referenceImages : referenceImages.slice(0, 1);
+    if (isReferenceMode && !images.length && !referenceVideos.length) {
+      videoInputError = "Add an image or video to use Omni Reference.";
+    } else if (isReferenceMode && (images.length > (selectedModel.image_references_max ?? 30) ||
+      referenceVideos.length > maxVideoRefs || referenceAudios.length > (selectedModel.audio_references_max ?? 5))) {
+      videoInputError = "Use at most 30 images, 5 videos and 5 audio references.";
+    } else if ([...images, ...clips].some((item) => !item.mediaToken)) {
+      videoInputError = "Wait for your uploads to finish.";
+    } else if (clips.some(({ duration }) => duration > 0 && duration < 3)) {
+      videoInputError = "Each PixVerse video or audio reference must be at least 3 seconds.";
+    } else if ((totalInputVideoDurationMillis ?? 0) > 30_000 || (totalInputAudioDurationMillis ?? 0) > 30_000) {
+      videoInputError = "Use up to 30 seconds each of video and audio references.";
+    }
+  } else if (isKling45 && isReferenceMode && referenceImages.length === 0) {
     videoInputError = "Add an image to use Omni Reference.";
   } else if (happyWanOperation) {
     if (referenceVideos.length === 0) {
@@ -688,6 +705,7 @@ export default function CreateVideo() {
     }
   }
 
+  const submitDisabled = videoInputError ? true : pixVerseFrame ? isGenerating || promptExceedsLimit : undefined;
   const estimatedCredits = useVideoCostEstimate({
     model: videoInputError ? "" : (selectedModel?.model ?? ""),
     happyWanOperation,
@@ -704,7 +722,7 @@ export default function CreateVideo() {
     referenceImageCount: isReferenceMode && supportsImagePrompts ? referenceImages.length : 0,
     referenceVideoCount: isReferenceMode && supportsVideoRefs ? referenceVideos.length : 0,
     referenceVideoMediaTokens: quoteVideoTokens,
-    referenceAudioCount: (isH3Max || isMuseVideo2 || happyWanOperation) && isReferenceMode && supportsAudioRefs
+    referenceAudioCount: (isH3Max || isMuseVideo2 || isPixVerse || happyWanOperation) && isReferenceMode && supportsAudioRefs
       ? referenceAudios.length
       : 0,
     generateAudio: hasSound ? generateWithSound : undefined,
@@ -778,6 +796,8 @@ export default function CreateVideo() {
     inputMode === "edit" ? "Describe the edits to your source video..." :
     inputMode === "continue" || inputMode === "extend" ? "Describe what happens next..." :
     isKling45 && isReferenceMode ? "Describe your video. Use @image_1, @image_2… to reference your uploads." :
+    pixVerseFrame ? "Optionally describe how the image should move..." :
+    isPixVerse && isReferenceMode ? "Describe your video. Use @Image1, @Video1 and @Audio1 to reference your uploads." :
     isMuseVideo2 && isReferenceMode ? "Describe your video. Use @Image1 or @Audio1 to reference your uploads." :
     isSeedance2Model && isReferenceMode && hasUploadedRefs
       ? "Describe your video. Use @Image1, @Video1... to reference your uploads"
@@ -896,8 +916,8 @@ export default function CreateVideo() {
       supportsRefMode
         ? [
             {
-              label: isMuseVideo2 ? "Text / First Frame" : isKling45 ? "Text / Keyframes" : selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
-              description: isMuseVideo2 ? "Prompt or starting image" : isKling45 ? "Prompt with optional first and last frames" : "First/Last frame",
+              label: isMuseVideo2 || isPixVerse ? "Text / First Frame" : isKling45 ? "Text / Keyframes" : selectedModel?.model === "magi_2" ? "Start/End" : "Keyframe",
+              description: isMuseVideo2 || isPixVerse ? "Prompt or starting image" : isKling45 ? "Prompt with optional first and last frames" : "First/Last frame",
               selected: inputMode === "keyframe",
               action: "keyframe",
             },
@@ -921,7 +941,7 @@ export default function CreateVideo() {
             })),
           ]
         : null,
-    [supportsRefMode, inputMode, selectedModel?.model, selectedModel?.image_references_max, isMuseVideo2, isKling45, transformOperations, happyWanOperations],
+    [supportsRefMode, inputMode, selectedModel?.model, selectedModel?.image_references_max, isMuseVideo2, isPixVerse, isKling45, transformOperations, happyWanOperations],
   );
 
   const hasContent =
@@ -1124,6 +1144,7 @@ export default function CreateVideo() {
 
       const nextInputMode =
         model.model !== "muse_video_2" &&
+        (model.model !== "pixverse_v7" || refs.referenceImages.length > 0 || refs.referenceVideos.length > 0 || refs.referenceAudios.length > 0) &&
         model.model !== "kling_4p5" &&
         currentState.inputMode === "reference" &&
         newSupportsRefs
@@ -1496,7 +1517,7 @@ export default function CreateVideo() {
       );
       return;
     }
-    if (!prompt.trim() || isGeneratingRef.current) {
+    if ((!prompt.trim() && !pixVerseFrame) || isGeneratingRef.current) {
       console.log("[generate-video] blocked", {
         hasPrompt: !!prompt.trim(),
         isGenerating: isGeneratingRef.current,
@@ -1639,6 +1660,7 @@ export default function CreateVideo() {
     openSignupCta,
     prompt,
     needsImage,
+    pixVerseFrame,
     videoInputError,
     isReferenceMode,
     inputMode,
@@ -1719,8 +1741,8 @@ export default function CreateVideo() {
       mentionItems={mentionItems.length > 0 ? mentionItems : undefined}
       onMentionSelect={handleMentionSelect}
       mentionSelections={mentionSelections}
-      disabled={videoInputError ? true : undefined}
-      autoAdvance={loggedIn && !!prompt.trim() && !isGenerating && !needsImage && !videoInputError && !promptExceedsLimit}
+      disabled={submitDisabled}
+      autoAdvance={loggedIn && (!!prompt.trim() || pixVerseFrame) && !isGenerating && !needsImage && !videoInputError && !promptExceedsLimit}
       banner={
         requiresImageInput || videoInputError ? (
           <div className="flex items-start gap-2.5 border border-amber-500/40 bg-ui-panel px-3.5 py-2.5 text-xs text-amber-100">
@@ -1975,7 +1997,7 @@ export default function CreateVideo() {
             onPromptChange={setPrompt}
             onSubmit={handleGenerate}
             isSubmitting={isGenerating}
-            disabled={videoInputError ? true : undefined}
+            disabled={submitDisabled}
             credits={estimatedCredits}
             maxPromptLength={maxPromptLength}
             promptLength={promptLength}

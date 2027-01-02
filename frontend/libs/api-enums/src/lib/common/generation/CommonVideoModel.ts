@@ -19,6 +19,7 @@ export enum CommonVideoModel {
   Seedance2p6 = "seedance_2p6",
   Seedance2p6Flash = "seedance_2p6_flash",
   MuseVideo2 = "muse_video_2",
+  PixVerseV7 = "pixverse_v7",
   Seedance10Lite = "seedance_1p0_lite",
   Seedance1p5Pro = "seedance_1p5_pro",
   Seedance2p0 = "seedance_2p0",

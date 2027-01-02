@@ -16,6 +16,7 @@ use artcraft_router::generate::generate_video::providers::kling_4p0::{
   measured_reference_video_input_seconds as measure_kling_references,
   validate_reference_inputs as validate_kling_reference_inputs,
 };
+use artcraft_router::generate::generate_video::providers::fal::pixverse_v7::build as pixverse;
 use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{
   set_measured_muse_video_durations, validate_muse_inputs,
 };
@@ -60,6 +61,7 @@ pub async fn omni_gen_video_cost_handler(
   request: Json<OmniGenVideoCostAndGenerateRequest>,
   maybe_server_state: Option<web::Data<Arc<ServerState>>>,
 ) -> Result<Json<OmniGenVideoCostResponse>, CommonWebError> {
+  let is_pixverse = request.model == Some(CommonVideoModel::PixVerseV7);
   let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
   let is_happy_wan = matches!(request.model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
   let is_kling = request.model == Some(CommonVideoModel::Kling4p0);
@@ -132,6 +134,9 @@ pub async fn omni_gen_video_cost_handler(
   if is_seedance_2p6 {
     validate_seedance_2p6_inputs(&builder).map_err(map_router_cost_error)?;
   }
+  if is_pixverse {
+    pixverse::validate_inputs(&builder, false).map_err(map_router_cost_error)?;
+  }
   if is_muse {
     validate_muse_inputs(&builder).map_err(map_router_cost_error)?;
   }
@@ -143,13 +148,13 @@ pub async fn omni_gen_video_cost_handler(
     }
     0
   };
-  if is_seedance_2p6 || is_muse || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_pixverse || is_seedance_2p6 || is_muse || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     let frontend_input_millis = request.estimate_only
       .and_then(|estimate| estimate.total_input_video_duration_millis)
       .filter(|_| builder.happy_wan_transform.is_none() || video_count == 1);
 
     if let Some(millis) = frontend_input_millis {
-      if is_seedance_2p6 || is_muse {
+      if is_pixverse || is_seedance_2p6 || is_muse {
         builder.total_reference_video_input_millis = Some(u64::from(millis));
       } else if let Some(transform) = &mut builder.happy_wan_transform {
         transform.source_duration_millis = Some(u64::from(millis));
@@ -171,6 +176,10 @@ pub async fn omni_gen_video_cost_handler(
         if is_seedance_2p6 {
           set_measured_seedance_2p6_video_durations(&mut builder, &probed.durations_millis)
             .map_err(map_router_cost_error)?;
+        } else if is_pixverse {
+          builder.total_reference_video_input_millis = Some(
+            pixverse::measured_clip_millis(&probed.durations_millis).map_err(map_router_cost_error)?,
+          );
         } else if is_muse {
           set_measured_muse_video_durations(&mut builder, &probed.durations_millis)
             .map_err(map_router_cost_error)?;
@@ -228,10 +237,10 @@ async fn probe_reference_videos(
   model: Option<CommonVideoModel>,
 ) -> Result<Option<ProbedReferenceMedia>, CommonWebError> {
   let is_happy_wan = matches!(model, Some(CommonVideoModel::HappyWan1p0 | CommonVideoModel::HappyWanPrime));
-  let is_muse = model == Some(CommonVideoModel::MuseVideo2);
+  let requires_fal_probe = matches!(model, Some(CommonVideoModel::MuseVideo2 | CommonVideoModel::PixVerseV7));
   let is_seedance_2p6 = matches!(model, Some(CommonVideoModel::Seedance2p6 | CommonVideoModel::Seedance2p6Flash));
   let is_minimax_h3 = matches!(model, Some(CommonVideoModel::MinimaxH3 | CommonVideoModel::MinimaxH3Max));
-  let requires_measurement = is_minimax_h3 || is_seedance_2p6 || is_happy_wan || is_muse
+  let requires_measurement = is_minimax_h3 || is_seedance_2p6 || is_happy_wan || requires_fal_probe
     || model == Some(CommonVideoModel::Kling4p0);
   let video_sources = {
     // Scoped so the pool slot is released before the (slow) download+probe.
@@ -253,7 +262,7 @@ async fn probe_reference_videos(
       .ok()
       .flatten();
 
-    let api_session = if (is_minimax_h3 || is_seedance_2p6 || is_happy_wan || is_muse)
+    let api_session = if (is_minimax_h3 || is_seedance_2p6 || is_happy_wan || requires_fal_probe)
       && http_request.headers().contains_key(header::AUTHORIZATION)
     {
       Some(require_any_session_or_key(
@@ -296,6 +305,23 @@ mod tests {
   use enums::common::generation::common_video_model::CommonVideoModel;
 
   use super::*;
+
+  #[tokio::test]
+  async fn pixverse_v7_quotes_a_draft_and_rounds_combined_video_seconds() {
+    use artcraft_api_defs::omni_gen::cost_and_generate_requests::omni_gen_video_cost_and_generate_request::EstimateFields;
+
+    let mut request = base_request(CommonVideoModel::PixVerseV7);
+    assert_eq!(post_cost_request(request.clone()).await.unwrap().cost_in_credits, Some(41));
+    request.reference_video_media_tokens = Some(vec![MediaFileToken::generate(), MediaFileToken::generate()]);
+    assert!(post_cost_request(request.clone()).await.is_err());
+    request.estimate_only = Some(EstimateFields {
+      total_input_video_duration_millis: Some(6_700),
+      total_input_audio_duration_millis: Some(8_000),
+    });
+    assert_eq!(post_cost_request(request.clone()).await.unwrap().cost_in_credits, Some(99));
+    request.duration_seconds = Some(61);
+    assert_eq!(post_cost_request(request).await.unwrap_err().status_code(), StatusCode::BAD_REQUEST);
+  }
 
   mod cost_without_inputs_tests {
     use super::*;
