@@ -9,6 +9,7 @@
 //! idempotency, media/character resolution, reference-video probing,
 //! billing, provider dispatch, and job/prompt record writing.
 
+use artcraft_router::generate::generate_video::providers::fal::pixverse_v7::build as pixverse;
 use artcraft_router::generate::generate_video::providers::fal::muse_video_2::build::{
   set_measured_muse_video_durations, validate_muse_inputs,
 };
@@ -94,6 +95,7 @@ use crate::http_server::validations::validate_idempotency_token_format::validate
 use crate::state::server_state::ServerState;
 use crate::util::lookup::lookup_media_files_as_cdn_url_list_and_map::lookup_media_files_as_cdn_url_list_and_map;
 use super::muse_image_size::validate_muse_image_sizes;
+use super::pixverse_media::validate_pixverse_media;
 
 /// Who is generating, as established by the calling handler's authentication.
 pub struct VideoGenerationAuth<'a> {
@@ -118,6 +120,7 @@ pub async fn run_authenticated_video_generation(
   auth: VideoGenerationAuth<'_>,
   mut mysql_connection: PoolConnection<MySql>,
 ) -> Result<Json<OmniGenVideoGenerateResponse>, CommonWebError> {
+  let is_pixverse = request.model == Some(CommonVideoModel::PixVerseV7);
   let is_muse = request.model == Some(CommonVideoModel::MuseVideo2);
   let validate_muse_images = is_muse && (request.start_frame_image_media_token.is_some()
     || request.reference_image_media_tokens.as_ref().is_some_and(|tokens| !tokens.is_empty()));
@@ -192,7 +195,7 @@ pub async fn run_authenticated_video_generation(
   } else {
     false
   };
-  let recover_submission_charge = minimax_h3_on_kinovi || is_seedance_2p6 || is_muse || is_happy_wan || has_kling_references
+  let recover_submission_charge = minimax_h3_on_kinovi || is_seedance_2p6 || is_pixverse || is_muse || is_happy_wan || has_kling_references
     || matches!(request.model, Some(CommonVideoModel::Kling4p5 | CommonVideoModel::Magi2 | CommonVideoModel::Seedance2p5Flash))
     || seedance_draft.is_some();
   if is_seedance_2p6 {
@@ -202,6 +205,10 @@ pub async fn run_authenticated_video_generation(
   let is_magi = request.model == Some(CommonVideoModel::Magi2);
   if is_magi {
     validate_magi_2_generation(&router_builder)
+      .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+  }
+  if is_pixverse {
+    pixverse::validate_inputs(&router_builder, true)
       .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
   }
   if is_muse {
@@ -245,6 +252,9 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       &all_tokens,
       &crate::util::lookup::media_read_policy::scope_for_user_token(user_token, false),
     ).await?;
+    if is_pixverse {
+      validate_pixverse_media(request, &resolved)?;
+    }
     if validate_muse_images {
       // Legacy files with no recorded size may need a storage request.
       drop(mysql_connection);
@@ -285,7 +295,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
   // instead of downloading the same bytes twice.
   let mut maybe_probed_reference_videos: Option<ProbedReferenceMedia> = None;
 
-  if is_magi || minimax_h3_on_kinovi || is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
+  if is_pixverse || is_magi || minimax_h3_on_kinovi || is_seedance_2p6 || is_muse || is_wan || is_happy_wan || is_kling || matches!(request.model, Some(CommonVideoModel::Seedance2p5 | CommonVideoModel::Seedance2p5Ultra | CommonVideoModel::Seedance2p5Flash)) {
     if let Some(video_tokens) = request.reference_video_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let video_sources = fetch_reference_video_sources(
         video_tokens,
@@ -312,6 +322,11 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       } else if is_seedance_2p6 {
         set_measured_seedance_2p6_video_durations(&mut router_builder, &probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if is_pixverse {
+        router_builder.total_reference_video_input_millis = Some(
+          pixverse::measured_clip_millis(&probed.durations_millis)
+            .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?,
+        );
       } else if is_muse {
         set_measured_muse_video_durations(&mut router_builder, &probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
@@ -340,7 +355,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
   // Validate reference audio before billing and reuse the probed files for Kinovi upload.
   let mut maybe_probed_reference_audio = None;
-  if is_magi || minimax_h3_on_kinovi || is_seedance_2p6 {
+  if is_pixverse || is_magi || minimax_h3_on_kinovi || is_seedance_2p6 {
     if let Some(audio_tokens) = request.reference_audio_media_tokens.as_deref().filter(|tokens| !tokens.is_empty()) {
       let sources = audio_tokens.iter().map(|token| {
         let cdn_url = media_file_to_url_map.as_ref().and_then(|urls| urls.get(token))
@@ -350,7 +365,10 @@ server_state.maybe_media_cdn_override_url.as_deref(),
 
       drop(mysql_connection);
       let probed = download_and_probe_reference_media(&sources, ReferenceMediaKind::Audio).await;
-      if is_magi {
+      if is_pixverse {
+        pixverse::measured_clip_millis(&probed.durations_millis)
+          .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
+      } else if is_magi {
         validate_magi_2_reference_durations(&probed.durations_millis)
           .map_err(|error| CommonWebError::BadInputWithSimpleMessage(error.to_string()))?;
       } else if minimax_h3_on_kinovi {
@@ -564,7 +582,7 @@ server_state.maybe_media_cdn_override_url.as_deref(),
       info!("Inserting fal job with token: {:?}", pipeline_result.billing.apriori_job_token);
       let token = insert_fal_job(InsertFalJobArgs {
         external_job_id: external_id,
-        maybe_wallet_ledger_entry_token: pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref().filter(|_| is_muse),
+        maybe_wallet_ledger_entry_token: pipeline_result.billing.maybe_wallet_ledger_entry_token.as_ref().filter(|_| is_muse || is_pixverse),
         shared: SharedJobArgs {
           apriori_job_token: &pipeline_result.billing.apriori_job_token,
           idempotency_token: &idempotency_token,

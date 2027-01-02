@@ -26,6 +26,7 @@ use crate::generate::generate_video::providers::artcraft::grok_imagine_video::bu
 use crate::generate::generate_video::providers::artcraft::grok_imagine_video_1p5::build::build_artcraft_grok_imagine_video_1p5;
 use crate::generate::generate_video::providers::artcraft::happy_horse_1p0::build::build_artcraft_happy_horse_1p0;
 use crate::generate::generate_video::providers::fal::muse_video_2::build::build_muse_video_2;
+use crate::generate::generate_video::providers::fal::pixverse_v7::build::build_pixverse_v7;
 use crate::generate::generate_video::providers::happy_wan_1p0::{build_happy_wan_1p0, HappyWanTransform};
 use crate::generate::generate_video::providers::artcraft::kling_1_6_pro::build::build_artcraft_kling_1_6_pro;
 use crate::generate::generate_video::providers::artcraft::kling_2_1_master::build::build_artcraft_kling_2_1_master;
@@ -233,6 +234,7 @@ impl GenerateVideoRequestBuilder {
       (RouterProvider::Artcraft | RouterProvider::KinoviWeb, RouterVideoModel::HappyWan1p0)
       | (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::HappyWanPrime) => build_happy_wan_1p0(self),
       (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::MuseVideo2) => build_muse_video_2(self),
+      (RouterProvider::Artcraft | RouterProvider::Fal, RouterVideoModel::PixVerseV7) => build_pixverse_v7(self),
       (RouterProvider::Artcraft, RouterVideoModel::Magi2) => build_artcraft_magi_2(self),
       (RouterProvider::Artcraft, RouterVideoModel::Kling4p5) => build_artcraft_kling_4p5(self),
       (RouterProvider::Artcraft, RouterVideoModel::Seedance2p6 | RouterVideoModel::Seedance2p6Flash) => build_artcraft_seedance_2p6(self),

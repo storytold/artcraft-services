@@ -257,3 +257,29 @@ describe("MiniMax H3 Max", () => {
     }));
   });
 });
+
+describe("PixVerse V7", () => {
+  it("keeps the 60-second Omni Reference request and sound setting together", async () => {
+    generateVideo.mockReset().mockResolvedValue({ success: true, inference_job_token: "jinf_video" });
+    await enqueueVideoGeneration({
+      model: "pixverse_v7",
+      prompt: "Animate @Image1 like @Video1 to @Audio1",
+      duration: 60,
+      resolution: "two_k",
+      generateAudio: true,
+      referenceImageMediaTokens: ["mf_image"],
+      referenceVideoMediaTokens: ["mf_video"],
+      referenceAudioMediaTokens: ["mf_audio"],
+    });
+    expect(generateVideo).toHaveBeenCalledWith(expect.objectContaining({
+      model: "pixverse_v7",
+      duration_seconds: 60,
+      resolution: "two_k",
+      generate_audio: true,
+      start_frame_image_media_token: null,
+      reference_image_media_tokens: ["mf_image"],
+      reference_video_media_tokens: ["mf_video"],
+      reference_audio_media_tokens: ["mf_audio"],
+    }));
+  });
+});

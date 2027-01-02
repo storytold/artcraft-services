@@ -25,10 +25,11 @@ export const effectivePromptMaxLength = (
   hasFirstFrame = false,
 ): number | undefined => {
   const modelKey = normalizeModelKey(modelId);
-  if (modelKey === "muse_video_2") {
-    // fal reserves 36 characters for the first frame. Respect older catalogs
+  if (modelKey === "muse_video_2" || modelKey === "pixverse_v7") {
+    // Only Muse reserves 36 characters for the first frame. Respect older catalogs
     // during a rolling deployment and the byte capacity of the prompt history column.
-    const limit = Math.max(0, (modelMaxLength ?? 32_000) - (hasFirstFrame ? 36 : 0));
+    const limit = modelKey === "pixverse_v7" ? (modelMaxLength ?? 20_000)
+      : Math.max(0, (modelMaxLength ?? 32_000) - (hasFirstFrame ? 36 : 0));
     const text = prompt.trim();
     const maxBytes = 65_535;
     if (text.length * 3 <= maxBytes) return limit;
@@ -145,6 +146,7 @@ export const getModelDisplayName = (
     magi_2: "MAGI-2",
     muse_image_2: "Muse Image 2",
     muse_video_2: "Muse Video 2",
+    pixverse_v7: "PixVerse V7",
 
     // MiniMax (Hailuo)
     minimax_h3: "MiniMax H3",

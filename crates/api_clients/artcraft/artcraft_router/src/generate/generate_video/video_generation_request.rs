@@ -1,4 +1,5 @@
 use crate::generate::generate_video::providers::fal::muse_video_2::request::MuseVideo2Request;
+use crate::generate::generate_video::providers::fal::pixverse_v7::request::PixVerseV7Request;
 use crate::generate::generate_video::providers::kling_4p0::Kling4p0Request;
 use crate::generate::generate_video::providers::artcraft::magi_2::request::ArtcraftMagi2Request;
 use crate::generate::generate_video::providers::artcraft::kling_4p5::request::ArtcraftKling4p5Request;
@@ -176,6 +177,7 @@ pub enum VideoGenerationRequest {
   KinoviHappyWan1p0(KinoviHappyWan1p0Request),
   FalHappyWanPrime(HappyWanPrimeRequest),
   MuseVideo2(MuseVideo2Request),
+  PixVerseV7(PixVerseV7Request),
   KinoviMagi2(KinoviMagi2Request),
   KinoviKling4p5(KinoviKling4p5Request),
   KinoviMinimaxH3(KinoviMinimaxH3Request),
@@ -266,6 +268,7 @@ impl VideoGenerationRequest {
       Self::KinoviHappyWan1p0(_) => RouterProvider::KinoviWeb,
       Self::FalHappyWanPrime(_) => RouterProvider::Fal,
       Self::MuseVideo2(request) => request.provider(),
+      Self::PixVerseV7(request) => request.provider(),
       Self::KinoviMagi2(_) => RouterProvider::KinoviWeb,
       Self::KinoviKling4p5(_) => RouterProvider::KinoviWeb,
       Self::KinoviMinimaxH3(_) => RouterProvider::KinoviWeb,
@@ -356,6 +359,7 @@ impl VideoGenerationRequest {
       VideoGenerationRequest::KinoviHappyWan1p0(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::FalHappyWanPrime(request) => Ok(request.estimate_cost()),
       Self::MuseVideo2(request) => Ok(request.estimate_cost()),
+      Self::PixVerseV7(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::KinoviMagi2(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::KinoviKling4p5(request) => Ok(request.estimate_cost()),
       VideoGenerationRequest::KinoviMinimaxH3(request) => Ok(request.estimate_cost()),
@@ -459,6 +463,7 @@ impl VideoGenerationRequest {
       VideoGenerationRequest::KinoviHappyWan1p0(request) => request.send(client.get_kinovi_web_client_ref()?).await,
       VideoGenerationRequest::FalHappyWanPrime(request) => request.send(client).await,
       Self::MuseVideo2(request) => request.send(client).await,
+      Self::PixVerseV7(request) => request.send(client).await,
       VideoGenerationRequest::KinoviMagi2(request) => request.send(client.get_kinovi_web_client_ref()?).await,
       VideoGenerationRequest::KinoviKling4p5(request) => request.send(client.get_kinovi_web_client_ref()?).await,
       VideoGenerationRequest::KinoviMinimaxH3(request) => request.send(client.get_kinovi_web_client_ref()?).await,

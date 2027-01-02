@@ -54,6 +54,8 @@ pub enum RouterVideoModel {
   Magi2,
   #[serde(rename = "muse_video_2")]
   MuseVideo2,
+  #[serde(rename = "pixverse_v7")]
+  PixVerseV7,
 
   #[serde(rename = "minimax_h3")]
   MinimaxH3,

@@ -12,6 +12,7 @@ pub mod insert_db_job;
 #[cfg(test)]
 pub(crate) mod tests;
 mod muse_image_size;
+mod pixverse_media;
 mod wan_3p0_reference_duration;
 
 pub(crate) mod seedance_draft;

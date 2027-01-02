@@ -485,6 +485,8 @@ fn spawn_stub_server() -> String {
             }
           } else if request_line.starts_with("POST /meta/muse-image-2")
             || request_line.starts_with("POST /google/nano-banana-")
+            || request_line.starts_with("POST /pixverse/v7/text-to-video")
+            || request_line.starts_with("POST /pixverse/v7/reference-to-video")
             || request_line.starts_with("POST /meta/muse-video-2/text-to-video")
             || request_line.starts_with("POST /meta/muse-video-2/image-to-video")
           {

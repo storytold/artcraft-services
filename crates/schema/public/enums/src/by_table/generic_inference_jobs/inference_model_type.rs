@@ -150,6 +150,7 @@ impl InferenceModelType {
       CommonModelType::HappyWanPrime => Self::HappyWanPrime,
       CommonModelType::Magi2 => Self::Magi2,
       CommonModelType::MuseVideo2 => Self::MuseVideo2,
+      CommonModelType::PixVerseV7 => Self::PixVerseV7,
       CommonModelType::HappyHorse1p0 => Self::HappyHorse1p0,
       CommonModelType::Wan3p0 => Self::Wan3p0,
       CommonModelType::Wan3p0Prime => Self::Wan3p0Prime,

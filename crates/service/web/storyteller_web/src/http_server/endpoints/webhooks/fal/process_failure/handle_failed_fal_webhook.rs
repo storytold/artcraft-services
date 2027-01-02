@@ -83,6 +83,7 @@ pub(crate) async fn handle_failed_fal_webhook_with_status(
   let maybe_refund = match (job.maybe_model_type, job.maybe_wallet_ledger_entry_token.as_ref()) {
     (Some(InferenceModelType::NanoBanana2p1), Some(ledger_token)) => Some(("google/nano-banana-2.1", ledger_token)),
     (Some(InferenceModelType::NanoBanana3), Some(ledger_token)) => Some(("google/nano-banana-3", ledger_token)),
+    (Some(InferenceModelType::PixVerseV7), Some(ledger_token)) => Some(("pixverse/v7", ledger_token)),
     (Some(InferenceModelType::MuseVideo2), Some(ledger_token)) => Some(("meta/muse-video-2", ledger_token)),
     _ => None,
   };
@@ -194,7 +195,7 @@ async fn settle_fal_failure(
   );
 
   let needs_terminal_state_lock = maybe_refund.is_some()
-    || matches!(job.maybe_model_type, Some(InferenceModelType::MuseVideo2 | InferenceModelType::SeedAudio1p5));
+    || matches!(job.maybe_model_type, Some(InferenceModelType::MuseVideo2 | InferenceModelType::PixVerseV7 | InferenceModelType::SeedAudio1p5));
   if needs_terminal_state_lock {
     let mut transaction = mysql_connection.begin().await?;
     let status = select_inference_job_status_for_update(&mut *transaction, &job.job_token).await?;

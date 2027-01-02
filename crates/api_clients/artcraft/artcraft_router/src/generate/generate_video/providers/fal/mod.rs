@@ -21,3 +21,4 @@ pub mod veo_3p1_lite;
 pub mod vidu_q3;
 pub mod vidu_q3_turbo;
 pub mod muse_video_2;
+pub mod pixverse_v7;
