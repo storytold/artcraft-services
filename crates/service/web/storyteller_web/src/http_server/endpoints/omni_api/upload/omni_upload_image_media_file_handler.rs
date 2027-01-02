@@ -23,6 +23,7 @@ use mimetypes::mimetype_for_bytes::get_mimetype_for_bytes;
 use mimetypes::mimetype_to_extension::mimetype_to_extension;
 use mysql_queries::queries::idepotency_tokens::insert_idempotency_token::insert_idempotency_token;
 use mysql_queries::queries::media_files::create::specialized_insert::insert_media_file_from_file_upload::{insert_media_file_from_file_upload, InsertMediaFileFromUploadArgs, UploadType};
+use mysql_queries::queries::media_files::get::batch_has_other_creators::{batch_has_other_creators, BatchHasOtherCreatorsArgs};
 use tokens::tokens::batch_generations::BatchGenerationToken;
 use tokens::tokens::prompts::PromptToken;
 
@@ -146,12 +147,36 @@ pub async fn omni_upload_image_media_file_handler(
     return Err(MediaFileUploadError::BadInput(reason));
   }
 
+  let maybe_batch_token = form.maybe_batch_token
+      .as_ref()
+      .map(|token| token.0.clone());
+
+  // Reject known mismatches before uploading. The insert checks ownership
+  // again under the batch lock, so no connection is held during bucket I/O.
+  if let Some(batch_token) = maybe_batch_token.as_ref() {
+    let has_other_creators = batch_has_other_creators(BatchHasOtherCreatorsArgs {
+      batch_token,
+      maybe_user_token,
+      maybe_avt_token: None,
+      mysql_executor: &mut *mysql_connection,
+    }).await.map_err(|err| {
+      error!("Error checking batch ownership: {:?}", err);
+      MediaFileUploadError::ServerError
+    })?;
+
+    if has_other_creators {
+      warn!("Upload into a batch that belongs to another creator: {:?}", batch_token);
+      return Err(MediaFileUploadError::BadInput("invalid batch token".to_string()));
+    }
+  }
+
   insert_idempotency_token(uuid_idempotency_token, &mut *mysql_connection)
       .await
       .map_err(|err| {
         error!("Error inserting idempotency token: {:?}", err);
         MediaFileUploadError::BadInput("invalid idempotency token".to_string())
       })?;
+  drop(mysql_connection);
 
   // ==================== UPLOAD METADATA ==================== //
 
@@ -242,10 +267,6 @@ pub async fn omni_upload_image_media_file_handler(
       .unwrap_or(false);
 
   let maybe_prompt_token = form.maybe_prompt_token
-      .as_ref()
-      .map(|token| token.0.clone());
-
-  let maybe_batch_token = form.maybe_batch_token
       .as_ref()
       .map(|token| token.0.clone());
 

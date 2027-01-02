@@ -1,6 +1,7 @@
 use anyhow::anyhow;
 use sqlx;
-use sqlx::MySqlPool;
+use sqlx::{Connection, MySqlConnection, MySqlPool};
+use crate::queries::media_files::get::batch_has_other_creators::{batch_has_other_creators, lock_upload_batch, BatchConnection, BatchHasOtherCreatorsArgs};
 
 use enums::by_table::generic_synthetic_ids::id_category::IdCategory;
 use enums::by_table::media_files::media_file_animation_type::MediaFileAnimationType;
@@ -81,6 +82,24 @@ pub async fn insert_media_file_from_file_upload(
   args: InsertMediaFileFromUploadArgs<'_>
 ) -> AnyhowResult<(MediaFileToken, u64)>
 {
+  let mut connection = args.pool.acquire().await?;
+  if let Some(batch) = args.maybe_batch_token {
+    let mut guard = BatchConnection::new(connection);
+    if !lock_upload_batch(guard.connection()?, batch).await? {
+      return Err(anyhow!("Upload batch is busy"));
+    }
+    let result = insert_media_file_from_file_upload_on(guard.connection()?, args).await;
+    guard.close().await;
+    return result;
+  }
+  insert_media_file_from_file_upload_on(&mut connection, args).await
+}
+
+/// Use the connection holding the batch lock until the insertion commits.
+async fn insert_media_file_from_file_upload_on(
+  connection: &mut MySqlConnection,
+  args: InsertMediaFileFromUploadArgs<'_>,
+) -> AnyhowResult<(MediaFileToken, u64)> {
   let token = MediaFileToken::generate();
 
   let mut origin_category = match args.upload_type {
@@ -108,7 +127,17 @@ pub async fn insert_media_file_from_file_upload(
   let mut maybe_creator_file_synthetic_id : Option<u64> = None;
   let mut maybe_creator_category_synthetic_id : Option<u64> = None;
 
-  let mut transaction = args.pool.begin().await?;
+  let mut transaction = connection.begin().await?;
+  if let Some(batch_token) = args.maybe_batch_token {
+    if batch_has_other_creators(BatchHasOtherCreatorsArgs {
+      batch_token,
+      maybe_user_token: args.maybe_creator_user_token,
+      maybe_avt_token: args.maybe_creator_anonymous_visitor_token,
+      mysql_executor: &mut *transaction,
+    }).await? {
+      return Err(anyhow!("Invalid upload batch"));
+    }
+  }
 
   if let Some(user_token) = args.maybe_creator_user_token.as_deref() {
 
