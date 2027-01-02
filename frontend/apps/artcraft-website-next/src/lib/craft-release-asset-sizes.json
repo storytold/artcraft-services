@@ -5157,110 +5157,110 @@
       "sha256": "70ae44f076e661737ec723893e6034105c51fb7cffa0f309403f80fca9e894c2"
     }
   },
-  "UCSLabs/mailcraft@v0.19.0": {
-    "mailcraft-0.19.0-android.apk": {
-      "size": 111939383,
-      "sha256": "98dd761e900f023aea688333307f80afdeefaffc39c43018ee238abf41f68e6f"
+  "UCSLabs/mailcraft@v0.20.0": {
+    "mailcraft-0.20.0-android.apk": {
+      "size": 133074743,
+      "sha256": "1014a5771e63acd64f5ad8caae96fcc006b48a598d7237193019c8616d1d3b03"
     },
-    "mailcraft-0.19.0-freebsd-x86_64.tar.gz": {
-      "size": 56800736,
-      "sha256": "7e1091503cb829afa805c7e8ffdd84c0df5862ccf3551327d7892318d90789f5"
+    "mailcraft-0.20.0-freebsd-x86_64.tar.gz": {
+      "size": 64273442,
+      "sha256": "20a612ead8f6f61e40bf9bf5a62f006b2c5c6b9faa873fdbe197f52a96d4e161"
     },
-    "mailcraft-0.19.0-linux-aarch64.AppImage": {
-      "size": 49936904,
-      "sha256": "dfe7cac2fca41348890a5f1423a8b744ab0f0b74f9f08d04f5e480848989920d"
+    "mailcraft-0.20.0-linux-aarch64.AppImage": {
+      "size": 56408584,
+      "sha256": "61fa8e40143b948591526782ac0624b5b682608adf080c489e446f2a1f49bbce"
     },
-    "mailcraft-0.19.0-linux-aarch64.AppImage.zsync": {
-      "size": 170937,
-      "sha256": "4555fb2296d2291de7f59b6c887f8510561c08cd84a8df8ff0e590c92777efea"
+    "mailcraft-0.20.0-linux-aarch64.AppImage.zsync": {
+      "size": 193057,
+      "sha256": "086a2c20619386d35c3892d24430ebafc12274fc263196a83942edc91b2b8e2c"
     },
-    "mailcraft-0.19.0-linux-aarch64.deb": {
-      "size": 55737918,
-      "sha256": "35f8979f96536e2fda5d039e923f7601f5142d6f445360102a2bf145952db86b"
+    "mailcraft-0.20.0-linux-aarch64.deb": {
+      "size": 63096806,
+      "sha256": "342563471f435496ca97753d73aed4c8052c3c0bdac403d4535f92fe692613d8"
     },
-    "mailcraft-0.19.0-linux-aarch64.flatpak": {
-      "size": 32160360,
-      "sha256": "b1b943838663173bb0e3ed53c3a5d43badd85404249244146bbc03544f58bde7"
+    "mailcraft-0.20.0-linux-aarch64.flatpak": {
+      "size": 36249280,
+      "sha256": "b20859d82da62f40b62a48c050629864456fb0e88727751644ded0aeada08c85"
     },
-    "mailcraft-0.19.0-linux-aarch64.rpm": {
-      "size": 55157416,
-      "sha256": "7b982af5a4c84c5ddc66e0a5e70d1b4595063c3c85876150f799452420a1ca19"
+    "mailcraft-0.20.0-linux-aarch64.rpm": {
+      "size": 62408929,
+      "sha256": "cf3096f04714797a79e276b3251c267b05b4c3b073d7ba1fddff5892d2c5d36c"
     },
-    "mailcraft-0.19.0-linux-aarch64.tar.gz": {
-      "size": 53689057,
-      "sha256": "936070b46e5078e203862186d089c5a16298d671d73209ed9a5debfd7f3def97"
+    "mailcraft-0.20.0-linux-aarch64.tar.gz": {
+      "size": 60788125,
+      "sha256": "90b7bc06b88700a25695159c2aac42aa0f2a2e2e8ee087d39707f8318f65fe1a"
     },
-    "mailcraft-0.19.0-linux-x86_64.AppImage": {
-      "size": 52992504,
-      "sha256": "d3d7555dda6c804132c63dbd8971bfe0c952d45a4152aaa7734af05ea82425af"
+    "mailcraft-0.20.0-linux-x86_64.AppImage": {
+      "size": 59709944,
+      "sha256": "12913d70716b5b2398ae3689d65980a29dd561883fc252384276f00f9051855d"
     },
-    "mailcraft-0.19.0-linux-x86_64.AppImage.zsync": {
-      "size": 181379,
-      "sha256": "12e18147b452165ace1a597f61332dcc2ca7ebd99bf6ffba9e051ae5f0595464"
+    "mailcraft-0.20.0-linux-x86_64.AppImage.zsync": {
+      "size": 204339,
+      "sha256": "1339a735072cb12fe9ccae6709fcb69c6502a813f8fcd3bac27720de8181f018"
     },
-    "mailcraft-0.19.0-linux-x86_64.deb": {
-      "size": 58118864,
-      "sha256": "24f4607799edd18234e91781dcc64f674f6734e1d98d4e22ef8cb4c2bb931103"
+    "mailcraft-0.20.0-linux-x86_64.deb": {
+      "size": 65591740,
+      "sha256": "dffa501a9e6cfcd8da80b8c7487ca898a0afc0d0fb40909f6209d61dcb3b6c21"
     },
-    "mailcraft-0.19.0-linux-x86_64.flatpak": {
-      "size": 35909384,
-      "sha256": "af3956cb78dcdbcef16dbb764aafa536b8d8a2e15cf0414207aa602f742a7847"
+    "mailcraft-0.20.0-linux-x86_64.flatpak": {
+      "size": 40414832,
+      "sha256": "3740e659d5b8cc4a800f71e941f0c98a1671a6e764cfab6075d7b0adbb196dae"
     },
-    "mailcraft-0.19.0-linux-x86_64.rpm": {
-      "size": 57686947,
-      "sha256": "8f29b592984c42caa7aedbd849b0a1e3dd71dcbcb88f7f1b5cac66d0dac50005"
+    "mailcraft-0.20.0-linux-x86_64.rpm": {
+      "size": 65085893,
+      "sha256": "548c531ed6909bdf69f7ad6fd795c6bff3505f77fe93d4d55762f7325c1e5cc7"
     },
-    "mailcraft-0.19.0-linux-x86_64.tar.gz": {
-      "size": 57082230,
-      "sha256": "8f6bfa75e051297578236c586096dfd519d4f5f26c5ac35829190635119fce5e"
+    "mailcraft-0.20.0-linux-x86_64.tar.gz": {
+      "size": 64444589,
+      "sha256": "33850580139e4427b8ddca69d2ca0bcfb0d127c3760fdf812f636b256a333f55"
     },
-    "mailcraft-0.19.0-macos-universal.dmg": {
-      "size": 73152615,
-      "sha256": "bb4f1cd95573e5dcf47189221860f5e3371127ee61eed20fb27be0acec0fa6cc"
+    "mailcraft-0.20.0-macos-universal.dmg": {
+      "size": 81052744,
+      "sha256": "25138fbc751768ae55bc8d9e423912ee3be894bfbea03cb74399bf9877e3ed26"
     },
-    "mailcraft-0.19.0-windows-arm64-portable.zip": {
-      "size": 53714337,
-      "sha256": "e90c5449af2550e541a8435fa79b5dfbf01a1eb42170a3847d7ee291bdfc9c12"
+    "mailcraft-0.20.0-windows-arm64-portable.zip": {
+      "size": 60419669,
+      "sha256": "ad47c3b70b3c614ef9ecdc7db9a2d9df4823c8c413cadb566833d1e361d519ed"
     },
-    "mailcraft-0.19.0-windows-arm64.msi": {
-      "size": 37855232,
-      "sha256": "26d32f92f4f51dfad5c9aed4b703dfcd755c5e66524af3b39288deb71324aa83"
+    "mailcraft-0.20.0-windows-arm64.msi": {
+      "size": 42090496,
+      "sha256": "116262af846c7ad76138234121e58a1cd0dd0cbf7edb0648a6748b9b878fd17e"
     },
-    "mailcraft-0.19.0-windows-x64-portable.zip": {
-      "size": 56784736,
-      "sha256": "915b91ac7f718c5ef4df01010b27ca3fafb9f42afb4bf87d37cae511a1216b4e"
+    "mailcraft-0.20.0-windows-x64-portable.zip": {
+      "size": 63802217,
+      "sha256": "990fe8e73a324d82d60d43d9bceebac7d13cff97d99c0c526a988cfc235d0d1e"
     },
-    "mailcraft-0.19.0-windows-x64.msi": {
-      "size": 41463808,
-      "sha256": "b5ab2464c50dd017a749a3b4fc7a379d6d87c54adf6e558c68b61a3fd76a2af7"
+    "mailcraft-0.20.0-windows-x64.msi": {
+      "size": 46063616,
+      "sha256": "98a9039de88f647f12e50825eb5c959354f589521f0bb7d1ebc3d3e08c4326ff"
     },
-    "mailcraft-0.19.0-windows-x86-portable.zip": {
-      "size": 53492616,
-      "sha256": "2117a923a933cf0038d86de890c09366d0b107359505217bb434502b703c1bfa"
+    "mailcraft-0.20.0-windows-x86-portable.zip": {
+      "size": 60400967,
+      "sha256": "305b5852ae0b5f4e144ca76d8328d3695d95efc3bda34b065e3a8495a50b789d"
     },
-    "mailcraft-0.19.0-windows-x86.msi": {
-      "size": 39972864,
-      "sha256": "529525aac033b491ff06e97d5e1123d56e24d020ada327b369189bc7df7eb8bd"
+    "mailcraft-0.20.0-windows-x86.msi": {
+      "size": 44687360,
+      "sha256": "72de1c18c124997a1c5b3d8e7874168de6737ae9ace2b452e2fe0973a68d46ac"
     },
-    "mailcraft-0.19.0.intoto.jsonl": {
-      "size": 14905,
-      "sha256": "5eedf79b3ad9ef76acc898d6170fa1201d703afd56dc9e3ebc435052a2116ec0"
+    "mailcraft-0.20.0.intoto.jsonl": {
+      "size": 14917,
+      "sha256": "a0984e1e01d476f399eae61dc764bf94c794971edcc600518df7d37b504a0af0"
     },
-    "mailcraft-cli-0.19.0-macos-universal.zip": {
-      "size": 36990213,
-      "sha256": "957ab0af738d4af95998e8f23132c0e92af4fe5bffd7f4bfde9ee2c54438f4a9"
+    "mailcraft-cli-0.20.0-macos-universal.zip": {
+      "size": 42758120,
+      "sha256": "43301c97afef4e77d1161068ed1a4eda74beab77849c8b7d4ca5203890c3b530"
     },
-    "mailcraft-web-0.19.0.tar.gz": {
-      "size": 20017282,
-      "sha256": "fe51834b234c370240a44e53896116898348558e6bc364ea36b85ef23a260cf1"
+    "mailcraft-web-0.20.0.tar.gz": {
+      "size": 22798601,
+      "sha256": "9b83d824ed393e781247eb515b73ef15e76145c960fcd23e7b519ca7e756b564"
     },
     "SHA256SUMS.txt": {
       "size": 2381,
-      "sha256": "f61209950c646f14f24242ffd4b33117c8c0698933a93137f9cdf2ecfbbd1ad4"
+      "sha256": "f4837ac5e31bdd1ad02bcf6d7e28d9ab6abf4e879a687013f3fdf9cd1947bb3a"
     },
     "SHA256SUMS.txt.sig": {
       "size": 89,
-      "sha256": "76048027f98ed576b4f9396e8013f6371e21cea9724eec277fa6dd1c0c3e38f4"
+      "sha256": "5c9b06a7255fb5ceabaa61ab3bf9b97539484624a862ebefa8257d288de6dd0e"
     }
   }
 }
