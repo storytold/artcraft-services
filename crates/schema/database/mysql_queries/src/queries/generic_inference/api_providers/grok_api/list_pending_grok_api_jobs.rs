@@ -62,7 +62,7 @@ SELECT
 FROM generic_inference_jobs as jobs
 
 WHERE jobs.maybe_external_third_party = ?
-  AND jobs.status NOT IN ('complete_success', 'complete_failure')
+  AND jobs.status NOT IN ('complete_success', 'complete_failure', 'cancelled_by_user', 'cancelled_by_system', 'dead')
   AND jobs.maybe_external_third_party_id IS NOT NULL
 
 LIMIT 25000

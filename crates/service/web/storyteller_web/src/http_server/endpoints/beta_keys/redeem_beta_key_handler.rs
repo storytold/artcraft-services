@@ -138,12 +138,17 @@ async fn enroll_in_studio(
         CommonWebError::from_anyhow_error(e)
       })?;
 
-  redeem_beta_key(&request.beta_key, &user_session.user_token, &mut transaction)
+  let was_claimed = redeem_beta_key(&request.beta_key, &user_session.user_token, &mut transaction)
       .await
       .map_err(|e| {
         warn!("Could not redeem beta key: {:?}", e);
         CommonWebError::from_anyhow_error(e)
       })?;
+
+  // NB: Dropping the transaction here also discards the feature grants made above.
+  if !was_claimed {
+    return Err(CommonWebError::BadInputWithSimpleMessage("beta key already redeemed".to_string()));
+  }
 
   transaction.commit()
       .await

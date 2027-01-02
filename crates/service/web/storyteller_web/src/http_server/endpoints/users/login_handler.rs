@@ -306,7 +306,7 @@ async fn try_impersonation_login(
   })?;
 
   // Mark the impersonation token as redeemed.
-  mark_impersonation_token_as_redeemed(MarkImpersonationTokenAsRedeemedArgs {
+  let was_claimed = mark_impersonation_token_as_redeemed(MarkImpersonationTokenAsRedeemedArgs {
     user_impersonation_token: password,
     ip_address_redemption: ip_address,
     mysql_executor: &mut *transaction,
@@ -315,6 +315,13 @@ async fn try_impersonation_login(
     warn!("Failed to mark impersonation token as redeemed: {:?}", err);
     LoginErrorResponse::server_error()
   })?;
+
+  // NB: A concurrent request consumed the single-use token first. Dropping the transaction also
+  // discards the audit entry written above.
+  if !was_claimed {
+    warn!("Impersonation token was redeemed concurrently: {}", record.token);
+    return Err(LoginErrorResponse::invalid_credentials());
+  }
 
   // Create the impersonated session (60 min expiry).
   let expires_at = Utc::now() + Duration::minutes(60);

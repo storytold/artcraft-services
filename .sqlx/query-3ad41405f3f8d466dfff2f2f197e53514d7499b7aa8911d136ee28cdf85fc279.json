@@ -1,0 +1,12 @@
+{
+  "db_name": "MySQL",
+  "query": "\nUPDATE beta_keys\nSET\n  maybe_redeemer_user_token = ?,\n  maybe_redeemed_at = CURRENT_TIMESTAMP\nWHERE\n  key_value = ?\n  AND maybe_redeemer_user_token IS NULL\n  AND maybe_redeemed_at IS NULL\nLIMIT 1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "3ad41405f3f8d466dfff2f2f197e53514d7499b7aa8911d136ee28cdf85fc279"
+}
