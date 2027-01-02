@@ -173,6 +173,10 @@ export default function DownloadPage({ aside }: { aside?: ReactNode }) {
             <img
               src={mediaUrl("/images/3d-interface-preview.jpg")}
               alt="ArtCraft interface preview"
+              width={1920}
+              height={945}
+              fetchPriority="high"
+              decoding="async"
               className="block h-auto w-full"
             />
             <span aria-hidden className="tick top-2 left-2 opacity-60" />
