@@ -3,7 +3,7 @@ use sqlx::MySqlPool;
 use stripe::Subscription;
 use enums::common::payments_namespace::PaymentsNamespace;
 use mysql_queries::queries::users::user::update::update_user_record_with_new_stripe_customer_id::update_user_record_with_new_stripe_customer_id;
-use mysql_queries::queries::users::user_subscriptions::get_user_subscription_by_stripe_subscription_id::get_user_subscription_by_stripe_subscription_id;
+use mysql_queries::queries::users::user_subscriptions::get_user_subscription_by_stripe_subscription_id::get_user_subscription_by_stripe_subscription_id_transactional;
 use mysql_queries::queries::users::user_subscriptions::upsert_user_subscription_by_stripe_id::UpsertUserSubscription;
 use reusable_types::stripe::stripe_subscription_status::StripeSubscriptionStatus;
 
@@ -49,8 +49,18 @@ pub async fn customer_subscription_updated_handler(
     subscription_product_slug = &internal_product.subscription_product_key;
   }
 
+  // NB: The check for a terminal status and the write below share one transaction, and the read
+  //  locks the subscription row, so a cancellation cannot commit in between and be overwritten.
+  let mut transaction = mysql_pool.begin()
+      .await
+      .map_err(|err| {
+        let reason = format!("Mysql error: {:?}", err);
+        error!("{}", reason);
+        StripeWebhookError::ServerError(reason)
+      })?;
+
   // NB: It's possible to receive events out of order.
-  let maybe_existing_subscription = get_user_subscription_by_stripe_subscription_id(&summary.stripe_subscription_id, &mysql_pool)
+  let maybe_existing_subscription = get_user_subscription_by_stripe_subscription_id_transactional(&summary.stripe_subscription_id, &mut transaction)
       .await
       .map_err(|err| {
         let reason = format!("Mysql error: {:?}", err);
@@ -93,7 +103,15 @@ pub async fn customer_subscription_updated_handler(
         maybe_canceled_at: summary.maybe_canceled_at,
       };
 
-      let _r = upsert.upsert(mysql_pool)
+      let _r = upsert.upsert_with_transaction(&mut transaction)
+          .await
+          .map_err(|err| {
+            let reason = format!("Mysql error: {:?}", err);
+            error!("{}", reason);
+            StripeWebhookError::ServerError(reason)
+          })?;
+
+      transaction.commit()
           .await
           .map_err(|err| {
             let reason = format!("Mysql error: {:?}", err);

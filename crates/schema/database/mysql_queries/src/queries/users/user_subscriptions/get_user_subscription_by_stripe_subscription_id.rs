@@ -52,7 +52,7 @@ pub async fn get_user_subscription_by_stripe_subscription_id_transactional(
   stripe_subscription_id: &str,
   transaction: &mut Transaction<'_, MySql>
 ) -> AnyhowResult<Option<UserSubscription>> {
-  let query = query(stripe_subscription_id);
+  let query = locking_query(stripe_subscription_id);
   let result = query.fetch_one(&mut **transaction).await;
   map_result(result)
 }
@@ -84,6 +84,39 @@ WHERE
         stripe_subscription_id,
     )
 }
+
+/// The same lookup, locking the row until the transaction ends. A webhook handler that decides
+/// from this record whether it may overwrite the subscription must use this one, so that a
+/// concurrent cancellation cannot commit between the check and the write.
+fn locking_query(stripe_subscription_id: &str)
+  -> QueryMap<impl Send + FnMut(MySqlRow) -> Result<RawUserSubscriptionFromDb, sqlx::Error>>
+{
+  sqlx::query_as!(
+      RawUserSubscriptionFromDb,
+        r#"
+SELECT
+  token,
+  user_token,
+  subscription_namespace,
+  subscription_product_slug,
+  maybe_stripe_subscription_id,
+  maybe_stripe_customer_id,
+  maybe_stripe_product_id,
+  maybe_stripe_subscription_status as `maybe_stripe_subscription_status: reusable_types::stripe::stripe_subscription_status::StripeSubscriptionStatus`,
+  maybe_stripe_is_production,
+  created_at,
+  updated_at,
+  subscription_start_at,
+  subscription_expires_at
+FROM user_subscriptions
+WHERE
+  maybe_stripe_subscription_id = ?
+FOR UPDATE
+        "#,
+        stripe_subscription_id,
+    )
+}
+
 
 fn map_result(
   maybe_user_record: Result<RawUserSubscriptionFromDb, sqlx::Error>
