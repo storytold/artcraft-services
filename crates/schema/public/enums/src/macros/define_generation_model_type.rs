@@ -107,6 +107,7 @@ macro_rules! define_generation_model_type {
 
         Wan3p0Prime = "wan_3p0_prime",
         MinimaxH3 = "minimax_h3",
+        MinimaxH3Max = "minimax_h3_max",
         MinimaxH3Turbo = "minimax_h3_turbo",
         MinimaxH3Ultra = "minimax_h3_ultra",
         Seedance10Lite = "seedance_1p0_lite",

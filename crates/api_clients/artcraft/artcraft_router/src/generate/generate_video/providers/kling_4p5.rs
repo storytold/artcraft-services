@@ -7,11 +7,11 @@ use crate::{
   generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder,
 };
 
-pub const MIN_DURATION_SECONDS: u16 = 4;
+pub const MIN_DURATION_SECONDS: u16 = 3;
 pub const MAX_DURATION_SECONDS: u16 = 45;
 pub const DEFAULT_DURATION_SECONDS: u16 = 10;
 pub const MAX_PROMPT_CHARS: u16 = 52_000;
-pub const MAX_REFERENCE_IMAGES: u16 = 6;
+pub const MAX_REFERENCE_IMAGES: u16 = 9;
 
 const MAX_NON_ASCII_PROMPT_CHARS: u16 = 22_000;
 
@@ -26,7 +26,7 @@ impl Kling4p5Settings {
   pub fn from_builder(builder: &GenerateVideoRequestBuilder) -> Result<Self, ArtcraftRouterError> {
     let duration = builder.duration_seconds.unwrap_or(DEFAULT_DURATION_SECONDS);
     if !(MIN_DURATION_SECONDS..=MAX_DURATION_SECONDS).contains(&duration) {
-      return Err(invalid("Kling 4.5 duration must be 4–45 seconds"));
+      return Err(invalid("Kling 4.5 duration must be 3–45 seconds"));
     }
 
     let resolution = match builder.resolution {
@@ -47,7 +47,7 @@ impl Kling4p5Settings {
       return Err(invalid("Kling 4.5 Omni Reference supports image references only"));
     }
     if images > usize::from(MAX_REFERENCE_IMAGES) {
-      return Err(invalid("Kling 4.5 supports up to 6 reference images"));
+      return Err(invalid("Kling 4.5 supports up to 9 reference images"));
     }
     if builder.end_frame.is_some() && builder.start_frame.is_none() {
       return Err(invalid("Kling 4.5 requires a first frame when a last frame is provided"));
@@ -61,9 +61,9 @@ impl Kling4p5Settings {
     }
     let aspect_ratio = if builder.start_frame.is_some() {
       // Both keyframe requests inherit the first frame's aspect ratio.
-      plan_aspect_ratio(None, false)?
+      plan_aspect_ratio(None)?
     } else {
-      plan_aspect_ratio(builder.aspect_ratio, images > 0)?
+      plan_aspect_ratio(builder.aspect_ratio)?
     };
 
     Ok(Self { duration, resolution, aspect_ratio })
@@ -77,7 +77,7 @@ impl Kling4p5Settings {
   }
 }
 
-fn plan_aspect_ratio(ratio: Option<RouterAspectRatio>, has_reference_images: bool) -> Result<(CommonAspectRatio, &'static str), ArtcraftRouterError> {
+fn plan_aspect_ratio(ratio: Option<RouterAspectRatio>) -> Result<(CommonAspectRatio, &'static str), ArtcraftRouterError> {
   use CommonAspectRatio as Common;
   use RouterAspectRatio as Router;
 
@@ -88,7 +88,7 @@ fn plan_aspect_ratio(ratio: Option<RouterAspectRatio>, has_reference_images: boo
     Some(Router::WideFourByThree) => (Common::WideFourByThree, "4:3"),
     Some(Router::TallThreeByFour) => (Common::TallThreeByFour, "3:4"),
     Some(Router::WideTwentyOneByNine) => (Common::WideTwentyOneByNine, "21:9"),
-    Some(Router::Auto) if !has_reference_images => (Common::Auto, "adaptive"),
+    Some(Router::Auto) => (Common::Auto, "adaptive"),
     _ => return Err(invalid("Unsupported aspect ratio for this Kling 4.5 mode")),
   };
   Ok(ratio)

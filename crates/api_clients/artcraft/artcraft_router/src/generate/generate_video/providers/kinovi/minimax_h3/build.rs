@@ -1,3 +1,6 @@
+use crate::api::character_list_ref::CharacterListRef;
+use crate::api::router_aspect_ratio::RouterAspectRatio;
+use crate::api::router_video_model::RouterVideoModel;
 use crate::errors::artcraft_router_error::ArtcraftRouterError;
 use crate::generate::generate_video::generate_video_request_builder::GenerateVideoRequestBuilder;
 use crate::generate::generate_video::providers::fal::minimax_h3::build::{check_reference_counts, plan_aspect_ratio};
@@ -7,10 +10,10 @@ use crate::generate::generate_video::video_generation_draft_or_request::VideoGen
 use super::cost::KinoviMinimaxH3Cost;
 use super::draft::KinoviMinimaxH3Draft;
 
-const MIN_DURATION_SECONDS: u16 = 4;
+pub const MIN_DURATION_SECONDS: u16 = 4;
 const MAX_DURATION_SECONDS: u16 = 15;
 const DEFAULT_DURATION_SECONDS: u16 = 5;
-const MAX_PROMPT_UTF16_UNITS: usize = 10_000;
+pub const MAX_PROMPT_UTF16_UNITS: u16 = 10_000;
 pub(super) const MIN_REFERENCE_DURATION_MILLIS: u64 = 2_000;
 pub(super) const MAX_REFERENCE_DURATION_MILLIS: u64 = 15_000;
 
@@ -24,17 +27,38 @@ pub fn build_kinovi_minimax_h3(builder: GenerateVideoRequestBuilder) -> Result<V
 
 pub fn validate_kinovi_minimax_h3_inputs(builder: &GenerateVideoRequestBuilder) -> Result<(), ArtcraftRouterError> {
   let prompt = builder.prompt.as_deref().unwrap_or_default().trim();
-  if prompt.is_empty() || prompt.encode_utf16().count() > MAX_PROMPT_UTF16_UNITS {
+  if prompt.is_empty() || prompt.encode_utf16().count() > usize::from(MAX_PROMPT_UTF16_UNITS) {
     return Err(invalid("MiniMax H3 requires a prompt of up to 10,000 characters"));
   }
 
-  plan_minimax_h3_duration(builder.duration_seconds)?;
   validate_kinovi_minimax_h3_media(builder)
 }
 
 pub fn validate_kinovi_minimax_h3_media(builder: &GenerateVideoRequestBuilder) -> Result<(), ArtcraftRouterError> {
   let (images, videos, audio) = builder.reference_counts();
-  check_reference_counts(images, videos, audio)?;
+  if matches!(builder.model, RouterVideoModel::MinimaxH3Max) {
+    if images > 9 || videos > 3 || audio > 3 {
+      return Err(invalid("MiniMax H3 Max accepts up to 9 images, 3 videos and 3 audio clips"));
+    }
+    if builder.video_batch_count.unwrap_or(1) != 1 {
+      return Err(invalid("MiniMax H3 Max generates one video per job"));
+    }
+    if matches!(&builder.reference_character_tokens, Some(CharacterListRef::CharacterTokens(tokens)) if !tokens.is_empty()) {
+      return Err(invalid("MiniMax H3 Max does not support character tokens"));
+    }
+    if builder.start_frame.is_none() {
+      match builder.aspect_ratio {
+        None | Some(RouterAspectRatio::WideSixteenByNine | RouterAspectRatio::TallNineBySixteen
+          | RouterAspectRatio::WideTwentyOneByNine | RouterAspectRatio::WideFourByThree
+          | RouterAspectRatio::TallThreeByFour | RouterAspectRatio::Square) => {},
+        Some(RouterAspectRatio::Auto) if images + videos + audio > 0 => {},
+        _ => return Err(invalid("Unsupported aspect ratio for this MiniMax H3 Max mode")),
+      }
+    }
+  } else {
+    check_reference_counts(images, videos, audio)?;
+  }
+  plan_minimax_h3_duration(builder)?;
   if (builder.start_frame.is_some() || builder.end_frame.is_some()) && images + videos + audio > 0 {
     return Err(invalid("MiniMax H3 accepts keyframes or Omni references in separate modes"));
   }
@@ -59,8 +83,11 @@ pub fn validate_kinovi_minimax_h3_reference_durations(durations_millis: &[Option
   Ok(total)
 }
 
-pub(super) fn plan_minimax_h3_duration(duration: Option<u16>) -> Result<u16, ArtcraftRouterError> {
-  let duration = duration.unwrap_or(DEFAULT_DURATION_SECONDS);
+pub(super) fn plan_minimax_h3_duration(builder: &GenerateVideoRequestBuilder) -> Result<u16, ArtcraftRouterError> {
+  let duration = builder.duration_seconds.unwrap_or(DEFAULT_DURATION_SECONDS);
+  if matches!(builder.model, RouterVideoModel::MinimaxH3Max) && !(5..=MAX_DURATION_SECONDS).contains(&duration) {
+    return Err(invalid("MiniMax H3 Max duration must be 5–15 seconds"));
+  }
   if !(MIN_DURATION_SECONDS..=MAX_DURATION_SECONDS).contains(&duration) {
     return Err(invalid("MiniMax H3 duration must be 4–15 seconds"));
   }
@@ -75,6 +102,41 @@ fn invalid(message: &str) -> ArtcraftRouterError {
 mod tests {
   use super::*;
   use crate::api::{image_list_ref::ImageListRef, image_ref::ImageRef};
+
+  #[test]
+  fn max_rejects_unsupported_tiers_and_mixed_modes() {
+    use crate::api::router_provider::RouterProvider;
+    use crate::api::router_resolution::RouterResolution;
+    use crate::api::video_list_ref::VideoListRef;
+
+    let base = GenerateVideoRequestBuilder {
+      model: RouterVideoModel::MinimaxH3Max, provider: RouterProvider::KinoviWeb,
+      prompt: Some("Track the runner".into()), ..Default::default()
+    };
+    for (resolution, credits) in [(None, 39), (Some(RouterResolution::FourEightyP), 26),
+      (Some(RouterResolution::SevenTwentyP), 39)]
+    {
+      let request = GenerateVideoRequestBuilder { resolution, ..base.clone() };
+      let VideoGenerationDraftOrRequest::Draft(VideoGenerationDraftRequest::KinoviMinimaxH3(draft)) =
+        request.build2().unwrap() else { panic!("expected Kinovi H3 draft") };
+      assert_eq!(draft.estimate_retail_cost().unwrap().cost_in_credits, Some(credits));
+    }
+    for invalid in [
+      GenerateVideoRequestBuilder { duration_seconds: Some(4), ..base.clone() },
+      GenerateVideoRequestBuilder { duration_seconds: Some(16), ..base.clone() },
+      GenerateVideoRequestBuilder { video_batch_count: Some(2), ..base.clone() },
+      GenerateVideoRequestBuilder { resolution: Some(RouterResolution::TwoK), ..base.clone() },
+      GenerateVideoRequestBuilder { aspect_ratio: Some(RouterAspectRatio::Auto), ..base.clone() },
+      GenerateVideoRequestBuilder { reference_images: Some(ImageListRef::Urls(vec!["a".into(); 10])), ..base.clone() },
+      GenerateVideoRequestBuilder { reference_videos: Some(VideoListRef::Urls(vec!["v".into(); 4])), ..base.clone() },
+      GenerateVideoRequestBuilder {
+        reference_images: Some(ImageListRef::Urls(vec!["a".into()])),
+        start_frame: Some(ImageRef::Url("b".into())), ..base
+      },
+    ] {
+      assert!(invalid.build2().is_err());
+    }
+  }
 
   #[test]
   fn rejects_invalid_inputs_before_media_upload() {

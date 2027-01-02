@@ -88,7 +88,7 @@ export const getAudioDurationFromUrl = (url: string): Promise<number> =>
   new Promise((resolve) => {
     const audio = document.createElement("audio");
     audio.preload = "metadata";
-    audio.onloadedmetadata = () => resolve(Math.round(audio.duration));
+    audio.onloadedmetadata = () => resolve(audio.duration);
     audio.onerror = () => resolve(0);
     audio.src = url;
   });
@@ -104,7 +104,7 @@ export const getAudioDuration = (file: File): Promise<number> =>
     audio.preload = "metadata";
     audio.onloadedmetadata = () => {
       URL.revokeObjectURL(audio.src);
-      resolve(Math.round(audio.duration));
+      resolve(audio.duration);
     };
     audio.onerror = () => {
       URL.revokeObjectURL(audio.src);

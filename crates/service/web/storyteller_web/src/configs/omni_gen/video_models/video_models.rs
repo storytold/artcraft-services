@@ -129,6 +129,10 @@ fn build_omni_gen_video_model_providers() -> Vec<OmniGenVideoModelProviderDetail
         overrides: None,
       },
       OmniGenVideoProviderModelDetails {
+        model: CommonVideoModel::MinimaxH3Max,
+        overrides: None,
+      },
+      OmniGenVideoProviderModelDetails {
         model: CommonVideoModel::MinimaxH3Turbo,
         overrides: None,
       },

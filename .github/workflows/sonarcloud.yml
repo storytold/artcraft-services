@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   sonarcloud:
-    uses: storytold/craft-common-actions/.github/workflows/sonarcloud.yml@295e391bc531ccaea76eeaab2a8ff9491a56795a # Socket-only MySQL coverage
+    uses: storytold/craft-common-actions/.github/workflows/sonarcloud.yml@main # Socket-only MySQL coverage
     with:
       sqlx-offline: true
       linux-test-packages: ffmpeg

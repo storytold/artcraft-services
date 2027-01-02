@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRightIcon,
   AudioLinesIcon,
@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button, Select, Switch } from "@/components/ui";
 import { trackEvent } from "@/lib/analytics";
-import { generateVideo, getVideoJob } from "@/lib/api";
+import { generateVideo, getVideoJob, quoteVideo } from "@/lib/api";
 import { H3, H3_GATE_PERKS, H3_SAMPLE_PROMPTS } from "@/lib/campaign-data";
 import { webappUrl } from "@/lib/links";
 import { useAccount } from "@/lib/use-account";
@@ -19,7 +19,7 @@ import AuthGateModal from "./auth-gate-modal";
 // Interactive hero for the MiniMax H3 page, ported from the Vite site: a
 // real promptbox that enqueues an H3 generation through the omni-gen API,
 // polls the job, and plays the result inline. Logged-out visitors hit the
-// inline auth gate and the prompt they typed runs the moment they're in.
+// inline auth gate and review the price after signing in.
 // Keyframe/reference uploads (which need the media upload API) are left to
 // the full app.
 
@@ -63,6 +63,32 @@ export default function H3PromptBox() {
   const [generations, setGenerations] = useState<Generation[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  const settings = useMemo(() => ({
+    model: H3.modelId, aspectRatio, resolution, durationSeconds: Number(duration), generateAudio: sound,
+  }), [aspectRatio, resolution, duration, sound]);
+  const [retry, setRetry] = useState(0);
+  const [quote, setQuote] = useState<{
+    settings: typeof settings;
+    loggedIn: boolean;
+    credits: number | null;
+  }>();
+  // A changed selection or session invalidates the displayed price immediately.
+  const credits = quote?.settings === settings && quote.loggedIn === loggedIn ? quote.credits : undefined;
+
+  useEffect(() => {
+    if (accountLoading) return;
+    const controller = new AbortController();
+    void quoteVideo(settings, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      const price = result.success ? result.data.cost_in_credits : undefined;
+      setQuote({
+        settings, loggedIn,
+        credits: typeof price === "number" && Number.isSafeInteger(price) && price >= 0 ? price : null,
+      });
+    });
+    return () => controller.abort();
+  }, [accountLoading, loggedIn, settings, retry]);
+
   const resultsRef = useRef<HTMLDivElement>(null);
   const stops = useRef(new Map<string, () => void>());
 
@@ -91,14 +117,7 @@ export default function H3PromptBox() {
       resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
     );
 
-    const result = await generateVideo({
-      model: H3.modelId,
-      prompt: trimmed,
-      aspectRatio,
-      resolution,
-      durationSeconds: Number(duration),
-      generateAudio: sound,
-    });
+    const result = await generateVideo({ ...settings, prompt: trimmed });
     setSubmitting(false);
     if (!result.success) {
       patch(id, { status: "failed", error: result.errorMessage });
@@ -133,10 +152,10 @@ export default function H3PromptBox() {
       stopped = true;
     });
     setTimeout(poll, 3000);
-  }, [prompt, aspectRatio, resolution, duration, sound, patch]);
+  }, [prompt, settings, patch]);
 
   const submit = () => {
-    if (!prompt.trim() || submitting) return;
+    if (!prompt.trim() || submitting || accountLoading || credits == null) return;
     if (prompt.length > MAX_PROMPT_LENGTH) {
       setError(`Prompt exceeds the ${MAX_PROMPT_LENGTH} character limit for this model`);
       return;
@@ -170,7 +189,6 @@ export default function H3PromptBox() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={H3.icon} alt="" className="themed-logo h-3.5 w-3.5" />
             {H3.name}
-            <span className="bg-accent px-1.5 py-0.5 font-bold text-white">Free</span>
           </p>
           <p className="hud-label text-faint">
             {prompt.length} / {MAX_PROMPT_LENGTH}
@@ -218,15 +236,24 @@ export default function H3PromptBox() {
             type="button"
             onClick={submit}
             loading={submitting}
-            disabled={!prompt.trim() || accountLoading}
+            disabled={!prompt.trim() || accountLoading || credits == null || submitting}
             className="ml-auto"
           >
             <SparklesIcon aria-hidden className="h-3.5 w-3.5" />
-            Generate
+            {credits == null ? "Generate" : `Generate · ${credits} credits`}
           </Button>
         </div>
       </div>
 
+      {credits === null && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          Price unavailable.{" "}
+          <button type="button" className="underline" onClick={() => {
+            setQuote(undefined);
+            setRetry((value) => value + 1);
+          }}>Retry</button>
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-3 font-mono text-[10px] uppercase tracking-[0.1em] text-danger">
           {error}
@@ -248,8 +275,9 @@ export default function H3PromptBox() {
         ))}
       </div>
       <p className="hud-label mt-4 text-center text-faint">
-        Free {H3.name} generations require a free ArtCraft account. New here?
-        You can sign up when you hit Generate.
+        {credits === undefined ? "Checking price…" : loggedIn
+          ? "The estimate reflects your selected settings."
+          : "Sign in to review the estimate before spending credits."}
       </p>
 
       <div ref={resultsRef} className="mt-10 flex flex-col gap-px bg-line empty:hidden">
@@ -273,11 +301,10 @@ export default function H3PromptBox() {
         onAuthed={() => {
           setGateOpen(false);
           setAuthed(true);
-          void run();
         }}
         signupSource={H3.signupSource}
-        headline="Create a free account to generate."
-        subtitle={`Your prompt is ready to go. ${H3.name} generations are free, and signing up takes less than a minute.`}
+        headline="Sign in to continue."
+        subtitle="Your prompt will be here when you return. Review the credit cost and select Generate to start."
         perks={H3_GATE_PERKS}
       />
     </div>
@@ -336,9 +363,8 @@ function GenerationCard({
         {generation.prompt}
       </p>
       <p className="max-w-lg text-xs leading-relaxed text-muted">
-        Generating your video. Free {H3.name} generations share a queue, so this
-        can take a few minutes (longer at peak). Keep this tab open until it
-        finishes; the video also lands in your library.
+        Generating your video. This can take a few minutes. Your video will
+        also appear in your library.
       </p>
       <Button
         href={webappUrl("/create-video")}
