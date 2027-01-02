@@ -4,12 +4,11 @@ use std::time::Duration;
 use log::info;
 use sqlx::{MySql, Pool};
 
-use enums::common::view_as::ViewAs;
 use errors::{anyhow, AnyhowResult};
 use mysql_queries::queries::media_files::delete::delete_media_file::delete_media_file_as_mod;
-use mysql_queries::queries::media_files::list::list_media_files_for_user::{list_media_files_for_user, ListMediaFileForUserArgs};
-use mysql_queries::queries::media_files::list::user_media_file_filters::UserMediaFileFilters;
 use mysql_queries::queries::users::user_profiles::get_user_profile_by_username::get_user_profile_by_username;
+use tokens::tokens::media_files::MediaFileToken;
+use tokens::tokens::users::UserToken;
 
 use crate::cli_args::Args;
 use crate::util::constants::ECHELON_USER_TOKEN;
@@ -31,39 +30,37 @@ pub async fn delete_user_files(args: &Args, mysql: &Pool<MySql>) -> AnyhowResult
 
   info!("user_profile: {:?}", &user_profile);
 
-  delete_all_files(username, mysql).await?;
+  delete_all_files(&user_profile.user_token, mysql).await?;
 
   Ok(())
 }
 
-pub async fn delete_all_files(username: &str, mysql: &Pool<MySql>) -> AnyhowResult<()> {
+/// Keep the account token fixed throughout the cleanup, including after a rename.
+/// Match the moderator listing's eligibility conditions. Deleted rows leave the
+/// first page, so advancing an offset would skip files.
+pub async fn delete_all_files(user_token: &UserToken, mysql: &Pool<MySql>) -> AnyhowResult<()> {
   loop {
-    // NB: Deleted files drop out of this listing, so the next batch is always the first page.
-    // (Advancing an offset skipped every other batch.)
-    info!("Querying next batch of files...");
-
-    let media_files = list_media_files_for_user(ListMediaFileForUserArgs {
-      filters: UserMediaFileFilters {
-        username,
-        maybe_filter_media_types: None,
-        maybe_filter_media_classes: None,
-        maybe_filter_engine_categories: None,
-        include_user_uploads: true,
-        view_as: ViewAs::Moderator,
-      },
-      limit: 100,
-      offset: 0,
-      sort_ascending: false,
-      mysql_executor: mysql,
-    }).await?;
+    let media_files = sqlx::query_scalar::<_, String>(r#"
+      SELECT token FROM media_files
+      WHERE maybe_creator_user_token = ?
+        AND NOT is_intermediate_system_file
+        AND user_deleted_at IS NULL
+        AND mod_deleted_at IS NULL
+      ORDER BY created_at DESC, id DESC
+      LIMIT 100
+    "#)
+        .bind(user_token.as_str())
+        .fetch_all(mysql)
+        .await?;
 
     if media_files.is_empty() {
       break;
     }
 
-    for file in media_files {
-      info!("Deleting file: {:?}", &file.token);
-      delete_media_file_as_mod(&file.token, ECHELON_USER_TOKEN, mysql).await?;
+    for token in media_files {
+      let token = MediaFileToken::new_from_str(&token);
+      info!("Deleting file: {:?}", &token);
+      delete_media_file_as_mod(&token, ECHELON_USER_TOKEN, mysql).await?;
     }
 
     thread::sleep(Duration::from_millis(1000));
